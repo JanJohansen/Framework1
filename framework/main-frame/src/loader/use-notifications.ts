@@ -1,6 +1,7 @@
 import { computed, reactive, shallowReactive, watch } from "vue";
-import { isForRole, isHigher, levelOf, notification, type LiveObject, type Subscription } from "@f1/sdk";
+import { isForRole, isHigher, levelOf, notification } from "@f1/sdk";
 import { useF1, type Notifications, type ShownNotification } from "@f1/sdk/vue";
+import { useAdministrator } from "./use-administrator.ts";
 
 /**
  * Subscribes to the current notifications. One that comes while the page is open gets a popup, and so does what is there already when the page is opened, except what goes away
@@ -9,8 +10,7 @@ import { useF1, type Notifications, type ShownNotification } from "@f1/sdk/vue";
 export function useNotifications(): Notifications {
   const f1 = useF1();
   const found = f1.subscribe({ type: notification }, ["outputs"]);
-  const me = f1.subscribe(`client/${f1.name}`) as Subscription<LiveObject | undefined>;
-  const isAdministrator = computed(() => me.data?.outputs?.administrator?.value === true);
+  const { isAdministrator, ready } = useAdministrator(f1);
 
   const current = computed(() =>
     Object.values(found.data)
@@ -56,7 +56,7 @@ export function useNotifications(): Notifications {
     }
   }
   // What is there from before is known when both have arrived.
-  void Promise.all([found.ready, me.ready]).then(
+  void Promise.all([found.ready, ready]).then(
     () => {
       look();
       isFirst = false;

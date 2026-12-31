@@ -1,9 +1,8 @@
 <script setup lang="ts">
 /** An object that is open in the list: whether each of its outputs is recorded and who has decided it, how much room it takes, and what an administrator can do about it. */
 import { computed, ref, watch } from "vue";
-import { ObjectProperties } from "@f1/explorer-sdk";
 import { decisionText, notRecorded, recordingDecision, sizeText, typeNamesFrom, type LiveObject, type RecordedOutput, type RecordingChoices, type Subscription } from "@f1/sdk";
-import { useF1, useIsOffered, useOpenView } from "@f1/sdk/vue";
+import { useF1, useCanOpenView, useOpenView } from "@f1/sdk/vue";
 import type { OutputPlace } from "./address.ts";
 import { roomOf, type HistoryObject } from "./overview.ts";
 import RecordingChoice from "./RecordingChoice.vue";
@@ -21,7 +20,7 @@ const choices = computed<RecordingChoices>(() => live.data?.recording ?? {});
 const typeNames = typeNamesFrom(f1);
 const { choose, remove, failure, isBusy } = useChoosing();
 const openView = useOpenView();
-const isInExplorer = useIsOffered(ObjectProperties);
+const canOpenExplorer = useCanOpenView("explorer");
 const isAsking = ref(false);
 watch(() => object.id, descriptions.ask, { immediate: true });
 
@@ -56,7 +55,7 @@ async function removeAll() {
     <div class="whole">
       <template v-if="object.isGone">The object is gone, and its history is deleted by itself when it is old enough.</template>
       <label v-else>Everything on this object <RecordingChoice :label="`Everything on ${object.name}`" :chosen="choices.all" otherwise="Each output by itself" :can-change="canChange" :is-busy="isBusy" @choose="(isRecorded) => choose(object.id, 'all', isRecorded)" /></label>
-      <button v-if="!object.isGone && isInExplorer" type="button" class="quiet" @click="openView('explorer', object.id)">Show in the Explorer</button>
+      <button v-if="!object.isGone && canOpenExplorer" type="button" class="quiet" @click="openView('explorer', object.id)">Show in the Explorer</button>
     </div>
     <p v-if="!live.data && !object.isGone">Loading …</p>
     <ul v-else :aria-label="`Outputs of ${object.name}`">

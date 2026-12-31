@@ -31,6 +31,13 @@ export interface ShownSnippet extends ShownNode {
   readonly text: string;
 }
 
+/** A name that is not used, which can be changed afterwards. */
+export function freeName(name: string, others: readonly { readonly name: string }[]): string {
+  let number = 1;
+  while (others.some((other) => other.name === (number === 1 ? name : `${name} ${number}`))) number++;
+  return number === 1 ? name : `${name} ${number}`;
+}
+
 /** A model that can be used now, although it may have to be loaded first. */
 export const isUsable = ({ state }: ShownModel) => state !== "not-installed" && state !== "installing";
 

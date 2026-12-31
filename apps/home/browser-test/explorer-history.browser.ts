@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
 import { defineType, type Client, type OwnedObject } from "@f1/sdk";
 import type { Page } from "@f1/browser-test";
-import { openTab, settle, startTestHome, waitForEntries, type TestHome } from "./home.ts";
+import { openTab, settle, startTestHome, type TestHome } from "./home.ts";
 import { findTooSmall, findUnreadable } from "@f1/browser-test";
 
 // The clock of an output, and the window that it opens.
@@ -254,18 +254,6 @@ test("the link is gone when the History plugin is disabled", async () => {
   await page.waitUntilGone("dialog button", "Open in History");
   await other.call("plugin/history:calls.setDisabled", { value: false });
   await page.waitFor("dialog button", "Open in History");
-});
-
-test("a browser that is no administrator sees the history and how it is recorded, and nothing that it cannot do", async () => {
-  const visitor = await home.openPage();
-  await visitor.waitFor("h1", "Waiting for approval");
-  await other.call(`client/${await visitor.evaluate(`localStorage.getItem("f1.name")`)}:calls.approve`, {});
-  await waitForEntries(visitor, 6);
-  await visitor.goTo(`${home.address}${objectAddress}:history:temperature:day`);
-  await visitor.waitFor("dialog footer", "Recorded, and kept as Numbers");
-  expect(await visitor.evaluate(`document.querySelectorAll("dialog footer :is(button, select)").length`)).toBe(0);
-  await visitor.goTo(`${home.address}${objectAddress}:history:free:day`);
-  await visitor.waitFor("dialog footer", "An administrator can start it");
 });
 
 test("on a phone, the window has the whole screen, and nothing sticks out", async () => {

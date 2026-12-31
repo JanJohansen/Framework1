@@ -4,8 +4,9 @@ import { readVersionName } from "../types/script-types.ts";
 import { categoryOrder, type BlockType } from "../types/block-types.ts";
 import { withValues } from "../types/default-values.ts";
 import type { NewNode } from "./edit-drawing.ts";
+import type { NewNodeEntry } from "./new-nodes.ts";
 
-/** Something that can be put in the drawing: a block, or an existing object. */
+/** Something that can be put in the drawing: a block, an existing object, or an object that is made then. */
 export interface PaletteEntry {
   readonly key: string;
   readonly title: string;
@@ -17,7 +18,12 @@ export interface PaletteEntry {
   readonly type?: string;
   /** The slug of the script type, for one that a user has made. */
   readonly scriptType?: string;
-  readonly node: NewNode;
+  /** The picture of what another plugin makes. */
+  readonly picture?: string;
+  /** What is put in the drawing. Missing for what is made first. */
+  readonly node?: NewNode;
+  /** The key of the entry in `newNodes` that makes the object. */
+  readonly makes?: string;
 }
 
 export interface PaletteGroup {
@@ -47,8 +53,8 @@ export function groupingsFor(filters: readonly Pick<TagFilter, "tag" | "title">[
 /** How they are divided until the user chooses something. */
 export const usualGrouping = (groupBy: string | undefined): Grouping => (groupBy === undefined ? "type" : `${tagPrefix}${groupBy}`);
 
-/** The blocks in the categories that their plugins have given them. The usual ones come first, in their order. */
-export function blockGroups(types: readonly BlockType[], search: string): PaletteGroup[] {
+/** The blocks, and what other plugins make for a flow, in the categories that their plugins have given them. The usual ones come first, in their order. */
+export function blockGroups(types: readonly BlockType[], search: string, made: Iterable<Omit<NewNodeEntry, "make">> = []): PaletteGroup[] {
   const isFound = finder(search);
   const groups = new Map<string, PaletteEntry[]>();
   for (const { name, title, description, category, startsWith = {}, startsWithValues = {}, size } of types) {
@@ -56,6 +62,10 @@ export function blockGroups(types: readonly BlockType[], search: string): Palett
     const scriptType = readVersionName(name)?.slug;
     const entry: PaletteEntry = { key: name, title, description, type: name, ...(scriptType !== undefined && { scriptType }), node: withValues({ x: 0, y: 0, ...size, type: name, settings: startsWith }, startsWithValues) };
     groups.set(category, [...(groups.get(category) ?? []), entry]);
+  }
+  for (const { key, title, description, category, picture } of made) {
+    if (!isFound(title, description, category)) continue;
+    groups.set(category, [...(groups.get(category) ?? []), { key, title, description, ...(picture !== undefined && { picture }), makes: key }]);
   }
   const placeOf = (category: string) => ((categoryOrder as readonly string[]).indexOf(category) + 1 || categoryOrder.length + 1);
   return [...groups].map(([title, entries]) => ({ title, entries })).sort((first, second) => placeOf(first.title) - placeOf(second.title) || compareNames(first.title, second.title));

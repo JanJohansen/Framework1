@@ -197,7 +197,7 @@ test("a browser that is no administrator saves views too", async () => {
   const visitor = await home.openPage();
   await visitor.waitFor("h1", "Waiting for approval");
   await other.call(`client/${await visitor.evaluate(`localStorage.getItem("f1.name")`)}:calls.approve`, {});
-  await waitForEntries(visitor, 6);
+  await waitForEntries(visitor, 5);
   await visitor.goTo(`${home.address}/#/history/browse:show=test-administrator/pump.running`);
   await visitor.click(".controls button", "Save view");
   await visitor.type("form.card input[type=text]", "Of a visitor");

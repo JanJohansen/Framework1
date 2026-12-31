@@ -48,7 +48,7 @@ The plugin `video` makes a browser a camera when its user has turned that on, as
 
 A device with a camera gets an output for its video, such as those from Reolink.
 
-- **It is off until an administrator turns on Show video** in the settings of the plugin, since it is a new thing for F1 to do in the home. Nothing is asked of a camera before that.
+- **There is nothing to turn on,** as the owner decided 2026-12-31. Every camera has its video from the start, and nothing is asked of it before somebody looks.
 - **Each camera of a device has its own output,** such as `camera-garden_fluent-video`. A Reolink camera often has one with less detail, "Fluent", and one with more, "Clear".
 - **`mjpeg`** comes from `/api/camera_proxy_stream/`, and **`fmp4`** from the HLS that Home Assistant makes, which the plugin asks for with the command `camera/stream`. It reads the playlist again and again, and fetches each part as soon as it is there. [What Home Assistant does](../research/home-assistant.md#video) is read in its code, and not tried on a real camera.
 - **The picture is some seconds behind** with `fmp4`, since Home Assistant makes parts of about a second. How much is to be measured on the real cameras.

@@ -1,9 +1,9 @@
 <script setup lang="ts">
-/** What this browser does with sound: whether flows can use it as a microphone and a speaker, and how answers are read aloud in it. */
+/** What this browser does with sound: how flows use it as a microphone and a speaker, and how answers are read aloud in it. */
 import { ref } from "vue";
 import { SwitchControl } from "@f1/sdk/vue";
 import BrowserTalk from "./BrowserTalk.vue";
-import { browserChoice, browserState } from "./browser-sound.ts";
+import { browserState } from "./browser-sound.ts";
 import MannerFields from "./MannerFields.vue";
 import PlayButton from "./PlayButton.vue";
 import { readingAloud } from "./reading-aloud.ts";
@@ -23,10 +23,10 @@ const hear = () => {
 <template>
   <div class="browser">
     <section class="card" aria-label="Microphone and speaker">
-      <header><h2>Microphone and speaker</h2><SwitchControl v-model="browserChoice.isOn" label="Use this browser as a microphone and a speaker" :disabled="browserState === 'impossible'" /></header>
-      <p class="quiet-text">While this is on and the page is open, flows can use this browser: what they play is heard here, and what you say while you hold the button goes to them. It never listens otherwise. The button is also behind the microphone at the top of the page.</p>
-      <p v-if="browserState === 'impossible'" role="alert">A browser gives its microphone only to a page with HTTPS, or on the computer that F1 runs on.</p>
-      <BrowserTalk v-if="browserState === 'here' || browserState === 'other-tab'" />
+      <header><h2>Microphone and speaker</h2></header>
+      <p class="quiet-text">Flows can use this browser while the page is open: what they play is heard here, and what you say while you hold the button goes to them. It never listens otherwise. The browser asks for the microphone the first time. While a flow uses it, the button is also behind the microphone at the top of the page.</p>
+      <p v-if="browserState === 'impossible'" role="alert">Flows can use only a browser that has opened the page with HTTPS, or on the computer that F1 runs on.</p>
+      <BrowserTalk v-else />
     </section>
     <section class="card" aria-label="Read aloud">
       <header><h2>Read answers aloud</h2><SwitchControl v-model="readingAloud.isOn" label="Read answers aloud" /></header>

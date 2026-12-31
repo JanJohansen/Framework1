@@ -31,9 +31,13 @@ function toggleAll() {
   chosen.value = { ...chosen.value, ...Object.fromEntries(groups.map(({ title }) => [title, open])) };
 }
 
-function drag(event: DragEvent, { node }: PaletteEntry) {
-  event.dataTransfer!.setData("application/x-f1-node", JSON.stringify(node));
+function drag(event: DragEvent, { node, makes }: PaletteEntry) {
+  event.dataTransfer!.setData("application/x-f1-node", JSON.stringify(node ?? { makes }));
   event.dataTransfer!.effectAllowed = "copy";
+}
+function add({ node, makes }: PaletteEntry) {
+  if (node) editor?.add(node);
+  else if (makes !== undefined) void editor?.addMade(makes);
 }
 </script>
 
@@ -46,8 +50,8 @@ function drag(event: DragEvent, { node }: PaletteEntry) {
     </button>
     <template v-if="isOpen(title)">
       <div v-for="entry in entries.slice(0, most)" :key="entry.key" class="line">
-      <button type="button" class="quiet entry" :class="{ inside: title }" draggable="true" :disabled="!editor?.canEdit.value" :title="entry.description" @dragstart="(event) => drag(event, entry)" @click="editor?.add(entry.node)">
-        <NodeIcon :type="entry.type" />
+      <button type="button" class="quiet entry" :class="{ inside: title }" draggable="true" :disabled="!editor?.canEdit.value" :title="entry.description" @dragstart="(event) => drag(event, entry)" @click="add(entry)">
+        <NodeIcon :type="entry.type" :picture="entry.picture" />
         <span class="title">{{ entry.title }}</span>
         <small v-if="entry.detail">{{ entry.detail }}</small>
       </button>

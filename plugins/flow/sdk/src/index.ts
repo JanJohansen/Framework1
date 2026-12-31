@@ -99,3 +99,34 @@ export const NodeTemplate = defineTemplate<
  * `useIsOffered(NodeOnCard)` tells whether the plugin is there.
  */
 export const NodeOnCard = defineTemplate<{ id: string; look: Component; name?: string; onFailed?: (reason: string) => void }>("flow.node-on-card@1");
+
+/** An object that has just been made for a flow, or that was there already. */
+export interface NewNodeObject {
+  readonly id: string;
+  /** What the node is called. */
+  readonly name: string;
+  /** The ports that the node shows from the start besides its main ones, such as `calls.say`. */
+  readonly shown?: readonly string[];
+  /** Main ports that it does not show from the start, such as `inputs.model`. The user can change both. */
+  readonly hidden?: readonly string[];
+}
+
+/**
+ * An entry in the list of blocks in the flow editor, which makes an object of the plugin and puts it in the flow. It is for something that is made for a flow, such as a voice that speaks. An object that
+ * exists anyway, such as a lamp, is among the objects without this. Put one or more in a component, and give that to `fillTemplate` with the type of what it makes:
+ *
+ *     <NewNodeTemplate title="Text to speech" description="Says a text" category="Audio" :make="makeSpeaker" />
+ *
+ * `make` is called when the user has clicked the entry or dropped it in the drawing. When it fails, the flow editor shows the reason. The object belongs to the plugin, and is
+ * still there when the node is removed. The component is there while the list is, and what else it shows is not seen.
+ */
+export const NewNodeTemplate = defineTemplate<{
+  title: string;
+  /** What is shown when it is pointed at, and is searched too. */
+  description: string;
+  /** What it is listed under, such as Audio. */
+  category: string;
+  /** The path of a drawing of 24 by 24, as for `Icon`. */
+  picture?: string;
+  make: () => Promise<NewNodeObject>;
+}>("flow.new-node@1");

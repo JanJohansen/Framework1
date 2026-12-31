@@ -79,7 +79,10 @@ It is to come as soon as possible, as the owner decided 2026-12-31.
 
 ## In flows
 
-What is used in a flow is an object that is made on the page Speech, so that a flow only refers to it, as it does to a lamp.
+What is used in a flow is an object, and a flow only refers to it, as it does to a lamp. It is made in the flow editor, where "Text to speech", "Speech to text" and "This browser" are under Blocks, in Audio, as the owner wanted it, 2026-12-31. The plugin adds them with [`NewNodeTemplate`](node-ui.md#blocks-from-other-plugins). They can be made on the page Speech too.
+
+- **The model and the voice are chosen from lists beside the flow,** and in the Explorer, with a look of the plugin.
+- **An object stays when its node is removed,** since another flow can use it. It is removed on the page Speech.
 
 | Object | Inputs and calls | Outputs |
 | --- | --- | --- |
@@ -88,10 +91,12 @@ What is used in a flow is an object that is made on the page Speech, so that a f
 | **A browser,** `speech.browser@1` | `speaker`, a stream | `microphone`, a stream, and `isTalking` |
 
 - **What is said while something else is being said** waits for its turn.
-- **A browser is there only when its user has turned it on** on the page Speech, and while the page is open. A browser gives the microphone only to a page with HTTPS or at `localhost`.
+- **Every browser is there by itself** while its page is open, and nobody turns anything on, as the owner decided 2026-12-31. A browser gives the microphone only to a page with HTTPS or at `localhost`, so one without that is not there.
+- **F1 does not ask before it uses the speaker or the microphone.** The browser itself asks for the microphone, the first time that the button is held. It also keeps a page silent until its user has clicked somewhere on it.
+- **The button for talking is at the top of the page only while something receives the microphone,** such as a flow that is linked to it.
 
 - **One tab of a browser has the sound,** the first one, until it is closed. All tabs are the same client, and F1 closes the connection of one when another [announces something](protocol.md#several-connections-with-one-name). The others say where the sound is.
-- **What is chosen for a browser is saved in that browser:** whether it is turned on, and how answers are read aloud.
+- **What is chosen for a browser is saved in that browser:** how answers are read aloud.
 
 ## In other plugins
 

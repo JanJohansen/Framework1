@@ -33,7 +33,7 @@ beforeAll(async () => {
   await tablet.waitFor("h1", "Waiting for approval");
   await page.click("nav a", "Admin");
   await page.click("[aria-label='Waiting for approval'] li button.primary", "Approve");
-  await waitForEntries(tablet, 6);
+  await waitForEntries(tablet, 5);
 });
 afterAll(() => home?.stop());
 
@@ -49,7 +49,7 @@ function commit(version: string, ...news: string[]) {
 /** Something that is gone when a page is loaded again. */
 const remember = (which: Page) => which.evaluate("void (window.isStill = true)");
 const isStill = (which: Page) => which.evaluate("window.isStill === true");
-const waitUntilLoaded = (which: Page) => which.waitUntil("the page to be loaded again", "window.isStill === undefined && document.querySelectorAll('nav a').length === 6");
+const waitUntilLoaded = (which: Page) => which.waitUntil("the page to be loaded again", `window.isStill === undefined && document.querySelectorAll('nav a').length === ${which === page ? 6 : 5}`);
 /** The connection was gone for a moment, which the browser writes in its console. */
 const forgetProblems = () => [page, tablet].forEach(({ problems }) => problems.splice(0));
 
@@ -93,7 +93,8 @@ test("one that cannot be prepared is told about, and F1 goes on", async () => {
 });
 
 test("F1 restarts with the new version, and every open page loads itself again at the same view", async () => {
-  await tablet.click("nav a", "Explorer");
+  await tablet.click("nav a", "Flows");
+  await tablet.waitFor("h1", "Flows");
   const address = await tablet.evaluate("location.href");
   await remember(tablet);
   let finish = () => {};

@@ -292,3 +292,4 @@ The new rules are in the design documents since the approval: what F1 tells abou
 | 14 [The path of an object](tickets/14-the-path-of-an-object.md) | Done (owner checks open) |
 | 15 [What the review found](tickets/15-what-the-review-found.md) | Done |
 | 16 [The plugin of a type](tickets/16-the-plugin-of-a-type.md) | Done |
+| 17 [Only for administrators](tickets/17-only-for-administrators.md) | To be tried |

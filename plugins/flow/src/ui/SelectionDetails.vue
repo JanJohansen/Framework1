@@ -7,7 +7,7 @@
 import { computed, ref, watch } from "vue";
 import { tagsOf } from "@f1/sdk";
 import { ObjectProperties } from "@f1/explorer-sdk";
-import { ChoiceControl, genericLook, TabsControl, useIsOffered, useOpenView } from "@f1/sdk/vue";
+import { ChoiceControl, genericLook, TabsControl, useCanOpenView, useIsOffered, useOpenView } from "@f1/sdk/vue";
 import { isBlock, objectIdOf } from "../types/drawing.ts";
 import { isChangedFrom, isScript, readVersionName } from "../types/script-types.ts";
 import BlockDetails from "./BlockDetails.vue";
@@ -26,6 +26,7 @@ import type { Flows } from "./use-flows.ts";
 const { editor, flows } = defineProps<{ editor: Editor; flows: Flows }>();
 const emit = defineEmits<{ remove: []; /** A node or a link in this flow or another. */ reveal: [place: { flow: string; part: string }] }>();
 const openView = useOpenView();
+const canOpenExplorer = useCanOpenView("explorer");
 const wording = wordingFrom(editor.f1);
 /** Not when the Explorer is disabled. The rest of the panel works without it. */
 const hasProperties = useIsOffered(ObjectProperties);
@@ -115,8 +116,8 @@ function rename(name: string) {
         </div>
       </template>
       <LinkDetails v-else-if="link" :link="link" :editor="editor" />
-      <footer v-if="editor.mayEdit.value || (node && isInExplorer)">
-        <button v-if="node && isInExplorer" type="button" @click="openView('explorer', objectIdOf(editor.flowId, node))">Show in the Explorer</button>
+      <footer v-if="editor.mayEdit.value || (node && isInExplorer && canOpenExplorer)">
+        <button v-if="node && isInExplorer && canOpenExplorer" type="button" @click="openView('explorer', objectIdOf(editor.flowId, node))">Show in the Explorer</button>
         <button v-if="node && !isBlock(node) && editor.mayEdit.value" type="button" :disabled="!editor.canEdit.value" title="Shows another object here, and moves the links to it" @click="isReplacing = true">Replace …</button>
         <button v-if="editor.mayEdit.value" type="button" class="danger" :disabled="!editor.canEdit.value" @click="editor.removeSelected()">Remove</button>
       </footer>

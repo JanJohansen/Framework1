@@ -38,3 +38,5 @@ Listening without a button, speakers and cameras in Home Assistant, training of 
 | [13 More models to choose between](tickets/13-more-models-to-choose-between.md) | Done |
 | [14 Speech begins sooner](tickets/14-speech-begins-sooner.md) | To be tried |
 | [15 Edda and Plapre](tickets/15-edda-and-plapre.md) | Edda to be tried, Plapre waits for an answer |
+| [16 Speech blocks in the flow editor](tickets/16-speech-blocks-in-the-flow-editor.md) | To be tried |
+| [17 The sound of a browser, without asking](tickets/17-the-sound-of-a-browser-by-itself.md) | To be tried |

@@ -291,7 +291,7 @@ test("everything can be read in dark and in light, and somebody who is no admini
   const visitor = await home.openPage();
   await visitor.waitFor("h1", "Waiting for approval");
   await other.call(`client/${await visitor.evaluate(`localStorage.getItem("f1.name")`)}:calls.approve`, {});
-  await waitForEntries(visitor, 6);
+  await waitForEntries(visitor, 5);
   await visitor.goTo(`${home.address}/#/dashboard/board-1`);
   await visitor.waitFor(card("c1"));
   await visitor.waitUntilGone(".toolbar button", "Edit");

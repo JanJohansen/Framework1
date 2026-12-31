@@ -1,24 +1,22 @@
-import { computed, reactive, watch } from "vue";
+import { computed, reactive, ref, watch } from "vue";
 import type { IncomingStream, LiveObject, OutgoingStream, Subscription } from "@f1/sdk";
 import { canOwnObjects, owningTab, useF1 } from "@f1/sdk/vue";
 import { speechBrowser } from "../types/index.ts";
-import { rememberedInBrowser } from "./remembered.ts";
 import { loudnessOf, openMicrophone, recordedRate, type Microphone } from "./sound-in.ts";
 import { playStream, type Playing } from "./sound-out.ts";
 import { problemOf } from "./use-studio.ts";
 
-/** Whether the user has turned this browser on as a microphone and a speaker. All its tabs know it. */
-export const browserChoice = rememberedInBrowser("browser", { isOn: false });
-
 /**
- * `off`, `here` when this tab is the microphone and the speaker, and `other-tab` when another tab of the browser is. `impossible` is for a page without HTTPS, where a
+ * `here` when this tab is the microphone and the speaker, and `other-tab` when another tab of the browser is. `impossible` is for a page without HTTPS, where a
  * browser gives no microphone.
  */
-export type BrowserState = "off" | "here" | "other-tab" | "impossible";
+export type BrowserState = "here" | "other-tab" | "impossible";
 
 /** How it is with the sound in this tab, for whatever shows it. `keepBrowserSound` is what changes it. */
-export const browserSound = reactive<{ isHere: boolean; isOpening: boolean; isTalking: boolean; isPlaying: boolean; loudness: number; problem?: string }>({ isHere: false, isOpening: false, isTalking: false, isPlaying: false, loudness: 0 });
-export const browserState = computed<BrowserState>(() => (!canHaveSound ? "impossible" : !browserChoice.value.isOn ? "off" : browserSound.isHere ? "here" : "other-tab"));
+export const browserSound = reactive<{ isHere: boolean; isOpening: boolean; isTalking: boolean; isPlaying: boolean; /** Whether something receives the microphone, such as a flow that is linked to it. */ isUsed: boolean; loudness: number; problem?: string }>({ isHere: false, isOpening: false, isTalking: false, isPlaying: false, isUsed: false, loudness: 0 });
+export const browserState = computed<BrowserState>(() => (!canHaveSound ? "impossible" : browserSound.isHere ? "here" : "other-tab"));
+/** What the object of this browser is called, also when another tab has the sound. */
+export const browserName = ref("");
 const canHaveSound = canOwnObjects && navigator.mediaDevices !== undefined;
 
 const receivers = new Set<OutgoingStream>();
@@ -61,39 +59,38 @@ export async function endTalking(): Promise<void> {
 }
 
 /**
- * Makes this browser an object with a microphone and a speaker, for as long as its user has it turned on and the page is open. Call it in `setup` of something that is
- * always on the page, once.
+ * Makes this browser an object with a microphone and a speaker, for as long as the page is open. Call it in `setup` of something that is always on the page, once. The
+ * user is not asked: the browser itself asks for the microphone when the button is held for the first time.
  *
- * Only the tab that `owningTab` chooses does it, until it is closed, also when the user turns the sound off meanwhile.
+ * Only the tab that `owningTab` chooses does it, until it is closed.
  */
 export function keepBrowserSound(): void {
   const f1 = useF1();
   const me = f1.subscribe(`client/${f1.name}`) as Subscription<LiveObject | undefined>;
-  const name = computed(() => `${me.data?.name ?? f1.name}, sound`);
-  let isAsking = false;
+  watch(() => `${me.data?.name ?? f1.name}, sound`, (now) => (browserName.value = now), { immediate: true });
 
   function announce() {
     const object = f1.announce("sound", {
       type: [speechBrowser],
-      name: name.value,
+      name: browserName.value,
       outputs: { isTalking: { value: false } },
       onStreamInput: { speaker: receive },
       onStreamOutput: {
         microphone(stream) {
           receivers.add(stream);
-          stream.onClosed(() => receivers.delete(stream));
+          browserSound.isUsed = true;
+          stream.onClosed(() => {
+            receivers.delete(stream);
+            browserSound.isUsed = receivers.size > 0;
+          });
         },
       },
     });
     tellTalking = (isTalking) => object.patch({ outputs: { isTalking: { value: isTalking } } });
-    const stopNaming = watch(name, (now) => object.patch({ name: now }));
-    return () => {
-      stopNaming();
-      void endTalking();
-      tellTalking = () => {};
-      object.remove();
-    };
+    rename = (now) => object.patch({ name: now });
   }
+  let rename: (name: string) => void = () => {};
+  watch(browserName, (now) => rename(now));
 
   function receive(stream: IncomingStream) {
     const playing: Playing = playStream(stream, (stream.format as { sampleRate?: number }).sampleRate ?? recordedRate, { isLive: true });
@@ -101,16 +98,9 @@ export function keepBrowserSound(): void {
     void playing.ended.then(() => (browserSound.isPlaying = false));
   }
 
-  async function takeOver() {
-    if (isAsking || !canHaveSound) return;
-    isAsking = true;
-    await owningTab();
-    let stop: (() => void) | undefined;
-    watch(() => browserChoice.value.isOn, (isOn) => {
-      stop?.();
-      stop = isOn ? announce() : undefined;
-      browserSound.isHere = isOn;
-    }, { immediate: true });
-  }
-  watch(() => browserChoice.value.isOn, (isOn) => void (isOn && takeOver()), { immediate: true });
+  if (!canHaveSound) return;
+  void owningTab().then(() => {
+    announce();
+    browserSound.isHere = true;
+  });
 }

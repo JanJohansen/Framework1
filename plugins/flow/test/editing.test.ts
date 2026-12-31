@@ -275,6 +275,10 @@ test("nodes are in the categories of their plugins, the usual ones first, and a 
   expect(titles("")).toEqual(["Logic Compare", "Time Wait", "Audio Speak", "Bees Ant", "Zoo Zebra"]);
   expect(titles("does zeb")).toEqual(["Zoo Zebra"]);
   expect(titles("audio")).toEqual(["Audio Speak"]);
+  // What other plugins make is listed with the blocks.
+  const made = { key: "v1", title: "Voice", category: "Audio", description: "Says a text", picture: "M0 0" };
+  expect(blockGroups(types, "audio", [made])).toEqual([{ title: "Audio", entries: [expect.objectContaining({ title: "Speak" }), { key: "v1", title: "Voice", description: "Says a text", picture: "M0 0", makes: "v1" }] }]);
+  expect(blockGroups([], "zebra", [made])).toEqual([]);
 });
 
 test("a node of a script type has settings only where it differs from its version", () => {

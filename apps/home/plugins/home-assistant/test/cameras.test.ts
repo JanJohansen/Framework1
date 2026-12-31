@@ -14,8 +14,8 @@ const video = { video: "fmp4" };
 let running: RunningPlugin;
 afterEach(() => running.stop());
 
-async function runCamera({ showsVideo = true, state = "idle", ...options }: FakeCameraOptions & { showsVideo?: boolean; state?: string } = {}) {
-  running = await runPlugin(withDeviceForEachEntity({ entities: { [entityId]: { state, changed: 1700000000 } }, cameras: { [entityId]: options } }), {}, { showsVideo });
+async function runCamera({ state = "idle", ...options }: FakeCameraOptions & { state?: string } = {}) {
+  running = await runPlugin(withDeviceForEachEntity({ entities: { [entityId]: { state, changed: 1700000000 } }, cameras: { [entityId]: options } }));
   return running.home.cameras[entityId]!;
 }
 
@@ -36,15 +36,9 @@ function collect(stream: IncomingStream) {
   };
 }
 
-test("a camera has no video, and is asked for nothing, until an administrator has turned it on", async () => {
-  const camera = await runCamera({ showsVideo: false });
-  const { definition } = await running.readPorts(entityId);
-  expect(Object.keys(definition?.outputs ?? {})).not.toContain(output);
-  await expect(running.browser.receiveStream(address, [pictures])).rejects.toThrow();
-  expect(camera.requests).toEqual([]);
-  expect(running.home.received).not.toContain("camera/stream");
-
-  await running.hub.configure("home-assistant/connection", { address: running.home.address, token: running.home.token, showsVideo: true });
+test("a home that has turned video off, when that was a setting, has it too", async () => {
+  await runCamera();
+  await running.hub.configure("home-assistant/connection", { address: running.home.address, token: running.home.token, showsVideo: false });
   const device = await running.followPorts(entityId);
   await device.until((object) => object?.definition?.outputs?.[output] !== undefined);
 });
@@ -161,18 +155,13 @@ test("the streams end when the connection to Home Assistant is lost", async () =
   await waitUntil(() => received.isClosed);
 });
 
-test("the connection fetches nothing but video, and only when it may", async () => {
+test("the connection fetches nothing but video", async () => {
   await runCamera();
   const { home } = running;
-  const connect = (showsVideo: boolean) => connectToHomeAssistant({ address: home.address, token: home.token, showsVideo, onEnd: () => {} });
   const { signal } = new AbortController();
-  const allowed = await connect(true);
+  const connection = await connectToHomeAssistant({ address: home.address, token: home.token, onEnd: () => {} });
   for (const path of ["/api/states", "/api/hls/../states", "/api/camera_proxy_stream/../states", "/api/camera_proxy_stream/light.lamp", "//elsewhere/api/hls/ab/x.m3u8", "http://elsewhere/api/hls/ab/x.m3u8"]) {
-    await expect(allowed.fetchVideo(path, signal)).rejects.toThrow("not an address of video");
+    await expect(connection.fetchVideo(path, signal)).rejects.toThrow("not an address of video");
   }
-  const refused = await connect(false);
-  await expect(refused.fetchVideo(`/api/camera_proxy_stream/${entityId}`, signal)).rejects.toThrow("Show video");
-  await expect(refused.command("camera/stream", { entity_id: entityId, format: "hls" })).rejects.toThrow("Show video");
-  allowed.close();
-  refused.close();
+  connection.close();
 });

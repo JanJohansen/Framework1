@@ -58,7 +58,6 @@ test("the camera is on while somebody looks, and the page says so", async () => 
 
 test("another tab takes over neither the camera nor the sound, and the connection of this one stays", async () => {
   await page.goTo(`${home.address}/#/speech/browser`);
-  await page.click('[aria-label="Use this browser as a microphone and a speaker"]');
   await untilFound("speech.browser@1", 1);
   await page.evaluate(`{ const other = document.createElement("iframe"); other.id = "other"; other.src = "/?other#/video"; other.style.cssText = "position: fixed; inset: 0; width: 900px; height: 900px; z-index: 9"; document.body.append(other); }`);
   await page.waitUntil("the other tab to say so", `document.querySelector("#other").contentDocument?.body?.textContent.includes("Another tab of this browser has the camera")`);

@@ -144,23 +144,25 @@ test("what the owner refuses is said next to the input and next to the configura
   await page.waitUntilGone('.object .port [role=alert]');
 });
 
-test("somebody who is not an administrator sees the configuration and the user tags, and cannot change them", async () => {
-  await administrator.patch("test-administrator/desk", { userTags: { zone: ["upstairs"] } });
+test("only an administrator has the Explorer, and it comes and goes when somebody becomes one", async () => {
   const visitor = await home.openPage();
   await visitor.waitFor("h1", "Waiting for approval");
-  await administrator.call(`client/${await visitor.evaluate(`localStorage.getItem("f1.name")`)}:calls.approve`);
-  await visitor.waitUntilGone("h1", "Waiting for approval");
-  await visitor.click("nav a", "Explorer");
-  await visitor.waitFor(".objects button", "Desk lamp");
-  await visitor.click(".objects button", "Desk lamp");
-  await openTab(visitor, "Configuration");
-  await visitor.waitFor('.object [aria-label="Configuration"]', "3 s");
-  const controls = (part: string) => `document.querySelectorAll('.object section[aria-label="${part}"] :is(input, select, button, form)').length`;
-  expect(await visitor.evaluate(controls("Configuration"))).toBe(0);
-  await openTab(visitor, "About");
-  await visitor.waitFor('.object [aria-label="User tags"]', "upstairs");
-  expect(await visitor.evaluate(controls("User tags"))).toBe(0);
-  await openTab(page, "Configuration");
-  await page.waitFor('.object section[aria-label="Configuration"] form');
-  expect(await page.evaluate(controls("Configuration"))).toBeGreaterThan(0);
+  const client = `client/${await visitor.evaluate(`localStorage.getItem("f1.name")`)}`;
+  await administrator.call(`${client}:calls.approve`);
+  // The page has chosen its first view.
+  await visitor.waitFor("h1", "Dashboards");
+  const hasTool = () => visitor.evaluate(`document.querySelector('header button[aria-label="Search objects"]') !== null`);
+  await visitor.goTo(`${home.address}/#/explorer/test-administrator/desk`);
+  await visitor.waitFor("main", "only for administrators");
+  await visitor.waitUntilGone("nav a", "Explorer");
+  expect(await hasTool()).toBe(false);
+
+  await administrator.call(`${client}:calls.setAdministrator`, { value: true });
+  await visitor.waitFor("nav a", "Explorer");
+  await visitor.waitFor(".object", "Desk lamp");
+  expect(await hasTool()).toBe(true);
+
+  await administrator.call(`${client}:calls.setAdministrator`, { value: false });
+  await visitor.waitFor("main", "only for administrators");
+  await visitor.waitUntilGone("nav a", "Explorer");
 });

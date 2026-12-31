@@ -98,7 +98,7 @@ test("somebody else can only read, and everything can be used on a phone and in 
   await page.click("[role=tab]", "Clients and plugins");
   await page.click("[aria-label='Waiting for approval'] li button.primary", "Approve");
   await page.click("[role=tab]", "Backup");
-  await waitForEntries(other, 6);
+  await waitForEntries(other, 5);
   await other.click("nav a", "Admin");
   await other.click("[role=tab]", "Backup");
   await other.waitFor(rows, made);

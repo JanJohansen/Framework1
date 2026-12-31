@@ -302,7 +302,6 @@
       "version": "0.0.0",
       "dependencies": {
         "@f1/dashboard-sdk": "workspace:*",
-        "@f1/explorer-sdk": "workspace:*",
         "@f1/flow-sdk": "workspace:*",
         "@f1/history-sdk": "workspace:*",
         "@f1/sdk": "workspace:*",
@@ -398,7 +397,6 @@
       "version": "0.0.0",
       "dependencies": {
         "@f1/dashboard-sdk": "workspace:*",
-        "@f1/explorer-sdk": "workspace:*",
         "@f1/history-sdk": "workspace:*",
         "@f1/sdk": "workspace:*",
         "d3-scale": "^4.0.3",
@@ -460,6 +458,8 @@
       "name": "@f1/speech",
       "version": "0.0.0",
       "dependencies": {
+        "@f1/explorer-sdk": "workspace:*",
+        "@f1/flow-sdk": "workspace:*",
         "@f1/sdk": "workspace:*",
         "@f1/speech-sdk": "workspace:*",
       },

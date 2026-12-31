@@ -9,7 +9,7 @@ Video goes through F1 as sound does, and is seen in flows, on dashboards and in 
 - A picture on any page shows a video output, and the camera runs only while somebody looks.
 - A flow has a node that shows video.
 - A browser can be a camera.
-- Cameras in Home Assistant, such as those from Reolink, give video when an administrator has turned it on.
+- Cameras in Home Assistant, such as those from Reolink, give video. Nothing has to be turned on, as the owner decided 2026-12-31.
 
 ## Decisions
 
@@ -27,3 +27,4 @@ Recording, motion found by F1, two-way sound, turning a camera, and WebRTC.
 | [02 Video in flows, on dashboards and in the Explorer](tickets/02-video-in-flows-dashboards-and-the-explorer.md) | To be tried |
 | [03 A browser is a camera](tickets/03-a-browser-is-a-camera.md) | To be tried |
 | [04 Cameras in Home Assistant](tickets/04-cameras-in-home-assistant.md) | To be tried |
+| [05 Video without a setting](tickets/05-video-without-a-setting.md) | To be tried |

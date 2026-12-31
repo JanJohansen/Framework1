@@ -99,7 +99,7 @@ There are two ways to send one:
 
 - **The bell** is at the far right of the footer. It has the colour of the highest level there is and the number of notifications, and is grey without any. It opens a small list, with a way to the notification center.
 - **At most three popups are shown,** with the highest level and then the newest first, and below them "4 more".
-- **Popups cover nothing.** They are a row of their own below the view, or above it when an upper corner is chosen, and the view gets smaller meanwhile. The row takes less than half of the height.
+- **Popups lie over the view** in the chosen corner, and take no room from it, as the owner has decided, 2026-12-31. Nothing on the page moves when one comes or goes. They cover neither the footer nor the navigation, and what is beside them can be used. Before that, the view got smaller, so that they covered nothing. One that is in the way is closed, or another corner is chosen.
 - **When a page is opened,** warnings and alarms that are current are shown, and information is not.
 - **On a dashboard that fills the screen,** the popups are shown, and a small bell in the corner while there is something.
 - **The corner is chosen in each browser,** in the window of the bell. It is the lower right one from the start.

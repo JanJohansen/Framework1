@@ -10,7 +10,7 @@ export { FittingText, Icon, IconButton, LevelSign, ProblemText, ProgressText, Vi
 export { boxBetween, cameraAt, curveBetween, freePlace, grid, onGrid, overlaps, seenIn, showingAll, toDrawing, zoomed, zoomStep, type Box, type Camera, type Place, type Seen } from "./drawing-geometry.ts";
 export { endKey, useDrawingView, type DrawingEnd, type DrawingLine, type DrawingNode, type DrawingPort, type DrawingView, type DrawingViewOptions, type Linking, type LineStyle } from "./drawing-view.ts";
 export { chosenLook, fillTemplate, genericLook, looksFor, provideFills, useFills, type AvailableFill, type Fill, type Look } from "./fills.ts";
-export { definePluginUi, NavigationTemplate, provideEditing, provideOpenView, provideViewPath, StatusTemplate, tellEditing, ToolTemplate, useOpenView, useViewPath, ViewTemplate, type ChangeViewPath, type OpenView, type PluginUi } from "./frame-templates.ts";
+export { definePluginUi, NavigationTemplate, provideCanOpenView, provideEditing, provideOpenView, provideViewPath, StatusTemplate, tellEditing, ToolTemplate, useCanOpenView, useOpenView, useViewPath, ViewTemplate, type ChangeViewPath, type OpenView, type PluginUi } from "./frame-templates.ts";
 export { ownControlOf, provideValueTypes, type FindValueType, type KnownValueType } from "./known-value-types.ts";
 export { offerTemplate, provideOffers, useIsOffered, type Offer } from "./offers.ts";
 export { canOwnObjects, owningTab } from "./owning-tab.ts";

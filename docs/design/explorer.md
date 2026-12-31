@@ -6,6 +6,8 @@ The Explorer is the plugin in which a developer or an administrator sees everyth
 
 ## Decided by the owner
 
+2026-12-31: only administrators have the Explorer, with its place in the navigation and its search. Others still see an object beside a flow, as the Explorer shows it, without the buttons that lead there. It is [not a protection](main-frame.md#four-templates).
+
 Before this design: the Explorer is a plugin, it contains the [architecture view](../architecture.md#seeing-the-running-architecture), its search is an [icon in the top bar](main-frame.md#decided-by-the-owner), and the selected object is a part of the web address.
 
 2026-12-23:

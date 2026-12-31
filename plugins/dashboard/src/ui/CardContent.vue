@@ -5,8 +5,7 @@
  */
 import { computed, onBeforeUnmount, onMounted, onUpdated, ref, useSlots, useTemplateRef, watch } from "vue";
 import type { CardPortInfo } from "@f1/dashboard-sdk";
-import { Icon, isFilled, TemplateSlot, useIsOffered, useOpenView, ValueControl } from "@f1/sdk/vue";
-import { ObjectProperties } from "@f1/explorer-sdk";
+import { Icon, isFilled, TemplateSlot, useCanOpenView, useOpenView, ValueControl } from "@f1/sdk/vue";
 import type { CardPart } from "../types/layout.ts";
 import { useCard } from "./card-frame.ts";
 import { useTellHeight, useTellParts } from "./card-parts.ts";
@@ -20,7 +19,7 @@ const slots = useSlots();
 const frame = useCard();
 const { shown } = frame;
 const openView = useOpenView();
-const hasExplorer = useIsOffered(ObjectProperties);
+const hasExplorer = useCanOpenView("explorer");
 
 const object = computed(() => shown.object.value);
 const name = computed(() => frame.card.name ?? object.value?.name ?? frame.card.object.slice(frame.card.object.lastIndexOf("/") + 1));

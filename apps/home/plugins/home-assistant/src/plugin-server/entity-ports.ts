@@ -81,11 +81,8 @@ export interface EntityPorts {
   remember(port: string, last: { value: unknown; ts: number }): void;
 }
 
-/**
- * What is needed for the video of a camera. `isShown` is asked each time the ports are described, since an administrator can change it.
- */
+/** What is needed for the video of a camera. */
 export interface CameraVideo {
-  isShown(): boolean;
   send: SendVideo;
 }
 
@@ -102,8 +99,7 @@ export function createEntityPorts(entityId: string, first: KnownAboutEntity, cal
     },
   };
   let known = first;
-  const sendVideo = () => (video?.isShown() ? video.send : undefined);
-  let ports = show(entityId, known, callService, lamp, sendVideo());
+  let ports = show(entityId, known, callService, lamp, video?.send);
   return {
     get state() {
       return known.state;
@@ -113,7 +109,7 @@ export function createEntityPorts(entityId: string, first: KnownAboutEntity, cal
     },
     update(changes) {
       known = { ...known, ...changes };
-      ports = show(entityId, known, callService, lamp, sendVideo(), ports);
+      ports = show(entityId, known, callService, lamp, video?.send, ports);
     },
     remember(port, last) {
       const now = ports.outputs[port];

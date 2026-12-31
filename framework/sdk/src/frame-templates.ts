@@ -1,4 +1,4 @@
-import { getCurrentInstance, inject, onScopeDispose, provide, type Component } from "vue";
+import { computed, getCurrentInstance, inject, onScopeDispose, provide, type Component, type ComputedRef } from "vue";
 import type { ValueLook } from "./value-looks.ts";
 import type { Fill } from "./fills.ts";
 import type { Offer } from "./offers.ts";
@@ -19,6 +19,11 @@ export interface PluginUi {
   readonly tool?: Component;
   /** Puts the entry at the bottom of the navigation, for what is seldom used. The others are sorted by title. */
   readonly isAtBottom?: boolean;
+  /**
+   * Shows the entry, the view, the status and the tool only to administrators, for a tool that others have no use for. What it shows in other plugins is there for everybody. It
+   * protects nothing, since every client can read all objects.
+   */
+  readonly isForAdministrators?: boolean;
   /** What it shows in the templates of other plugins, such as how its objects look in the Explorer. Each is made with `fillTemplate`. */
   readonly fills?: readonly Fill[];
   /** Finished parts of it that other plugins can place in their UI, such as an object as the Explorer shows it. Each is made with `offerTemplate`. */
@@ -121,6 +126,25 @@ export function useOpenView(): OpenView {
   const open = getCurrentInstance() ? inject<OpenView | undefined>(openViewPlace, undefined) : undefined;
   if (!open) throw new Error("useOpenView must be called directly in setup of a component that is part of the frame");
   return open;
+}
+
+/** Where the page puts what `useCanOpenView` asks. */
+const canOpenViewPlace = "f1:can-open-view@1";
+
+/** For the page: says which plugins have a view that this user can open. Call it in `setup` of the page. */
+export function provideCanOpenView(canOpen: (plugin: string) => boolean): void {
+  provide(canOpenViewPlace, canOpen);
+}
+
+/**
+ * Whether the user can open the view of this plugin right now, for a button that leads there. It is not when the plugin is disabled, or is only for administrators. Call it
+ * directly in `setup`:
+ *
+ *     const canOpenExplorer = useCanOpenView("explorer");
+ */
+export function useCanOpenView(plugin: string): ComputedRef<boolean> {
+  const canOpen = inject<(plugin: string) => boolean>(canOpenViewPlace, () => false);
+  return computed(() => canOpen(plugin));
 }
 
 /** For the page: decides what the components of a view get from `useViewPath`. Call it in `setup` of what is around the view. */

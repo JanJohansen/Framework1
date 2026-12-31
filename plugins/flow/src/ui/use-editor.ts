@@ -7,6 +7,7 @@ import { changeType } from "../types/change-type.ts";
 import { emptyDrawing, isBlock, isSameData, type DrawnEnd, type DrawnLink, type DrawnNode, type Drawing } from "../types/drawing.ts";
 import { contentOf, isScript } from "../types/script-types.ts";
 import { addLink, addNode, changeNode, changeSetting, changeValue, copyParts, hideAllUnlinked, moveNodes, pasteParts, removeParts, resizeNode, type NewNode } from "./edit-drawing.ts";
+import { newNodes } from "./new-nodes.ts";
 import { isFollowed, placeOfPort, portOf, viewOf, type NodeLayout, type NodeView, type PortView } from "./node-view.ts";
 import { definitionAt, fittingPorts, replaceObject, type Ports, type Replacement } from "./replace-object.ts";
 import { createScriptMistakes, type Mistake } from "./script-mistakes.ts";
@@ -361,7 +362,10 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
     /** A block or an object from the list on the left. Only that list uses this type of data. */
     drop(data, place) {
       const text = data.getData("application/x-f1-node");
-      if (text) editor.add(JSON.parse(text) as NewNode, place);
+      if (!text) return;
+      const dropped = JSON.parse(text) as NewNode | { makes: string };
+      if ("makes" in dropped) void editor.addMade(dropped.makes, place);
+      else editor.add(dropped, place);
     },
     showMore: (id) => void open.add(id),
   } satisfies DrawingActions;
@@ -492,6 +496,17 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
       const added = addNode(drawing.value, { ...node, ...(place ? corner : freePlace(corner, { width, height }, [...views.value.values()])) });
       change(added.drawing);
       if (canEdit.value) select([added.id]);
+    },
+    /** Lets another plugin make an object, and puts that in the drawing. `key` is that of the entry in `newNodes`. */
+    async addMade(key: string, place?: Place) {
+      const entry = newNodes.get(key);
+      if (!entry || !canEdit.value) return;
+      try {
+        const { id, name, shown, hidden } = await entry.make();
+        editor.add({ x: 0, y: 0, object: id, name, ...(shown && { shown }), ...(hidden && { hidden }) }, place);
+      } catch (error) {
+        notice.value = `“${entry.title}” could not be made. ${(error as Error).message}`;
+      }
     },
     changeNode: (id: string, how: (node: DrawnNode) => DrawnNode, group?: string) => change(changeNode(drawing.value, id, how), group),
     set: (id: string, name: string, value: unknown) => change(changeSetting(drawing.value, id, name, value, types.find), `${id}.${name}`),

@@ -223,6 +223,23 @@ test("what leads to another object opens the Explorer there", async () => {
   await page.waitFor(".details h2", "Thermometer");
 });
 
+test("somebody who is not an administrator sees the object, changes nothing about it, and is not led to the Explorer", async () => {
+  const { home } = flows;
+  const administrator = await home.connectAdministrator();
+  await administrator.patch("wall/lamp", { userTags: { zone: ["upstairs"] } });
+  const visitor = await home.openPage();
+  await visitor.waitFor("h1", "Waiting for approval");
+  await administrator.call(`client/${await visitor.evaluate(`localStorage.getItem("f1.name")`)}:calls.approve`);
+  await visitor.waitFor("nav a", "Flows");
+  await visitor.goTo(`${home.address}/#/flow`);
+  await visitor.click(".tree .name", "Hall light");
+  await visitor.click(`${node("Desk lamp")} .head`);
+  await openPanelTab(visitor, "About");
+  await visitor.waitFor(`${part} section[aria-label="User tags"]`, "upstairs");
+  expect(await visitor.evaluate(`document.querySelectorAll('${part} section[aria-label="User tags"] :is(input, select, button, form)').length`)).toBe(0);
+  await visitor.waitUntilGone(".details button", "Show in the Explorer");
+});
+
 test("without the Explorer, the rest of the panel works as before", async () => {
   const { page, wall } = flows;
   await page.click(`${node("Desk lamp")} .head`);

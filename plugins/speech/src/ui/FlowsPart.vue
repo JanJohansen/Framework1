@@ -1,11 +1,11 @@
 <script setup lang="ts">
-/** The objects that flows use: text to speech and speech to text. They are made here, and then found among the objects in the flow editor. */
+/** The objects that flows use: text to speech and speech to text. They are made here or in the flow editor, and removed here. */
 import { ref } from "vue";
 import { Icon, IconButton, useF1 } from "@f1/sdk/vue";
 import AskFirst from "./AskFirst.vue";
 import LabelledField from "./LabelledField.vue";
 import MannerFields from "./MannerFields.vue";
-import { isUsable, type ShownModel, type ShownNode, type ShownVoice } from "./use-speech.ts";
+import { freeName, isUsable, type ShownModel, type ShownNode, type ShownVoice } from "./use-speech.ts";
 import { problemOf, useStudio } from "./use-studio.ts";
 
 const { speakers, listeners } = defineProps<{ speakers: readonly ShownNode[]; listeners: readonly ShownNode[]; models: readonly ShownModel[]; voices: readonly ShownVoice[]; canChange: boolean }>();
@@ -22,12 +22,6 @@ async function run(what: () => Promise<unknown>) {
     problem.value = problemOf(error);
   }
 }
-/** A name that is not used, which can be changed afterwards. */
-function freeName(name: string, others: readonly ShownNode[]) {
-  let number = 1;
-  while (others.some((other) => other.name === (number === 1 ? name : `${name} ${number}`))) number++;
-  return number === 1 ? name : `${name} ${number}`;
-}
 /** An input takes one value at a time, and a model can come with a language that it knows. */
 const choose = (id: string, changes: object) => run(() => f1.patch(id, { inputs: Object.fromEntries(Object.entries(changes).map(([input, value]) => [input, { value }])) }));
 const rename = (id: string, event: Event) => run(() => f1.call(`${id}:calls.rename`, { name: (event.target as HTMLInputElement).value }));
@@ -35,7 +29,7 @@ const rename = (id: string, event: Event) => run(() => f1.call(`${id}:calls.rena
 
 <template>
   <div class="flows">
-    <p class="intro">What is here is found among the objects in the flow editor. Link an event to “Say” of a text to speech, and its sound to a browser that has its sound turned on. Link the microphone of a browser to a speech to text, and “Heard” to what is to happen.</p>
+    <p class="intro">In the flow editor, new ones are under Blocks, in Audio, and those that are here are among the objects. Link an event to “Say” of a text to speech, and its sound to a browser. Link the microphone of a browser to a speech to text, and “Heard” to what is to happen.</p>
     <p v-if="problem" role="alert">{{ problem }}</p>
     <section class="card" aria-label="Text to speech">
       <h2 class="card-heading"><span>Text to speech</span><button v-if="canChange" type="button" class="with-icon" @click="run(() => studio.makeSpeaker(freeName('Speaker', speakers)))"><Icon name="add" />New text to speech</button></h2>

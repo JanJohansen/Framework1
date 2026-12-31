@@ -15,6 +15,8 @@ export interface PluginOnPage {
   readonly parts: readonly PluginPartName[];
   /** Whether its entry belongs at the end of the navigation, since it is seldom used. */
   readonly isAtBottom: boolean;
+  /** Whether only administrators see it. For others, it has no `parts`. */
+  readonly isForAdministrators: boolean;
   /** Why its UI could not be loaded. */
   readonly problem?: string;
   /** Whether the plugin has got another UI since the page was loaded. The page keeps the one it has until it is loaded again. */

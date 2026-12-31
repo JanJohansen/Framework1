@@ -3,7 +3,7 @@
 import { computed, onScopeDispose, ref } from "vue";
 import { HistoryLink, historyPath } from "@f1/history-sdk";
 import { labelOf, spansOf, valueText } from "@f1/sdk";
-import { FittingText, useIsOffered, useOpenView } from "@f1/sdk/vue";
+import { FittingText, useCanOpenView, useIsOffered, useOpenView } from "@f1/sdk/vue";
 import type { Card, ValueCard } from "../types/layout.ts";
 import { lastSeen } from "./card-state.ts";
 import DayGraph from "./DayGraph.vue";
@@ -47,7 +47,12 @@ const note = computed(() => {
 const gauged = computed(() => (card.gauge && !isGone.value && !isEvent.value && (now.value?.value === undefined || typeof now.value.value === "number") ? card.gauge : undefined));
 const showsGraph = computed(() => !card.hidesGraph && !card.gauge && !isEvent.value && day.history.value !== undefined && spansOf(day.history.value.entries, day.from.value, day.now.value).length > 0);
 
-const open = () => (hasHistory.value ? openView("history", historyPath(card.object, card.output)) : openView("explorer", card.object));
+const canOpenExplorer = useCanOpenView("explorer");
+const canOpen = computed(() => hasHistory.value || canOpenExplorer.value);
+function open() {
+  if (hasHistory.value) openView("history", historyPath(card.object, card.output));
+  else if (canOpenExplorer.value) openView("explorer", card.object);
+}
 const title = computed(() => card.name ?? objectName.value);
 
 /** A long text is written on several lines instead of being too small to read. */
@@ -59,7 +64,7 @@ onScopeDispose(() => clearTimeout(timer));
 </script>
 
 <template>
-  <DoesNotAnswer v-if="object && !object.online" :name="title" :last-seen="lastSeen(object)" can-open @open="open" />
+  <DoesNotAnswer v-if="object && !object.online" :name="title" :last-seen="lastSeen(object)" :can-open="canOpen" @open="open" />
   <button v-else type="button" class="value-card" :title="`${objectName}: ${label}. Click for its history`" @click="open">
     <span class="inside">
       <span class="names">

@@ -194,11 +194,26 @@ Decided by the owner, 2026-12-28. It is in the category Display, is 480 × 240 p
 - **A line has at most 1,000 characters,** as in the other log of a script.
 - **What `setup` writes** the first time is written before F1 has asked for the log. The engine holds it back until F1 does.
 
+## Blocks from other plugins
+
+Some objects are made for a flow, such as a voice that speaks. The owner looked for them among the blocks, 2026-12-31. A plugin adds an entry there with `NewNodeTemplate` from the flow SDK, in a component that it gives to `fillTemplate` with the type of what is made:
+
+```vue
+<NewNodeTemplate title="Text to speech" description="Says a text" category="Audio" :picture="path" :make="makeSpeaker" />
+```
+
+- **`make` makes the object** when the user clicks the entry or drops it in the drawing, and returns its `id` and the `name` of the node. The editor then puts it there, as any object. An entry can also return an object that is there already, such as this browser.
+- **It can say which ports the node shows** from the start, with `shown` and `hidden`, such as "Say" and not the model. The user can change it as on any node.
+- **When it fails,** the flow editor shows the reason.
+- **The object belongs to the plugin.** It is not removed with the node, or with a draft that is discarded, so the plugin has a place where it can be removed.
+- **One component can have several entries,** and one that has no meaning right now is left out with `v-if`.
+- **The component shows nothing.** It exists while the list is there, and only for somebody who can change flows.
+
 ## The plugin template
 
 The made-up tank has a node with a body of its own: how full it is, and buttons for the wanted level. It is made by a plugin that knows nothing about the flow editor but its SDK.
 
 ## Not in this part
 
-- **Blocks from other plugins.** They can change how nodes look, and only the flow plugin and scripts can make new ones.
+- **Blocks of other plugins that run in the engine.** What they add makes an object of their own.
 - **Several values with zoom and events beside them,** which is the history browser.

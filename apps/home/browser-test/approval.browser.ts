@@ -51,7 +51,7 @@ test("a browser is approved, disabled, enabled and withdrawn from somewhere else
   const client: string = await page.evaluate(`localStorage.getItem("f1.name")`);
 
   await call("approve");
-  await page.waitFor("body", "Explorer");
+  await page.waitFor("nav a", "Admin");
   await call("setDisabled", { value: true });
   await page.waitFor("h1", "This browser is disabled");
   expect(await page.text()).not.toContain("Reading lamp");
@@ -60,7 +60,7 @@ test("a browser is approved, disabled, enabled and withdrawn from somewhere else
   await page.waitFor("h1", "This browser is disabled");
   expect(await page.text()).not.toMatch(/\d{3} \d{3}/);
   await call("setDisabled", { value: false });
-  await page.waitFor("body", "Explorer");
+  await page.waitFor("nav a", "Admin");
 
   await call("setDisabled", { value: true });
   await page.waitFor("h1", "This browser is disabled");

@@ -31,14 +31,13 @@ const services: ReadonlySet<string> = new Set([
   "button.press",
 ]);
 
-/** What is asked for only when an administrator has turned on Show video. */
+/** What asks a camera for its video, which is done only while somebody looks. */
 const videoCommands: ReadonlySet<string> = new Set(["camera/stream"]);
 
 /** The pictures of a camera, which Home Assistant gives to whoever has the token. */
 const picturesPath = /^\/api\/camera_proxy_stream\/camera\.[a-z0-9_]+$/;
 /** A video that has been asked for. Its address has a secret of its own. */
 const videoPath = /^\/api\/hls\/[a-f0-9]+\/[\w./]+$/;
-const notAllowed = "The video of cameras is not shown. An administrator can turn on Show video in Admin, under Configuration";
 
 /** One entity by its full name. Home Assistant would also accept `all`, or several names with a comma between. */
 const oneEntity = /^([a-z_]+)\.[a-z0-9_]+$/;
@@ -96,7 +95,7 @@ interface Message {
 }
 
 /** Finished when Home Assistant has accepted the token. */
-export async function connectToHomeAssistant({ address, token, showsVideo, onEnd, times }: ConnectionOptions): Promise<HomeAssistantConnection> {
+export async function connectToHomeAssistant({ address, token, onEnd, times }: ConnectionOptions): Promise<HomeAssistantConnection> {
   const { answerWithin, pingEvery } = { ...usualTimes, ...times };
   const url = webSocketAddress(address);
   const noAnswer = `No answer from ${url.host}`;
@@ -125,7 +124,6 @@ export async function connectToHomeAssistant({ address, token, showsVideo, onEnd
 
   const connection: HomeAssistantConnection = {
     async command(type, fields = {}, onEvent) {
-      if (videoCommands.has(type) && !showsVideo) throw new Error(notAllowed);
       if (!readCommands.has(type) && !videoCommands.has(type)) throw new Error(`"${type}" was not sent, because it is not on the list of what the plugin may read`);
       return send(type, fields, onEvent);
     },
@@ -146,7 +144,6 @@ export async function connectToHomeAssistant({ address, token, showsVideo, onEnd
       }
     },
     async fetchVideo(path, signal) {
-      if (!showsVideo) throw new Error(notAllowed);
       const base = baseAddress(address);
       // It is checked as it is sent, without what leads to another folder.
       const wanted = URL.canParse(path, base.origin) ? new URL(path, base.origin) : undefined;

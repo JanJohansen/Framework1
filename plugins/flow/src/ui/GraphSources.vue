@@ -2,7 +2,7 @@
 /** What a graph shows, in the panel at the right: what is linked to each input, and whether it is recorded. What is not begins empty each time the flow is opened. */
 import { computed, ref, watch } from "vue";
 import type { History } from "@f1/sdk";
-import { useOpenView } from "@f1/sdk/vue";
+import { useCanOpenView, useOpenView } from "@f1/sdk/vue";
 import { objectIdOf, type BlockNode } from "../types/drawing.ts";
 import { portOf } from "./node-view.ts";
 import PanelSection from "./PanelSection.vue";
@@ -10,6 +10,7 @@ import type { Editor } from "./use-editor.ts";
 
 const { node, editor } = defineProps<{ node: BlockNode; editor: Editor }>();
 const openView = useOpenView();
+const canOpenExplorer = useCanOpenView("explorer");
 
 const sources = computed(() => {
   const { nodes, links } = editor.drawing.value;
@@ -45,8 +46,8 @@ watch(
       <span>{{ name }}</span>
       <small v-if="isRecorded[address] === true">Recorded</small>
       <template v-else-if="isRecorded[address] === false">
-        <small>Not recorded, so it is drawn only from when the flow was opened. Recording can be turned on in the Explorer</small>
-        <button type="button" class="quiet" @click="openView('explorer', id)">Show in the Explorer</button>
+        <small>Not recorded, so it is drawn only from when the flow was opened.{{ canOpenExplorer ? " Recording can be turned on in the Explorer" : "" }}</small>
+        <button v-if="canOpenExplorer" type="button" class="quiet" @click="openView('explorer', id)">Show in the Explorer</button>
       </template>
     </div>
   </PanelSection>

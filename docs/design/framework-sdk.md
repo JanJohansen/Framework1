@@ -418,6 +418,7 @@ The entry point of the UI exports the components that the plugin wants to place 
 
 - **A plugin with a view always has an entry.** Without `navigation`, it has the name of the plugin and its first letter.
 - **`isAtBottom: true`** puts the entry at the bottom of the navigation. The others are sorted by title.
+- **`isForAdministrators: true`** leaves the view, the tool and the status out for [everybody else](main-frame.md#four-templates).
 - **A view exists only while it is open.** What should be kept is in the web address.
 
 ```ts

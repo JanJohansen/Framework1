@@ -12,7 +12,6 @@
   },
   "dependencies": {
     "@f1/dashboard-sdk": "workspace:*",
-    "@f1/explorer-sdk": "workspace:*",
     "@f1/history-sdk": "workspace:*",
     "@f1/sdk": "workspace:*",
     "d3-scale": "^4.0.3",

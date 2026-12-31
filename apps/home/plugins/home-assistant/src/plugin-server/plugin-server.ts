@@ -118,10 +118,7 @@ export function startPluginServer({ f1, times = {} }: PluginServerOptions): Plug
     return following.connection.callService(...call);
   };
 
-  /** Whether an administrator has turned on Show video. */
-  let showsVideo = false;
   const video: CameraVideo = {
-    isShown: () => showsVideo,
     async send(entityId, stream) {
       if (!following?.connection) throw new Error(noConnection);
       return sendCameraVideo(following.connection, entityId, stream);
@@ -262,7 +259,6 @@ export function startPluginServer({ f1, times = {} }: PluginServerOptions): Plug
     } catch (error) {
       return showConnection((error as Error).message);
     }
-    showsVideo = settings.showsVideo;
     following = { isOver: false };
     void keepFollowing(settings, following);
   });

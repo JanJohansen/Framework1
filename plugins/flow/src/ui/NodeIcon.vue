@@ -2,7 +2,7 @@
 /** A small picture of what a block does. An object that exists without the flow has the picture of a device. */
 import { isScript, scriptName } from "../types/script-types.ts";
 
-const { type } = defineProps<{ type?: string }>();
+const { type, picture } = defineProps<{ type?: string; /** The path of another picture, such as that of another plugin. */ picture?: string }>();
 const pictures: Record<string, string> = {
   "flow.toggle@1": "M8 7h8a5 5 0 0 1 0 10H8A5 5 0 0 1 8 7zM16 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4",
   "flow.set-value@1": "M4 12h9M10 8l4 4-4 4M18 6v12",
@@ -24,5 +24,5 @@ const device = "M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h
 </script>
 
 <template>
-  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="pictures[type && isScript(type) ? scriptName : (type ?? '')] ?? device" /></svg>
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="picture ?? pictures[type && isScript(type) ? scriptName : (type ?? '')] ?? device" /></svg>
 </template>

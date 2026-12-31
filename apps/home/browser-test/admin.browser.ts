@@ -57,7 +57,7 @@ test("the sign tells that somebody waits, and the client is approved after compa
   expect(await page.evaluate(`document.querySelectorAll("${clientRows}").length`)).toBe(1);
 
   await page.click(`${waitingList} button.primary`, "Approve");
-  await other.waitFor("nav a", "Explorer");
+  await other.waitFor("nav a", "Admin");
   await page.waitUntilGone(waitingList);
   await page.waitUntilGone(sign("alarm", "waiting for approval"));
   await page.waitFor(clientRows, otherName);
@@ -114,7 +114,7 @@ test("a browser says what it is, and is given a name when it is approved and lat
   await page.waitFor(`${clientRows} .name`, "Hall tablet");
   await page.waitFor('[aria-label="Remove Hall tablet"]');
   // Nothing has to be approved again.
-  await tablet.waitFor("nav a", "Explorer");
+  await tablet.waitFor("nav a", "Admin");
 });
 
 test("a client is refused, is told so and is not counted, and can be let ask again", async () => {
@@ -134,7 +134,7 @@ test("a client is refused, is told so and is not counted, and can be let ask aga
   await page.click('[aria-label="Refused clients"] button', "Let it ask again");
   await stranger.waitFor("h1", "Waiting for approval");
   await page.click(`${waitingList} button.primary`, "Approve");
-  await stranger.waitFor("nav a", "Explorer");
+  await stranger.waitFor("nav a", "Admin");
 });
 
 test("the last administrator cannot be disabled or stop being one, and the hub refuses it too", async () => {

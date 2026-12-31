@@ -118,10 +118,11 @@ test("what flows use is made and set on the page", async () => {
   while ((await value("speech/speaker/speaker", "voice")) !== "speech/voice/anna") await Bun.sleep(5);
 });
 
-test("a browser is a microphone and a speaker while it is turned on, and listens only while the button is held", async () => {
+test("a browser is a microphone and a speaker by itself, and listens only while the button is held", async () => {
   await page.click("[role=tab]", "This browser");
-  await page.click(`[aria-label="Use this browser as a microphone and a speaker"]`);
   await page.waitFor("button.hold", "Hold to talk");
+  const isAtTheTop = `document.querySelector('header button[aria-label="Talk to flows"]') !== null`;
+  expect(await page.evaluate(isAtTheTop)).toBe(false);
   const [browser] = Object.keys(await administrator.get({ type: "speech.browser@1" }));
   const connect = (from: string, to: string) => administrator.announce(to.replace(/\W/g, "-"), { type: ["link@1"], from, to });
   const links = [connect("speech/speaker/speaker:outputs.audio", `${browser}:inputs.speaker`), connect(`${browser}:outputs.microphone`, "speech/listener/listener:inputs.audio")];
@@ -129,6 +130,8 @@ test("a browser is a microphone and a speaker while it is turned on, and listens
   administrator.subscribe("speech/listener/listener:outputs.heard").onEvent(({ data }) => heard.push(data as string));
 
   await page.waitFor("section", "A flow is linked to the speaker here");
+  // A flow uses the microphone now.
+  await page.waitFor(`button[aria-label="Talk to flows"]`);
   await administrator.call("speech/speaker/speaker:calls.say", { text: "Dinner is ready" });
   await page.waitUntil("the sentence to be heard", "window.readHeard().length > 0");
 
@@ -144,25 +147,44 @@ test("a browser is a microphone and a speaker while it is turned on, and listens
   expect(heard[0]).toContain("aaaa");
   await page.waitUntil("the microphone to be let go of", "window.microphones === 0");
   for (const link of links) link.remove();
+  await page.waitUntilGone(`button[aria-label="Talk to flows"]`);
 });
 
-test("only one tab of a browser has the sound, and turning it off removes the object", async () => {
-  await page.waitFor(`button[aria-label="Talk to flows"]`);
+test("only one tab of a browser has the sound", async () => {
   // Another copy of the page is the same client, as another tab is.
   await page.evaluate(`{ const other = document.createElement("iframe"); other.src = "/?other#/speech/browser"; other.style.width = "900px"; document.body.append(other); }`);
   await page.waitUntil("the other copy to say where the sound is", `document.querySelector("iframe").contentDocument?.body?.innerText.includes("Another tab of this browser has the sound")`);
   await page.waitFor("button.hold", "Hold to talk");
   await page.evaluate(`document.querySelector("iframe").remove()`);
-  await page.click(`[aria-label="Use this browser as a microphone and a speaker"]`);
-  await page.waitUntilGone(`button[aria-label="Talk to flows"]`);
-  while (Object.keys(await administrator.get({ type: "speech.browser@1" })).length > 0) await Bun.sleep(5);
+});
+
+test("speech is made in the flow editor, among the blocks, and its voice is chosen beside the flow", async () => {
+  const flow = (await administrator.call("flow/engine:calls.create", { name: "Dinner" })) as string;
+  await page.goTo(`${home.address}/#/${flow}`);
+  await page.click(".left-panel [role=tab]", "Blocks");
+  const entry = '.left-panel section[aria-label="Audio"] .entry';
+  await page.click(entry, "Text to speech");
+  await page.waitFor(`[data-node][aria-label="Text to speech"]`);
+  await page.waitFor(`[data-node][aria-label="Text to speech"] [data-port="calls.say"]`);
+  await page.waitFor('.details select.voice option', "Anna, calm");
+  await page.choose(".details select.voice", "Anna, calm");
+  while ((await value("speech/speaker/text-to-speech", "voice")) !== "speech/voice/anna") await Bun.sleep(5);
+  await page.click(entry, "Text to speech");
+  await page.waitFor(`[data-node][aria-label="Text to speech 2"]`);
+  await page.click(entry, "Speech to text");
+  await page.waitFor(`[data-node][aria-label="Speech to text"]`);
+  await page.click(entry, "This browser");
+  await page.waitUntil("the browser in the drawing", `[...document.querySelectorAll("[data-node]")].some((node) => node.ariaLabel.endsWith(", sound"))`);
+  await page.type('.left-panel input[type=search]', "text to sp");
+  await page.waitUntilGone(entry, "This browser");
+  await page.waitFor(entry, "Text to speech");
 });
 
 test("somebody who is no administrator sees the voices, and changes nothing", async () => {
   const visitor = await home.openPage();
   await visitor.waitFor("h1", "Waiting for approval");
   await administrator.call(`client/${await visitor.evaluate(`localStorage.getItem("f1.name")`)}:calls.approve`, {});
-  await waitForEntries(visitor, 7);
+  await waitForEntries(visitor, 6);
   await visitor.goTo(at("voices:open=voice/anna"));
   await visitor.waitFor("h2", "Anna, calm");
   await visitor.waitFor("button", "Hear it");

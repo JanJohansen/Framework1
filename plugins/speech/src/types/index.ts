@@ -132,7 +132,7 @@ export const listener = defineType({
 export const speechBrowser = defineType({
   name: "speech.browser@1",
   names: { one: "Browser with sound", several: "Browsers with sound" },
-  description: "A browser that its user has turned on as a microphone and a speaker. It listens only while a button is held",
+  description: "A browser as a microphone and a speaker. It listens only while a button is held",
   inputs: { speaker: { portType: "stream", valueType: spoken, name: "Speaker", description: "What the browser plays" } },
   outputs: {
     microphone: { portType: "stream", valueType: { type: "audio@1", formats: [{ audio: "pcm-s16", sampleRate: 48000, channels: 1 }] }, name: "Microphone", description: "What is said while the button is held" },

@@ -20,7 +20,7 @@ beforeAll(async () => {
   await tablet.waitFor("h1", "Waiting for approval");
   await page.click("nav a", "Admin");
   await page.click("[aria-label='Waiting for approval'] li button.primary", "Approve");
-  await waitForEntries(tablet, 6);
+  await waitForEntries(tablet, 5);
   sender = await home.connectAdministrator("office");
   source = notificationsFrom(sender, "doors", { name: "Doors", description: "Notifications about the doors" });
 });
@@ -46,9 +46,26 @@ test("a popup is in the lower right corner, and closing it closes it on every pa
   await page.waitFor(`${bell}[title="No notifications"]`);
 });
 
-test("a popup covers nothing of the view, in any corner and at any width", async () => {
-  /** How many pixels of the view are below the popups, and whether the view still has most of the page. */
-  const look = () => page.evaluate(`((view, popups) => ({ covered: Math.max(0, Math.min(view.bottom, popups.bottom) - Math.max(view.top, popups.top)), hasRoom: view.height > innerHeight / 3 }))(document.querySelector("main > .shown").getBoundingClientRect(), document.querySelector(".popups").getBoundingClientRect())`);
+test("popups lie over the view and take no room from it, in any corner and at any width", async () => {
+  const sizeOfView = () => page.evaluate(`(({ x, y, width, height }) => ({ x, y, width, height }))(document.querySelector("main > .shown").getBoundingClientRect())`);
+  /** The corner that they are in, whether they are inside the view, and whether the view beside the first one can be clicked. */
+  const look = () => page.evaluate(`((view, popups, first) => {
+    const top = Math.min(...popups.map((each) => each.top)), bottom = Math.max(...popups.map((each) => each.bottom));
+    const isLeft = first.left - view.left < view.right - first.right;
+    const beside = document.elementFromPoint(isLeft ? first.right + 4 : first.left - 4, first.top + 4);
+    return {
+      corner: (top - view.top < view.bottom - bottom ? "Upper" : "Lower") + (isLeft ? " left" : " right"),
+      isInside: popups.every((each) => each.left >= view.left && each.right <= view.right && each.top >= view.top && each.bottom <= view.bottom),
+      isFreeBeside: beside.closest(".popups") === null,
+    };
+  })(document.querySelector("main > .shown").getBoundingClientRect(), [...document.querySelectorAll("${popup}")].map((each) => each.getBoundingClientRect()), document.querySelector("${popup}").getBoundingClientRect())`);
+  await page.resize(1440, 860);
+  await page.standStill();
+  const wide = await sizeOfView();
+  await page.resize(390, 760);
+  await page.standStill();
+  const narrow = await sizeOfView();
+  await page.resize(1440, 860);
   for (const name of ["one", "two", "three"]) await source.show({ key: name, title: `Window ${name} is open`, text: "It has been open for a long time", level: "warning" });
   await page.waitFor(`${popup}:nth-child(3)`);
   for (const corner of ["Upper left", "Upper right", "Lower left", "Lower right"]) {
@@ -56,11 +73,13 @@ test("a popup covers nothing of the view, in any corner and at any width", async
     await page.choose(".bell .window select", corner);
     await page.press("Escape");
     await page.standStill();
-    expect(await look()).toEqual({ covered: 0, hasRoom: true });
+    expect(await look()).toEqual({ corner, isInside: true, isFreeBeside: true });
+    expect(await sizeOfView()).toEqual(wide);
   }
   await page.resize(390, 760);
   await page.standStill();
-  expect(await look()).toEqual({ covered: 0, hasRoom: true });
+  expect((await look()).isInside).toBe(true);
+  expect(await sizeOfView()).toEqual(narrow);
   await page.resize(1440, 860);
   await source.end();
   await page.waitUntilGone(popup);

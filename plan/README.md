@@ -6,6 +6,13 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 ## Next
 
+**What the owner asked for after having tried flows** is built 2026-12-31 and is to be tried after an update:
+
+- **[Speech in the flow editor](16.2-speech/tickets/16-speech-blocks-in-the-flow-editor.md):** Blocks, Audio, "Text to speech", "Speech to text" and "This browser". Link an event to "Say" and its sound to the browser.
+- **[The sound of a browser](16.2-speech/tickets/17-the-sound-of-a-browser-by-itself.md)** is there without turning anything on. The browser asks for the microphone the first time that the button is held.
+- **[Video without a setting](16.3-video/tickets/05-video-without-a-setting.md),** and **[the Explorer only for administrators](5.2-explorer/tickets/17-only-for-administrators.md).**
+- **[Popups lie over the page](12.1-notifications/tickets/15-popups-lie-over-the-page.md)** and take no room from it.
+
 **[The interface of OpenAI](16.2-speech/tickets/12-the-interface-of-openai.md)** for speech, built 2026-12-31, is to be tried: another program uses the voices of F1 at `http://<the PC>:4310/v1`, with the key from the page Speech. That the server uses the graphics card of the PC works, as the owner confirmed the same day.
 
 **[Speech that begins sooner](16.2-speech/tickets/14-speech-begins-sooner.md)** is built 2026-12-31 and is to be tried after a restart, with Read aloud at an agent and a long answer. A voice must be chosen, unless the model is Pocket TTS.
@@ -16,7 +23,7 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 - **A browser as a camera:** the page Video, on the computer that F1 runs on or with HTTPS.
 - **The node Video** in flows, in Display: link the video of a camera to it. It can be a card on a dashboard, and so can the camera itself.
-- **The cameras of Home Assistant:** Admin, Configuration, Home Assistant, Show video. It is off until then, and F1 has asked no real camera for anything.
+- **The cameras of Home Assistant:** the video of a Reolink camera works in a flow, as the owner confirmed 2026-12-31. It no longer has to be turned on.
 
 **Next** are [model providers](14.1-the-orchestrator/tickets/28-model-providers.md), when the owner has answered the [question](questions.md) about them. English is by far the most important language for speech, and Danish is nice to have, as the owner said 2026-12-31. Then comes [progress and words everywhere](15.1-the-new-ui/tickets/20-progress-and-words-everywhere.md), which is agreed.
 
@@ -29,7 +36,7 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 - **The volume of a voice:** [Normalize the volume](16.2-speech/tickets/10-the-volume-of-a-voice.md) is turned on for a new voice, and can be turned on for one that is there already.
 - **Talking to an agent:** hold the button below the conversation, correct the text and send it, with Read aloud turned on. The voice is chosen under "This browser".
 - **Home 1** can use the models of the PC, with the same key on both computers and the address of the PC in Home 1. Windows then asks whether the port 4310 may be reached. This has only been tried on one computer.
-- **In flows** of Home 1: a browser that is turned on as a microphone and a speaker. It needs HTTPS.
+- **In flows** of Home 1: a browser is a microphone and a speaker. It needs HTTPS.
 
 
 The owner has tried the [notifications](12.1-notifications/spec.md), as confirmed 2026-12-29. What the owner found is built, in the tickets 09, 11, 12 and 13, and so is the first half of the [API of scripts](../docs/design/script-api.md#f1-in-scripts): scripts read with `f1`. Ticket 10, scripts that modify objects, is put off. The block [Log](7.2-the-look-of-nodes/tickets/09-the-log.md) works, as the owner confirmed 2026-12-29. The [example that finds low batteries](../plugins/flow/examples/low-batteries.f1.json) and the block Button work, as the owner confirmed 2026-12-29. So does [one command for a lamp](4.4-controlling-devices/tickets/06-one-command-for-a-lamp.md), confirmed the same day.
@@ -61,7 +68,7 @@ The owner has tried the most of it, 2026-12-29, and found that it works well. Th
 
 **To be tried first:** [the graph as an editor](14.1-the-orchestrator/tickets/18-the-graph-as-an-editor.md) in the [orchestrator of agents](14.1-the-orchestrator/spec.md), part 14.1, which is called Agents 1, built 2026-12-30. It is tried with `bun run agents`, and then `http://localhost:4300`. Qwen4 stays the model for agents, and the comparison with Muse-Glimmer has ended, as the owner decided the same day.
 
-**To be tried:** [what the review of Agents 1 found](14.1-the-orchestrator/tickets/26-what-the-review-found.md), which is corrected, [the owner's answers about it](14.1-the-orchestrator/tickets/27-the-answers-about-the-review.md), such as a limit of agents that is never exceeded and a button that stops all teams, [a command for each new folder](14.1-the-orchestrator/tickets/25-a-command-for-each-new-folder.md) of a task, and [popups that cover nothing](12.1-notifications/tickets/14-popups-cover-nothing.md), all built 2026-12-30.
+**To be tried:** [what the review of Agents 1 found](14.1-the-orchestrator/tickets/26-what-the-review-found.md), which is corrected, [the owner's answers about it](14.1-the-orchestrator/tickets/27-the-answers-about-the-review.md), such as a limit of agents that is never exceeded and a button that stops all teams, [a command for each new folder](14.1-the-orchestrator/tickets/25-a-command-for-each-new-folder.md) of a task, all built 2026-12-30.
 
 **To be tried:** the Explorer says which [plugin a type belongs to](5.2-explorer/tickets/16-the-plugin-of-a-type.md), built 2026-12-30.
 
@@ -148,7 +155,7 @@ The owner wants these later. Their order is not decided. Everything that is put 
 | 19 | [Scripts that modify objects](12.1-notifications/tickets/10-scripts-that-modify-objects.md). Put off by the owner, 2026-12-29. What it may change is agreed, 2026-12-30 | The owner wants it |
 | 20 | [Finding plugins to download](../docs/design/framework-and-apps.md#finding-plugins-to-download), with catalogues for each app. The owner wants F1 to be prepared for it, 2026-12-29 | Somebody makes a plugin that others want |
 | 21 | [Several repos](../docs/design/framework-and-apps.md#several-repos-later) for the framework and the apps, perhaps with a workspace in VS Code. The owner's idea, 2026-12-29 | A second app that is used, and an [investigation](questions.md#to-investigate) |
-| 22 | Blocks in flows from other plugins, which can only decide how nodes look today. Found 2026-12-29 | An app needs it |
+| 22 | Blocks of other plugins that run in the engine. They can decide how nodes look, and add entries that [make an object](../docs/design/node-ui.md#blocks-from-other-plugins). Found 2026-12-29 | An app needs it |
 | 24 | What the generic plugins call the platform. Some texts say F1, such as those about backups in Admin, also in an app with another name. Found with the [print shop](../docs/design/framework-and-apps.md#the-print-shop), 2026-12-29 | Another app that people use |
 | 25 | A plugin that may [add instances](../docs/design/framework-and-apps.md#several-instances-of-a-plugin) of another, when an administrator has allowed it. Only administrators can today | Something needs it, such as an orchestrator |
 | 26 | Removing `apps/server`, which leads an F1 from before 2026-12-29 to where the program is now when it gets a new version | No home runs such an old version |
@@ -158,6 +165,7 @@ The owner wants these later. Their order is not decided. Everything that is put 
 | 33 | Speech through the speakers in Home Assistant, which is a new thing for F1 to do in the home. The owner, 2026-12-31 | [Speech](16.2-speech/spec.md) works |
 | 34 | Listening without a button. The owner wants only hold to talk at first, 2026-12-31 | [Speech](16.2-speech/spec.md) works |
 | 35 | Models for images, such as those of Unsloth, through a [model provider](../docs/design/model-providers.md). The owner, 2026-12-31 | Model providers |
+| 36 | A page that is left for another one in the same tab stays connected for a while, since the browser keeps it for the button Back. F1 then says that the browser is online, and what a flow says there is not heard. Found 2026-12-31 | Somebody notices it |
 | 27 | [A fence](../docs/research/fencing-agents.md) held by the operating system around the commands of agents. The design is prepared for it, as the owner decided 2026-12-29 | Agents are to run commands without asking |
 
 Small things that can be done at any time:

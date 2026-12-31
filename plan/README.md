@@ -31,6 +31,8 @@ The owner has tried the most of it, 2026-12-29, and found that it works well. Th
 - **[Less that distracts](15.1-the-new-ui/tickets/15-less-that-distracts.md)** and [the rest](15.1-the-new-ui/tickets/16-the-rest-of-the-suggestions.md), above all on a dashboard while it is edited, in Recording of History, and on a phone.
 - **[Refusing a client](15.1-the-new-ui/tickets/17-refusing-a-client.md)** that waits, in Admin.
 
+**To be tried:** [calls and readings in the Explorer](15.1-the-new-ui/tickets/18-calls-and-readings.md), such as those of an agent, have a new layout, built 2026-12-31.
+
 **To be tried first:** [the graph as an editor](14.1-the-orchestrator/tickets/18-the-graph-as-an-editor.md) in the [orchestrator of agents](14.1-the-orchestrator/spec.md), part 14.1, which is called Agents 1, built 2026-12-30. It is tried with `bun run agents`, and then `http://localhost:4300`. Qwen4 stays the model for agents, and the comparison with Muse-Glimmer has ended, as the owner decided the same day.
 
 **To be tried:** [what the review of Agents 1 found](14.1-the-orchestrator/tickets/26-what-the-review-found.md), which is corrected, [the owner's answers about it](14.1-the-orchestrator/tickets/27-the-answers-about-the-review.md), such as a limit of agents that is never exceeded and a button that stops all teams, [a command for each new folder](14.1-the-orchestrator/tickets/25-a-command-for-each-new-folder.md) of a task, and [popups that cover nothing](12.1-notifications/tickets/14-popups-cover-nothing.md), all built 2026-12-30.

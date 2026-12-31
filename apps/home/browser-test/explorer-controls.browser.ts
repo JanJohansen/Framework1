@@ -47,6 +47,22 @@ test("a call has a field for each argument, and nothing is run while a required 
   expect(await page.evaluate(`document.querySelector('.object [role="status"]')`)).toBeNull();
 });
 
+const boxOf = (selector: string) => page.evaluate(`(({ left, right, top, bottom }) => ({ left, right, top, bottom }))(document.querySelector('${selector}').getBoundingClientRect())`) as Promise<Record<"left" | "right" | "top" | "bottom", number>>;
+
+test("the arguments of a call are beside its name, and the button is after them. In a narrow panel, they are below it", async () => {
+  const [name, times, run] = [await boxOf("#call-greet-name"), await boxOf("#call-greet-times"), await boxOf('[aria-label="Run Greet"]')];
+  const call = await boxOf(".port:has(.arguments) .what");
+  expect(call.right).toBeLessThanOrEqual(name.left);
+  expect(name.right).toBeLessThan(times.left);
+  expect(times.right).toBeLessThan(run.left);
+  expect(run.left - times.right).toBeLessThan(80);
+  await page.resize(390, 900);
+  const narrow = [await boxOf(".port:has(.arguments) .what"), await boxOf("#call-greet-name"), await boxOf('[aria-label="Run Greet"]')];
+  expect(narrow[0]!.bottom).toBeLessThanOrEqual(narrow[1]!.top);
+  expect(narrow[2]!.right).toBeLessThanOrEqual(390);
+  await page.resize(1280, 900);
+});
+
 test("a call that is run shows the result of the owner, below it", async () => {
   await page.type("#call-greet-name", "hall");
   await page.click(".object button", "Run Greet");

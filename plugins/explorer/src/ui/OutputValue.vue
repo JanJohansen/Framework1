@@ -27,6 +27,7 @@ const titleOf = (time: number | undefined) => [time !== undefined && `${port.isE
   </template>
   <component :is="isDebug ? 'span' : 'button'" v-else :type="isDebug ? undefined : 'button'" :class="{ 'quiet value-button': !isDebug }" :title="isDebug ? undefined : titleOf(reading.time)" @click="!isDebug && shown.showHistory(port.name)">
     <small v-if="reading.text === undefined">{{ port.isEvent ? "nothing since you opened it" : "no value yet" }}</small>
+    <small v-else-if="reading.text === ''">empty</small>
     <span v-else class="reading"><span v-if="port.color" class="swatch" :style="{ background: port.color }" aria-hidden="true" />{{ reading.text }}<small v-if="reading.unit" class="unit">{{ reading.unit }}</small></span>
   </component>
 </template>
@@ -35,6 +36,7 @@ const titleOf = (time: number | undefined) => [time !== undefined && `${port.isE
 small {
   color: var(--f1-quiet);
   font-size: var(--f1-text-small);
+  font-weight: normal;
   line-height: 1.35;
 }
 

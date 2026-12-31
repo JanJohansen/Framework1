@@ -1,11 +1,11 @@
 <script setup lang="ts">
 /**
  * The ports of the selected object, in a card for what can be controlled, one for what is only read, and one for the settings. What goes in is on the left and
- * what comes out on the right, as on a node in a flow, with one row for an input and an output with the same name. With little room, the last day and when it
+ * what comes out on the right, as on a node in a flow, with one row for an input and an output with the same name. In a card where nothing goes in, what comes out has that room too. With little room, the last day and when it
  * was measured are left out. It is `PortTable` for the plugins, which can choose the ports, and they are then in one card.
  */
 import { computed } from "vue";
-import { groupsOf, rowsOf } from "./port-rows.ts";
+import { groupsOf, rowsOf, type PortRow } from "./port-rows.ts";
 import PortTableRow from "./PortTableRow.vue";
 import { useShownObject } from "./use-shown-object.ts";
 
@@ -16,14 +16,16 @@ const groups = computed(() => {
   const all = rowsOf(shown);
   return ports === undefined ? groupsOf(all) : [{ title: undefined, rows: ports.flatMap((name) => all.filter(({ input, output, call }) => (input ?? output ?? call)!.name === name)) }];
 });
+const hasInputs = (rows: readonly PortRow[]) => rows.some(({ input }) => input);
+const onlyReads = (rows: readonly PortRow[]) => rows.every(({ input, call }) => !input && !call);
 </script>
 
 <template>
   <div class="tables">
-    <div v-for="{ title, rows } in groups" :key="title ?? ''" class="card table" role="table" :aria-label="title ?? 'Ports'">
+    <div v-for="{ title, rows } in groups" :key="title ?? ''" class="card table" :class="{ 'only-reads': onlyReads(rows) }" role="table" :aria-label="title ?? 'Ports'">
       <div class="head" role="row">
         <strong role="columnheader">{{ title ?? "Property" }}</strong>
-        <span role="columnheader" aria-label="Input">{{ rows.some(({ input, call }) => input ?? call) ? "Input" : "" }}</span>
+        <span role="columnheader" aria-label="Input">{{ hasInputs(rows) ? "Input" : "" }}</span>
         <span role="columnheader" aria-label="Output">{{ rows.some(({ output }) => output) ? "Output" : "" }}</span>
         <span role="columnheader" class="wide" aria-label="Last day">{{ rows.some(({ output }) => output) ? "Last day" : "" }}</span>
         <span role="columnheader" class="wide" aria-label="Measured">{{ rows.some(({ output }) => output) ? "Measured" : "" }}</span>
@@ -61,6 +63,16 @@ const groups = computed(() => {
 
 .head > :nth-child(3) {
   text-align: right;
+}
+
+/* A long text has room there, and is right beside its name. */
+.only-reads > .head > :nth-child(2) {
+  display: none;
+}
+
+.only-reads > .head > :nth-child(3),
+.only-reads > :deep(.port > .out) {
+  grid-column: 2 / 4;
 }
 
 .head strong {

@@ -55,6 +55,8 @@ type Live = Partial<Pick<LiveObject, "outputs" | "inputs" | "calls">>;
 
 /** How long a value can be before the page shortens it. */
 const shownLength = 120;
+/** How many lines of a list are shown at first. */
+const shownLines = 8;
 
 /** How many events of a followed event are kept, the latest first. */
 export const latestEventCount = 100;
@@ -126,12 +128,14 @@ export function isDebugName(name: string): boolean {
   return name.startsWith("_");
 }
 
-/** The text of a value, with a list written one item on each line, and a record written as JSON. */
+/** The text of a value, with one line for each item of a list and for each field of a record. What has more inside it is written as JSON. */
 export function textOf(value: unknown): string {
   if (value === undefined) return "";
   if (typeof value === "string") return value;
   if (Array.isArray(value) && value.every((item) => typeof item === "string")) return value.join("\n");
   if (typeof value === "number" || typeof value === "boolean") return String(value);
+  const fields = value === null || Array.isArray(value) ? undefined : Object.entries(value);
+  if (fields?.every(([, field]) => ["string", "number", "boolean"].includes(typeof field))) return fields.map(([name, field]) => `${labelOf(name)}: ${field}`).join("\n");
   return JSON.stringify(value);
 }
 
@@ -142,8 +146,12 @@ export function choiceNamesOf(valueType: unknown): ReadonlyMap<unknown, string> 
   return new Map(choices.flatMap(({ value, name }: { value: unknown; name?: unknown }) => (typeof name === "string" ? [[value, name]] : [])));
 }
 
-/** The part of a text that is shown at first, and whether there is more to open. */
+/** The part of a text that is shown at first, and whether there is more to open. A list is cut off between its lines, and not inside one. */
 export function shortened(text: string, length = shownLength): { short: string; isLong: boolean } {
+  const lines = text.split("\n");
+  if (length === shownLength && lines.length > 1 && lines.every((line) => line.length <= length)) {
+    return lines.length > shownLines ? { short: `${lines.slice(0, shownLines).join("\n")}\n…`, isLong: true } : { short: text, isLong: false };
+  }
   return text.length > length ? { short: `${text.slice(0, length)}…`, isLong: true } : { short: text, isLong: false };
 }
 

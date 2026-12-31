@@ -58,3 +58,4 @@ By the owner, 2026-12-31, about the [evaluation](tickets/11-the-pages-as-a-user-
 | [15 Less that distracts](tickets/15-less-that-distracts.md) | To be tried |
 | [16 The rest of the suggestions](tickets/16-the-rest-of-the-suggestions.md) | To be tried |
 | [17 Refusing a client](tickets/17-refusing-a-client.md) | To be tried |
+| [18 Calls and readings in the Explorer](tickets/18-calls-and-readings.md) | To be tried |

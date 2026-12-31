@@ -1,19 +1,17 @@
 <script setup lang="ts">
 /**
- * The cell of a call of the selected object, with the button that runs it, and below the row one for each argument
- * and what the owner has answered: the result, or the error. Anybody may run a call. Missing or wrong arguments are shown next to their
- * field, and then the call is not run.
+ * The cell of a call of the selected object: a field for each argument, the button that runs it after them, and below what the owner has
+ * answered: the result, or the error. Anybody may run a call. Missing or wrong arguments are shown at their field, and then the call is
+ * not run.
  */
-import { reactive, ref, useId } from "vue";
+import { reactive, ref } from "vue";
+import DescribedName from "./DescribedName.vue";
 import FieldControl from "./FieldControl.vue";
 import { messageOf, textOf } from "./object-details.ts";
 import { givenOf, type CallPanel } from "./port-controls.ts";
-import PortRow from "./PortRow.vue";
 import { useShownObject } from "./use-shown-object.ts";
 
-defineOptions({ inheritAttrs: false });
 const { call } = defineProps<{ call: CallPanel }>();
-const formId = useId();
 const shown = useShownObject();
 
 const drafts = reactive<Record<string, unknown>>({});
@@ -40,58 +38,60 @@ async function run() {
 </script>
 
 <template>
-  <div role="cell" v-bind="$attrs">
-    <!-- The arguments are below, and Enter in one of them runs the call too. -->
-    <button type="submit" :form="formId" :aria-label="`Run ${call.label}`" :disabled="!call.isPresent || shown.runningCall !== ''">{{ shown.runningCall === call.name ? "Running …" : "Run" }}</button>
-    <small v-if="!call.isPresent"> not there right now</small>
-  </div>
-  <form :id="formId" class="arguments" @submit.prevent="run">
-    <div v-for="row in call.controls.rows" :key="row.name" class="argument">
-      <PortRow :name="row.label" :description="row.description">
-        <template v-if="call.controls.optional.includes(row.name)" #after-name><small> optional</small></template>
+  <div role="cell" class="call" :class="{ 'has-arguments': call.controls.rows.length > 0 }">
+    <form class="arguments" @submit.prevent="run">
+      <div v-for="row in call.controls.rows" :key="row.name" class="argument">
+        <span class="title"><DescribedName :name="row.label" :description="row.description" /><template v-if="call.controls.optional.includes(row.name)">, optional</template></span>
         <FieldControl :id="`call-${call.name}-${row.name}`" :row="row" :disabled="!call.isPresent" :model-value="drafts[row.name]" @update:model-value="(value) => (drafts[row.name] = value)" />
-        <template v-if="problems[row.name]" #below><p class="problem" role="alert">{{ problems[row.name] }}</p></template>
-      </PortRow>
-    </div>
+        <p v-if="problems[row.name]" class="problem" role="alert">{{ problems[row.name] }}</p>
+      </div>
+      <!-- Enter in one of the fields runs the call too. -->
+      <button :aria-label="`Run ${call.label}`" :disabled="!call.isPresent || shown.runningCall !== ''">{{ shown.runningCall === call.name ? "Running …" : "Run" }}</button>
+      <small v-if="!call.isPresent">not there right now</small>
+    </form>
     <p v-if="outcome.result !== undefined" class="result" role="status">{{ outcome.result }}</p>
     <p v-if="outcome.failure" class="problem" role="alert">{{ outcome.failure }}</p>
-  </form>
+  </div>
 </template>
 
 <style scoped>
 .arguments {
-  grid-column: 1 / -1;
+  align-items: start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--f1-step) * 2) calc(var(--f1-step) * 3);
+}
+
+/* The description of an argument is placed in it, see DescribedName. */
+.argument {
+  align-content: start;
+  display: grid;
+  flex: 1 1 10rem;
+  gap: var(--f1-step);
+  max-width: 15rem;
   min-width: 0;
+  position: relative;
 }
 
-/* The arguments belong to the call above them, so they are moved in and have no lines between them. */
-.argument :deep(.port) {
-  border-top: none;
-  min-height: 2.6rem;
-  padding-block: calc(var(--f1-step) * 0.5);
-  padding-inline: calc(var(--f1-step) * 3) 0;
+/* A number is short, and the button is right after it. */
+.argument:has([type="number"]) {
+  flex: 0 1 auto;
 }
 
-.argument :deep(.what) {
-  color: var(--f1-quiet);
-  font-weight: normal;
-}
-
-/* Below the button, instead of at the other end of the table. */
-@container object (min-width: 44rem) {
-  .arguments {
-    grid-column: 2 / -1;
-    max-width: 28rem;
-  }
-
-  .argument :deep(.port) {
-    padding-inline: 0;
-  }
-}
-
+.title,
 small {
   color: var(--f1-quiet);
   font-size: var(--f1-text-small);
+  line-height: 1.35;
+}
+
+/* Beside the fields, and not beside their names. */
+.has-arguments button {
+  margin-top: calc(var(--f1-text-small) * 1.35 + var(--f1-step));
+}
+
+.has-arguments small {
+  align-self: end;
 }
 
 .result,
@@ -103,5 +103,17 @@ small {
 
 .problem {
   color: var(--f1-bad);
+}
+
+/* There is one below the other. */
+@container object (max-width: 43.99rem) {
+  .argument {
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  .has-arguments button {
+    margin-top: 0;
+  }
 }
 </style>

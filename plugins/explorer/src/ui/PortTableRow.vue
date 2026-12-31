@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** A row of `PortTable`. What does not fit in a cell, such as the arguments of a call or an error, is below them with the whole width. */
+/** A row of `PortTable`. A call has its arguments beside its name, or below it when there is little room. What does not fit in a cell, such as an error, is below them with the whole width. */
 import CallCell from "./CallCell.vue";
 import DayButton from "./DayButton.vue";
 import DescribedName from "./DescribedName.vue";
@@ -60,6 +60,27 @@ const shown = useShownObject();
   grid-column: 2;
 }
 
+/* It has nothing that comes out, so it has that room too. */
+.port > :deep(.call) {
+  grid-column: 2 / -1;
+}
+
+.port > :deep(.call.has-arguments) {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
+/* The names of the call and of its arguments are on one line. */
+.port:has(> .has-arguments) {
+  align-items: start;
+  padding-block: calc(var(--f1-step) * 2);
+  row-gap: calc(var(--f1-step) * 1.5);
+}
+
+.port:has(> .has-arguments) > .what {
+  grid-column: 1 / -1;
+}
+
 .out {
   font-variant-numeric: tabular-nums;
   font-weight: 650;
@@ -98,6 +119,15 @@ const shown = useShownObject();
   .port {
     column-gap: calc(var(--f1-step) * 4);
     padding-inline: calc(var(--f1-step) * 4);
+  }
+
+  .port:has(> .has-arguments) > .what {
+    grid-column: 1;
+  }
+
+  .port > :deep(.call.has-arguments) {
+    grid-column: 2 / -1;
+    grid-row: 1;
   }
 
   .out {

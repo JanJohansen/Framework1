@@ -104,7 +104,9 @@ test("the value is text, with lists one line each, and records are written out",
   expect(textOf(21.5)).toBe("21.5");
   expect(textOf(false)).toBe("false");
   expect(textOf(["a", "b"])).toBe("a\nb");
-  expect(textOf({ red: 255, green: 0 })).toBe('{"red":255,"green":0}');
+  expect(textOf({ red: 255, isWarm: true })).toBe("Red: 255\nIs warm: true");
+  expect(textOf({ place: { room: "Hall" } })).toBe('{"place":{"room":"Hall"}}');
+  expect(textOf({})).toBe("");
   expect(textOf(undefined)).toBe("");
 });
 
@@ -112,6 +114,9 @@ test("a long value is shortened, and a short one is not", () => {
   const long = "x".repeat(300);
   expect(shortened(long)).toEqual({ short: `${"x".repeat(120)}…`, isLong: true });
   expect(shortened("short")).toEqual({ short: "short", isLong: false });
+  const list = (count: number) => Array.from({ length: count }, (_, place) => `${place} ${"x".repeat(50)}`).join("\n");
+  expect(shortened(list(8))).toEqual({ short: list(8), isLong: false });
+  expect(shortened(list(9))).toEqual({ short: `${list(8)}\n…`, isLong: true });
 });
 
 test("the errors of the object are its error output, as text", () => {

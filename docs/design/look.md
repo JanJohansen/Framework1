@@ -80,6 +80,7 @@ Plain elements get the look by themselves, as [today](main-frame.md#common-look)
 | `LevelSign` | How serious something is: the red triangle or the yellow exclamation mark, alone or on the corner of an icon |
 | `ProblemText` | What fails, with the large triangle and the red background |
 | `ProgressText` | [What takes time](#progress), such as "Generating" |
+| `VideoPicture` | The [video of a camera](video.md#the-picture-on-a-page), which it receives only while it is seen |
 | `FittingText` | A value and its unit, as large as its place allows. It measures the text, since a style cannot do that for "false" and "21.5" alike |
 
 - **The signs come from the list of [notification levels](notifications.md#levels),** which has a colour and an icon for each. The icon of a warning becomes the exclamation mark, and that of an alarm the triangle, so that a popup, the bell and the navigation all say it alike. The shapes are different, for those who do not see the colours.

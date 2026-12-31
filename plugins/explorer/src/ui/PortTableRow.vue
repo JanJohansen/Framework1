@@ -1,5 +1,8 @@
 <script setup lang="ts">
 /** A row of `PortTable`. A call has its arguments beside its name, or below it when there is little room. What does not fit in a cell, such as an error, is below them with the whole width. */
+import { computed, ref } from "vue";
+import { standardTypeOf, type AnyValueType } from "@f1/sdk";
+import { VideoPicture } from "@f1/sdk/vue";
 import CallCell from "./CallCell.vue";
 import DayButton from "./DayButton.vue";
 import DescribedName from "./DescribedName.vue";
@@ -10,8 +13,11 @@ import OutputValue from "./OutputValue.vue";
 import type { PortRow } from "./port-rows.ts";
 import { useShownObject } from "./use-shown-object.ts";
 
-defineProps<{ row: PortRow }>();
+const { row } = defineProps<{ row: PortRow }>();
 const shown = useShownObject();
+const isVideo = computed(() => row.output?.streamText !== undefined && row.output.valueType !== undefined && standardTypeOf(row.output.valueType as AnyValueType).type === "video@1");
+/** A camera runs only when somebody asks to see it. */
+const showsVideo = ref(false);
 </script>
 
 <template>
@@ -21,7 +27,7 @@ const shown = useShownObject();
     <InputCell v-else-if="row.input" class="in" :input="row.input" :has-output="row.output !== undefined" />
     <CallCell v-else-if="row.call" class="in" :call="row.call" />
     <div v-else class="in" role="cell" aria-label="No input" />
-    <div v-if="row.output?.streamText !== undefined" class="out stream" role="cell">{{ row.output.streamText }}</div>
+    <div v-if="row.output?.streamText !== undefined" class="out stream" role="cell">{{ row.output.streamText }} <button v-if="isVideo" type="button" :aria-pressed="showsVideo" @click="showsVideo = !showsVideo">{{ showsVideo ? "Hide" : "Show" }}</button></div>
     <template v-else-if="row.output">
       <div class="out" role="cell"><OutputValue :port="row.output" /></div>
       <div class="wide" role="cell"><DayButton v-if="row.output.isPresent" :port="row.output" /></div>
@@ -29,6 +35,7 @@ const shown = useShownObject();
       <EarlierEvents v-if="row.output.isEvent" :port="row.output" />
     </template>
     <div v-else class="out" role="cell" aria-label="No output" />
+    <div v-if="isVideo && showsVideo" class="video" role="cell"><VideoPicture :address="`${shown.object.id}:outputs.${row.output!.name}`" :label="`${row.label} of ${shown.object.name ?? shown.object.id}`" /></div>
   </div>
 </template>
 
@@ -97,6 +104,14 @@ const shown = useShownObject();
   color: var(--f1-quiet);
   font-size: var(--f1-text-small);
   font-weight: normal;
+}
+
+.video {
+  aspect-ratio: 16 / 9;
+  grid-column: 1 / -1;
+  margin-block: calc(var(--f1-step) * 2);
+  max-width: 40rem;
+  min-width: 0;
 }
 
 .wide {

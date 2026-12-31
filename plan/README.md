@@ -12,6 +12,12 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 **[Edda](16.2-speech/tickets/15-edda-and-plapre.md),** which hears Danish, is built 2026-12-31 and is to be tried: restart Agents 1, install it under Models on the page Speech, and hold the button for talking while answers are read aloud in Danish.
 
+**[Video](16.3-video/spec.md)** is built 2026-12-31 while the owner was away, for Home 1, and is to be reviewed and tried. Everything has been tested with made-up cameras only. Restart Home 1 first. Then:
+
+- **A browser as a camera:** the page Video, on the computer that F1 runs on or with HTTPS.
+- **The node Video** in flows, in Display: link the video of a camera to it. It can be a card on a dashboard, and so can the camera itself.
+- **The cameras of Home Assistant:** Admin, Configuration, Home Assistant, Show video. It is off until then, and F1 has asked no real camera for anything.
+
 **Next** are [model providers](14.1-the-orchestrator/tickets/28-model-providers.md), when the owner has answered the [question](questions.md) about them. English is by far the most important language for speech, and Danish is nice to have, as the owner said 2026-12-31. Then comes [progress and words everywhere](15.1-the-new-ui/tickets/20-progress-and-words-everywhere.md), which is agreed.
 
 **What the owner found when speech was tried first** is built 2026-12-31, in the tickets [11](16.2-speech/tickets/11-what-the-owner-found.md) of speech and [19](15.1-the-new-ui/tickets/19-progress-tabs-and-words.md) of the UI. The generation of speech is good, and the PC serves both the language model and the voices.
@@ -73,6 +79,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 | --- | --- | --- |
 | **16. Speech and streams** | [16.1 Streams](16.1-streams/spec.md): sound, and later video, goes from one object to another | Done |
 | | [16.2 Speech](16.2-speech/spec.md): a plugin that speaks and listens, with voices that are made on a page | To be tried |
+| | [16.3 Video](16.3-video/spec.md): cameras on dashboards, in flows and in the Explorer | To be tried |
 | **15. A new UI** | [15.1 The new UI](15.1-the-new-ui/spec.md): more modern and unified, with themes, and without a UI library | To be tried |
 | **14. An orchestrator of agents** | [14.1 The orchestrator](14.1-the-orchestrator/spec.md): an app that shows and controls AI agents, alone or in teams | To be tried |
 | **13. A framework for any app** | [13.1 The framework and apps](13.1-the-framework-and-apps/spec.md): the framework knows nothing about homes, the home automation app Home 1 is built on top of it, and plugins are found and then added by an administrator. The design is agreed | Done |
@@ -126,7 +133,7 @@ The owner wants these later. Their order is not decided. Everything that is put 
 | 4 | Access rules for dashboards: who may see and change which. The owner wants them, but not at first, 2026-12-26 | Dashboards, and together with 1 |
 | 5 | [Card types from plugins](../docs/design/card-types.md), part 10.4. The design is agreed, 2026-12-30. Put off by the owner, 2026-12-27 | The owner wants it |
 | 6 | Scripts that decide what a [page that fills itself](10.2-pages-that-fill-themselves/spec.md) shows | It is seen what its choices cannot do |
-| 7 | More types of cards for dashboards, such as pictures and cameras, and a gauge as a block in flows | The owner chooses which |
+| 7 | More types of cards for dashboards, such as pictures, and a gauge as a block in flows | The owner chooses which |
 | 8 | [Plugins from outside this repo](../docs/architecture.md#developing-and-deploying-plugins-separately): updating them, and the fallback with the plugin's own Vue. Agreed in the architecture, and put off by the specs of 4.1 and 5.1. The description file and finding plugins in a folder are in [part 13.1](13.1-the-framework-and-apps/spec.md) | Somebody makes a plugin outside this repo |
 | 10 | Subflows: a flow that is used as a node in other flows, also as a type that is made once and reused in many places, as [script types](../docs/design/script-types.md) are. The owner asked for it, 2026-12-27 | A design discussion |
 | 11 | Choosing what [agents](../docs/design/mcp.md#what-leaves-the-home) do not see, such as a plugin with names of people. It is a list that an administrator chooses, empty from the start, as the owner agreed 2026-12-30 | The owner wants to hold something back |
@@ -145,7 +152,7 @@ The owner wants these later. Their order is not decided. Everything that is put 
 | 26 | Removing `apps/server`, which leads an F1 from before 2026-12-29 to where the program is now when it gets a new version | No home runs such an old version |
 | 28 | How the [prototype of the orchestrator](14.1-the-orchestrator/tickets/01-a-prototype-of-what-is-seen.md) looks. The owner finds so far that it works well, and lets another agent look at the visual side, 2026-12-30 | The owner brings what that agent finds |
 | 31 | A complete refactor of the UI with a UI library for the general things, such as buttons, texts, small popups and badges, so that F1 is much more modern, attractive and unified, and with themes to choose from. The owner wants it, 2026-12-30, and does not mean the flow editor, which needs no library. It replaces the [decision from 2026-12-24](5.5-the-look-of-the-ui/spec.md#decisions) to use none. Number 28 can be a part of it. The owner decided the same day: a theme is a set of colours, corners, spacing and font that each person chooses for their browser, in dark and in light, and an app says which one it begins with. The library is chosen by looking at the same real pages of F1, made with two or three of them. Another agent gives a third opinion on the choice | New research |
-| 32 | Video from Home Assistant, such as that of the Reolink cameras, on a dashboard. [Streams](16.1-streams/spec.md) are prepared for it. The owner, 2026-12-31 | The owner wants it |
+| 32 | What [video](16.3-video/spec.md) does not do yet: recording, motion found by F1, two-way sound, turning a camera, a still picture as a value, and WebRTC, which has less delay | The owner wants it, after having tried video |
 | 33 | Speech through the speakers in Home Assistant, which is a new thing for F1 to do in the home. The owner, 2026-12-31 | [Speech](16.2-speech/spec.md) works |
 | 34 | Listening without a button. The owner wants only hold to talk at first, 2026-12-31 | [Speech](16.2-speech/spec.md) works |
 | 35 | Models for images, such as those of Unsloth, through a [model provider](../docs/design/model-providers.md). The owner, 2026-12-31 | Model providers |

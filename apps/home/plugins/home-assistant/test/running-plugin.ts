@@ -78,7 +78,7 @@ export function deviceOfEntity(entityId: string) {
 }
 
 /** Finished when the objects of the home are there. */
-export async function runPlugin(madeUp: FakeHome, times: Partial<PluginTimes> = {}): Promise<RunningPlugin> {
+export async function runPlugin(madeUp: FakeHome, times: Partial<PluginTimes> = {}, settings: { showsVideo?: boolean } = {}): Promise<RunningPlugin> {
   const hub = await startTestHub({ plugins: ["home-assistant"], times: { historyAfter: 20, offlineAfter } });
   const browser = await hub.connect("browser-1");
   const home = startFakeHomeAssistant(madeUp);
@@ -88,7 +88,7 @@ export async function runPlugin(madeUp: FakeHome, times: Partial<PluginTimes> = 
   const deviceIdOf = (entityId: string) => madeUp.registry?.find(({ entity_id }) => entity_id === entityId)?.device_id as string;
   async function start() {
     f1 = await hub.connect("home-assistant");
-    await hub.configure("home-assistant/connection", { address: home.address, token: home.token });
+    await hub.configure("home-assistant/connection", { address: home.address, token: home.token, ...settings });
     plugin = startPluginServer({ f1, times: { ...shortTimes, ...times } });
     await plugin.ready;
     // The hub answers in order, so it has handled what was sent before.

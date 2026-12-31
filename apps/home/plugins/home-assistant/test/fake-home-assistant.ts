@@ -1,3 +1,5 @@
+import { createFakeCamera, type FakeCamera, type FakeCameraOptions } from "./fake-camera.ts";
+
 /** The state of a made-up entity. Times are in seconds since 1970, as in Home Assistant. */
 export interface FakeEntity {
   state: string;
@@ -45,6 +47,8 @@ export interface FakeHome extends FakeLists {
   /** Every change that is still kept of an entity, in the order of time. */
   past?: Record<string, FakePast[]>;
   statistics?: Record<string, FakeHour[]>;
+  /** The entities that have video. */
+  cameras?: Record<string, FakeCameraOptions>;
 }
 
 /** A question about history. */
@@ -77,6 +81,7 @@ export interface FakeHomeAssistant {
   /** Every command that asks for something to be done. */
   readonly calls: FakeCall[];
   readonly historyQuestions: FakeHistoryQuestion[];
+  readonly cameras: Record<string, FakeCamera>;
   /** The lamps still take commands, but from now on they change only when the test says so. */
   holdLamps(): void;
   /** The next one that subscribes to the entities is told nothing about them. */
@@ -116,9 +121,10 @@ const knownServices = ["light.turn_on", "light.turn_off", "switch.turn_on", "swi
 /** The events that a user who is not an administrator may subscribe to, among those used here. */
 const allowedEvents = ["entity_registry_updated", "device_registry_updated", "area_registry_updated", "core_config_updated"];
 
-export function startFakeHomeAssistant({ entities: given, registry = [], devices = [], areas = [], past = {}, statistics = {} }: FakeHome): FakeHomeAssistant {
+export function startFakeHomeAssistant({ entities: given, registry = [], devices = [], areas = [], past = {}, statistics = {}, cameras: videos = {} }: FakeHome): FakeHomeAssistant {
   const token = "made-up-token-5f2a";
   const received: string[] = [];
+  const cameras = Object.fromEntries(Object.entries(videos).map(([entityId, options]) => [entityId, createFakeCamera(entityId, token, options)]));
   const calls: FakeCall[] = [];
   const historyQuestions: FakeHistoryQuestion[] = [];
   let areLampsHeld = false;
@@ -205,10 +211,16 @@ export function startFakeHomeAssistant({ entities: given, registry = [], devices
   const server = Bun.serve<FakeSocket>({
     hostname: "127.0.0.1",
     port: 0,
-    fetch(request, server) {
+    // The answer about video can take as long as the video does.
+    idleTimeout: 0,
+    async fetch(request, server) {
       const isApi = new URL(request.url).pathname === "/api/websocket";
       if (isDown) return new Response("Starting", { status: 503 });
       if (isApi && server.upgrade(request, { data: { isAccepted: false, eventSubscriptions: new Map() } })) return;
+      for (const camera of Object.values(cameras)) {
+        const answer = await camera.answer(request);
+        if (answer) return answer;
+      }
       return new Response("Not found", { status: 404 });
     },
     websocket: {
@@ -238,6 +250,7 @@ export function startFakeHomeAssistant({ entities: given, registry = [], devices
         if (type === "ping") return answer({ id, type: "pong" });
         const historyAnswer = { "history/history_during_period": pastOf, "recorder/statistics_during_period": statisticsOf }[type as string];
         if (historyAnswer && failure === undefined) return answer({ id, type: "result", success: true, result: historyAnswer(message) });
+        if (type === "camera/stream" && failure === undefined) return answer({ id, type: "result", success: true, result: { url: cameras[message.entity_id]!.playlist } });
         const isKnown = type === "call_service" ? knownServices.includes(call.service) : Object.hasOwn(results, type) && (type !== "subscribe_events" || allowedEvents.includes(event_type));
         if (failure !== undefined || !isKnown) {
           return answer({ id, type: "result", success: false, error: { code: "unknown_error", message: failure ?? "Unknown command" } });
@@ -263,6 +276,7 @@ export function startFakeHomeAssistant({ entities: given, registry = [], devices
     received,
     calls,
     historyQuestions,
+    cameras,
     holdLamps() {
       areLampsHeld = true;
     },

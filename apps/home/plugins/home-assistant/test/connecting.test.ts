@@ -52,14 +52,14 @@ async function start({ times = shortTimes, ...settings }: { address?: string; to
 
 test("the plugin says which of the address and the token is missing", () => {
   const address = "http://homeassistant.local:8123";
-  expect(readSettings({ address: ` ${address} `, token: "secret\n" })).toEqual({ address, token: "secret" });
+  expect(readSettings({ address: ` ${address} `, token: "secret\n" })).toEqual({ address, token: "secret", showsVideo: false });
   expect(() => readSettings({ token: "secret" })).toThrow(/^The address of Home Assistant is missing/);
   expect(() => readSettings({ address, token: "" })).toThrow(/^The token of Home Assistant is missing/);
   expect(() => readSettings({})).toThrow(/^The address and the token of Home Assistant are missing/);
 });
 
 test("every command and service that is not on the list is refused, and never sent", async () => {
-  const connection = await connectToHomeAssistant({ address: home.address, token: home.token, onEnd: () => {} });
+  const connection = await connectToHomeAssistant({ address: home.address, token: home.token, showsVideo: false, onEnd: () => {} });
   const others = ["call_service", "config/entity_registry/update", "config/device_registry/remove_config_entry", "fire_event", "auth/long_lived_access_token"];
   for (const command of others) expect(await messageOf(connection.command(command))).toContain("was not sent");
   const lamp = "light.reading_lamp";

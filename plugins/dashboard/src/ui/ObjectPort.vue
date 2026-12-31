@@ -2,7 +2,7 @@
 /** One port on the card of an object: its name with the control that sets it, or with its value, or a button that runs a call. */
 import { computed, ref } from "vue";
 import { colorText, controlFor, momentText, problemWithValue, standardTypeOf, valueText } from "@f1/sdk";
-import { ValueControl } from "@f1/sdk/vue";
+import { ValueControl, VideoPicture } from "@f1/sdk/vue";
 import { useCard } from "./card-frame.ts";
 import FollowedValue from "./FollowedValue.vue";
 import { isPresent, type CardPort } from "../types/ports.ts";
@@ -51,7 +51,8 @@ async function run() {
 
 <template>
   <div class="port" :class="{ slider: isSlider, 'in-heading': isInHeading }" :title="port.description">
-    <button v-if="port.isCall" type="button" class="call" :disabled="!canAsk || isRunning" @click="run">{{ port.label }}</button>
+    <div v-if="port.isVideo" class="video"><VideoPicture :address="`${card.object}:outputs.${port.name}`" :label="`${port.label} of ${card.name ?? object?.name ?? card.object}`" /></div>
+    <button v-else-if="port.isCall" type="button" class="call" :disabled="!canAsk || isRunning" @click="run">{{ port.label }}</button>
     <template v-else>
       <span class="label">{{ port.label }}</span>
       <small v-if="!isThere">not there right now</small>
@@ -132,6 +133,12 @@ async function run() {
   margin-right: calc(var(--f1-step) * 1.5);
   vertical-align: -0.15em;
   width: 1.3em;
+}
+
+.video {
+  aspect-ratio: 16 / 9;
+  flex: 1 1 100%;
+  min-width: 0;
 }
 
 .call {

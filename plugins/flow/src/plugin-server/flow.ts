@@ -364,7 +364,9 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
     // Last, since the values that they carry are for the new nodes. One that is as it was does not repeat what it has carried, but tries again if it was stopped.
     for (const link of drawing.links) {
       const ends = endsOfLink(flowId, drawing, link)!;
-      const object = f1.announce(`${slug}/${link.id}`, { type: [linkType], ...ends, persist: true, tags: { flow: [flowId] }, name: `${nameOf(drawing, link.from.node, findType)} → ${nameOf(drawing, link.to.node, findType)}` });
+      const target = drawing.nodes.find(({ id }) => id === link.to.node);
+      const isOnlyRead = target !== undefined && isBlock(target) && findType(target.type)?.readsSources === true;
+      const object = f1.announce(`${slug}/${link.id}`, { type: [linkType], ...ends, persist: true, ...(isOnlyRead && { outputs: { disabled: { value: true } } }), tags: { flow: [flowId] }, name: `${nameOf(drawing, link.from.node, findType)} → ${nameOf(drawing, link.to.node, findType)}` });
       links.set(link.id, { object, ...ends });
     }
     flow.patch({ outputs: { running: { value: true }, error: { value: [] } } });
@@ -439,7 +441,7 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
       inputs: Object.fromEntries(Object.entries(inputs).map(([input, value]) => [input, { value }])),
       outputs: { ...outputs, ...(lines && { _lines: { onDemand: true, value: lines.showAll() } }) },
       onInput: Object.fromEntries(
-        Object.keys(ports.inputs ?? {}).map((input) => [
+        Object.entries(ports.inputs ?? {}).filter(([, { portType }]) => portType !== "stream").map(([input]) => [
           input,
           (value: unknown) => {
             inputs[input] = value;

@@ -1,5 +1,5 @@
 /** The ports of an object as a card has them: one for an input and an output with the same name, and one for each call that needs no arguments. */
-import { labelOf, type AnyValueType, type Described, type LiveObject } from "@f1/sdk";
+import { labelOf, standardTypeOf, type AnyValueType, type Described, type LiveObject } from "@f1/sdk";
 
 export interface CardPort {
   readonly name: string;
@@ -9,6 +9,8 @@ export interface CardPort {
   readonly isAside: boolean;
   readonly input?: { readonly valueType: AnyValueType };
   readonly output?: { readonly valueType?: unknown; readonly isEvent: boolean };
+  /** The output is a video, which has no value and is shown as a picture. */
+  readonly isVideo?: true;
   readonly isCall: boolean;
 }
 
@@ -29,14 +31,15 @@ interface AnyPort {
 
 /** All that a card can show of an object, in the order that it describes them in, which puts what matters most first. The errors and the debug ports are not among them. */
 export function portsOf({ outputs, inputs, calls }: Pick<Described, "outputs" | "inputs" | "calls">): CardPort[] {
-  // A stream has no value to show.
-  const isShown = ([name, port]: [string, AnyPort]) => name !== "error" && !name.startsWith("_") && port.portType !== "stream";
-  const listed = (ports: object) => (Object.entries(ports) as [string, AnyPort][]).filter(isShown);
-  const [ofInputs, ofOutputs] = [new Map(listed(inputs)), new Map(listed(outputs))];
+  // Of the streams, only a video can be shown.
+  const isVideo = ({ portType, valueType }: AnyPort) => portType === "stream" && valueType !== undefined && standardTypeOf(valueType).type === "video@1";
+  const isShown = ([name]: [string, AnyPort]) => name !== "error" && !name.startsWith("_");
+  const listed = (ports: object, streams: (port: AnyPort) => boolean = () => false) => (Object.entries(ports) as [string, AnyPort][]).filter((each) => isShown(each) && (each[1].portType !== "stream" || streams(each[1])));
+  const [ofInputs, ofOutputs] = [new Map(listed(inputs)), new Map(listed(outputs, isVideo))];
   const values = [...new Set([...ofOutputs.keys(), ...ofInputs.keys()])].map((name): CardPort => {
     const [input, output] = [ofInputs.get(name), ofOutputs.get(name)];
     const isEvent = output?.portType === "event";
-    return { ...about(name, output ?? input!), ...(input && { input: { valueType: input.valueType! } }), ...(output && { output: { valueType: output.valueType, isEvent } }), isCall: false };
+    return { ...about(name, output ?? input!), ...(input && { input: { valueType: input.valueType! } }), ...(output && { output: { valueType: output.valueType, isEvent }, ...(isVideo(output) && { isVideo: true as const }) }), isCall: false };
   });
   // One with arguments would need a form, which is in the Explorer.
   const withoutArguments = listed(calls).filter(([, call]) => Object.values(call.arguments ?? {}).every(({ optional }) => optional === true));
@@ -70,7 +73,8 @@ export function cardRows(ports: readonly CardPort[], look: PortsOfLook, chosen: 
   return { available, shown: chosen === undefined && look.hasBody ? available.filter(look.isMade) : shownPorts(available, chosen, object) };
 }
 
-export function isPresent({ name, input, output, isCall }: CardPort, object: LiveObject | undefined): boolean {
+export function isPresent({ name, input, output, isCall, isVideo }: CardPort, object: LiveObject | undefined): boolean {
+  if (isVideo) return object !== undefined;
   if (isCall) return object?.calls?.[name] !== undefined;
   return (input !== undefined && object?.inputs?.[name] !== undefined) || (output !== undefined && (output.isEvent || object?.outputs[name] !== undefined));
 }

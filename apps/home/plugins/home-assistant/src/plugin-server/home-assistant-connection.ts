@@ -31,6 +31,15 @@ const services: ReadonlySet<string> = new Set([
   "button.press",
 ]);
 
+/** What is asked for only when an administrator has turned on Show video. */
+const videoCommands: ReadonlySet<string> = new Set(["camera/stream"]);
+
+/** The pictures of a camera, which Home Assistant gives to whoever has the token. */
+const picturesPath = /^\/api\/camera_proxy_stream\/camera\.[a-z0-9_]+$/;
+/** A video that has been asked for. Its address has a secret of its own. */
+const videoPath = /^\/api\/hls\/[a-f0-9]+\/[\w./]+$/;
+const notAllowed = "The video of cameras is not shown. An administrator can turn on Show video in Admin, under Configuration";
+
 /** One entity by its full name. Home Assistant would also accept `all`, or several names with a comma between. */
 const oneEntity = /^([a-z_]+)\.[a-z0-9_]+$/;
 
@@ -43,11 +52,13 @@ function isAllowed(service: string, entityId: unknown): boolean {
 /**
  * The connection to Home Assistant, and the only place that sends anything to it. `command` asks for
  * something once. If the command subscribes, `onEvent` gets what comes later. `callService` changes one
- * entity, and is finished when Home Assistant has done it. Errors never contain the token.
+ * entity, and is finished when Home Assistant has done it. `fetchVideo` gets the video of a camera. Errors never contain the token.
  */
 export interface HomeAssistantConnection {
   command(type: string, fields?: object, onEvent?: (event: unknown) => void): Promise<unknown>;
   callService(service: string, entityId: string, data?: Readonly<Record<string, unknown>>): Promise<void>;
+  /** `path` is the whole path on the server. Fails with words for the user when there is no video. It ends with the connection, or when `signal` says so. */
+  fetchVideo(path: string, signal: AbortSignal): Promise<Response>;
   /** Nothing more is heard from it. */
   close(): void;
 }
@@ -85,7 +96,7 @@ interface Message {
 }
 
 /** Finished when Home Assistant has accepted the token. */
-export async function connectToHomeAssistant({ address, token, onEnd, times }: ConnectionOptions): Promise<HomeAssistantConnection> {
+export async function connectToHomeAssistant({ address, token, showsVideo, onEnd, times }: ConnectionOptions): Promise<HomeAssistantConnection> {
   const { answerWithin, pingEvery } = { ...usualTimes, ...times };
   const url = webSocketAddress(address);
   const noAnswer = `No answer from ${url.host}`;
@@ -98,6 +109,8 @@ export async function connectToHomeAssistant({ address, token, onEnd, times }: C
   let hasEnded = false;
   let isSilent = false;
   let pinging: Timer | undefined;
+  /** Ends what is being fetched. */
+  const ending = new AbortController();
   const givingUp = setTimeout(() => end(noAnswer), answerWithin);
 
   /** Whoever calls it has checked that the plugin may send this. */
@@ -112,7 +125,8 @@ export async function connectToHomeAssistant({ address, token, onEnd, times }: C
 
   const connection: HomeAssistantConnection = {
     async command(type, fields = {}, onEvent) {
-      if (!readCommands.has(type)) throw new Error(`"${type}" was not sent, because it is not on the list of what the plugin may read`);
+      if (videoCommands.has(type) && !showsVideo) throw new Error(notAllowed);
+      if (!readCommands.has(type) && !videoCommands.has(type)) throw new Error(`"${type}" was not sent, because it is not on the list of what the plugin may read`);
       return send(type, fields, onEvent);
     },
     async callService(service, entityId, data) {
@@ -131,6 +145,26 @@ export async function connectToHomeAssistant({ address, token, onEnd, times }: C
         clearTimeout(waitingInVain);
       }
     },
+    async fetchVideo(path, signal) {
+      if (!showsVideo) throw new Error(notAllowed);
+      const base = baseAddress(address);
+      // It is checked as it is sent, without what leads to another folder.
+      const wanted = URL.canParse(path, base.origin) ? new URL(path, base.origin) : undefined;
+      const needsToken = picturesPath.test(wanted?.pathname ?? "");
+      if (wanted?.origin !== base.origin || !(needsToken || videoPath.test(wanted.pathname))) throw new Error("It was not fetched, because it is not an address of video");
+      const answer = await fetch(`${base.origin}${base.pathname}${wanted.pathname}${wanted.search}`, {
+        signal: AbortSignal.any([signal, ending.signal]),
+        // The token must not follow to another place.
+        redirect: "error",
+        ...(needsToken && { headers: { Authorization: `Bearer ${token}` } }),
+      }).catch(() => {
+        // What went wrong can have the address in it, which is a secret for a video.
+        throw new Error(noAnswer);
+      });
+      if (answer.ok) return answer;
+      await answer.body?.cancel();
+      throw new Error(whyNoVideo(answer.status));
+    },
     close: () => end(),
   };
 
@@ -146,6 +180,7 @@ export async function connectToHomeAssistant({ address, token, onEnd, times }: C
     hasEnded = true;
     clearTimeout(givingUp);
     clearInterval(pinging);
+    ending.abort();
     // A computer that has disappeared would never answer a polite goodbye.
     socket.terminate();
     const error = new Error(reason ?? "The connection to Home Assistant was closed");
@@ -191,12 +226,26 @@ export async function connectToHomeAssistant({ address, token, onEnd, times }: C
   return accepted.promise;
 }
 
-/** The error does not repeat the address, since the token may have been put there by mistake. */
+/** What the answer of Home Assistant about a camera means. */
+function whyNoVideo(status: number): string {
+  if (status === 401 || status === 403) return "Home Assistant did not accept the token";
+  if (status === 404) return "Home Assistant has no video of the camera now";
+  if (status === 502) return "Home Assistant gets no picture from the camera";
+  if (status === 503) return "The camera is turned off in Home Assistant";
+  return `Home Assistant has no video of the camera, and answered with ${status}`;
+}
+
 function webSocketAddress(address: string): URL {
+  const { protocol, host, pathname } = baseAddress(address);
+  return new URL(`${protocol === "https:" ? "wss" : "ws"}://${host}${pathname}/api/websocket`);
+}
+
+/** Where Home Assistant is, without a slash at the end. The error does not repeat the address, since the token may have been put there by mistake. */
+function baseAddress(address: string): Pick<URL, "protocol" | "host" | "origin" | "pathname"> {
   const url = URL.canParse(address) ? new URL(address) : undefined;
   if (url?.protocol !== "http:" && url?.protocol !== "https:") {
     throw new WrongSettingsError('The address of Home Assistant is not an address. It looks like "http://homeassistant.local:8123"');
   }
-  const { pathname, host, protocol } = url;
-  return new URL(`${protocol === "https:" ? "wss" : "ws"}://${host}${pathname.replace(/\/+$/, "")}/api/websocket`);
+  const { pathname, host, protocol, origin } = url;
+  return { protocol, host, origin, pathname: pathname.replace(/\/+$/, "") };
 }

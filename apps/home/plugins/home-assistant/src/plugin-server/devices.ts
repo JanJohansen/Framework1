@@ -1,4 +1,4 @@
-import { F1Error, type Changes, type Client, type EarlierHistory, type HistoryPeriod, type OwnedObject, type TypeDefinition } from "@f1/sdk";
+import { F1Error, type Changes, type Client, type EarlierHistory, type HistoryPeriod, type OutgoingStream, type OwnedObject, type TypeDefinition } from "@f1/sdk";
 import { asBrightnessSetting, isBrightnessSetting } from "./brightness-settings.ts";
 import { asHeldDown, besideButtons, isHeldDown } from "./buttons.ts";
 import { descriptionOf } from "./device-description.ts";
@@ -69,6 +69,7 @@ interface Snapshot {
   onInput: PortsOfEntity["onInput"];
   calls: PortsOfEntity["calls"];
   onCall: PortsOfEntity["onCall"];
+  onStreamOutput: PortsOfEntity["onStreamOutput"];
   outputs: Record<string, Output>;
   /** The entity that each output comes from. The device's own outputs come from none. */
   sources: Record<string, string>;
@@ -283,6 +284,7 @@ export function createDevices(f1: Client, giveHistory: (question: HistoryQuestio
    */
   function announce(deviceId: string, next: Snapshot, now: () => Snapshot): DeviceObject {
     const onInput = Object.fromEntries(Object.keys(next.onInput).map((port) => [port, (value: never) => now().onInput[port]?.(value)]));
+    const onStreamOutput = Object.fromEntries(Object.keys(next.onStreamOutput).map((port) => [port, (stream: OutgoingStream) => now().onStreamOutput[port]?.(stream)]));
     return f1.announce(`device/${deviceId}`, {
       type: next.types,
       name: next.name,
@@ -293,6 +295,7 @@ export function createDevices(f1: Client, giveHistory: (question: HistoryQuestio
       onInput,
       calls: next.calls,
       onCall: next.onCall,
+      onStreamOutput,
       outputs: next.outputs,
       onHistory(output: string, period: HistoryPeriod) {
         const entityId = now().sources[output];
@@ -313,6 +316,7 @@ function snapshotOf({ name, description, tags, ports }: DeviceState, trouble: st
   const onInput: Snapshot["onInput"] = {};
   const calls: Snapshot["calls"] = {};
   const onCall: Snapshot["onCall"] = {};
+  const onStreamOutput: Snapshot["onStreamOutput"] = {};
   const outputs: Record<string, Output> = {};
   const sources: Snapshot["sources"] = {};
   const placeOf = (entityId: string) => registered.get(entityId)?.place ?? registered.size;
@@ -340,8 +344,10 @@ function snapshotOf({ name, description, tags, ports }: DeviceState, trouble: st
     Object.assign(onInput, entityPorts.onInput);
     Object.assign(calls, entityPorts.calls);
     Object.assign(onCall, entityPorts.onCall);
+    Object.assign(onStreamOutput, entityPorts.onStreamOutput);
     Object.assign(outputs, entityPorts.outputs);
-    for (const port of Object.keys(entityPorts.definition.outputs)) sources[port] = entityId;
+    // A stream has neither a value nor a history.
+    for (const [port, { portType }] of Object.entries(entityPorts.definition.outputs)) if (portType !== "stream") sources[port] = entityId;
   }
   // Without a connection, no input or call can be used, whichever entity it belongs to.
   if (trouble !== undefined) for (const usable of [inputs, calls]) for (const port of Object.keys(usable)) usable[port] = null;
@@ -352,7 +358,7 @@ function snapshotOf({ name, description, tags, ports }: DeviceState, trouble: st
     outputs.available = { value: trouble === undefined && [...ports.values()].some(({ reachable }) => reachable) };
   }
   outputs.error = { value: trouble === undefined ? problemsOf(inOrder.map(({ entityPorts }) => entityPorts), names) : [trouble] };
-  return { types, name, description, tags, definition, inputs, onInput, calls, onCall, outputs, sources };
+  return { types, name, description, tags, definition, inputs, onInput, calls, onCall, onStreamOutput, outputs, sources };
 }
 
 /** The ports of an entity as its device shows them, which depends on what else the device has. */

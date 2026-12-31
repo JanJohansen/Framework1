@@ -1,7 +1,8 @@
 import type { Client } from "@f1/sdk";
+import { sendCameraVideo } from "./camera-video.ts";
 import { createDevices, type ForgottenOutput } from "./devices.ts";
 import { createEarlierHistory } from "./earlier-history.ts";
-import { createEntityPorts, noContact, type EntityPorts, type KnownAboutEntity } from "./entity-ports.ts";
+import { createEntityPorts, noContact, type CameraVideo, type EntityPorts, type KnownAboutEntity } from "./entity-ports.ts";
 import type { EntityState } from "./entity-states.ts";
 import type { CallService } from "./entity-parts.ts";
 import { followHome } from "./follow-home.ts";
@@ -94,7 +95,7 @@ export function startPluginServer({ f1, times = {} }: PluginServerOptions): Plug
     const entity = entities.get(entityId);
     if (entity) changeEntity(entityId, entity, { state, trouble: undefined });
     else {
-      const created = createEntityPorts(entityId, { state }, callService, () => devices.setPorts(entityId, created.ports));
+      const created = createEntityPorts(entityId, { state }, callService, () => devices.setPorts(entityId, created.ports), video);
       entities.set(entityId, created);
       devices.setPorts(entityId, created.ports);
     }
@@ -117,10 +118,20 @@ export function startPluginServer({ f1, times = {} }: PluginServerOptions): Plug
     return following.connection.callService(...call);
   };
 
+  /** Whether an administrator has turned on Show video. */
+  let showsVideo = false;
+  const video: CameraVideo = {
+    isShown: () => showsVideo,
+    async send(entityId, stream) {
+      if (!following?.connection) throw new Error(noConnection);
+      return sendCameraVideo(following.connection, entityId, stream);
+    },
+  };
+
   /** Follows the home until the connection is lost, and returns the reason. Fails if it cannot connect. */
-  async function followOnce({ address, token }: Settings, following: Following): Promise<string> {
+  async function followOnce(settings: Settings, following: Following): Promise<string> {
     const lost = Promise.withResolvers<string>();
-    const connection = await connectToHomeAssistant({ address, token, times: connectionTimes, onEnd: lost.resolve });
+    const connection = await connectToHomeAssistant({ ...settings, times: connectionTimes, onEnd: lost.resolve });
     following.connection = connection;
     if (following.isOver) return "It is not wanted any longer";
     // While Home Assistant is starting, its entities appear little by little. The others must not disappear yet.
@@ -251,6 +262,7 @@ export function startPluginServer({ f1, times = {} }: PluginServerOptions): Plug
     } catch (error) {
       return showConnection((error as Error).message);
     }
+    showsVideo = settings.showsVideo;
     following = { isOver: false };
     void keepFollowing(settings, following);
   });

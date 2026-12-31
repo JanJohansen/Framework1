@@ -9,10 +9,10 @@ let shop: TestApp;
 let page: Page;
 
 beforeAll(async () => {
-  // With the generic plugin that it leaves out, so that there is no other to add at first.
-  shop = await startTestApp({ app: { ...printShop, approvedPlugins: [...printShop.approvedPlugins!, "speech"] } });
+  // With the generic plugins that it leaves out, so that there is no other to add at first.
+  shop = await startTestApp({ app: { ...printShop, approvedPlugins: [...printShop.approvedPlugins!, "speech", "video"] } });
   page = await shop.openAsAdministrator();
-  await waitForEntries(page, 7);
+  await waitForEntries(page, 8);
   await page.click("nav a", "Admin");
   await page.waitFor("h3", "Available");
 });

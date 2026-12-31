@@ -14,7 +14,7 @@ const { node, ports, editor } = defineProps<{ node: BlockNode; ports: readonly P
 const inputs = computed(() => {
   const linked = linkedPorts(editor.drawing.value, node.id);
   return ports
-    .filter(({ address, definition }) => address.startsWith("inputs.") && definition !== undefined)
+    .filter(({ address, definition, portType }) => address.startsWith("inputs.") && definition !== undefined && portType !== "stream")
     .map(({ address, label, valueType }) => ({ name: address.slice("inputs.".length), label, type: standardTypeOf(valueType as AnyValueType).type, isLinked: linked.has(address) }));
 });
 const yesOrNo = [{ value: undefined, name: "None" }, { value: true, name: "true" }, { value: false, name: "false" }];

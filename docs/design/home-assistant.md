@@ -69,6 +69,7 @@ Each entity of a device that has a state gives its ports. Those of the main enti
 | A number or a choice (`number` and `select`) | An input and an output | `number-coffee_strength` |
 | A button | A call without arguments, and no output | `button-reading_lamp_identify` |
 | A button on the wall, or anything else that happens (`event`) | An output that is an event | `event-remote_button_1` |
+| A camera | An output with what it is doing, and one with its [video](video.md#cameras-in-home-assistant) when Show video is on | `camera-garden`, `camera-garden-video` |
 | Any other entity | One output | `sensor-outside`, `binary_sensor-door` |
 
 - **An entity with several values has one port for each,** named with the value after the entity, such as `light-reading_lamp-brightness`.
@@ -216,7 +217,7 @@ What is asked of a lamp at the same time is one command, as the owner decided 20
 
 - **The address and the token are configuration** of the object `home-assistant/connection`, which an administrator sets in [Admin](../architecture.md#configuration-of-a-plugin). The token is [secret](../decisions/0017-secrets-are-readable-in-the-database.md). When they are changed, the plugin connects again at once. With another Home Assistant, the devices of the one before are removed.
 - **A user of its own in Home Assistant**, without administrator rights, is recommended. The plugin can then be shut out without affecting anything else.
-- **The plugin itself limits what it can do**, because Home Assistant cannot limit a token. The code that sends commands has a fixed list: the commands that read, two of them for [earlier history](#earlier-history), and the services that [control devices](#controlling-devices).
+- **The plugin itself limits what it can do**, because Home Assistant cannot limit a token. The code that sends commands has a fixed list: the commands that read, two of them for [earlier history](#earlier-history), the services that [control devices](#controlling-devices), and `camera/stream` for [video](video.md#cameras-in-home-assistant). The same code fetches the video, and nothing else than video. Both are refused while the setting Show video is off, which it is from the start.
 - When the connection is lost, the plugin tries again after 1, 2 and 4 seconds and so on, up to once a minute. It keeps running, and F1 does not have to restart it.
 - **A connection can be lost without a word**, such as when the network fails. The plugin therefore sends a ping every 30 seconds, and gives up the connection if nothing has been heard since the one before.
 - **Wrong settings are not tried again.** Home Assistant can shut out a computer that fails to log in several times. The plugin's own object says what is wrong with the address or the token, and the plugin tries again when they have been changed.

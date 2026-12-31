@@ -168,7 +168,7 @@ Every object has a page in the Explorer, a node in a flow and a card on a dashbo
 - **Something that is drawn as nodes with lines,** such as a flow or a team, uses `DrawingArea` and `useDrawingView` from `@f1/sdk/vue`. See the [drawing area](design/drawing-area.md).
 - **Use the [common look](design/main-frame.md#common-look):** the controls of `@f1/sdk/vue`, and the variables, never a fixed colour or size, so that every [theme](design/look.md#themes) fits. The styles are `scoped`.
   - **Sizes are from [the scales](design/look.md#the-scales):** `font-size: var(--f1-text-small)`, `gap: calc(var(--f1-step) * 2)`, `border-radius: var(--f1-radius)`. `tools/test/look.test.ts` finds others in this repo.
-  - **Use [the components](design/look.md#components)** `Icon`, `IconButton`, `LevelSign`, `ProblemText`, `ProgressText` and `FittingText` instead of your own drawings. Your scoped styles do not reach inside them, so put one in a `<span>` of your own and set its `color` and `font-size` there.
+  - **Use [the components](design/look.md#components)** `Icon`, `IconButton`, `LevelSign`, `ProblemText`, `ProgressText`, `VideoPicture` and `FittingText` instead of your own drawings. Your scoped styles do not reach inside them, so put one in a `<span>` of your own and set its `color` and `font-size` there.
   - **What fails is seen at once:** `ProblemText`, or a `<p role="alert">` for one line. Of an object that is offline, say that it does not answer.
   - **What can take longer than 1 second has a progress indicator:** [`ProgressText`](design/look.md#progress), from when it begins until it has a result or has failed.
   - **The parts of a view are a `TabsControl`** in the slot `toolbar`. One of several that is chosen is a button with `aria-pressed`.
@@ -176,7 +176,8 @@ Every object has a page in the Explorer, a node in a flow and a card on a dashbo
 - **What is seen is in the [address](design/main-frame.md#the-address-shows-the-same-view),** so that it can be copied and followed later.
 - **What is edited and not saved is told to the page** with [`tellEditing`](design/framework-sdk.md#the-ui-of-a-plugin). It otherwise loads itself again when F1 has a new version, and the user loses it.
 - **A part that other plugins can use** on their pages, such as a button that leads to yours, is a template in an SDK of your own, in `sdk` in the folder of the plugin, and `offerTemplate` in `src/ui/index.ts`. The others ask with `useIsOffered` whether it is there. See `@f1/history-sdk` and `@f1/speech-sdk`.
-- **A page announces an object only in one tab,** since all tabs of a browser are the same client, and F1 closes the connection of the one that did it before. Hold a lock with `navigator.locks` until the tab is closed, as `browser-sound.ts` of Speech does.
+- **Video is an output with the port type `stream` and the value type `video@1`,** in [one of two formats](design/video.md#what-is-in-a-video-stream): `{ video: "mjpeg" }`, where each piece is a whole JPEG, or `{ video: "fmp4" }`. Send it in `onStreamOutput`, and let the source rest when nobody receives any more, with `stream.onClosed`.
+- **A page announces an object only in one tab,** since all tabs of a browser are the same client, and F1 closes the connection of the one that did it before. Wait for `owningTab` of `@f1/sdk/vue` first, which all plugins share, as `browser-camera.ts` of Video does.
 - **The Explorer, the flow editor and the dashboards know no plugin.** What is special about yours stays in yours.
 
 ## Tools for AI agents

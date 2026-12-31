@@ -215,7 +215,7 @@ A call without `result` gives the caller `null`. Names of arguments that begin w
 | `list@1` | `items`, `maxItems` |
 | `record@1` | `fields`, each with a value type of its own |
 | `audio@1` | `formats` that are offered, such as sample rate and channels. For streams |
-| `video@1` | `formats` that are offered, such as resolutions and frame rate. Can include sound. For streams |
+| `video@1` | `formats` that are offered: [`mjpeg` or `fmp4`](design/video.md#what-is-in-a-video-stream). Can include sound. For streams |
 | `bytes@1` | `format`. For streams of any other type |
 
 When a source offers several formats, [the receiver chooses one](design/protocol.md#streams) when it opens the stream. Sound without compression is `{ audio: "pcm-s16", sampleRate: 48000, channels: 1 }`: 16-bit whole numbers, little-endian.
@@ -605,6 +605,7 @@ plugins/            The generic ones, which use nothing in `apps/`
     sdk/            The history SDK: what other plugins need to lead to it
   speech/           Turns speech into text and text into speech, with voices that are made on a page. `python` has the programs with the models
     sdk/            The speech SDK: the buttons with which other plugins hear and speak
+  video/            A browser as a camera, and a page with those that are
   plugin-template/  What a new plugin is made from, with made-up objects that show what a plugin can do. Only with `--template`
 apps/
   home/             The app in the home of the owner. `src/app.ts` says which plugins it runs

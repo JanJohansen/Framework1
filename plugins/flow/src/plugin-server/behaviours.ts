@@ -112,6 +112,8 @@ export const behaviours: Readonly<Record<string, (context: NodeContext) => Behav
   // Whoever looks at it reads what is linked to it.
   "flow.graph@1": () => ({}),
 
+  "flow.video@1": () => ({}),
+
   // The engine keeps the lines, since they stay when the thread ends. See `kept-lines.ts`.
   "flow.log@1": () => ({}),
 

@@ -18,6 +18,7 @@ import TabsControl from "./controls/TabsControl.vue";
 import DrawingArea from "./controls/DrawingArea.vue";
 import TreeControl from "./controls/TreeControl.vue";
 import ValueControl from "./controls/ValueControl.vue";
+import VideoPicture from "./controls/VideoPicture.vue";
 import ApprovalPlace from "./loader/ApprovalPlace.vue";
 import { appOfPage } from "./loader/app-of-page.ts";
 import { appUi } from "./loader/app-ui.ts";
@@ -66,6 +67,7 @@ function showPlugins(f1: Client) {
   sdk.provideTemplate(app, sdk.ProblemText, ProblemText);
   sdk.provideTemplate(app, sdk.ProgressText, ProgressText);
   sdk.provideTemplate(app, sdk.FittingText, FittingText);
+  sdk.provideTemplate(app, sdk.VideoPicture, VideoPicture);
   show(app);
 }
 

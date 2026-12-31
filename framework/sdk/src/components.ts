@@ -8,8 +8,8 @@ import { defineTemplate } from "./templates.ts";
 
 /** The icons of F1, by what they mean. */
 export type IconName =
-  | "add" | "back" | "bell" | "chart" | "check" | "close" | "collapse" | "configure" | "copy" | "dashboard" | "device" | "down" | "download" | "drop" | "expand" | "flow" | "folder" | "forward" | "full-screen" | "group" | "heading" | "history" | "lamp"
-  | "leave-full-screen" | "move" | "new-folder" | "page-link" | "pause" | "power" | "redo" | "reload" | "remove" | "rename" | "search" | "shield" | "start" | "subtract" | "undo" | "upload" | "warmth" | "warning";
+  | "add" | "back" | "bell" | "camera" | "chart" | "check" | "close" | "collapse" | "configure" | "copy" | "dashboard" | "device" | "down" | "download" | "drop" | "expand" | "flow" | "folder" | "forward" | "full-screen" | "group" | "heading" | "history" | "lamp"
+  | "leave-full-screen" | "move" | "new-folder" | "page-link" | "pause" | "power" | "redo" | "reload" | "remove" | "rename" | "search" | "shield" | "sound-off" | "sound-on" | "start" | "subtract" | "undo" | "upload" | "warmth" | "warning";
 
 /**
  * One of the icons of F1, such as `<Icon name="rename" />`. It has the colour of the text, and its size follows that of the text. A plugin that needs another drawing gives it in `path`, as lines
@@ -43,6 +43,12 @@ export const ProblemText = defineTemplate<{ title?: string; /** Several are writ
  * `done` and `all` it has a bar instead, for what can be measured. Show it for as long as it lasts, and say it with one or two words.
  */
 export const ProgressText = defineTemplate<{ text: string; done?: number; all?: number }>("f1.progress-text@1");
+
+/**
+ * The video of an output with the value type `video@1`, such as `<VideoPicture address="camera/door:outputs.video" label="The front door" />`. It fills the place that it is in, so give that a
+ * height or an `aspect-ratio`. It receives only while it is seen, says itself what is wrong, and tries again by itself. See docs/design/video.md.
+ */
+export const VideoPicture = defineTemplate<{ address: string; /** What is seen, for a screen reader. */ label: string }>("f1.video-picture@1");
 
 /**
  * A value and its unit, as large as the place that it is in allows. The place must have a height of its own, such as one that grows in a column. It measures the text, since a style cannot do that

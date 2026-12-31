@@ -1,6 +1,6 @@
 import { computed, reactive, watch } from "vue";
 import type { IncomingStream, LiveObject, OutgoingStream, Subscription } from "@f1/sdk";
-import { useF1 } from "@f1/sdk/vue";
+import { canOwnObjects, owningTab, useF1 } from "@f1/sdk/vue";
 import { speechBrowser } from "../types/index.ts";
 import { rememberedInBrowser } from "./remembered.ts";
 import { loudnessOf, openMicrophone, recordedRate, type Microphone } from "./sound-in.ts";
@@ -19,7 +19,7 @@ export type BrowserState = "off" | "here" | "other-tab" | "impossible";
 /** How it is with the sound in this tab, for whatever shows it. `keepBrowserSound` is what changes it. */
 export const browserSound = reactive<{ isHere: boolean; isOpening: boolean; isTalking: boolean; isPlaying: boolean; loudness: number; problem?: string }>({ isHere: false, isOpening: false, isTalking: false, isPlaying: false, loudness: 0 });
 export const browserState = computed<BrowserState>(() => (!canHaveSound ? "impossible" : !browserChoice.value.isOn ? "off" : browserSound.isHere ? "here" : "other-tab"));
-const canHaveSound = globalThis.isSecureContext && "locks" in navigator && navigator.mediaDevices !== undefined;
+const canHaveSound = canOwnObjects && navigator.mediaDevices !== undefined;
 
 const receivers = new Set<OutgoingStream>();
 let microphone: Promise<Microphone> | undefined;
@@ -64,8 +64,7 @@ export async function endTalking(): Promise<void> {
  * Makes this browser an object with a microphone and a speaker, for as long as its user has it turned on and the page is open. Call it in `setup` of something that is
  * always on the page, once.
  *
- * All tabs of a browser are the same client, and F1 closes the connection of a tab when another one announces something. Only one tab therefore does it, and it has a lock
- * until it is closed, also when the user turns the sound off meanwhile.
+ * Only the tab that `owningTab` chooses does it, until it is closed, also when the user turns the sound off meanwhile.
  */
 export function keepBrowserSound(): void {
   const f1 = useF1();
@@ -102,19 +101,16 @@ export function keepBrowserSound(): void {
     void playing.ended.then(() => (browserSound.isPlaying = false));
   }
 
-  function takeOver() {
+  async function takeOver() {
     if (isAsking || !canHaveSound) return;
     isAsking = true;
-    void navigator.locks.request("f1.speech.sound", async () => {
-      let stop: (() => void) | undefined;
-      watch(() => browserChoice.value.isOn, (isOn) => {
-        stop?.();
-        stop = isOn ? announce() : undefined;
-        browserSound.isHere = isOn;
-      }, { immediate: true });
-      // Until the page is closed.
-      await new Promise(() => {});
-    });
+    await owningTab();
+    let stop: (() => void) | undefined;
+    watch(() => browserChoice.value.isOn, (isOn) => {
+      stop?.();
+      stop = isOn ? announce() : undefined;
+      browserSound.isHere = isOn;
+    }, { immediate: true });
   }
-  watch(() => browserChoice.value.isOn, (isOn) => isOn && takeOver(), { immediate: true });
+  watch(() => browserChoice.value.isOn, (isOn) => void (isOn && takeOver()), { immediate: true });
 }

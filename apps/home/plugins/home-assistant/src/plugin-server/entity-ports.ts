@@ -1,6 +1,6 @@
-import type { TypeDefinition, ValueTypeReference } from "@f1/sdk";
+import type { OutgoingStream, TypeDefinition, ValueTypeReference } from "@f1/sdk";
 import { typesOfEntity } from "./device-types.ts";
-import { partsOfEntity, type CallService, type LampControl, type LastEvent } from "./entity-parts.ts";
+import { partsOfEntity, type CallService, type LampControl, type LastEvent, type SendVideo } from "./entity-parts.ts";
 import type { EntityState } from "./entity-states.ts";
 import { createLampCommands } from "./lamp-commands.ts";
 
@@ -14,9 +14,9 @@ export interface KnownAboutEntity {
   trouble?: string;
 }
 
-/** A port as the device describes it: a state or an event, with its value type, and a name and a description for the user. */
+/** A port as the device describes it: a state, an event or a stream, with its value type, and a name and a description for the user. */
 export interface PortDefinition {
-  portType: "state" | "event";
+  portType: "state" | "event" | "stream";
   valueType: ValueTypeReference;
   /** What it is called by itself, such as "Brightness". The device puts the name of the entity to it. */
   name: string;
@@ -54,6 +54,8 @@ export interface PortsOfEntity {
   onInput: Record<string, (value: never) => unknown>;
   /** What happens when somebody runs a call. */
   onCall: Record<string, () => unknown>;
+  /** What happens when somebody receives a stream. */
+  onStreamOutput: Record<string, (stream: OutgoingStream) => unknown>;
   /** The value of each output and when Home Assistant saw it. No value means that it is not known. */
   outputs: Record<string, { value?: unknown; ts: number }>;
   /** The latest of each event. An event that has a later time than the one before it has just happened, or happened while there was no contact. */
@@ -79,8 +81,16 @@ export interface EntityPorts {
   remember(port: string, last: { value: unknown; ts: number }): void;
 }
 
+/**
+ * What is needed for the video of a camera. `isShown` is asked each time the ports are described, since an administrator can change it.
+ */
+export interface CameraVideo {
+  isShown(): boolean;
+  send: SendVideo;
+}
+
 /** `onChange` is called when the ports have changed without `update` or `remember`, which is when somebody has set a transition time. */
-export function createEntityPorts(entityId: string, first: KnownAboutEntity, callService: CallService, onChange?: () => void): EntityPorts {
+export function createEntityPorts(entityId: string, first: KnownAboutEntity, callService: CallService, onChange?: () => void, video?: CameraVideo): EntityPorts {
   const transition = portName(entityId, "transition");
   const lamp: LampControl = {
     ...createLampCommands((service, data) => callService(service, entityId, data), () => ports.outputs[transition]?.value as number | undefined),
@@ -92,7 +102,8 @@ export function createEntityPorts(entityId: string, first: KnownAboutEntity, cal
     },
   };
   let known = first;
-  let ports = show(entityId, known, callService, lamp);
+  const sendVideo = () => (video?.isShown() ? video.send : undefined);
+  let ports = show(entityId, known, callService, lamp, sendVideo());
   return {
     get state() {
       return known.state;
@@ -102,7 +113,7 @@ export function createEntityPorts(entityId: string, first: KnownAboutEntity, cal
     },
     update(changes) {
       known = { ...known, ...changes };
-      ports = show(entityId, known, callService, lamp, ports);
+      ports = show(entityId, known, callService, lamp, sendVideo(), ports);
     },
     remember(port, last) {
       const now = ports.outputs[port];
@@ -127,7 +138,7 @@ export function ownPortOf({ outputs, sharedNames }: PortsOfEntity, output: strin
 }
 
 /** The part of the ports that comes from the state, before anything is kept from earlier. */
-interface Description extends Pick<PortsOfEntity, "mainPort" | "types" | "sharedNames" | "definition" | "isBattery" | "onInput" | "onCall"> {
+interface Description extends Pick<PortsOfEntity, "mainPort" | "types" | "sharedNames" | "definition" | "isBattery" | "onInput" | "onCall" | "onStreamOutput"> {
   values: Record<string, unknown>;
   events: PortsOfEntity["events"];
   problem?: string;
@@ -137,10 +148,10 @@ interface Description extends Pick<PortsOfEntity, "mainPort" | "types" | "shared
  * `previous` is what was there before. When the entity is unavailable, Home Assistant may have left out what
  * it cannot reach, so the ports that were there stay, and only the error changes.
  */
-function show(entityId: string, { state, trouble }: KnownAboutEntity, callService: CallService, lamp: LampControl, previous?: PortsOfEntity): PortsOfEntity {
+function show(entityId: string, { state, trouble }: KnownAboutEntity, callService: CallService, lamp: LampControl, sendVideo: SendVideo | undefined, previous?: PortsOfEntity): PortsOfEntity {
   const isUnavailable = state.state === "unavailable";
-  const described = isUnavailable && previous ? undefined : describe(entityId, state, callService, lamp);
-  const { mainPort, types, sharedNames, definition, isBattery, onInput, onCall } = described ?? previous!;
+  const described = isUnavailable && previous ? undefined : describe(entityId, state, callService, lamp, sendVideo);
+  const { mainPort, types, sharedNames, definition, isBattery, onInput, onCall, onStreamOutput } = described ?? previous!;
   const problem = trouble ?? (isUnavailable ? noContact : described?.problem);
   // Home Assistant would answer that all is well to a request for a lamp it cannot reach, and do nothing.
   const canBeUsed = trouble === undefined && !isUnavailable;
@@ -156,6 +167,7 @@ function show(entityId: string, { state, trouble }: KnownAboutEntity, callServic
     calls: usable(onCall),
     onInput,
     onCall,
+    onStreamOutput,
     // Without contact, the latest that is known is kept, so that it is not taken for a new one when the contact returns.
     events: described ? { ...previous?.events, ...described.events } : previous!.events,
     outputs: described ? latestOutputs(described, state, previous) : previous!.outputs,
@@ -168,8 +180,8 @@ function show(entityId: string, { state, trouble }: KnownAboutEntity, callServic
 const isSignalStrength = ({ attributes }: EntityState) => attributes.device_class === "signal_strength" || attributes.unit_of_measurement === "lqi";
 
 /** What the state and attributes say about the ports: their value types, values and what can be asked of them. */
-function describe(entityId: string, state: EntityState, callService: CallService, lamp: LampControl): Description {
-  const { parts, problem } = partsOfEntity(entityId, state, callService, lamp);
+function describe(entityId: string, state: EntityState, callService: CallService, lamp: LampControl, sendVideo: SendVideo | undefined): Description {
+  const { parts, problem } = partsOfEntity(entityId, state, callService, lamp, sendVideo);
   const described: Description = {
     mainPort: portName(entityId, parts[0]?.part),
     types: typesOfEntity(entityId, state, parts),
@@ -178,11 +190,12 @@ function describe(entityId: string, state: EntityState, callService: CallService
     isBattery: state.attributes.device_class === "battery",
     onInput: {},
     onCall: {},
+    onStreamOutput: {},
     values: {},
     events: {},
     problem,
   };
-  for (const { part, name, input, output, call, event } of parts) {
+  for (const { part, name, input, output, call, event, stream } of parts) {
     const port = portName(entityId, part);
     if (input) {
       described.definition.inputs[port] = { portType: "state", valueType: input.valueType, name, description: input.description };
@@ -195,6 +208,10 @@ function describe(entityId: string, state: EntityState, callService: CallService
     if (event) {
       described.definition.outputs[port] = { portType: "event", valueType: event.valueType, name, description: event.description };
       if (event.last) described.events[port] = event.last;
+    }
+    if (stream) {
+      described.definition.outputs[port] = { portType: "stream", valueType: stream.valueType, name, description: stream.description };
+      described.onStreamOutput[port] = stream.send;
     }
     if (call) {
       described.definition.calls[port] = { name, description: call.description };

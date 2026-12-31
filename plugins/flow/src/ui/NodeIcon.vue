@@ -14,6 +14,7 @@ const pictures: Record<string, string> = {
   "flow.button@2": "M5 8h14v9H5zM9 12.500h6",
   "flow.slider@1": "M3 12h8M17 12h4M14 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6",
   "flow.graph@1": "M4 4v16h16M7 15l4-5 3 3 5-7",
+  "flow.video@1": "M3 7h12v10H3zM15 11l6-3.500v9L15 13",
   "flow.log@1": "M4 5h16M4 10h11M4 15h16M4 20h8",
   "flow.send-notification@1": "M4 17h11M5.500 17V11a4 4 0 0 1 8 0v6M8 20h3M15 6h6M18.500 3.500 21 6l-2.500 2.500",
   "flow.notifications@1": "M5 17h14M7 17V11a5 5 0 0 1 10 0v6M10.500 20h3M12 4v2",

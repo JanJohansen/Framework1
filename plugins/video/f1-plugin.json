@@ -1,0 +1,9 @@
+{
+  "name": "video",
+  "title": "Video",
+  "description": "Makes a browser a camera, for flows and dashboards",
+  "version": "1.0.0",
+  "icon": "icon.svg",
+  "f1": 1,
+  "ui": "src/ui/index.ts"
+}

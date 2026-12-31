@@ -9,7 +9,7 @@ export default defineApp({
   groupBy: "room",
   folder: `${import.meta.dir}/..`,
   pluginFolders: [`${import.meta.dir}/../plugins`, `${import.meta.dir}/../../../plugins`],
-  approvedPlugins: ["home-assistant", "teamspeak", "admin", "dashboard", "flow", "history", "notifications", "mcp", "speech", "explorer"],
+  approvedPlugins: ["home-assistant", "teamspeak", "admin", "dashboard", "flow", "history", "notifications", "mcp", "speech", "video", "explorer"],
   // Until 2026-12-29.
   renamedPlugins: { agents: "mcp" },
   required: { admin: "to approve new devices" },

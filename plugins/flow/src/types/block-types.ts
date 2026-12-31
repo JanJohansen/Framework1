@@ -31,6 +31,8 @@ export interface BlockType {
   ports(settings: Settings): ObjectDefinition;
   /** Inputs of the same type, which come one by one as they are needed, in this order. `least` are there from the beginning. */
   readonly growing?: { readonly inputs: readonly string[]; readonly least: number };
+  /** Whoever looks at it reads the outputs that are linked to it, so F1 carries nothing to it. A camera otherwise ran for as long as the flow does. */
+  readonly readsSources?: true;
   /** Why an output with this standard value type cannot be linked to the block, for one whose inputs are plain data but cannot use all of it. */
   refuses?(valueType: string): string | undefined;
   /** What is wrong with the settings, besides values that do not fit their field. */
@@ -229,6 +231,17 @@ const graph: BlockType = {
   growing: { inputs: graphInputs, least: 1 },
 };
 
+const video: BlockType = {
+  name: "flow.video@1",
+  title: "Video",
+  category: "Display",
+  description: "Shows the video of a camera or of anything else that has some. The camera runs only while somebody looks",
+  size: { width: 360, height: 260 },
+  readsSources: true,
+  settings: () => ({}),
+  ports: () => ({ inputs: { video: { portType: "stream", valueType: "video@1", name: "Video", description: "What is shown" } } }),
+};
+
 const lineTimes = { none: "None", seconds: "14:05:09", milliseconds: "14:05:09.120", local: "Date and time, local", utc: "Date and time, UTC (ISO 8601)" };
 
 const log: BlockType = {
@@ -381,7 +394,7 @@ export function problemWithPortName(name: string, others: readonly string[]): st
 }
 
 /** In the order that the editor shows them. */
-export const blockTypes: readonly BlockType[] = [toggle, setValue, compare, and, or, delay, schedule, button, slider, graph, log, sendNotification, listNotifications, scriptBlock];
+export const blockTypes: readonly BlockType[] = [toggle, setValue, compare, and, or, delay, schedule, button, slider, graph, video, log, sendNotification, listNotifications, scriptBlock];
 
 /** Finds a type of block by its name. */
 export type FindBlockType = (name: string) => BlockType | undefined;

@@ -1,4 +1,5 @@
-import type { ValueTypeReference } from "@f1/sdk";
+import type { OutgoingStream, ValueTypeReference } from "@f1/sdk";
+import { cameraFormats } from "./camera-video.ts";
 import type { EntityState } from "./entity-states.ts";
 import type { HomeAssistantConnection } from "./home-assistant-connection.ts";
 import { isButton, valueTypeOfEvent } from "./buttons.ts";
@@ -11,6 +12,9 @@ import { isSwitchable, moment, onOff, readerFor, readState } from "./state-value
 
 /** Asks Home Assistant to do something with one entity. */
 export type CallService = HomeAssistantConnection["callService"];
+
+/** Sends the video of a camera to somebody who looks. Fails when there is none. */
+export type SendVideo = (entityId: string, stream: OutgoingStream) => Promise<void>;
 
 /** What can be asked of a lamp. It is the same one for as long as the entity is there, unlike its parts. */
 export interface LampControl extends LampCommands {
@@ -31,6 +35,8 @@ export interface EntityPart {
   output?: { valueType: ValueTypeReference; description: string; value: unknown };
   input?: { valueType: ValueTypeReference; description: string; set(value: never): unknown };
   call?: { description: string; run(): unknown };
+  /** Something that flows for as long as somebody receives it, such as video. */
+  stream?: { valueType: ValueTypeReference; description: string; send(to: OutgoingStream): unknown };
   /** Something that happens, and is not kept. `last` is the latest of them, or `undefined` when Home Assistant does not say, such as without contact. */
   event?: { valueType: ValueTypeReference; description: string; last: LastEvent | undefined };
 }
@@ -48,8 +54,8 @@ export interface PartsOfEntity {
   problem?: string;
 }
 
-/** `lamp` is used only for a lamp. */
-export function partsOfEntity(entityId: string, state: EntityState, callService: CallService, lamp: LampControl): PartsOfEntity {
+/** `lamp` is used only for a lamp, and `sendVideo` only for a camera. A camera has no output for its video without it. */
+export function partsOfEntity(entityId: string, state: EntityState, callService: CallService, lamp: LampControl, sendVideo?: SendVideo): PartsOfEntity {
   const domain = domainOf(entityId);
   if (domain === "button") return { parts: partsOfButton(entityId, state, callService) };
   if (domain === "event") return partsOfEvent(state);
@@ -64,7 +70,12 @@ export function partsOfEntity(entityId: string, state: EntityState, callService:
     // Without a list of choices, there is nothing to choose from.
     ...(set && reader.valueType !== "string@1" && { input: { valueType: withLimits(reader.valueType, state), description: `Changes this setting. ${notExplained}`, set } }),
   };
-  return { parts: [part], problem };
+  const video: EntityPart | undefined = domain === "camera" && sendVideo ? {
+    part: "video",
+    name: "Video",
+    stream: { valueType: { type: "video@1", formats: [...cameraFormats] }, description: "What the camera sees. It is asked for only while somebody looks", send: (to) => sendVideo(entityId, to) },
+  } : undefined;
+  return { parts: video ? [part, video] : [part], problem };
 }
 
 /** An event entity, such as a button on the wall. Its state is when it last happened, and an attribute says what happened. */

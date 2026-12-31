@@ -3,7 +3,8 @@
 import { computed } from "vue";
 import { momentText, valueText } from "@f1/sdk";
 import { ChoiceControl } from "@f1/sdk/vue";
-import type { DrawnEnd, DrawnLink } from "../types/drawing.ts";
+import { blockTypeOf } from "../types/block-types.ts";
+import { isBlock, type DrawnEnd, type DrawnLink } from "../types/drawing.ts";
 import { labelOf, portOf } from "./node-view.ts";
 import type { Editor } from "./use-editor.ts";
 
@@ -21,6 +22,11 @@ const ends = computed(() =>
 /** A stream has no last value. Its link says whether it is open. */
 const isStream = computed(() => portOf(viewAt(link.from), link.from.port)?.portType === "stream");
 const isOpen = computed(() => editor.linkState(link).carried?.value === true);
+/** Whoever looks at the block reads the source, and the link carries nothing. */
+const isOnlyRead = computed(() => {
+  const target = editor.drawing.value.nodes.find(({ id }) => id === link.to.node);
+  return target !== undefined && isBlock(target) && blockTypeOf(target.type)?.readsSources === true;
+});
 const carried = computed(() => {
   const { carried } = editor.linkState(link);
   const from = portOf(viewAt(link.from), link.from.port);
@@ -42,7 +48,7 @@ const carried = computed(() => {
     </template>
     <template v-if="isStream">
       <dt>Stream</dt>
-      <dd><span>{{ isOpen ? "Open" : "Not open" }}</span></dd>
+      <dd><span>{{ isOnlyRead ? "Open while somebody looks" : isOpen ? "Open" : "Not open" }}</span></dd>
     </template>
     <template v-else>
       <dt>Carried last</dt>

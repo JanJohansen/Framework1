@@ -88,7 +88,8 @@ test("a control that cannot be drawn is replaced by that of F1, whether it is of
       "index.ts": 'import Broken from "./Broken.vue";\nexport default { valueLooks: [{ valueType: "test-administrator.level@1", control: Broken, text: () => { throw new Error("No words"); } }] };\n',
       "Broken.vue": broken("No level today"),
     });
-    other = await startTestApp({ app: { ...printShop, uiFile }, plugins: [...pluginsOf(printShop), levels] });
+    // It has another UI under the same name, which would otherwise replace the one that another test is using.
+    other = await startTestApp({ app: { ...printShop, uiFile }, plugins: [...pluginsOf(printShop), levels], hasOwnUiFolder: true });
     const owner = await other.connectAdministrator();
     const level = defineValueType({ name: "test-administrator.level@1", valueType: { type: "number@1", min: 0, max: 9, unit: "bar" } });
     const press = defineType({ name: "test-administrator.press@1", inputs: { on: { portType: "state", valueType: "boolean@1" }, level: { portType: "state", valueType: level } }, outputs: { level: { portType: "state", valueType: level } } });

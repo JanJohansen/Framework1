@@ -109,6 +109,7 @@ export function withSharedNames(ports: PortsOfEntity): PortsOfEntity {
     calls: renamed(ports.calls),
     onInput: renamed(ports.onInput),
     onCall: renamed(ports.onCall),
+    onStreamOutput: renamed(ports.onStreamOutput),
     outputs: renamed(ports.outputs),
   };
 }

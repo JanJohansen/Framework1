@@ -49,11 +49,14 @@ export function valueTypeText(valueType: unknown): string {
   return [name, min !== undefined && `from ${min}`, max !== undefined && `to ${max}`, unit].filter(Boolean).join(" ");
 }
 
+const videoNames: Readonly<Record<string, string>> = { mjpeg: "pictures (mjpeg)", fmp4: "MP4 (fmp4)" };
+
 /** One property of the format of a stream. One that nobody here knows is written with its name. */
 function formatPartText(property: string, value: unknown): string {
   if (property === "sampleRate" && typeof value === "number") return `${value / 1000} kHz`;
   if (property === "channels") return value === 1 ? "mono" : value === 2 ? "stereo" : `${value} channels`;
   if (property === "height") return `${value} lines`;
   if (property === "complete") return value === true ? "without losing anything" : "";
+  if (property === "video") return videoNames[String(value)] ?? String(value);
   return property === "audio" || property === "video" || property === "format" ? String(value) : `${property} ${typeof value === "object" ? JSON.stringify(value) : String(value)}`;
 }

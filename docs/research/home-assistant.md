@@ -100,6 +100,16 @@ Read in the source code of version 2026.12.3 on 2026-12-23, and not tried on a r
 - **Only one colour can be in a command,** such as `rgb_color` or `color_temp_kelvin`. Several are refused ([source](https://github.com/home-assistant/core/blob/2026.12.3/homeassistant/components/light/const.py)).
 - **The user of the token must be allowed to control the entity**, but does not have to be an administrator.
 
+## Video
+
+Read in the source code of the branch `dev` on 2026-12-31, and not tried on a real camera.
+
+- **Pictures one after another** (MJPEG) are at `/api/camera_proxy_stream/<entity>`, with the token in the header `Authorization` ([source](https://github.com/home-assistant/core/blob/dev/homeassistant/components/camera/__init__.py)). It answers with 503 when the camera is off, and with 502 when it gives nothing. A camera without such pictures, such as one from Reolink, gets stills that are fetched again and again.
+- **Smooth video** is HLS. The command `camera/stream` with an `entity_id` and the format `hls` gives the address of a playlist, such as `/api/hls/<secret>/master_playlist.m3u8`. Whoever has the address can see the video without the token.
+- **The playlist** has the beginning of the video in `init.mp4`, and up to three finished segments. The latest are divided in parts of about a second, each with `INDEPENDENT=YES` if it can be shown by itself. With `_HLS_msn` and `_HLS_part`, Home Assistant answers when that part is there ([source](https://github.com/home-assistant/core/blob/dev/homeassistant/components/stream/hls.py)).
+- **Nothing is compressed again,** so a camera that sends H.265 gives H.265, which not every browser plays.
+- **It leaves the camera** 30 seconds after the last question ([constants](https://github.com/home-assistant/core/blob/dev/homeassistant/components/stream/const.py)).
+
 ## Secrets in attributes
 
 `image` and `camera` entities have an attribute `access_token`, and an `entity_picture` with the same token in its address. Whoever has it can fetch the picture without logging in. In the trial, two `image` entities and one `camera` had one.

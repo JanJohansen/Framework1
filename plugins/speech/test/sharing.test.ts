@@ -75,7 +75,7 @@ test("another computer gets the normalized recording of a voice, also when that 
 });
 
 test("when the other computer is off, what is installed here is used with its voices, and it is told", async () => {
-  const [pc, home] = [await startComputer(), await startComputer({ installed: ["pocket-tts"] })];
+  const [pc, home] = [await startComputer(), await startComputer({ installed: ["pocket-tts-int8"] })];
   const port = freePort();
   await makeVoice(pc, "Anna");
   await share(pc, port);
@@ -87,7 +87,7 @@ test("when the other computer is off, what is installed here is used with its vo
   await until(async () => (await problem()).includes("cannot be reached"));
   expect(await home.value("speech/voxcpm", "state")).toBe("not-installed");
   expect(await failure(speak(home, {}))).toContain("VoxCPM2 is not installed");
-  expect(await speak(home, { model: "pocket-tts", voice: "speech/elsewhere/voice/anna" })).toBe("<I am Anna>Hi");
+  expect(await speak(home, { model: "pocket-tts-int8", voice: "speech/elsewhere/voice/anna" })).toBe("<I am Anna>Hi");
   await share(pc, port);
   await home.untilIs("speech/voxcpm", "state", "elsewhere");
   await until(async () => (await problem()) === "");

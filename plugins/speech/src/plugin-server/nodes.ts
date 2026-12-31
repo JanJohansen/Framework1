@@ -1,5 +1,5 @@
 import { F1Error, nameFrom, type Client, type IncomingStream, type LiveObject } from "@f1/sdk";
-import { modelsFor, type ModelDescription } from "../types/catalog.ts";
+import { currentModel, modelsFor, type ModelDescription } from "../types/catalog.ts";
 import { listener, snippet, speaker, type Manner } from "../types/index.ts";
 import type { Engine } from "./engine.ts";
 import { idFrom, savedObjects } from "./ids.ts";
@@ -28,7 +28,7 @@ export interface Nodes {
 
 type Speaker = typeof speaker;
 type Named = { [Name in keyof Manner]?: Manner[Name] | undefined };
-type OutputsOfManner = { model: { value: "voxcpm" | "omnivoice" | "pocket-tts" }; voice: { value: string }; style: { value: string }; language: { value: "en" } };
+type OutputsOfManner = { model: { value: "voxcpm" | "omnivoice" | "pocket-tts-int8" }; voice: { value: string }; style: { value: string }; language: { value: "en" } };
 
 const outputsOf = ({ model = "voxcpm", voice = "", style = "", language = "en" }: Named) => ({ model: { value: model }, voice: { value: voice }, style: { value: style }, language: { value: language } }) as OutputsOfManner;
 /** Without what is empty, which means that nothing has been chosen. */
@@ -36,7 +36,8 @@ const chosen = ({ model, voice, style, language }: Named): Manner => ({ model: m
 
 function mannerIn({ outputs }: LiveObject): Named {
   const value = (output: string) => outputs[output]?.value as string | undefined;
-  return { model: value("model"), voice: value("voice"), style: value("style"), language: value("language") };
+  const model = value("model");
+  return { model: model && currentModel(model), voice: value("voice"), style: value("style"), language: value("language") };
 }
 
 /** `usualModel` gives the model that a new object uses, which is one that is installed. */

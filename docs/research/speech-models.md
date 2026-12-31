@@ -35,6 +35,22 @@ On Windows 11 with an RTX 4090, 2026-12-31. "Real time" is how long it takes to 
 | Parakeet v3 | Hears 6 to 8 s of speech in 0.3 to 0.5 s |
 | DPDFNet | Cleans 7.4 s in 1.7 s, with its start. Silence became completely silent |
 
+### The first sound
+
+Measured 2026-12-31 on the same computer, with a text of four sentences, when the model was loaded already. Times are in seconds.
+
+| | The whole text, first sound | The whole text, all of it | The first sentence alone |
+| --- | --- | --- | --- |
+| Pocket TTS, as F1 uses it now | 6.5 | 6.5 for 13 of sound | 1.3 |
+| Pocket TTS, when it tells what it has made so far | **1.1** | | |
+| OmniVoice | 2.1 | 2.1 for 17 of sound | 2.0 |
+| VoxCPM2, which gives the sound in pieces | 0.2 to 0.9, from the trial | | |
+
+- **sherpa-onnx divides a text into sentences itself,** and can call a function with each piece of sound, so Pocket TTS needs no division of the text for this.
+- **OmniVoice makes a whole text at once,** and takes about 2 s for one sentence and for four. Dividing the text only helps when it is not all there yet, such as an answer that a model still writes.
+
+### Through the plugin
+
 - **The same through the plugin,** later the same day, with a voice that was cloned from 4 to 5 seconds. English was heard without a wrong word from all three. VoxCPM2 began after 0.15 to 0.9 s, and needs 32 s for the first sentence, with loading. OmniVoice took 2 s for 5 s of sound, and Pocket TTS 1.9 s for 4 s. In one Danish sentence, Parakeet v3 heard one or two words with another spelling. Nobody has listened to this either.
 - **A program that reads its input in a thread hangs on Windows** when SciPy is loaded, since that looks at the same input. OmniVoice did. The program therefore gives the libraries an empty one.
 - **Python can refuse GitHub on Windows,** when the computer still has an old certificate that has expired. The downloads use the list of `certifi`.
@@ -42,3 +58,36 @@ On Windows 11 with an RTX 4090, 2026-12-31. "Real time" is how long it takes to 
 - **VoxCPM2 needs `triton-windows`,** in the version that belongs to that of PyTorch. It is not installed by itself, and without it the model is slow and says so only in a warning.
 - **OmniVoice does not start on Windows** unless `USE_HUB_KERNELS=NO` is set. `transformers` otherwise downloads code that needs Triton.
 - **Recognise the original and not the cleaned sound.** After the cleaning, "portrait" was heard as "portal".
+
+## What to try next
+
+Read on the web 2026-12-31. Nothing here has been tried on the computer of the owner.
+
+**Recommended:** first Edda v0.2 for hearing Danish, and then Plapre 3 for speaking it. VoxCPM2 is still among the best that speak, so nothing has to replace it.
+
+### Hearing
+
+From the [open leaderboard for Danish](https://huggingface.co/datasets/RyeAI/danish-asr-leaderboard), with five public test sets. "Words wrong" is their average, and is higher than for clear speech into a microphone, since conversations and dialects are among them.
+
+| Model | Words wrong | Parameters | Licence |
+| --- | --- | --- | --- |
+| [Edda v0.2 duo](https://huggingface.co/danish-foundation-models/edda-v0.2-duo) | 7.7 % | 2.4 billion | Apache 2.0 |
+| [Edda v0.2 large](https://huggingface.co/danish-foundation-models/edda-v0.2-large) | 8.5 % | 1.5 billion | Apache 2.0 |
+| [Edda v0.2](https://huggingface.co/danish-foundation-models/edda-v0.2) | 8.6 % | 0.8 billion | Apache 2.0 |
+| [hviske v6](https://huggingface.co/syvai/hviske-v6) | 10.1 % | 1.2 billion | CC BY-NC 4.0, not for commercial use |
+| Whisper large v3 | 23.6 % | 1.5 billion | Not looked up |
+| **Parakeet v3, which F1 has** | 30.4 % | 0.6 billion | CC BY 4.0 |
+
+Edda v0.2 is nearly as good as the larger two. Parakeet is far faster on the same computer, and stays for English. The leaderboard says nothing about English.
+
+### Speaking
+
+- **[Plapre 3](https://huggingface.co/syvai/plapre-3)** is made for Danish, by syv.ai. It has 335 million parameters, clones a voice, and is CC BY 4.0. Its makers say that a clone gets the broad character of a voice and not its finer identity, so VoxCPM2 can be nearer. [Another program](https://github.com/0xShug0/audio.cpp/pull/965) measured 2.6 GB on a graphics card and 0.04 s for a second of speech, on an RTX 5090.
+- **[One test of 11 models that clone](https://terryl.in/en/blog/open-source-tts-voice-cloning)** put VoxCPM2 first in likeness, together with IndexTTS-2.5, and OmniVoice right after. It does not say whether Danish was among its 15 languages. It is one person's test, with each line made once.
+- **[MOSS-TTS v1.5](https://github.com/OpenMOSS/MOSS-TTS)** knows Danish among 31 languages, streams, and is Apache 2.0, but has 4 or 8 billion parameters. Its small version, Nano, runs on the processor, and does not say on that page whether it knows Danish.
+- **[Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS)** has ten languages without Danish. It is Apache 2.0, streams, and made few errors in the test above, so it is worth trying for English.
+- **[Chatterbox](https://github.com/resemble-ai/chatterbox)** knows Danish, but its makers have not maintained it since August 2026.
+
+### Unsloth
+
+[Its interface](https://unsloth.ai/docs/basics/api.md) has `/v1/audio/speech`, `/v1/audio/transcriptions` and `/v1/images/generations`. Its [page about sound](https://unsloth.ai/docs/basics/audio) names Pocket TTS, Kokoro, VoxCPM2 and Qwen3-TTS, and Cohere Transcribe 2, Qwen3-ASR and Whisper for hearing. Neither says which of them the interface serves. A [model provider](../design/model-providers.md) could try many models this way, without F1 installing them.

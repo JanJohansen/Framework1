@@ -7,3 +7,4 @@
 - [x] The port is open only when a key has been set, and a wrong key is refused
 - [x] The voices are the same in both
 - [x] It is told when the other cannot be reached, and it connects again by itself
+- [x] The owner uses the graphics card of the PC from the server, as confirmed 2026-12-31

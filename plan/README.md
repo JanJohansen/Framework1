@@ -6,12 +6,9 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 ## Next
 
-**Speech for other programs, and more models,** built 2026-12-31, are to be tried after a restart of Agents 1. Home 1 must have the same version:
+**[The interface of OpenAI](16.2-speech/tickets/12-the-interface-of-openai.md)** for speech, built 2026-12-31, is to be tried: another program uses the voices of F1 at `http://<the PC>:4310/v1`, with the key from the page Speech. That the server uses the graphics card of the PC works, as the owner confirmed the same day.
 
-- **[Versions of a model](16.2-speech/tickets/13-more-models-to-choose-between.md):** Pocket TTS with 8 bits can be installed beside the one with 32, and compared under Voices.
-- **[The interface of OpenAI](16.2-speech/tickets/12-the-interface-of-openai.md):** another program uses the voices of F1 at `http://<the PC>:4310/v1`, with the key from the page Speech.
-
-**Next** are [model providers](14.1-the-orchestrator/tickets/28-model-providers.md), when the owner has answered the [questions](questions.md) about their design, and [progress and words everywhere](15.1-the-new-ui/tickets/20-progress-and-words-everywhere.md), which is agreed. More speech models are added when the owner has said which.
+**Next** are [model providers](14.1-the-orchestrator/tickets/28-model-providers.md), [speech that begins sooner](16.2-speech/tickets/14-speech-begins-sooner.md) and more speech models, when the owner has answered the [questions](questions.md) about them, and [progress and words everywhere](15.1-the-new-ui/tickets/20-progress-and-words-everywhere.md), which is agreed.
 
 **What the owner found when speech was tried first** is built 2026-12-31, in the tickets [11](16.2-speech/tickets/11-what-the-owner-found.md) of speech and [19](15.1-the-new-ui/tickets/19-progress-tabs-and-words.md) of the UI. The generation of speech is good, and the PC serves both the language model and the voices.
 
@@ -147,6 +144,7 @@ The owner wants these later. Their order is not decided. Everything that is put 
 | 32 | Video from Home Assistant, such as that of the Reolink cameras, on a dashboard. [Streams](16.1-streams/spec.md) are prepared for it. The owner, 2026-12-31 | The owner wants it |
 | 33 | Speech through the speakers in Home Assistant, which is a new thing for F1 to do in the home. The owner, 2026-12-31 | [Speech](16.2-speech/spec.md) works |
 | 34 | Listening without a button. The owner wants only hold to talk at first, 2026-12-31 | [Speech](16.2-speech/spec.md) works |
+| 35 | Models for images, such as those of Unsloth, through a [model provider](../docs/design/model-providers.md). The owner, 2026-12-31 | Model providers |
 | 27 | [A fence](../docs/research/fencing-agents.md) held by the operating system around the commands of agents. The design is prepared for it, as the owner decided 2026-12-29 | Agents are to run commands without asking |
 
 Small things that can be done at any time:

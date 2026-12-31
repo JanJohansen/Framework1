@@ -1,6 +1,6 @@
 /** The program that F1 starts. It ends only when F1 does not want it any longer, and says why. */
 import { connect } from "@f1/sdk";
-import { createRuntime, stopInstalling } from "./environments.ts";
+import { createRuntime, removeReplacedModels, stopInstalling } from "./environments.ts";
 import { usualClock } from "./speaking.ts";
 import { startSpeech } from "./speech.ts";
 
@@ -19,4 +19,6 @@ f1.onError((error, { about, address }) => {
   if (f1.connection === "closed") void end(1);
 });
 process.on("SIGTERM", () => void end(0));
+// Not worth stopping for, such as when a file is in use.
+await removeReplacedModels(folder).catch(console.error);
 ({ stop } = await startSpeech({ f1, folder, runtime: createRuntime(folder), clock: usualClock, retryTimes: [1000, 2000, 5000, 15_000, 60_000] }));

@@ -6,9 +6,9 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 | Question | Before | Suggested answer |
 | --- | --- | --- |
-| Is a [model provider](../docs/design/model-providers.md#what-it-is) set up in a plugin of its own, which Home 1 and Agents 1 both have? | [Ticket 28](14.1-the-orchestrator/tickets/28-model-providers.md) of Agents 1 | Yes, since speech and later flows in Home 1 can use the same providers. The other choice is a part of Agents, only for Agents 1 |
-| May a harness [get the key](../docs/design/model-providers.md#who-gets-the-key) of a provider, or does everything go through the plugin with the keys? | The same ticket | The harness gets it, as it has it today |
-| Which speech models are to be tried next? | More of [ticket 13](16.2-speech/tickets/13-more-models-to-choose-between.md) of speech | The owner names them. Those that sherpa-onnx can run need no new packages |
+| Do agents reach a model [through an address on the computer itself](../docs/design/model-providers.md#who-has-the-key) that the plugin with the providers has? | [Ticket 28](14.1-the-orchestrator/tickets/28-model-providers.md) of Agents 1 | Yes, since only the provider is to have the key |
+| Shall [speech begin sooner](16.2-speech/tickets/14-speech-begins-sooner.md) in the way that is suggested there? | That ticket | Yes, with Pocket TTS in pieces first, and then answers that are read while they are written |
+| Which [speech models](../docs/research/speech-models.md#what-to-try-next) are tried next? | A new ticket of speech | Those that are recommended there |
 | Who may see and change which dashboards? Until then, everybody sees them and administrators change them | After the first dashboards | Together with the next question |
 | Who may set which inputs? Is a protected object marked with a tag? | Other people than the owner use F1 | A design discussion of its own |
 | Can calls and streams be recorded too? | Nothing | Decide after states and events work |

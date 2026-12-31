@@ -7,4 +7,4 @@
 - [x] Pocket TTS with 32 bits and with 8 bits can both be installed, compared and chosen. The one that is installed already stays
 - [x] All that is said about a model is in one place for the page and in one for its installation, so that another one is little work
 - [x] It is described how a model is added
-- [ ] The owner has compared the two
+- [x] The owner has compared the two, and the one with 32 bits is removed, since it sounds no better

@@ -43,11 +43,7 @@ export const catalog = [
     languages: "More than 600 languages, with English and Danish", licence: "CC BY-NC 4.0: not for commercial use", licenceLink: "https://huggingface.co/k2-fsa/OmniVoice", hint: "[laughter] and [sigh] can be written in the text",
   },
   {
-    id: "pocket-tts", title: "Pocket TTS, 32 bits", task: "speak", description: "Speaks without a graphics card, in English, with 100 million parameters as they were trained", needsGraphicsCard: false, downloads: 0.17,
-    languages: "English", onlyLanguages: ["en"], licence: "CC BY 4.0", licenceLink: "https://huggingface.co/kyutai/pocket-tts",
-  },
-  {
-    id: "pocket-tts-int8", title: "Pocket TTS, 8 bits", task: "speak", description: "The same model with its parameters rounded to 8 bits, which is faster and sounds less good", needsGraphicsCard: false, downloads: 0.1,
+    id: "pocket-tts-int8", title: "Pocket TTS", task: "speak", description: "Speaks fast without a graphics card, in English, with 100 million parameters", needsGraphicsCard: false, downloads: 0.1,
     languages: "English", onlyLanguages: ["en"], licence: "CC BY 4.0", licenceLink: "https://huggingface.co/kyutai/pocket-tts",
   },
   {
@@ -57,6 +53,10 @@ export const catalog = [
 ] as const satisfies readonly ModelDescription[];
 
 export type ModelId = (typeof catalog)[number]["id"];
+
+/** Models that are gone, and what is used instead in what was saved with them. */
+export const replacedModels: Readonly<Record<string, ModelId>> = { "pocket-tts": "pocket-tts-int8" };
+export const currentModel = (id: string): string => (Object.hasOwn(replacedModels, id) ? replacedModels[id]! : id);
 
 export const describedModel = (id: string): ModelDescription | undefined => catalog.find((model) => model.id === id);
 export const modelsFor = (task: ModelTask): ModelDescription[] => catalog.filter((model) => model.task === task);

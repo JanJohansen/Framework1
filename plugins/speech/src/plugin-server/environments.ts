@@ -1,7 +1,7 @@
 /** How each model is installed and run. Its versions are fixed here, so that every home gets what has been tried. */
 import { mkdir, rm } from "node:fs/promises";
 import { join } from "node:path";
-import type { ModelId } from "../types/catalog.ts";
+import { replacedModels, type ModelId } from "../types/catalog.ts";
 
 interface Environment {
   /** The file with the models in the folder `python`. */
@@ -45,8 +45,6 @@ interface Installation {
   readonly source: Source;
   /** Whether it is loaded once when it is installed, since the first time takes minutes, while it is compiled. */
   readonly isCompiledFirst?: boolean;
-  /** Says that the files have been replaced by others since the model was first in F1. It then has to be installed again. */
-  readonly files?: string;
 }
 
 const releases = "https://github.com/k2-fsa/sherpa-onnx/releases/download";
@@ -58,10 +56,6 @@ const installations: Record<ModelId, Installation> = {
   "parakeet-v2": {
     environment: "processor", engine: "parakeet",
     source: { url: `${releases}/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8.tar.bz2`, checksum: "32138e576b4f074155bb3c51f3a7c242c741948b5fce2c6e670cfbf43ccd4775" },
-  },
-  "pocket-tts": {
-    environment: "processor", engine: "pocket", files: "with 32 bits",
-    source: { url: `${releases}/tts-models/sherpa-onnx-pocket-tts-2026-01-26.tar.bz2`, checksum: "cb2eab02aa70db813129d6d601cd5134ab0fcf55b557d0ee12460f2332200321" },
   },
   "pocket-tts-int8": {
     environment: "processor", engine: "pocket",
@@ -99,7 +93,7 @@ export function createRuntime(folder: string): Runtime {
   const pythonIn = (name: string) => join(place(name), ...(process.platform === "win32" ? ["Scripts", "python.exe"] : ["bin", "python"]));
   /** What says that a model is installed, and which version. */
   const mark = (model: ModelId) => Bun.file(join(folder, "installed", `${model}.json`));
-  const versionOf = (model: ModelId) => JSON.stringify([...environments[installations[model].environment].packages, ...(installations[model].files ? [installations[model].files] : [])]);
+  const versionOf = (model: ModelId) => JSON.stringify(environments[installations[model].environment].packages);
   const variables = (name: EnvironmentName) => ({
     HF_HOME: join(models, "huggingface"),
     HF_HUB_DISABLE_TELEMETRY: "1",
@@ -166,6 +160,14 @@ export function createRuntime(folder: string): Runtime {
       if (!others.includes(true)) await remove(place(environment));
     },
   };
+}
+
+/** Removes the files of models that F1 no longer has. */
+export async function removeReplacedModels(folder: string): Promise<void> {
+  for (const id of Object.keys(replacedModels)) {
+    await rm(join(folder, "models", id), { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    await rm(join(folder, "installed", `${id}.json`), { force: true });
+  }
 }
 
 const installing = new Set<Bun.Subprocess>();

@@ -46,6 +46,7 @@ caddy/
 The page looks as [today](updating.md): the notification, what is new, and "Restart with the new version". Only where it comes from is different.
 
 1. F1 looks on GitHub every five minutes for a newer image, and for the commits since its own when there is one. Both can be read without a token. F1 never waits for the answer, so it starts as fast without the internet.
+   It tells about the version only when all of it can be downloaded, by the ID of its commit. GitHub can go on saying now and then that a new image is not there, for minutes after it was published. F1 therefore asks five times for each name, and again a minute later. It is no guarantee, but makes it unlikely that the download fails.
 2. When an administrator presses the button, F1 writes in a folder that it shares with the updater which commit it wants.
 3. The updater downloads the image of that commit while F1 runs. If it fails, F1 goes on, and the page says why.
 4. The updater starts `f1` again with the new image, as `docker compose up -d` does it. Open pages load themselves again. The old image is then removed from the server, which would otherwise fill its disk.

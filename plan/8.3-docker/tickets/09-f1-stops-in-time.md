@@ -10,6 +10,7 @@
 
 - `stopAll` in `framework/core/src/plugin-processes.ts` waits without a limit for the process of each plugin to end, after `SIGTERM`. One that does not end holds F1 up, and the databases are closed only after that.
 - The plugin Speech handles `SIGTERM` itself, and waits for its own `stop` before it ends.
+- It does not happen each time. When F1 was updated about 40 minutes later, it stopped and started again in little more than a second.
 - The TeamSpeak server had stopped answering a few minutes before.
 
 - [ ] The cause is found, by making it happen in a container

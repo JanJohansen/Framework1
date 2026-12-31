@@ -50,3 +50,4 @@ Opening F1 from outside the home, HTTPS for agents, and going back to the versio
 | [07 The move](tickets/07-the-move.md) | Done |
 | [08 A full disk](tickets/08-a-full-disk.md) | Not started |
 | [09 F1 stops in time](tickets/09-f1-stops-in-time.md) | Not started |
+| [10 Only a version that can be downloaded](tickets/10-only-a-version-that-can-be-downloaded.md) | Built. To be seen with the next new version |

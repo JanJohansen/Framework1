@@ -7,7 +7,7 @@ import AgentSettings from "./AgentSettings.vue";
 import ConversationEntry from "./ConversationEntry.vue";
 import QuestionCard from "./QuestionCard.vue";
 import { useAction } from "./use-action.ts";
-import { statusNames, type ShownAgent, type ShownQuestion } from "./use-agents.ts";
+import { statusNames, useAgents, type ShownAgent, type ShownQuestion } from "./use-agents.ts";
 import { useEntries } from "./use-entries.ts";
 
 const { agent, questions, selected } = defineProps<{
@@ -61,6 +61,9 @@ async function send() {
 /** What was said into the microphone goes to the field, where it can be read and corrected before it is sent. */
 const canTalk = useIsOffered(TalkButton);
 const canReadAloud = useIsOffered(ReadAloud);
+const { definitions } = useAgents();
+/** What its answers are read aloud with, which is the same in every browser. */
+const textToSpeech = computed(() => definitions.value.find(({ id }) => id === agent.definition)?.textToSpeech || undefined);
 const addHeard = (heard: string) => (text.value = [text.value.trim(), heard].filter(Boolean).join(" "));
 /** The latest that the agent has said, also while it is still written. It has the ID of the request to the model that it is the answer to, so that it is the same when it is complete. */
 const said = computed(() => {
@@ -138,9 +141,9 @@ async function showEarlier() {
       <textarea v-model="text" rows="2" :placeholder="`Write to ${agent.name}`" :aria-label="`Write to ${agent.name}`" @keydown.enter.exact.prevent="send" />
       <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
       <div class="buttons">
-        <TalkButton v-if="canTalk" :is-disabled="!canSend" @heard="addHeard" />
+        <TalkButton v-if="canTalk" :text-to-speech="textToSpeech" :is-disabled="!canSend" @heard="addHeard" />
         <!-- What was said before it was opened is not read. -->
-        <ReadAloud v-if="canReadAloud && isLoaded" :key="interruptions" :said="said" />
+        <ReadAloud v-if="canReadAloud && isLoaded" :key="interruptions" :said="said" :text-to-speech="textToSpeech" />
         <button type="button" :disabled="!isWorking" title="It stops what it does, and keeps the conversation" @click="interrupt('interrupt')">Interrupt</button>
         <button type="button" class="danger" :disabled="!agent.session" title="It stops, and its session is over" @click="interrupt('stop')">Stop</button>
         <ProgressText v-if="isBusy" text="Sending" />

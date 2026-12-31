@@ -175,5 +175,10 @@ async function collapse(side: Side) {
     overflow-x: auto;
     white-space: nowrap;
   }
+
+  /* Otherwise they are squeezed until the texts lie over each other. */
+  .toolbar :deep([role="tab"]) {
+    flex: none;
+  }
 }
 </style>

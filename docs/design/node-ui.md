@@ -199,7 +199,7 @@ Decided by the owner, 2026-12-28. It is in the category Display, is 480 × 240 p
 Some objects are made for a flow, such as a voice that speaks. The owner looked for them among the blocks, 2026-12-31. A plugin adds an entry there with `NewNodeTemplate` from the flow SDK, in a component that it gives to `fillTemplate` with the type of what is made:
 
 ```vue
-<NewNodeTemplate title="Text to speech" description="Says a text" category="Audio" :picture="path" :make="makeSpeaker" />
+<NewNodeTemplate title="Text to speech" description="Says a text" category="Audio" :picture="path" :make="makeTextToSpeech" />
 ```
 
 - **`make` makes the object** when the user clicks the entry or drops it in the drawing, and returns its `id` and the `name` of the node. The editor then puts it there, as any object. An entry can also return an object that is there already, such as this browser.

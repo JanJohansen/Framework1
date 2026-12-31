@@ -16,7 +16,7 @@ export interface DrawingPort extends Place {
   readonly colour?: string;
   readonly style?: LineStyle;
 }
-export type LineStyle = "solid" | "dashed" | "thick";
+export type LineStyle = "solid" | "dashed" | "dotted" | "thick";
 
 /** A node as far as the drawing area knows it. */
 export interface DrawingNode extends Box {
@@ -39,6 +39,14 @@ export interface DrawingLine {
   readonly problem?: string;
   /** When it carried something. It lights up for a moment each time this changes. */
   readonly carriedAt?: number;
+  /** Whether it carries something now, as a stream does for a while. It is lit up for as long as that. */
+  readonly isActive?: boolean;
+}
+
+/** A part of the drawing that is marked behind the nodes, with a title, such as what runs in the same process. One can be inside another, which then comes first. */
+export interface DrawingRegion extends Box {
+  readonly id: string;
+  readonly title: string;
 }
 
 /** A line that is being drawn, from a port to wherever the pointer is. */

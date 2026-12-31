@@ -1,5 +1,6 @@
 import { F1Error, defineType, pluginConfiguration, type Client } from "@f1/sdk";
 import type { ModelDescription } from "../types/catalog.ts";
+import { textToSpeechId } from "../types/index.ts";
 import type { Engine } from "./engine.ts";
 import type { Runtime } from "./environments.ts";
 import { messageOf, missingModelText, startModels } from "./models.ts";
@@ -16,6 +17,7 @@ export const settingsType = defineType({
   isSystem: true,
   description: "Where the models run, and who may use them",
   config: {
+    textToSpeech: { valueType: textToSpeechId, name: "Read aloud with", description: "The text to speech that is used for agents that have none of their own. Without one, the first model that can be used speaks English" },
     unloadAfter: { valueType: { type: "number@1", min: 1, max: 1440, unit: "min" }, default: 10, name: "Unload after", description: "How long a model that nobody uses stays in the memory" },
     otherAddress: { valueType: "string@1", name: "Address of the other computer", description: "Where the models run, such as 192.168.1.20:4310, when it is not here. Leave it empty to run them on this computer" },
     sharePort: { valueType: { type: "number@1", min: 1, max: 65535 }, default: usualPort, name: "Port for others", description: "Where other computers use the models of this one. Other programs do so at the address of this computer with this port and /v1, as they do with OpenAI. It is only open when a key is set and no other computer is used" },

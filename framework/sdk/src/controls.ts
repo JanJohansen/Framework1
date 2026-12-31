@@ -1,7 +1,7 @@
 import type { NotificationLevelName } from "@f1/protocol";
 import type { Choice } from "./define.ts";
 import type { Box, Place } from "./drawing-geometry.ts";
-import type { DrawingLine, DrawingView } from "./drawing-view.ts";
+import type { DrawingLine, DrawingRegion, DrawingView } from "./drawing-view.ts";
 import { defineTemplate } from "./templates.ts";
 import type { TreePlace } from "./tree.ts";
 import type { AnyValueType, RgbColor } from "./value-types.ts";
@@ -186,6 +186,8 @@ export const DrawingArea = defineTemplate<
     label: string;
     view: DrawingView;
     lines: readonly DrawingLine[];
+    /** Parts of the drawing with a title, behind everything else. */
+    regions?: readonly DrawingRegion[];
     /** The IDs of the nodes and lines that are selected. */
     selected: ReadonlySet<string>;
     "onUpdate:selected"?: (ids: ReadonlySet<string>) => void;

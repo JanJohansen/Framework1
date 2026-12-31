@@ -15,6 +15,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@f1/admin-sdk": "workspace:*",
+        "@f1/audio-sdk": "workspace:*",
         "@f1/dashboard-sdk": "workspace:*",
         "@f1/explorer-sdk": "workspace:*",
         "@f1/flow-sdk": "workspace:*",
@@ -25,6 +26,7 @@
         "@home/sdk": "workspace:*",
       },
       "devDependencies": {
+        "@f1/audio": "workspace:*",
         "@f1/browser-test": "workspace:*",
         "@f1/core": "workspace:*",
         "@f1/core-db": "workspace:*",
@@ -88,6 +90,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@f1/admin-sdk": "workspace:*",
+        "@f1/audio-sdk": "workspace:*",
         "@f1/dashboard-sdk": "workspace:*",
         "@f1/explorer-sdk": "workspace:*",
         "@f1/flow-sdk": "workspace:*",
@@ -98,6 +101,7 @@
         "@orchestrator/sdk": "workspace:*",
       },
       "devDependencies": {
+        "@f1/audio": "workspace:*",
         "@f1/browser-test": "workspace:*",
         "@f1/speech": "workspace:*",
         "@f1/test-hub": "workspace:*",
@@ -297,6 +301,36 @@
         "vue": "^3.5.0",
       },
     },
+    "plugins/audio": {
+      "name": "@f1/audio",
+      "version": "0.0.0",
+      "dependencies": {
+        "@f1/audio-sdk": "workspace:*",
+        "@f1/explorer-sdk": "workspace:*",
+        "@f1/flow-sdk": "workspace:*",
+        "@f1/sdk": "workspace:*",
+      },
+      "devDependencies": {
+        "@f1/test-hub": "workspace:*",
+        "vue": "3.5.48",
+      },
+      "peerDependencies": {
+        "vue": "^3.5.0",
+      },
+    },
+    "plugins/audio/sdk": {
+      "name": "@f1/audio-sdk",
+      "version": "0.0.0",
+      "dependencies": {
+        "@f1/sdk": "workspace:*",
+      },
+      "devDependencies": {
+        "vue": "3.5.48",
+      },
+      "peerDependencies": {
+        "vue": "^3.5.0",
+      },
+    },
     "plugins/dashboard": {
       "name": "@f1/dashboard",
       "version": "0.0.0",
@@ -458,6 +492,7 @@
       "name": "@f1/speech",
       "version": "0.0.0",
       "dependencies": {
+        "@f1/audio-sdk": "workspace:*",
         "@f1/explorer-sdk": "workspace:*",
         "@f1/flow-sdk": "workspace:*",
         "@f1/sdk": "workspace:*",
@@ -510,6 +545,10 @@
     "@f1/admin": ["@f1/admin@workspace:plugins/admin"],
 
     "@f1/admin-sdk": ["@f1/admin-sdk@workspace:plugins/admin/sdk"],
+
+    "@f1/audio": ["@f1/audio@workspace:plugins/audio"],
+
+    "@f1/audio-sdk": ["@f1/audio-sdk@workspace:plugins/audio/sdk"],
 
     "@f1/browser-test": ["@f1/browser-test@workspace:framework/browser-test"],
 

@@ -11,9 +11,10 @@ const fields = {
   harness: { valueType: shortText, name: "Harness", description: "The plugin of the harness type, such as simple-harness" },
   models: { valueType: { type: "list@1", items: "string@1" }, name: "Models", description: "The first that can be used is used. Without any, it is the one that is loaded" },
   mode: { valueType: { type: "enum@1", choices: modes }, name: "Permission mode", description: "What it does without asking" },
+  textToSpeech: { valueType: shortText, optional: true, name: "Text to speech", description: "The ID of the text to speech that reads its answers aloud. Without one, it is the default of the plugin Speech" },
 } as const;
 const fieldNames = Object.keys(fields) as (keyof Definition)[];
-const asPort = <Field>(field: Field) => ({ ...field, portType: "state" }) as const;
+const asPort = <Field extends object>({ optional: _, ...field }: Field & { optional?: boolean }) => ({ ...field, portType: "state" }) as unknown as Omit<Field, "optional"> & { portType: "state" };
 
 const definitionType = defineType({
   name: definitionTypeName,
@@ -21,7 +22,7 @@ const definitionType = defineType({
   description: "What an agent is to be. It can be used for many agents",
   outputs: {
     role: asPort(fields.role), canDo: asPort(fields.canDo), instructions: asPort(fields.instructions),
-    harness: asPort(fields.harness), models: asPort(fields.models), mode: asPort(fields.mode),
+    harness: asPort(fields.harness), models: asPort(fields.models), mode: asPort(fields.mode), textToSpeech: asPort(fields.textToSpeech),
   },
   calls: {
     save: { name: "Save", description: "Agents get new instructions when they begin a new session", forAdministrators: true, arguments: { name: { valueType: shortText }, ...fields } },
@@ -107,12 +108,12 @@ export function startDefinitions(f1: Client, { saved, onChanged, usersOf }: Defi
   return { get: (id) => definitions.get(id), make };
 }
 
-function described({ name, role, canDo, instructions, harness, models, mode }: NamedDefinition) {
-  return { name, outputs: { role: { value: role }, canDo: { value: canDo }, instructions: { value: instructions }, harness: { value: harness }, models: { value: [...models] }, mode: { value: mode } } };
+function described({ name, role, canDo, instructions, harness, models, mode, textToSpeech }: NamedDefinition) {
+  return { name, outputs: { role: { value: role }, canDo: { value: canDo }, instructions: { value: instructions }, harness: { value: harness }, models: { value: [...models] }, mode: { value: mode }, textToSpeech: { value: textToSpeech ?? "" } } };
 }
 
-function readDefinition(given: { name: string; role: string; canDo: string; instructions: string; harness: string; models: readonly string[]; mode: Mode }): NamedDefinition {
-  const { role, canDo, instructions, harness, models, mode } = given;
+function readDefinition(given: { name: string; role: string; canDo: string; instructions: string; harness: string; models: readonly string[]; mode: Mode; textToSpeech?: string }): NamedDefinition {
+  const { role, canDo, instructions, harness, models, mode, textToSpeech = "" } = given;
   if (!/^[a-z0-9][a-z0-9-]*$/.test(harness)) throw new F1Error("invalid", "Choose a harness");
-  return { name: nameFrom(given.name, "An agent definition"), role: role.trim(), canDo: canDo.trim(), instructions: instructions.trim(), harness, models: models.map((model) => model.trim()).filter(Boolean), mode };
+  return { name: nameFrom(given.name, "An agent definition"), role: role.trim(), canDo: canDo.trim(), instructions: instructions.trim(), harness, models: models.map((model) => model.trim()).filter(Boolean), mode, textToSpeech: textToSpeech.trim() };
 }

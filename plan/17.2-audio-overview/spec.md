@@ -23,5 +23,5 @@ Creating links in the drawing, and video.
 
 | Ticket | Status |
 | --- | --- |
-| [01 The drawing](tickets/01-the-drawing.md) | Not started |
-| [02 Live state and models](tickets/02-live-state-and-models.md) | Not started |
+| [01 The drawing](tickets/01-the-drawing.md) | Done |
+| [02 Live state and models](tickets/02-live-state-and-models.md) | Done |

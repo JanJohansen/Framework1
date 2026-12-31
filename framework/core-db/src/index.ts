@@ -1,4 +1,4 @@
-export { partIn, replaceSaved, type SavedPart } from "./copies/copies.ts";
+export { partIn, replaceSaved, restorePluginFiles, type SavedPart } from "./copies/copies.ts";
 export { createCoreDb, type CoreDb, type CoreDbOptions, type HistoryStatus } from "./core-db.ts";
 export { administratorParts } from "./owner-parts.ts";
 export type { RenamedOwners } from "./renamed-owners.ts";

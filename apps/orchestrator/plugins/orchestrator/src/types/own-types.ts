@@ -94,6 +94,8 @@ export interface Definition {
   /** The first that can be used is used. Without any, it is the one that is loaded. */
   readonly models: readonly string[];
   readonly mode: Mode;
+  /** The ID of the text to speech that reads its answers aloud. Without one, or with an empty text, it is the default of the plugin Speech. */
+  readonly textToSpeech?: string;
 }
 
 /** One way to answer a question. */

@@ -10,7 +10,7 @@ import { problemOf } from "./use-studio.ts";
 
 const { id } = defineProps<{ id: string }>();
 const f1 = useF1();
-const { speakers, models, voices, canChange } = useSpeech();
+const { speaking, models, voices, canChange } = useSpeech();
 const problem = ref<string>();
 
 async function choose(changes: Partial<Manner>) {
@@ -27,8 +27,8 @@ async function choose(changes: Partial<Manner>) {
   <ObjectTemplate>
     <template #control>
       <Card title="How it speaks" spaced>
-        <template v-for="speaker in speakers.filter((each) => each.id === id)" :key="speaker.id">
-          <MannerFields :manner="speaker" :models="models" :voices="voices" :disabled="!canChange" @change="choose" />
+        <template v-for="node in speaking.filter((each) => each.id === id)" :key="node.id">
+          <MannerFields :manner="node" :models="models" :voices="voices" :disabled="!canChange" @change="choose" />
         </template>
         <p v-if="problem" role="alert">{{ problem }}</p>
       </Card>

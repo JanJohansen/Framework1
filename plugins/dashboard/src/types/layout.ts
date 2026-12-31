@@ -147,10 +147,10 @@ const isText = (value: unknown): value is string => typeof value === "string" &&
  */
 export function converted(layout: Layout): Layout {
   const isCoarse = layout.columns === undefined;
-  if (!isCoarse && layout.format !== undefined && !layout.cards.some((card) => "kind" in card || knowsOnlyRooms(card))) return layout;
+  if (!isCoarse && layout.format !== undefined && !layout.cards.some((card) => "kind" in card || knowsOnlyRooms(card) || hasEarlierType(card))) return layout;
   const cards = layout.cards.map((card) => {
     const { kind, ...rest } = card as Card & { readonly kind?: string };
-    return { ...withTags(rest), ...(kind !== undefined && { type: kind }), ...(isCoarse && finer(card)) } as Card;
+    return { ...withPresentType(withTags(rest)), ...(kind !== undefined && { type: kind }), ...(isCoarse && finer(card)) } as Card;
   });
   const format = formatOf(layout);
   return { screen: layout.screen, format: format.name, columns: format.columns, cards };
@@ -167,6 +167,18 @@ function withTags<Given extends object>(card: Given): Given {
   const { byRoom, find, ...others } = card as GroupWithRooms & { readonly find?: Record<string, unknown> };
   const { room, ...found } = find ?? {};
   return { ...others, find: { ...found, ...(room !== undefined && { tags: { room } }) }, ...(byRoom === true && { headings: "room" }) } as unknown as Given;
+}
+/** Types that got another name 2026-12-31, by the earlier one. The dashboard plugin otherwise knows no other plugin, but nobody else can change what it has saved. */
+const renamedTypes: Readonly<Record<string, string>> = { "speech.speaker@1": "speech.text-to-speech@1", "speech.listener@1": "speech.speech-to-text@1", "speech.browser@1": "audio.browser@1" };
+const earlierTypeIn = (card: object) => {
+  const type = (card as { readonly find?: { readonly type?: unknown } }).find?.type;
+  return typeof type === "string" && Object.hasOwn(renamedTypes, type) ? type : undefined;
+};
+const hasEarlierType = (card: object) => earlierTypeIn(card) !== undefined;
+/** The same card, which finds the objects under the name that their type has now. */
+function withPresentType<Given extends object>(card: Given): Given {
+  const type = earlierTypeIn(card);
+  return type === undefined ? card : { ...card, find: { ...(card as { readonly find?: object }).find, type: renamedTypes[type] } };
 }
 const finer = ({ x, y, width, height }: Box): Box => ({ x: x * stepsBefore, y: y * stepsBefore, width: width * stepsBefore, height: height * stepsBefore });
 
@@ -219,7 +231,7 @@ function contentOf(value: Record<string, unknown>, key: string): CardContent {
     if (textSize !== undefined && !textSizes.includes(textSize as TextSize)) throw invalid(`The size of the text of the page link "${key}" must be ${textSizes.join(", ")}`);
     return { type, ...(value.to !== undefined && { to: value.to }), ...ownName, ...(icon !== undefined && { icon }), ...(textSize !== undefined && { textSize: textSize as TextSize }) };
   }
-  if (type === "group") return { type, ...ownName, ...groupOf(withTags(value), key) };
+  if (type === "group") return { type, ...ownName, ...groupOf(withPresentType(withTags(value)), key) };
   if (!isText(object)) throw invalid(`The card "${key}" must have the ID of an object`);
   const named = { object, ...ownName };
   if (type === "value") {

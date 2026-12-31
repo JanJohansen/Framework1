@@ -1,23 +1,22 @@
 # Audio routing and agents in flows
 
-**Agreed 2026-12-31. Nothing is implemented.** Covers audio input from any browser, audio output to any set of speakers, and agents as nodes in flows. It extends [speech](speech.md). Where each object runs is drawn in the [audio overview](sound-overview.md).
+**Agreed 2026-12-31.** How far it is implemented is in the [plan](../../plan/README.md). Covers audio input from any browser, audio output to any set of speakers, and agents as nodes in flows. It extends [speech](speech.md). Where each object runs is drawn in the [audio overview](sound-overview.md).
 
 The principle, from the owner: everything is a live object, an instance of one or more object types. An app such as Agents 1 is one composition of those objects, and a flow is another, more dynamic one. No type here is therefore made for one use case, such as a broadcast.
 
 ## Object types
 
-The names are the agreed ones. The last column says what exists today.
-
-| Object type | Role | Inputs and calls | Outputs | Today |
-| --- | --- | --- | --- | --- |
-| `audio.browser@1` | Device: the microphone and speaker of one browser | `audio`, `announcement`, `alarm`: streams | `microphone`: stream, `isTalking`: state | `speech.browser@1`, with one input, `speaker` |
-| `audio.global-push-to-talk@1` | Router: the microphone of whichever browser is talking, and the reply back to the same browser | `reply`: stream. `start`, `stop`: calls | `microphone`: stream, `isActive`: state, `device`: state, the ID of the active browser | New |
-| `audio.speaker-group@1` | Fan-out: one stream to several speakers | `audio`, `announcement`, `alarm`: streams | `isPlaying`: state | New |
-| `audio.player@1` | Source: plays an audio file or a URL, such as internet radio | `play`, `stop`: calls | `audio`: stream, `isPlaying`: state, `finished`: event | New |
-| `speech.speech-to-text@1` | Speech to text | `audio`: stream, `model`: state | `heard`: event, `isListening`: state | `speech.listener@1` |
-| `speech.text-to-speech@1` | Text to speech | `say`, `stop`: calls. `model`, `voice`, `style`, `language`: states | `audio`: stream, `isSpeaking`: state, `finished`: event | `speech.speaker@1` |
-| `speech.snippet@1` | Predefined text to speech | `say`, `stop`: calls | `audio`: stream, `isSpeaking`: state, `finished`: event | The same |
-| `orchestrator.member@1` | Agent | `send`, `interrupt`, `stop` and more: calls | `definition`, `mode` and more: states | Exists. [Changes](#agents-in-flows) |
+| Object type | Role | Inputs and calls | Outputs |
+| --- | --- | --- | --- |
+| `audio.browser@1` | Device: the microphone and speaker of one browser | `audio`, `announcement`, `alarm`: streams | `microphone`: stream, `isTalking`: state |
+| `audio.global-push-to-talk@1` | Router: the microphone of whichever browser is talking, and the reply back to the same browser | `reply`: stream. `start`, `stop`: calls | `microphone`: stream, `isActive`: state, `device`: state, the ID of the browser that talks or talked last, `isReplying`: state |
+| `audio.speaker-group@1` | Fan-out: one stream to several speakers | `audio`, `announcement`, `alarm`: streams. `change`, `remove`: calls | `isPlaying`: state |
+| `audio.player@1` | Source: plays an audio file or a URL, such as internet radio | `play`, `stop`: calls. `file`, `address`, `isRepeated`: states | `audio`: stream, `isPlaying`: state, `finished`: event |
+| `audio.file@1` | An uploaded audio file, which a player refers to | `rename`, `remove`: calls | `seconds`, `bytes`, `format`: states |
+| `speech.speech-to-text@1` | Speech to text | `audio`: stream, `model`: state | `heard`: event, `isListening`: state |
+| `speech.text-to-speech@1` | Text to speech | `say`, `stop`: calls. `model`, `voice`, `style`, `language`: states | `audio`: stream, `isSpeaking`: state, `finished`: event |
+| `speech.snippet@1` | Predefined text to speech | `say`, `stop`: calls | `audio`: stream, `isSpeaking`: state, `finished`: event |
+| `orchestrator.member@1` | Agent | `send`, `interrupt`, `stop` and more: calls | `definition`, `mode` and more: states. [Changes](#agents-in-flows) |
 
 ## Instances
 
@@ -42,6 +41,12 @@ Both use a button, so the difference is only what a flow links to:
 | Which browsers can talk to the flow | One | All that show the dashboard |
 | Five tablets need | Five speech-to-text instances and five sets of links, since a stream input accepts one link | One of each |
 | The reply is played | Where the link goes, always the same browser | In the browser that asked |
+
+**How the router works:**
+
+- **Only the browser itself can start its microphone.** `start` with the ID of another browser is refused. Everybody can use `start` and `stop`, also a guest.
+- **One browser talks at a time.** Another one gets the message "<name> is talking". The router is released when the browser that talks disconnects.
+- **A reply goes to the browser that talked last,** also after F1 has been started again. If nobody has talked yet, the router says so in `error`.
 
 If a flow is only ever used from one browser, the device is enough and the router adds nothing. Voice activation, without a button, is number 34 in the [plan](../../plan/README.md#later). It would be another trigger for the same `start` and `stop`.
 
@@ -119,10 +124,10 @@ flowchart LR
 
 | Target | How | Status |
 | --- | --- | --- |
-| One browser | Link to its `audio.browser@1` instance | Exists |
-| The browser that asked | `reply` of the router | Agreed |
-| All browsers | The instance "All browsers" | Agreed |
-| A configured set, such as "Upstairs" | Another instance of `audio.speaker-group@1` | Agreed |
+| One browser | Link to its `audio.browser@1` instance | Supported |
+| The browser that asked | `reply` of the router | Supported |
+| All browsers | The instance "All browsers" | Supported |
+| A configured set, such as "Upstairs" | Another instance of `audio.speaker-group@1` | Supported |
 | By tag, such as every speaker with the room "Kitchen" | A group whose members are a live query | Possible later. Browsers have no room tag from the start |
 | Speakers in Home Assistant, such as Sonos | As members of a group | Later, number 33 |
 
@@ -141,6 +146,8 @@ flowchart LR
 - The change of volume is immediate, and not delayed by what is buffered.
 
 A group only passes each input on to the same input of its members. Muted streams go on, so music continues where the broadcast is by then, and an announcement during an alarm is not heard. Another type of speaker, such as one in Home Assistant, must implement the priorities in its own plugin.
+
+**Members of a group.** Only instances of `audio.browser@1` can be members. "All browsers" has every connected one, also one that connects while something is played, and can neither be changed nor removed. A member that is offline or fails does not disturb the others: `error` says which one it is when something is played, and the group tries it again after 1.5 seconds.
 
 ### Streams with the same priority
 
@@ -162,14 +169,26 @@ Such as a reply and an announcement in all browsers, at the same time in one bro
 
 **Constraints:**
 
-- Browsers block audio until the user has interacted with the page. A wall tablet must be touched once after each reload.
-- `audio.browser@1` exists only on pages with HTTPS or on `localhost`, since the microphone needs it. Playback does not, so such pages should have an instance with only the speaker.
-- The input is mono today. Music needs stereo.
+- Browsers block audio until the user has interacted with the page. A wall tablet must be touched once after each reload. What a silent page has missed is not played later.
+- The microphone needs HTTPS or `localhost`. On another page, the instance of `audio.browser@1` only plays.
+- All tabs of a browser are one client, and one of them owns the instance. The priorities hold for that tab: what another tab plays by itself, such as Read aloud, is not lowered or muted.
 - Browsers are not synchronized with each other. Music in adjacent rooms will be slightly out of phase.
+
+## The player
+
+An instance of `audio.player@1` plays the audio file in `file`, or the URL in `address`, which takes precedence. It sends PCM with 48 kHz in stereo, in real time and half a second ahead.
+
+- **ffmpeg decodes,** as a program that the plugin starts. The Docker image has it. Without it on the computer, WAV files still work, and the player and the page say what is missing. `hasDecoder` of `audio/manager` says whether it is there.
+- **Files** are WAV, MP3, FLAC, Ogg, Opus, M4A, AAC and WebM, up to 50 MB. An administrator uploads them on the page Audio. They are in [every backup](backup.md#files-of-plugins).
+- **Nothing is decoded while nobody receives it.** A radio station that is linked to a group is received by the group, also when no browser is connected.
+- **Without a receiver,** `play` of a file fails with a message. A file with `isRepeated` and a URL wait for one instead.
+- **A URL that is interrupted** is opened again after 1, 2, 5, 15 and then every 60 seconds. One without a known length, such as a radio station, is regarded as endless, and never gives `finished`.
+- **A URL can be a playlist** (M3U, PLS) or HLS. Only `http` and `https` are allowed. Addresses in the home network are allowed too, since a player is made and configured in F1.
+- **A new file or URL while it plays** is played at once.
 
 ## The plugins audio and speech
 
-A new generic plugin `audio` in `plugins/` defines the types for devices, routing, groups and playback. `speech` keeps the models, the voices, speech to text and text to speech.
+The generic plugin `audio` in `plugins/` defines the types for devices, routing, groups and playback. `speech` keeps the models, the voices, speech to text and text to speech.
 
 **The device and the router both come from `audio`.** The microphone has nothing to do with speech: it is a source of audio, and speech to text is one possible consumer. Their instances have different owners, since they run in different places:
 
@@ -178,16 +197,26 @@ A new generic plugin `audio` in `plugins/` defines the types for devices, routin
 | `audio.browser@1` | Plugin `audio` | The page in the browser, which has the microphone and the speaker |
 | `audio.global-push-to-talk@1` | Plugin `audio` | The plugin server of `audio`, so it exists whether or not a browser is connected |
 
-**Migration.** Instances of `speech.speaker@1` and `speech.listener@1` are persistent, and flows have links to the input `speaker` of browsers. Both homes need a migration of the type names and of those links.
+`@f1/audio-sdk` has what other plugins need to record and play in a browser: `openMicrophone`, `playSound` with a priority, and the template `PushToTalkButton`.
+
+**Migration.** Until 2026-12-31 the types were called `speech.speaker@1`, `speech.listener@1` and `speech.browser@1`, and a browser had the input `speaker`. Three plugins migrate what they have saved when they start:
+
+| Plugin | Migrates |
+| --- | --- |
+| `speech` | Its saved instances, which keep ID, name and configuration |
+| `flow` | Nodes that make such an instance, and links to `speaker`, which go to `announcement`. Both in deployed flows and in drafts |
+| `dashboard` | Cards that have one of the type names |
+
+The text of a script is not changed. One with an old name must be corrected by hand.
 
 ## Text to speech is independent of browsers
 
-The owner decided that a text-to-speech model is not linked to a browser. Today "Read aloud" at an agent violates that: the model, voice, style and language are stored in each browser.
+The owner decided that a text-to-speech model is not linked to a browser.
 
-- **The configuration moves to a text-to-speech instance.** An agent refers to one, and without that a default from `speech/settings` is used.
+- **How an agent sounds is a text-to-speech instance.** The agent definition refers to one, and without that the default in `speech/settings` is used.
 - **The browser stores only whether playback is on.**
 
-`TalkButton` and `ReadAloud` stay UI templates and do not become objects. Any plugin can use them already, and their result belongs only to the page that they are on.
+`TalkButton` and `ReadAloud` are UI templates and not objects. Any plugin can use them already, and their result belongs only to the page that they are on.
 
 ## Agents in flows
 

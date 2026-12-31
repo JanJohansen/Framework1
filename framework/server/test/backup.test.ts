@@ -162,6 +162,36 @@ test("a backup is put back at the same address, and how it was before can be put
   await until(async () => (await tag()) === "second");
 });
 
+test("what a plugin has in the folder for it is in the backup, and is put back with the rest", async () => {
+  const files = `${dataFolder}/plugin-files/audio`;
+  await Bun.write(`${files}/backed-up/siren.wav`, "wee");
+  await Bun.write(`${files}/backed-up/deep/bell.wav`, "ding");
+  await Bun.write(`${files}/large-model.bin`, "large");
+  await start();
+  await setTag("first");
+  await (await upload(await (await download("prepareCopy", { part: "framework1" })).blob(), "framework1-2026-12-20-030000-nightly.sqlite")).text();
+  await Bun.write(`${files}/backed-up/siren.wav`, "woo");
+  await Bun.write(`${files}/backed-up/later.wav`, "later");
+  await rm(`${files}/backed-up/deep`, { recursive: true });
+  await setTag("second");
+
+  await call("restore", { backup: "framework1-2026-12-20-030000-uploaded.sqlite" });
+  await until(async () => (await tag()) === "first");
+  const now = async () => Promise.all((await readdir(`${files}/backed-up`, { recursive: true, withFileTypes: true })).filter((entry) => entry.isFile()).map((entry) => Bun.file(`${entry.parentPath}/${entry.name}`).text()));
+  expect((await now()).toSorted()).toEqual(["ding", "wee"]);
+  expect(await Bun.file(`${files}/large-model.bin`).text()).toBe("large");
+  // It is put back once, and not at each start.
+  await Bun.write(`${files}/backed-up/siren.wav`, "new");
+  await server.stop();
+  owner.close();
+  await start();
+  expect((await now()).toSorted()).toEqual(["ding", "new"]);
+  const before = (await backups()).find(({ reason }) => reason === "before-restoring")!;
+  await call("restore", { backup: before.name });
+  await until(async () => (await tag()) === "second");
+  expect((await now()).toSorted()).toEqual(["later", "woo"]);
+});
+
 test("only the history is put back from a backup of it", async () => {
   await start();
   const announce = (value: boolean) => owner.announce("lamp", { type: ["lamp@1"], definition: { outputs: { on: { portType: "state", valueType: "boolean@1", recording: true } } }, outputs: { on: { value } } });

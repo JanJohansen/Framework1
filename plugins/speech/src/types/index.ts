@@ -1,4 +1,4 @@
-/** The types of the objects of the plugin. The plugin server announces them, a page announces its browser, and the UI reads them. */
+/** The types of the objects of the plugin. The plugin server announces them, and the UI reads them. */
 import { defineType, defineValueType } from "@f1/sdk";
 import { languages, modelsFor } from "./catalog.ts";
 
@@ -12,6 +12,8 @@ const heard = { type: "audio@1", formats: [heardFormat] } as const;
 const text = "string@1";
 /** The ID of a voice, or an empty text for that of the model. The page shows it as a list with the names. It is a text, so that a flow can link one to it. */
 export const voiceId = defineValueType({ name: "speech.voice-id@1", valueType: "string@1" });
+/** The ID of a text to speech. The page shows it as a list with the names. */
+export const textToSpeechId = defineValueType({ name: "speech.text-to-speech-id@1", valueType: "string@1" });
 const speakingModel = { type: "enum@1", choices: modelsFor("speak").map(({ id, title }) => ({ value: id, name: title })) } as const;
 const hearingModel = { type: "enum@1", choices: modelsFor("hear").map(({ id, title }) => ({ value: id, name: title })) } as const;
 const language = { type: "enum@1", choices: languages } as const;
@@ -70,7 +72,7 @@ export const speechVoice = defineType({
   },
 });
 
-/** How something is said, which a speaker and a snippet have in common. */
+/** How something is said, which a text to speech and a snippet have in common. */
 const manner = {
   model: { portType: "state", valueType: speakingModel, name: "Model", description: "Which model speaks" },
   voice: { portType: "state", valueType: voiceId, name: "Voice", description: "The ID of a voice, such as speech/voice/anna. Without one, the model uses a voice of its own" },
@@ -78,13 +80,13 @@ const manner = {
   language: { portType: "state", valueType: language, name: "Language", description: "The language of the text" },
 } as const;
 const speaking = {
-  audio: { portType: "stream", valueType: spoken, name: "Sound", description: "What is said. Link it to something that plays it" },
+  audio: { portType: "stream", valueType: spoken, name: "Audio", description: "What is said. Link it to something that plays it" },
   isSpeaking: { portType: "state", valueType: "boolean@1", name: "Speaking", description: "Whether something is being said right now" },
   finished: { portType: "event", name: "Finished", description: "Something has been said to its end" },
 } as const;
 
-export const speaker = defineType({
-  name: "speech.speaker@1",
+export const textToSpeech = defineType({
+  name: "speech.text-to-speech@1",
   names: { one: "Text to speech", several: "Text to speech" },
   description: "Says the texts that it is given. What comes while something is said waits for its turn",
   inputs: manner,
@@ -115,12 +117,12 @@ export const snippet = defineType({
   },
 });
 
-export const listener = defineType({
-  name: "speech.listener@1",
+export const speechToText = defineType({
+  name: "speech.speech-to-text@1",
   names: { one: "Speech to text", several: "Speech to text" },
   description: "Hears what is said, and tells it as text",
   inputs: {
-    audio: { portType: "stream", valueType: heard, name: "Sound", description: "What is heard. The text comes when somebody has finished speaking" },
+    audio: { portType: "stream", valueType: heard, name: "Audio", description: "What is heard. The text comes when somebody has finished speaking" },
     model: { portType: "state", valueType: hearingModel, name: "Model", description: "Which model hears" },
   },
   outputs: {
@@ -131,16 +133,8 @@ export const listener = defineType({
   calls: { rename: { name: "Rename", arguments: { name: nameArgument }, forAdministrators: true }, remove: { name: "Remove", forAdministrators: true } },
 });
 
-export const speechBrowser = defineType({
-  name: "speech.browser@1",
-  names: { one: "Browser with sound", several: "Browsers with sound" },
-  description: "A browser as a microphone and a speaker. It listens only while a button is held",
-  inputs: { speaker: { portType: "stream", valueType: spoken, name: "Speaker", description: "What the browser plays" } },
-  outputs: {
-    microphone: { portType: "stream", valueType: { type: "audio@1", formats: [{ audio: "pcm-s16", sampleRate: 48000, channels: 1 }] }, name: "Microphone", description: "What is said while the button is held" },
-    isTalking: { portType: "state", valueType: "boolean@1", name: "Talking", description: "Whether the button is held" },
-  },
-});
+/** What the types of the saved objects were called until 2026-12-31, by the name that they have now. */
+export const earlierNames = { [textToSpeech.name]: "speech.speaker@1", [speechToText.name]: "speech.listener@1" } as const;
 
 /** What the page asks for, which belongs to no single voice. Recordings and sound go through its streams, whose format names which one it is. */
 export const studio = defineType({
@@ -169,8 +163,8 @@ export const studio = defineType({
     makeSnippet: {
       name: "Make a snippet", arguments: { name: nameArgument, text: { valueType: text }, model: { valueType: speakingModel }, voice: { valueType: voiceId, optional: true }, style: { valueType: text, optional: true }, language: { valueType: language, optional: true } }, result: text, forAdministrators: true,
     },
-    makeSpeaker: { name: "Make text to speech", arguments: { name: nameArgument }, result: text, forAdministrators: true },
-    makeListener: { name: "Make speech to text", arguments: { name: nameArgument }, result: text, forAdministrators: true },
+    makeTextToSpeech: { name: "Make text to speech", arguments: { name: nameArgument }, result: text, forAdministrators: true },
+    makeSpeechToText: { name: "Make speech to text", arguments: { name: nameArgument }, result: text, forAdministrators: true },
   },
 });
 

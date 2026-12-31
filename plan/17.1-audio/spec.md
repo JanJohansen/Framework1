@@ -46,11 +46,11 @@ Groups by tag, speakers in Home Assistant, voice activation, recording to a file
 | Ticket | Status |
 | --- | --- |
 | [01 A stream input with several senders](tickets/01-a-stream-input-with-several-senders.md) | Done |
-| [02 The browser is an audio device](tickets/02-the-browser-is-an-audio-device.md) | Not started |
-| [03 The names of the speech types](tickets/03-the-names-of-the-speech-types.md) | Not started |
-| [04 Priorities](tickets/04-priorities.md) | Not started |
-| [05 Speaker groups](tickets/05-speaker-groups.md) | Not started |
-| [06 The push-to-talk router](tickets/06-the-push-to-talk-router.md) | Not started |
-| [07 The player](tickets/07-the-player.md) | Not started |
-| [08 MP3 and internet radio](tickets/08-mp3-and-internet-radio.md) | Not started |
-| [09 Text to speech independent of browsers](tickets/09-text-to-speech-independent-of-browsers.md) | Not started |
+| [02 The browser is an audio device](tickets/02-the-browser-is-an-audio-device.md) | Done |
+| [03 The names of the speech types](tickets/03-the-names-of-the-speech-types.md) | Done |
+| [04 Priorities](tickets/04-priorities.md) | Done |
+| [05 Speaker groups](tickets/05-speaker-groups.md) | Done |
+| [06 The push-to-talk router](tickets/06-the-push-to-talk-router.md) | Done |
+| [07 The player](tickets/07-the-player.md) | Done |
+| [08 MP3 and internet radio](tickets/08-mp3-and-internet-radio.md) | Done |
+| [09 Text to speech independent of browsers](tickets/09-text-to-speech-independent-of-browsers.md) | Done |

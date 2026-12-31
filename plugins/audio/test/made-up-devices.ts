@@ -10,9 +10,13 @@ export const madeUpDevices = `
     for (let place = length / 2; place < all.length; place += length) text += String.fromCharCode(Math.round(all[Math.floor(place)] * 2048));
     return text;
   };
+  // The volumes, by the sample rate: audio, announcement and alarm.
+  window.gains = {};
+  const Gain = window.GainNode;
+  window.GainNode = function (context, options) { const gain = new Gain(context, options); (window.gains[context.sampleRate] ??= []).push(gain.gain); return gain; };
   const start = AudioBufferSourceNode.prototype.start;
   AudioBufferSourceNode.prototype.start = function (...given) {
-    window.heard.push({ samples: [...this.buffer.getChannelData(0)], rate: this.buffer.sampleRate });
+    window.heard.push({ samples: [...this.buffer.getChannelData(0)], rate: this.buffer.sampleRate, channels: this.buffer.numberOfChannels, last: this.buffer.getChannelData(this.buffer.numberOfChannels - 1)[0] });
     return start.apply(this, given);
   };
   if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = async () => {

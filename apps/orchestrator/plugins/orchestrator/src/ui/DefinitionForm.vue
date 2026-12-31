@@ -1,7 +1,9 @@
 <script setup lang="ts">
 /** The form of an agent definition, or of a new one. */
 import { computed, ref, watch } from "vue";
+import type { LiveObject, Subscription } from "@f1/sdk";
 import { tellEditing, useF1, useViewPath } from "@f1/sdk/vue";
+import { textToSpeechType } from "@f1/speech-sdk";
 import { modes, type Mode } from "@orchestrator/sdk";
 import ModelsField from "./ModelsField.vue";
 import { useAction } from "./use-action.ts";
@@ -13,13 +15,16 @@ const f1 = useF1();
 const changePath = useViewPath();
 const { agents } = useAgents();
 const harnesses = f1.subscribe({ type: "harness-type@1", online: true });
+const speaking = f1.subscribe({ type: textToSpeechType }, ["name"]) as unknown as Subscription<Record<string, LiveObject> | undefined>;
+/** One that has been removed is still what is chosen, until another is. */
+const isVoiceGone = computed(() => given.value.textToSpeech !== "" && !speaking.data?.[given.value.textToSpeech]);
 const { isBusy, problem, run } = useAction();
 
-const empty = () => ({ name: "", role: "", canDo: "", instructions: "", harness: Object.keys(harnesses.data)[0]?.split("/")[0] ?? "simple-harness", models: [] as readonly string[], mode: "Accept edits" as Mode });
+const empty = () => ({ name: "", role: "", canDo: "", instructions: "", harness: Object.keys(harnesses.data)[0]?.split("/")[0] ?? "simple-harness", models: [] as readonly string[], mode: "Accept edits" as Mode, textToSpeech: "" });
 const savedNow = () => {
   if (!definition) return empty();
-  const { name, role, canDo, instructions, harness, models, mode } = definition;
-  return { name, role, canDo, instructions, harness, models, mode };
+  const { name, role, canDo, instructions, harness, models, mode, textToSpeech = "" } = definition;
+  return { name, role, canDo, instructions, harness, models, mode, textToSpeech };
 };
 const given = ref(savedNow());
 /** What the form had when it was opened or last saved. */
@@ -61,6 +66,7 @@ const remove = () => run(async () => {
       <label>Harness<select v-model="given.harness"><option v-for="(each, id) in harnesses.data" :key="id" :value="String(id).split('/')[0]">{{ each.name }}</option></select></label>
       <ModelsField :models="given.models" :harness="given.harness" @change="(models) => (given.models = models)" />
       <label>Permission mode<select v-model="given.mode"><option v-for="{ value } in modes" :key="value">{{ value }}</option></select><small>{{ modes.find(({ value }) => value === given.mode)?.description }}</small></label>
+      <label>Text to speech<select v-model="given.textToSpeech" class="text-to-speech"><option value="">The default</option><option v-if="isVoiceGone" :value="given.textToSpeech">One that is gone</option><option v-for="(each, id) in speaking.data" :key="id" :value="String(id)">{{ each.name ?? id }}</option></select><small>It reads the answers aloud, in every browser where that is turned on. New ones and the default are on the page Speech</small></label>
       <p v-if="users.length" class="note">Used by {{ users.join(", ") }}. New instructions hold from their next session.</p>
       <p v-if="problem" role="alert">{{ problem }}</p>
       <div class="buttons">

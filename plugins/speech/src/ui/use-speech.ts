@@ -2,7 +2,7 @@ import { computed } from "vue";
 import type { LiveObject, Subscription, TypeReference } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
 import { catalog, describedModel, type ModelDescription } from "../types/catalog.ts";
-import { listener, snippet, speaker, speechModel, speechVoice, type Manner, type ModelState } from "../types/index.ts";
+import { snippet, speechModel, speechToText, speechVoice, textToSpeech, type Manner, type ModelState } from "../types/index.ts";
 
 export interface ShownModel extends ModelDescription {
   readonly state: ModelState;
@@ -59,10 +59,10 @@ export function useSpeech() {
   const models = listed(speechModel, "state", "progress");
   const voices = listed(speechVoice, "text", "language", "usesCleaned", "hasCleaned", "isNormalized", "seconds", "isElsewhere");
   const snippets = listed(snippet, "text", "isSpeaking", ...manner);
-  const speakers = listed(speaker, "isSpeaking", ...manner);
-  const listeners = listed(listener, "isListening", "model");
+  const speaking = listed(textToSpeech, "isSpeaking", ...manner);
+  const hearing = listed(speechToText, "isListening", "model");
   const me = f1.subscribe(`client/${f1.name}`) as Subscription<LiveObject | undefined>;
-  const lists = [models, voices, snippets, speakers, listeners];
+  const lists = [models, voices, snippets, speaking, hearing];
   const isLoaded = computed(() => models.objects.value.length > 0);
 
   type Listed = (typeof models.objects.value)[number];
@@ -87,8 +87,10 @@ export function useSpeech() {
       voices.objects.value.map(({ id, name, value }) => ({ id, name, text: value("text") ?? "", language: value("language") ?? "en", usesCleaned: value("usesCleaned") === true, hasCleaned: value("hasCleaned") === true, isNormalized: value("isNormalized") === true, seconds: value("seconds") ?? 0, isElsewhere: value("isElsewhere") === true })),
     ),
     snippets: computed<ShownSnippet[]>(() => snippets.objects.value.map((each) => ({ ...nodeOf(each, "isSpeaking"), text: each.value("text") ?? "" }))),
-    speakers: computed<ShownNode[]>(() => speakers.objects.value.map((each) => nodeOf(each, "isSpeaking"))),
-    listeners: computed<ShownNode[]>(() => listeners.objects.value.map((each) => nodeOf(each, "isListening"))),
+    /** The instances of text to speech. */
+    speaking: computed<ShownNode[]>(() => speaking.objects.value.map((each) => nodeOf(each, "isSpeaking"))),
+    /** The instances of speech to text. */
+    hearing: computed<ShownNode[]>(() => hearing.objects.value.map((each) => nodeOf(each, "isListening"))),
   };
 }
 export type Speech = ReturnType<typeof useSpeech>;

@@ -3,8 +3,7 @@
 export const parts = [
   { value: "voices", name: "Voices" },
   { value: "snippets", name: "Snippets" },
-  { value: "flows", name: "In flows" },
-  { value: "browser", name: "This browser" },
+  { value: "flows", name: "Flows and agents" },
   { value: "models", name: "Models" },
 ] as const;
 export type Part = (typeof parts)[number]["value"];

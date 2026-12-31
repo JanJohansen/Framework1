@@ -1,6 +1,6 @@
 import { F1Error, nameFrom, type Client, type IncomingStream, type LiveObject } from "@f1/sdk";
 import { currentModel, modelsFor, type ModelDescription } from "../types/catalog.ts";
-import { listener, snippet, speaker, type Manner } from "../types/index.ts";
+import { earlierNames, snippet, speechToText, textToSpeech, type Manner } from "../types/index.ts";
 import type { Engine } from "./engine.ts";
 import { idFrom, savedObjects } from "./ids.ts";
 import { messageOf } from "./models.ts";
@@ -21,12 +21,12 @@ export interface SnippetContent extends Manner {
 /** The objects that flows use: text to speech, speech to text, and the snippets. They are saved, and come back when the plugin starts. Get it from `startNodes`. */
 export interface Nodes {
   /** Each returns the ID of the new object. */
-  makeSpeaker(name: string): string;
-  makeListener(name: string): string;
+  makeTextToSpeech(name: string): string;
+  makeSpeechToText(name: string): string;
   makeSnippet(content: SnippetContent): string;
 }
 
-type Speaker = typeof speaker;
+type TextToSpeech = typeof textToSpeech;
 type Named = { [Name in keyof Manner]?: Manner[Name] | undefined };
 type OutputsOfManner = { model: { value: "voxcpm" | "omnivoice" | "pocket-tts-int8" }; voice: { value: string }; style: { value: string }; language: { value: "en" } };
 
@@ -48,7 +48,7 @@ export async function startNodes(f1: Client, engine: Engine, clock: Clock, usual
     taken.add(id);
     return id;
   };
-  /** What a speaker and a snippet tell about what they say. */
+  /** What a text to speech and a snippet tell about what they say. */
   const showing = (patch: (outputs: object) => void, finished: () => void) => ({
     engine,
     clock,
@@ -57,7 +57,7 @@ export async function startNodes(f1: Client, engine: Engine, clock: Clock, usual
     problem: (text: string | undefined) => patch({ error: { value: text === undefined ? [] : [text] } }),
   });
 
-  function startSpeaker(id: string, name: string, first: Named) {
+  function startTextToSpeech(id: string, name: string, first: Named) {
     taken.add(id);
     let manner = { ...first, model: first.model ?? usualModel(modelsFor("speak")) };
     const speaking = createSpeaking(showing((outputs) => object.patch({ outputs }), () => object.emit("finished")));
@@ -65,8 +65,8 @@ export async function startNodes(f1: Client, engine: Engine, clock: Clock, usual
       manner = { ...manner, ...changes } as typeof manner;
       object.patch({ outputs: outputsOf(manner) });
     };
-    const object = f1.announce<readonly [Speaker], {}>(id, {
-      type: [speaker],
+    const object = f1.announce<readonly [TextToSpeech], {}>(id, {
+      type: [textToSpeech],
       name,
       persist: true,
       outputs: { isSpeaking: { value: false }, ...outputsOf(manner) },
@@ -115,13 +115,13 @@ export async function startNodes(f1: Client, engine: Engine, clock: Clock, usual
     });
   }
 
-  function startListener(id: string, name: string, first?: string) {
+  function startSpeechToText(id: string, name: string, first?: string) {
     taken.add(id);
     let model = first ?? usualModel(modelsFor("hear"));
     /** What was said first is told first. */
     let telling = Promise.resolve();
     const object = f1.announce(id, {
-      type: [listener],
+      type: [speechToText],
       name,
       persist: true,
       outputs: { isListening: { value: false }, model: { value: model as "parakeet-v3" } },
@@ -178,21 +178,21 @@ export async function startNodes(f1: Client, engine: Engine, clock: Clock, usual
     }
   }
 
-  for (const [id, object] of await savedObjects(f1, speaker.name)) startSpeaker(id, object.name ?? id, mannerIn(object));
-  for (const [id, object] of await savedObjects(f1, listener.name)) startListener(id, object.name ?? id, object.outputs.model?.value as string | undefined);
+  for (const [id, object] of await savedObjects(f1, textToSpeech.name, earlierNames[textToSpeech.name])) startTextToSpeech(id, object.name ?? id, mannerIn(object));
+  for (const [id, object] of await savedObjects(f1, speechToText.name, earlierNames[speechToText.name])) startSpeechToText(id, object.name ?? id, object.outputs.model?.value as string | undefined);
   for (const [id, object] of await savedObjects(f1, snippet.name)) startSnippet(id, { name: object.name ?? id, text: String(object.outputs.text?.value ?? ""), ...chosen(mannerIn(object)) });
 
   return {
-    makeSpeaker(given) {
+    makeTextToSpeech(given) {
       const name = nameFrom(given, "It");
-      const id = newId("speaker", name);
-      startSpeaker(id, name, { language: "en" });
+      const id = newId("text-to-speech", name);
+      startTextToSpeech(id, name, { language: "en" });
       return `${f1.name}/${id}`;
     },
-    makeListener(given) {
+    makeSpeechToText(given) {
       const name = nameFrom(given, "It");
-      const id = newId("listener", name);
-      startListener(id, name);
+      const id = newId("speech-to-text", name);
+      startSpeechToText(id, name);
       return `${f1.name}/${id}`;
     },
     makeSnippet(given) {

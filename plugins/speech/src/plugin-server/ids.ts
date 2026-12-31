@@ -9,9 +9,10 @@ export function idFrom(what: string, name: string, isTaken: (id: string) => bool
   return id;
 }
 
-/** The objects of a type that the plugin has from the last time, by their IDs without the name of the plugin. */
-export async function savedObjects(f1: Client, typeName: string): Promise<Map<string, LiveObject>> {
-  const ids = Object.keys(await f1.get({ owner: f1.name, type: typeName }));
+/** The objects of a type that the plugin has from the last time, by their IDs without the name of the plugin. Several names are for a type that was called something else before. */
+export async function savedObjects(f1: Client, ...typeNames: string[]): Promise<Map<string, LiveObject>> {
+  const found = await Promise.all(typeNames.map((type) => f1.get({ owner: f1.name, type })));
+  const ids = [...new Set(found.flatMap((objects) => Object.keys(objects)))];
   const objects = await Promise.all(ids.map((id) => f1.get(id) as Promise<LiveObject>));
   return new Map(objects.map((object) => [object.id.slice(f1.name.length + 1), object]));
 }

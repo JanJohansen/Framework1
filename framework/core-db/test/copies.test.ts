@@ -2,7 +2,8 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { createCoreDb, partIn, replaceSaved, type CoreDb } from "@f1/core-db";
+import { Database } from "bun:sqlite";
+import { createCoreDb, partIn, replaceSaved, restorePluginFiles, type CoreDb } from "@f1/core-db";
 
 let folder: string;
 const open: CoreDb[] = [];
@@ -102,4 +103,18 @@ test("a copy replaces what is saved, and nothing that was saved later is left", 
   const again = openAt("now");
   expect(await levelIn(again)).toBe(1);
   expect(await again.get("flow/later")).toBeUndefined();
+});
+
+test("a backup from somewhere else writes nothing outside the folders of the plugins", async () => {
+  for (const path of ["../stolen/backed-up/x", "audio/backed-up/../../x", "audio/models/x", "audio/backed-up/C:\\x", "x"]) {
+    const file = `${folder}/${crypto.randomUUID()}.sqlite`;
+    const database = new Database(file);
+    database.run("CREATE TABLE plugin_files (path TEXT PRIMARY KEY, content BLOB NOT NULL) STRICT");
+    database.query("INSERT INTO plugin_files VALUES (?, ?)").run(path, new Uint8Array(1));
+    database.close();
+    await expect(restorePluginFiles(file, `${folder}/plugin-files`)).rejects.toThrow("is not a file of a plugin");
+    // It is refused already when it is uploaded.
+    await expect(partIn(file)).rejects.toThrow("is not a file of a plugin");
+    expect(existsSync(`${folder}/plugin-files`)).toBe(false);
+  }
 });

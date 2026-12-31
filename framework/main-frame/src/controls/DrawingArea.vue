@@ -5,11 +5,11 @@
  * a click on each.
  */
 import { computed, onMounted, onScopeDispose, ref, useTemplateRef } from "vue";
-import { boxBetween, curveBetween, endKey, grid, overlaps, TemplateSlot, toDrawing, zoomed, zoomStep, type Box, type Camera, type DrawingActions, type DrawingEnd, type DrawingLine, type DrawingNode, type DrawingView, type Place } from "@f1/sdk/vue";
+import { boxBetween, curveBetween, endKey, grid, overlaps, TemplateSlot, toDrawing, zoomed, zoomStep, type Box, type Camera, type DrawingActions, type DrawingEnd, type DrawingLine, type DrawingNode, type DrawingRegion, type DrawingView, type Place } from "@f1/sdk/vue";
 import DrawnLine from "./DrawingLine.vue";
 import ZoomButtons from "./ZoomButtons.vue";
 
-const { view, lines, selected, canEdit = false, actions } = defineProps<{ label: string; view: DrawingView; lines: readonly DrawingLine[]; selected: ReadonlySet<string>; canEdit?: boolean; actions: DrawingActions; emptyText?: string }>();
+const { view, lines, selected, regions = [], canEdit = false, actions } = defineProps<{ label: string; view: DrawingView; lines: readonly DrawingLine[]; regions?: readonly DrawingRegion[]; selected: ReadonlySet<string>; canEdit?: boolean; actions: DrawingActions; emptyText?: string }>();
 const emit = defineEmits<{ "update:selected": [ids: ReadonlySet<string>] }>();
 const { camera, linking, nodes, reasons } = view;
 const canvas = useTemplateRef("canvas");
@@ -300,6 +300,7 @@ const dots = computed(() => {
       @drop.prevent="drop"
     >
       <div class="drawing" :style="{ transform: `translate(${camera.x}px, ${camera.y}px) scale(${camera.zoom})` }">
+        <section v-for="region in regions" :key="region.id" class="region" :data-region="region.id" :aria-label="region.title" :style="{ left: `${region.x}px`, top: `${region.y}px`, width: `${region.width}px`, height: `${region.height}px` }">{{ region.title }}</section>
         <svg class="lines" width="1" height="1">
           <DrawnLine v-for="line in lines" :key="line.id" :line="line" :curve="curveOf(line)" :is-selected="selected.has(line.id)" />
         </svg>
@@ -385,6 +386,20 @@ const dots = computed(() => {
 
 .above .dashed {
   stroke-dasharray: 6 4;
+}
+
+.region {
+  background: color-mix(in srgb, var(--f1-card) 45%, transparent);
+  border: 1px dashed var(--f1-border);
+  border-radius: 0.5rem;
+  box-sizing: border-box;
+  color: var(--f1-quiet);
+  overflow: hidden;
+  padding: calc(var(--f1-step) * 2) calc(var(--f1-step) * 3);
+  pointer-events: none;
+  position: absolute;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .node {

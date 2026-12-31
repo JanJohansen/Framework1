@@ -41,7 +41,7 @@ apps/home/plugins/teamspeak/
 A plugin has a plugin server, UI or both, and leaves out the folders that it does not need.
 
 1. **`package.json`** has the name `@f1/<plugin>` and the entry points in `exports`: `./plugin-server` for `main.ts` and `./ui` for `index.ts`. Leave out the one that the plugin does not have.
-2. **It depends only on SDKs:** `@f1/sdk`, and the SDK of another plugin when it puts something in the UI of that one: `@f1/explorer-sdk`, `@f1/flow-sdk`, `@f1/dashboard-sdk`, `@f1/history-sdk`, `@f1/speech-sdk` or `@f1/admin-sdk`. A plugin of an app can also depend on the SDK of that app, such as `@home/sdk`. Never on the core or on another plugin. `@f1/test-hub` is a development dependency. A dependency from outside needs a yes from the owner.
+2. **It depends only on SDKs:** `@f1/sdk`, and the SDK of another plugin when it puts something in the UI of that one: `@f1/explorer-sdk`, `@f1/flow-sdk`, `@f1/dashboard-sdk`, `@f1/history-sdk`, `@f1/audio-sdk`, `@f1/speech-sdk` or `@f1/admin-sdk`. A plugin of an app can also depend on the SDK of that app, such as `@home/sdk`. Never on the core or on another plugin. `@f1/test-hub` is a development dependency. A dependency from outside needs a yes from the owner.
 3. **[`f1-plugin.json`](#the-description-file)** is how F1 finds it.
 4. **Install it** with its name in `approvedPlugins` of `apps/home/src/app.ts`, if it is to run without anybody adding it, and run `bun install`. Nothing else in F1 knows its name. A plugin that is only for one app is in the `plugins` folder of that app, and its package begins with the name of the app, such as `@home/teamspeak`.
 
@@ -106,7 +106,7 @@ It is put in `plugins` in the data folder of the app, which is `data/plugins` he
 What a plugin saves is normally a [persistent object](design/core-db.md#what-is-held-and-saved), which F1 keeps, shows and has in its backups. Use a file only for what does not fit there, such as thousands of long texts.
 
 - **F1 gives each plugin a folder,** and its path is in the environment variable `F1_FILES_FOLDER`. It is there when the plugin starts, and each instance has another. Write nowhere else.
-- **It is not in the backup,** so say so in the design of the plugin, and what is lost without it.
+- **It is not in the backup,** except for what is in the folder `backed-up` in it. Put only what nobody can make again there, since [every backup has all of it](design/backup.md#files-of-plugins), and write a file under a temporary name elsewhere before you move it there. Say in the design of the plugin what is lost without the rest.
 - **Remove what is old,** with a setting for how long it is kept. Nobody else does.
 
 See `log.ts` of the orchestrator in `apps/orchestrator`, which has a SQLite file there.
@@ -178,6 +178,7 @@ Every object has a page in the Explorer, a node in a flow and a card on a dashbo
 - **What is seen is in the [address](design/main-frame.md#the-address-shows-the-same-view),** so that it can be copied and followed later.
 - **What is edited and not saved is told to the page** with [`tellEditing`](design/framework-sdk.md#the-ui-of-a-plugin). It otherwise loads itself again when F1 has a new version, and the user loses it.
 - **A part that other plugins can use** on their pages, such as a button that leads to yours, is a template in an SDK of your own, in `sdk` in the folder of the plugin, and `offerTemplate` in `src/ui/index.ts`. The others ask with `useIsOffered` whether it is there. See `@f1/history-sdk` and `@f1/speech-sdk`.
+- **Audio in a page goes through `@f1/audio-sdk`:** `openMicrophone` records, `playSound` plays with a [priority](design/talking.md#audio-output-devices-and-groups), and `PushToTalkButton` is the button for it. Do not make an `AudioContext` of your own, since an alarm could not mute it.
 - **Video is an output with the port type `stream` and the value type `video@1`,** in [one of two formats](design/video.md#what-is-in-a-video-stream): `{ video: "mjpeg" }`, where each piece is a whole JPEG, or `{ video: "fmp4" }`. Send it in `onStreamOutput`, and let the source rest when nobody receives any more, with `stream.onClosed`.
 - **A page announces an object only in one tab,** since all tabs of a browser are the same client, and F1 closes the connection of the one that did it before. Wait for `owningTab` of `@f1/sdk/vue` first, which all plugins share, as `browser-camera.ts` of Video does.
 - **The Explorer, the flow editor and the dashboards know no plugin.** What is special about yours stays in yours.

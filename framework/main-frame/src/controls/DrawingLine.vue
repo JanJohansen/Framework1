@@ -25,7 +25,7 @@ onScopeDispose(() => clearTimeout(ending));
 </script>
 
 <template>
-  <g v-if="curve" class="link" :class="[line.style, { selected: isSelected, lit: isLit, wrong: line.problem !== undefined }]" :data-link="line.id" :style="{ '--colour': line.colour ?? 'var(--f1-quiet)' }">
+  <g v-if="curve" class="link" :class="[line.style, { selected: isSelected, lit: isLit || line.isActive, wrong: line.problem !== undefined }]" :data-link="line.id" :style="{ '--colour': line.colour ?? 'var(--f1-quiet)' }">
     <title v-if="line.problem">{{ line.problem }}</title>
     <path class="glow" :d="curve" />
     <path class="line" :d="curve" />
@@ -46,6 +46,12 @@ path {
 
 .dashed .line {
   stroke-dasharray: 6 4;
+}
+
+.dotted .line {
+  stroke-dasharray: 1 6;
+  stroke-linecap: round;
+  stroke-width: 3;
 }
 
 .thick .line {

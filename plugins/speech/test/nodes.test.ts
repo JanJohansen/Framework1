@@ -14,10 +14,11 @@ afterEach(() => speech.stop());
 const studio = (name: string, given: Record<string, unknown>) => speech.call(`speech/studio:calls.${name}`, given) as Promise<string>;
 const receive = (id: string) => browser.receiveStream(`${id}:outputs.audio`);
 /** All that is said, with a mark at each end. */
-function follow(stream: IncomingStream): string[] {
+function follow(stream: IncomingStream, onData: (data: Uint8Array) => unknown = () => {}): string[] {
   const got: string[] = [];
   let pieces: Uint8Array[] = [];
   stream.onPiece(({ data, isEnd }) => {
+    onData(data);
     pieces.push(data);
     if (!isEnd) return;
     got.push(textIn(Buffer.concat(pieces), 48000));
@@ -33,79 +34,103 @@ async function eventsOf(id: string, event: string): Promise<unknown[]> {
   return got;
 }
 
-test("a speaker says one text after the other, in the sound that every link takes", async () => {
-  const speaker = await studio("makeSpeaker", { name: "Kitchen" });
-  expect(speaker).toBe("speech/speaker/kitchen");
-  const finished = await eventsOf(speaker, "finished");
-  const stream = await receive(speaker);
+test("a text to speech says one text after the other, in the sound that every link takes", async () => {
+  const voice = await studio("makeTextToSpeech", { name: "Kitchen" });
+  expect(voice).toBe("speech/text-to-speech/kitchen");
+  const finished = await eventsOf(voice, "finished");
+  const stream = await receive(voice);
   expect(stream.format).toEqual({ audio: "pcm-s16", sampleRate: 48000, channels: 1 });
   const said = follow(stream);
-  await Promise.all(["Dinner is ready", "Come now"].map((text) => browser.call(`${speaker}:calls.say`, { text })));
+  await Promise.all(["Dinner is ready", "Come now"].map((text) => browser.call(`${voice}:calls.say`, { text })));
   await until(() => said.length === 2 && finished.length === 2);
   expect(said).toEqual(["Dinner is ready", "Come now"]);
-  await speech.untilIs(speaker, "isSpeaking", false);
+  await speech.untilIs(voice, "isSpeaking", false);
 });
 
-test("a speaker says it as its inputs tell, and remembers them after a restart", async () => {
-  const speaker = await studio("makeSpeaker", { name: "Kitchen" });
-  await browser.patch(speaker, { inputs: { style: { value: "whispering" } } });
-  await speech.untilIs(speaker, "style", "whispering");
+test("a text to speech says it as its inputs tell, and remembers them after a restart", async () => {
+  const voice = await studio("makeTextToSpeech", { name: "Kitchen" });
+  await browser.patch(voice, { inputs: { style: { value: "whispering" } } });
+  await speech.untilIs(voice, "style", "whispering");
   await speech.restart();
-  const said = follow(await receive(speaker));
-  await browser.call(`${speaker}:calls.say`, { text: "Good night" });
+  const said = follow(await receive(voice));
+  await browser.call(`${voice}:calls.say`, { text: "Good night" });
   await until(() => said.length === 1);
   expect(said).toEqual(["(whispering)Good night"]);
 });
 
 test("what is said goes out no faster than it is heard, and stops at once", async () => {
-  const speaker = await studio("makeSpeaker", { name: "Kitchen" });
-  const finished = await eventsOf(speaker, "finished");
-  const said = follow(await receive(speaker));
+  const voice = await studio("makeTextToSpeech", { name: "Kitchen" });
+  const finished = await eventsOf(voice, "finished");
+  /** In milliseconds. */
+  let received = 0;
+  const said = follow(await receive(voice), (data) => (received += data.length / 2 / 48));
+  speech.whileWaiting = (time) => until(() => received >= time);
   // Each letter is a thousandth of a second.
-  await browser.call(`${speaker}:calls.say`, { text: "x".repeat(3000) });
+  await browser.call(`${voice}:calls.say`, { text: "x".repeat(3000) });
   // The sound and the event go separate ways, so either can come first.
   await until(() => said.length === 1 && finished.length === 1);
   expect(speech.waits.reduce((sum, wait) => sum + wait, 0)).toBeCloseTo(3000, -1);
   expect(said[0]).toHaveLength(3000);
-  await browser.call(`${speaker}:calls.say`, { text: "wait" });
-  await browser.call(`${speaker}:calls.say`, { text: "This is never said" });
-  await speech.untilIs(speaker, "isSpeaking", true);
-  await browser.call(`${speaker}:calls.stop`);
-  await speech.untilIs(speaker, "isSpeaking", false);
+  await browser.call(`${voice}:calls.say`, { text: "wait" });
+  await browser.call(`${voice}:calls.say`, { text: "This is never said" });
+  await speech.untilIs(voice, "isSpeaking", true);
+  await browser.call(`${voice}:calls.stop`);
+  await speech.untilIs(voice, "isSpeaking", false);
   await until(() => said.length >= 2);
   expect(said).toHaveLength(2);
   expect(finished).toHaveLength(1);
-  expect(await speech.value(speaker, "error")).toEqual([]);
+  expect(await speech.value(voice, "error")).toEqual([]);
 });
 
-test("what cannot be said is told on the speaker, and is gone when it works again", async () => {
-  const speaker = await studio("makeSpeaker", { name: "Kitchen" });
-  await browser.call(`${speaker}:calls.say`, { text: "Hello" });
-  await speech.untilIs(speaker, "error", ["Nobody receives the sound. Link it to something that plays it"]);
-  follow(await receive(speaker));
-  await browser.call(`${speaker}:calls.say`, { text: "fail" });
-  await speech.untilIs(speaker, "error", ["There is no room on the graphics card"]);
-  await browser.call(`${speaker}:calls.say`, { text: "Hello" });
-  await speech.untilIs(speaker, "error", []);
+test("what cannot be said is told on its object, and is gone when it works again", async () => {
+  const voice = await studio("makeTextToSpeech", { name: "Kitchen" });
+  await browser.call(`${voice}:calls.say`, { text: "Hello" });
+  await speech.untilIs(voice, "error", ["Nobody receives the sound. Link it to something that plays it"]);
+  follow(await receive(voice));
+  await browser.call(`${voice}:calls.say`, { text: "fail" });
+  await speech.untilIs(voice, "error", ["There is no room on the graphics card"]);
+  await browser.call(`${voice}:calls.say`, { text: "Hello" });
+  await speech.untilIs(voice, "error", []);
+});
+
+test("what was saved before the types got other names has the new type, and all else as before", async () => {
+  const [voice, ear] = [await studio("makeTextToSpeech", { name: "Mouth" }), await studio("makeSpeechToText", { name: "Ear" })];
+  for (const [input, value] of Object.entries({ model: "pocket-tts-int8", voice: "speech/voice/anna", style: "cheerful", language: "da" })) await browser.patch(voice, { inputs: { [input]: { value } } });
+  await browser.patch(ear, { inputs: { model: { value: "parakeet-v2" } } });
+  await speech.untilIs(voice, "language", "da");
+  await speech.untilIs(ear, "model", "parakeet-v2");
+  const [voiceBefore, earBefore] = [await speech.object(voice), await speech.object(ear)];
+  await speech.restart(async () => {
+    const before = await speech.hub.connect("speech", { secret: "made-up" });
+    for (const [id, type] of [[voice, "speech.speaker@1"], [ear, "speech.listener@1"]] as const) await before.patch(id, { type: [type] });
+    before.close();
+  });
+  for (const [id, type, before] of [[voice, "speech.text-to-speech@1", voiceBefore], [ear, "speech.speech-to-text@1", earBefore]] as const) {
+    const now = await speech.object(id);
+    expect(now.type).toEqual([type]);
+    expect(now.name).toBe(before.name!);
+    for (const output of ["model", "voice", "style", "language"]) expect(now.outputs[output]?.value).toEqual(before.outputs[output]?.value);
+  }
+  for (const type of ["speech.speaker@1", "speech.listener@1"]) expect(Object.keys(await browser.get({ type } as never))).toEqual([]);
 });
 
 test("text becomes speech and then the same text again, across a link", async () => {
-  const [speaker, listener] = [await studio("makeSpeaker", { name: "Mouth" }), await studio("makeListener", { name: "Ear" })];
-  const heard = await eventsOf(listener, "heard");
-  browser.announce("link", { type: ["link@1"], from: `${speaker}:outputs.audio`, to: `${listener}:inputs.audio` });
+  const [voice, ear] = [await studio("makeTextToSpeech", { name: "Mouth" }), await studio("makeSpeechToText", { name: "Ear" })];
+  const heard = await eventsOf(ear, "heard");
+  browser.announce("link", { type: ["link@1"], from: `${voice}:outputs.audio`, to: `${ear}:inputs.audio` });
   await until(async () => (await browser.get(`${browser.name}/link`) as { outputs?: { value?: { value?: unknown } } }).outputs?.value?.value === true);
   const text = "The washing machine is done, and somebody has left the garage door open. ".repeat(4).trim();
-  await browser.call(`${speaker}:calls.say`, { text });
-  await browser.call(`${speaker}:calls.say`, { text: "Is anybody home? ".repeat(15).trim() });
+  await browser.call(`${voice}:calls.say`, { text });
+  await browser.call(`${voice}:calls.say`, { text: "Is anybody home? ".repeat(15).trim() });
   await until(() => heard.length === 2);
   expect(heard).toEqual([text, "Is anybody home? ".repeat(15).trim()]);
-  await speech.untilIs(listener, "isListening", false);
+  await speech.untilIs(ear, "isListening", false);
 });
 
 test("a short press on the button is not speech", async () => {
-  const listener = await studio("makeListener", { name: "Ear" });
-  const heard = await eventsOf(listener, "heard");
-  const stream = await browser.sendStream(`${listener}:inputs.audio`, [{ audio: "pcm-s16", sampleRate: 16000, channels: 1 }]);
+  const ear = await studio("makeSpeechToText", { name: "Ear" });
+  const heard = await eventsOf(ear, "heard");
+  const stream = await browser.sendStream(`${ear}:inputs.audio`, [{ audio: "pcm-s16", sampleRate: 16000, channels: 1 }]);
   stream.send(new Uint8Array(1000), { isEnd: true });
   stream.send(new Uint8Array(16000), { isEnd: true });
   await until(() => heard.length === 1);

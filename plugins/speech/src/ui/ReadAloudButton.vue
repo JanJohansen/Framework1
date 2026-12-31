@@ -4,23 +4,25 @@
  * made while the one before it is heard.
  */
 import { onBeforeUnmount, ref, watch } from "vue";
+import type { Playing } from "@f1/audio-sdk";
 import { Icon, ProgressText } from "@f1/sdk/vue";
 import type { Said } from "@f1/speech-sdk";
 import { canDivide } from "../types/catalog.ts";
 import { loudspeakerPath } from "./drawings.ts";
 import { readingAloud } from "./reading-aloud.ts";
 import { createReading } from "./reading.ts";
-import type { Playing } from "./sound-out.ts";
 import { useLoading } from "./use-loading.ts";
+import { useManner } from "./use-manner.ts";
 import { problemOf, useStudio } from "./use-studio.ts";
 
-const { said } = defineProps<{ said?: Said }>();
+const { said, textToSpeech } = defineProps<{ said?: Said; textToSpeech?: string }>();
 const studio = useStudio();
+const manner = useManner(() => textToSpeech);
 const problem = ref<string>();
 const loading = useLoading();
 /** Whether the first part is made. The others are made while something is heard. */
 const isGenerating = ref(false);
-const reading = createReading({ canDivide: () => canDivide(readingAloud.value) });
+const reading = createReading({ canDivide: () => canDivide(manner.value) });
 if (said) reading.skip(said);
 let playing: Playing | undefined;
 let isReading = false;
@@ -33,9 +35,8 @@ async function read() {
   const mine = round;
   try {
     for (let text = reading.next(); text !== undefined; text = reading.next()) {
-      const { isOn: _isOn, ...manner } = readingAloud.value;
       isGenerating.value = playing === undefined;
-      const sound = await studio.receive(await studio.speak({ ...manner, text }));
+      const sound = await studio.receive(await studio.speak({ ...manner.value, text }));
       await playing?.ended;
       if (mine !== round) {
         sound.close();
@@ -78,8 +79,8 @@ onBeforeUnmount(beQuiet);
 
 <template>
   <span class="aloud">
-    <button type="button" class="with-icon" :aria-pressed="readingAloud.isOn" title="Answers are read aloud in this browser. The voice is chosen on the page Speech, under “This browser”" @click="readingAloud.isOn = !readingAloud.isOn"><Icon :path="loudspeakerPath" />Read aloud</button>
-    <ProgressText v-if="isGenerating" :text="loading({ model: readingAloud.model, task: 'speak' }, 'Generating')" />
+    <button type="button" class="with-icon" :aria-pressed="readingAloud.isOn" title="Answers are read aloud in this browser. How they sound is configured on the page Speech, and is the same in every browser" @click="readingAloud.isOn = !readingAloud.isOn"><Icon :path="loudspeakerPath" />Read aloud</button>
+    <ProgressText v-if="isGenerating" :text="loading({ model: manner.model, task: 'speak' }, 'Generating')" />
     <small v-if="problem" role="alert">{{ problem }}</small>
   </span>
 </template>

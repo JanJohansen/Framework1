@@ -1,13 +1,14 @@
 import { renameSync, rmSync } from "node:fs";
 import { F1Error } from "@f1/protocol";
 import type { CopyAnswer, CopyQuestion } from "./copy-thread.ts";
+import { hasPluginFiles } from "./plugin-files.ts";
 
 /** The two files that everything is saved in: `framework1` has everything but history. */
 export type SavedPart = "framework1" | "history";
 
-/** Copies an SQLite file while others read and write it, as it is at one moment. `to` must not exist, and is there only if all of it could be copied. */
-export async function copyDatabase(from: string, to: string): Promise<void> {
-  const answer = await ask({ op: "copy", from, to });
+/** Copies an SQLite file while others read and write it, as it is at one moment. `to` must not exist, and is there only if all of it could be copied. With `pluginFiles`, which is the folder with the files of the plugins, those that belong in a backup are in the copy too. */
+export async function copyDatabase(from: string, to: string, pluginFiles?: string): Promise<void> {
+  const answer = await ask({ op: "copy", from, to, pluginFiles });
   if ("error" in answer) throw new F1Error("failed", `It could not be copied: ${answer.error}`);
 }
 
@@ -27,6 +28,13 @@ export function replaceSaved(file: string, copy: string): void {
   // They belong to the old file, and SQLite would otherwise put what is in them into the new one.
   for (const ending of ["-wal", "-shm"]) rmSync(file + ending, { force: true });
   renameSync(copy, file);
+}
+
+/** Writes the files of the plugins back when the file has come from a backup with them. Does nothing at any other start. Nobody may have the file open. */
+export async function restorePluginFiles(file: string, folder: string): Promise<void> {
+  if (!hasPluginFiles(file)) return;
+  const answer = await ask({ op: "write-files", file, folder });
+  if ("error" in answer) throw new F1Error("failed", `The files of the plugins could not be put back: ${answer.error}`);
 }
 
 /** On a thread that is made for it, since it takes seconds with a large file. */

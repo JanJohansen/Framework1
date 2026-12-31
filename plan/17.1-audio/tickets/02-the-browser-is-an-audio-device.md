@@ -4,10 +4,10 @@
 
 **Blocked by:** 01
 
-- [ ] The plugin `audio` is approved in Home 1 and Agents 1, and `@f1/audio-sdk` has what other plugins need to record and play
-- [ ] The inputs are `audio`, `announcement` and `alarm`, each with several senders, and the outputs are as before
-- [ ] Stereo is played in stereo
-- [ ] A page without HTTPS has an instance that only plays
-- [ ] Flows that are deployed, and drafts, have their links to `speaker` moved to `announcement` once, and it is tested with a saved flow from before
-- [ ] The block "This browser" in the flow editor comes from `audio`, and `speech.browser@1` is gone
-- [ ] The button at the top of the page and the one at an agent say "Push to talk"
+- [x] The plugin `audio` is approved in Home 1 and Agents 1, and `@f1/audio-sdk` has what other plugins need to record and play
+- [x] The inputs are `audio`, `announcement` and `alarm`, each with several senders, and the outputs are as before
+- [x] Stereo is played in stereo
+- [x] A page without HTTPS has an instance that only plays
+- [x] Flows that are deployed, and drafts, have their links to `speaker` moved to `announcement` once, and it is tested with a saved flow from before
+- [x] The block "This browser" in the flow editor comes from `audio`, and `speech.browser@1` is gone
+- [x] The button at the top of the page and the one at an agent say "Push to talk"

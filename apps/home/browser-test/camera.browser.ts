@@ -57,13 +57,13 @@ test("the camera is on while somebody looks, and the page says so", async () => 
 });
 
 test("another tab takes over neither the camera nor the sound, and the connection of this one stays", async () => {
-  await page.goTo(`${home.address}/#/speech/browser`);
-  await untilFound("speech.browser@1", 1);
+  await page.goTo(`${home.address}/#/audio/browser`);
+  await untilFound("audio.browser@1", 1);
   await page.evaluate(`{ const other = document.createElement("iframe"); other.id = "other"; other.src = "/?other#/video"; other.style.cssText = "position: fixed; inset: 0; width: 900px; height: 900px; z-index: 9"; document.body.append(other); }`);
   await page.waitUntil("the other tab to say so", `document.querySelector("#other").contentDocument?.body?.textContent.includes("Another tab of this browser has the camera")`);
   // It sees the picture of the first one.
   await page.waitUntil("the camera to be on here", "window.cameras === 1");
-  expect([(await found("video.browser@1")).length, (await found("speech.browser@1")).length]).toEqual([1, 1]);
+  expect([(await found("video.browser@1")).length, (await found("audio.browser@1")).length]).toEqual([1, 1]);
   await page.evaluate(`document.querySelector("#other").remove()`);
   await page.waitUntil("the camera to be off", "window.cameras === 0");
 });

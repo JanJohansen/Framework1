@@ -38,11 +38,11 @@ An output or input has the value type `video@1`, with the `formats` that are off
 
 ### This browser
 
-The plugin `video` makes a browser a camera when its user has turned that on, as Speech does with the microphone. It is an object, such as `browser-…/camera`, of the type `video.browser@1`, with an output `video` in `mjpeg`, about ten pictures a second. The page Video turns it on, and shows all browsers that are cameras.
+The plugin `video` makes a browser a camera when its user has turned that on, as Audio does with the microphone. It is an object, such as `browser-…/camera`, of the type `video.browser@1`, with an output `video` in `mjpeg`, about ten pictures a second. The page Video turns it on, and shows all browsers that are cameras.
 
 - **The camera is on only while somebody receives,** and the top bar then shows it.
 - **It needs HTTPS,** or the computer that F1 runs on, as the microphone does.
-- **All tabs of a browser are one client,** and only one tab may own its objects. Speech and Video therefore share one lock, `owningTab` of `@f1/sdk/vue`.
+- **All tabs of a browser are one client,** and only one tab may own its objects. Audio and Video therefore share `owningTab` of `@f1/sdk/vue`, which chooses the tab.
 
 ### Cameras in Home Assistant
 

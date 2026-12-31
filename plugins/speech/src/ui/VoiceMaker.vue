@@ -1,13 +1,13 @@
 <script setup lang="ts">
 /** Makes a voice: a recording from the microphone or a file, then what the models found out about it, which can be corrected, tried and saved. */
 import { computed, onBeforeUnmount, ref, shallowRef } from "vue";
+import { joinedPieces, loudnessOf, openMicrophone, readSoundFile, recordedRate, type Microphone, type RecordedSound } from "@f1/audio-sdk";
 import { sizeText } from "@f1/sdk";
 import { Icon, ProgressText, tellEditing } from "@f1/sdk/vue";
 import { languages } from "../types/catalog.ts";
 import type { PreparedRecording } from "../types/index.ts";
 import { microphonePath } from "./drawings.ts";
 import LabelledField from "./LabelledField.vue";
-import { joinedPieces, loudnessOf, openMicrophone, readSoundFile, recordedRate, type Microphone, type RecordedSound } from "./sound-in.ts";
 import TryVoice from "./TryVoice.vue";
 import type { ShownModel } from "./use-speech.ts";
 import { problemOf, useStudio } from "./use-studio.ts";

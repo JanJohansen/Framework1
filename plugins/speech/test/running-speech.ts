@@ -21,9 +21,12 @@ export interface RunningSpeech {
   readonly runtime: MadeUpRuntime;
   /** What the clock has been asked to wait for, in milliseconds. It never waits, and goes on by itself. */
   readonly waits: number[];
+  /** Runs each time that the clock is asked to wait, with how much time has passed. A test about a long sound waits in it until that much has arrived, since F1 leaves out pieces for a receiver that is too slow. */
+  whileWaiting: (time: number) => unknown;
   readonly folder: string;
   sharedPort(): number | undefined;
-  restart(): Promise<void>;
+  /** `whileAway` runs when the plugin has stopped. */
+  restart(whileAway?: () => unknown): Promise<void>;
   object(id: string): Promise<LiveObject>;
   value(id: string, output: string): Promise<unknown>;
   untilIs(id: string, output: string, wanted: unknown): Promise<void>;
@@ -54,7 +57,14 @@ export async function startTestSpeech({ installed = ["parakeet-v3", "voxcpm", "d
   const browser = await hub.connectAdministrator();
   const waits: number[] = [];
   let time = 0;
-  const clock = { now: () => time, wait: async (length: number) => (waits.push(length), void (time += length)) };
+  const clock = {
+    now: () => time,
+    async wait(length: number) {
+      waits.push(length);
+      time += length;
+      await running.whileWaiting(time);
+    },
+  };
   const runtime = createMadeUpRuntime(installed);
 
   async function start() {
@@ -62,20 +72,22 @@ export async function startTestSpeech({ installed = ["parakeet-v3", "voxcpm", "d
     const speech = await startSpeech({ f1, folder, runtime, clock, retryTimes: [1] });
     return { f1, speech };
   }
-  let running = await start();
+  let started = await start();
   async function end() {
-    await running.speech.stop();
-    running.f1.close();
+    await started.speech.stop();
+    started.f1.close();
   }
   const object = async (id: string) => (await browser.get(id)) as LiveObject;
   const value = async (id: string, output: string) => (await object(id)).outputs[output]?.value;
 
-  return {
+  const running: RunningSpeech = {
     hub, browser, runtime, waits, folder, object, value,
-    sharedPort: () => running.speech.sharedPort(),
-    async restart() {
+    whileWaiting: () => {},
+    sharedPort: () => started.speech.sharedPort(),
+    async restart(whileAway) {
       await end();
-      running = await start();
+      await whileAway?.();
+      started = await start();
     },
     untilIs: (id, output, wanted) => until(async () => Bun.deepEquals(await value(id, output), wanted)),
     call: (address, given) => browser.call(address, given),
@@ -90,6 +102,7 @@ export async function startTestSpeech({ installed = ["parakeet-v3", "voxcpm", "d
       await rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
     },
   };
+  return running;
 }
 
 const samplesPerLetter = 24;

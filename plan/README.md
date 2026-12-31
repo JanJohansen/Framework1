@@ -6,7 +6,18 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 ## Next
 
-**To be implemented now is step 17,** which the owner agreed to 2026-12-31, in this order: [17.1 Audio](17.1-audio/spec.md), [17.2 the audio overview](17.2-audio-overview/spec.md), [17.3 roles](17.3-roles/spec.md) and [17.4 agents in flows](17.4-agents-in-flows/spec.md). [A stream input with several senders](17.1-audio/tickets/01-a-stream-input-with-several-senders.md) is built, and [the browser is an audio device](17.1-audio/tickets/02-the-browser-is-an-audio-device.md) is next. No question is open about 17.1 and 17.2.
+**Step 17** is implemented in this order, as the owner agreed 2026-12-31. [17.3 Roles](17.3-roles/spec.md) is next, and then [17.4 agents in flows](17.4-agents-in-flows/spec.md).
+
+**To be tried first:** [17.1 Audio](17.1-audio/spec.md) and [17.2 the audio overview](17.2-audio-overview/spec.md), built 2026-12-31. Update and restart both Home 1 and Agents 1, since what they have saved is migrated when they start. Make a backup first.
+
+- **What worked before still works:** flows with a microphone or text to speech, dashboards with them, and Read aloud at an agent. The links to a browser now go to `announcement`.
+- **On the page Audio:** create a speaker group, upload a WAV and an MP3, and create a player, also one with the URL of a radio station.
+- **In a flow:** link a notification of the level alarm to `play` of a player, and its `audio` to `alarm` of "All browsers". Music on `audio` is lowered by an announcement and muted by the alarm.
+- **On a dashboard:** a card with a global push to talk, held in two browsers. The reply is played in the one that asked.
+- **The overview** shows all of it, and highlights what is played.
+- **How an agent sounds** is chosen in its definition, with a default on the page Speech, under Models.
+- **Only the owner can try** a real microphone, real speakers and a real radio station. The tests use made-up ones.
+- **To be reviewed:** the choices of the assistant in the [spec](17.1-audio/spec.md#decisions), [the player](../docs/design/talking.md#the-player) and [files in every backup](../docs/design/backup.md#files-of-plugins).
 
 **What the owner asked for after having tried flows** is built 2026-12-31 and is to be tried after an update:
 
@@ -88,8 +99,8 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 
 | Step | Part | Status |
 | --- | --- | --- |
-| **17. Audio, roles and agents in flows** | [17.1 Audio](17.1-audio/spec.md): devices, speaker groups, priorities, push to talk and playback | In progress |
-| | [17.2 Audio overview](17.2-audio-overview/spec.md): a drawing of all audio objects and where they run | Not started |
+| **17. Audio, roles and agents in flows** | [17.1 Audio](17.1-audio/spec.md): devices, speaker groups, priorities, push to talk and playback | To be tried |
+| | [17.2 Audio overview](17.2-audio-overview/spec.md): a drawing of all audio objects and where they run | To be tried |
 | | [17.3 Roles](17.3-roles/spec.md): guest, developer and administrator, and protected objects | Not started |
 | | [17.4 Agents in flows](17.4-agents-in-flows/spec.md): agents in Home 1, linked in flows, with configured tools | Not started |
 | **16. Speech and streams** | [16.1 Streams](16.1-streams/spec.md): sound, and later video, goes from one object to another | Done |
@@ -168,7 +179,7 @@ The owner wants these later. Their order is not decided. Everything that is put 
 | 31 | A complete refactor of the UI with a UI library for the general things, such as buttons, texts, small popups and badges, so that F1 is much more modern, attractive and unified, and with themes to choose from. The owner wants it, 2026-12-30, and does not mean the flow editor, which needs no library. It replaces the [decision from 2026-12-24](5.5-the-look-of-the-ui/spec.md#decisions) to use none. Number 28 can be a part of it. The owner decided the same day: a theme is a set of colours, corners, spacing and font that each person chooses for their browser, in dark and in light, and an app says which one it begins with. The library is chosen by looking at the same real pages of F1, made with two or three of them. Another agent gives a third opinion on the choice | New research |
 | 32 | What [video](16.3-video/spec.md) does not do yet: recording, motion found by F1, two-way sound, turning a camera, a still picture as a value, and WebRTC, which has less delay | The owner wants it, after having tried video |
 | 33 | Speech through the speakers in Home Assistant, which is a new thing for F1 to do in the home. The owner, 2026-12-31 | [Speech](16.2-speech/spec.md) works |
-| 34 | Listening without a button. The owner wants only hold to talk at first, 2026-12-31 | [Speech](16.2-speech/spec.md) works |
+| 34 | Listening without a button. The owner wants only push to talk at first, 2026-12-31 | [Speech](16.2-speech/spec.md) works |
 | 35 | Models for images, such as those of Unsloth, through a [model provider](../docs/design/model-providers.md). The owner, 2026-12-31 | Model providers |
 | 36 | A page that is left for another one in the same tab stays connected for a while, since the browser keeps it for the button Back. F1 then says that the browser is online, and what a flow says there is not heard. Found 2026-12-31 | Somebody notices it |
 | 37 | Communication between F1 apps, such as Home 1 and Agents 1, through a gateway that defines what is exposed to and from the local app. The owner, 2026-12-31 | The owner wants to use the objects of one app in another |
@@ -176,6 +187,7 @@ The owner wants these later. Their order is not decided. Everything that is put 
 
 Small things that can be done at any time:
 
+- The [priorities](../docs/design/talking.md#audio-output-devices-and-groups) hold for one tab of a browser. An alarm does not mute what another tab reads aloud. Found 2026-12-31
 - What the [address](../docs/design/main-frame.md#the-address-shows-the-same-view) does not say yet: the filters and the search in the Explorer, what is open and drawn in Architecture, whether Programs shows those that are not connected, the window of a script type, the history that is opened from a flow, and the search and the filters in the list of Browse
 - The start of a plugin server in the SDK. The TeamSpeak and Home Assistant plugins have nearly the same `main.ts`, and the same way of trying to connect again. That of agents is the same too
 - Going through which ports the Home Assistant plugin gives as settings, which is the only heading that F1 has for ports. The owner asked for it, 2026-12-26

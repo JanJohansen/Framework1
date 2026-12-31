@@ -596,6 +596,8 @@ framework/          What every app is built on. It uses nothing in the other fol
   test-hub/         The real hub and Core DB in memory, for tests
   browser-test/     An app with a browser that a test controls, for the tests of apps
 plugins/            The generic ones, which use nothing in `apps/`
+  audio/            Browsers as microphones and speakers, speaker groups, push to talk, and players of files and internet radio
+    sdk/            The audio SDK: what other plugins need to record and play in a page
   flow/             Flow engine and flow editor
     sdk/            The flow SDK: what other plugins need to provide nodes
   admin/            Approve, disable and withdraw clients, and disable plugins

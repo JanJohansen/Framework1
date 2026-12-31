@@ -1,0 +1,59 @@
+import type { Client } from "@f1/sdk";
+import { allBrowsersId, audioFile, audioManager, audioPlayer, globalPushToTalk, managerId, speakerGroup } from "../types/index.ts";
+import { followBrowsers } from "./browsers.ts";
+import type { Decoder } from "./decoder.ts";
+import { startFiles } from "./files.ts";
+import { createIds, savedObjects } from "./ids.ts";
+import { startPlayers } from "./players.ts";
+import type { Clock } from "./playing.ts";
+import { startRouters } from "./routers.ts";
+import { startSpeakerGroups } from "./speaker-groups.ts";
+
+export interface AudioOptions {
+  readonly f1: Client;
+  /** The folder for the files of the plugin. */
+  readonly folder: string;
+  readonly decoder: Decoder;
+  readonly clock: Clock;
+  /** In milliseconds. How long a player waits before each new attempt after an interruption. */
+  readonly retryTimes: readonly number[];
+}
+
+/** The plugin while it runs. `startAudio` starts it. */
+export interface Audio {
+  stop(): void;
+}
+
+/** Announces the saved objects again, and `audio/manager`, which makes new ones. */
+export async function startAudio({ f1, folder, decoder, clock, retryTimes }: AudioOptions): Promise<Audio> {
+  const [browsers, ...saved] = await Promise.all([followBrowsers(f1), ...[speakerGroup, globalPushToTalk, audioPlayer, audioFile].map(({ name }) => savedObjects(f1, name))] as const);
+  const [savedGroups, savedRouters, savedPlayers, savedFiles] = saved as [Saved, Saved, Saved, Saved];
+  const makeId = createIds([allBrowsersId, ...saved.flatMap((objects) => [...objects.keys()])]);
+  const groups = startSpeakerGroups(f1, browsers, makeId, savedGroups);
+  const routers = startRouters(f1, browsers, makeId, savedRouters);
+  const files = await startFiles(f1, folder, decoder, makeId, savedFiles);
+  const players = startPlayers({ f1, files, decoder, clock, retryTimes, makeId, saved: savedPlayers });
+
+  f1.announce(managerId.slice(managerId.indexOf("/") + 1), {
+    type: [audioManager],
+    name: "Audio",
+    outputs: { hasDecoder: { value: decoder.isThere() } },
+    onStreamInput: { upload: files.receive },
+    onCall: {
+      makeSpeakerGroup: ({ name, members = [] }) => groups.make(name, members),
+      makeGlobalPushToTalk: ({ name }) => routers.make(name),
+      makePlayer: ({ name }) => players.make(name),
+      upload: ({ fileName, bytes }) => files.upload(fileName, bytes),
+      saveFile: ({ upload }) => files.save(upload),
+    },
+  });
+  return {
+    stop() {
+      players.stop();
+      groups.stop();
+      routers.stop();
+    },
+  };
+}
+
+type Saved = Awaited<ReturnType<typeof savedObjects>>;

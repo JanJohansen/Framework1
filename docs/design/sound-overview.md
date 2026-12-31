@@ -1,8 +1,8 @@
 # Audio overview page
 
-A page that visualizes the audio objects of F1, where they run and how they are linked. The owner asked for it 2026-12-31. The page is **agreed and not implemented**. The objects are designed in [audio routing](talking.md), and the diagrams show that design. What exists today is in its [table of types](talking.md#object-types).
+A page that visualizes the audio objects of F1, where they run and how they are linked. The owner asked for it 2026-12-31. How far it is implemented is in the [plan](../../plan/README.md). The objects are designed in [audio routing](talking.md), and the diagrams show that design, also with the agents of its [last part](talking.md#agents-in-flows).
 
-In both diagrams, the outer boxes are **runtime boundaries**: the browser, the F1 server with one process for each plugin, and the process that runs the models. The browser is drawn on both sides, since it is both source and destination. The plugin `audio` is drawn twice for the same reason. Thick lines are audio streams, thin lines are events, and dotted lines are calls outside of links.
+In both diagrams, the outer boxes are **runtime boundaries**: the browser, the F1 server with one process for each plugin, and the process that runs the models. The browser is drawn on both sides, since it is both source and destination. The plugin `audio` is drawn twice for the same reason. Thick lines are audio streams, thin lines are events, and dotted lines are what goes outside of links.
 
 ## Object types
 
@@ -120,21 +120,22 @@ Not in the diagrams: `speech.voice@1` and `speech.model@1`, which are referenced
 A tab "Overview" on the page Audio of the plugin `audio`, read-only. Speaker groups and audio files are on the same page. It draws the **instances** that exist, laid out as in the second diagram: browsers as sources at the left, the F1 server with a boundary for each plugin in the middle, and browsers as destinations at the right. The owner of each instance, which F1 knows, decides its boundary.
 
 - **Each box** has the name of the instance and its type. The tooltip has the ID.
-- **Links across all flows** are shown together, which no single flow does.
-- **Live state:** a link is highlighted while its stream is active, and errors are red with the message.
-- **Unlinked instances** are visible as such, the usual reason for silence.
-- **The model process** is below, with the state of each model and the instances that reference it.
-- **Clicking an instance** opens its flow, voice or model.
+- **Links across all flows** are shown together, which no single flow does. What is linked to an audio object is drawn too, such as a button or a script, in the boundary of its plugin.
+- **Dotted lines** go from a group to its members, and between a router and the browser that talked last.
+- **Live state:** a link is highlighted while something is played or said through it, and errors are red with the message.
+- **Unlinked instances** say which port is not linked, the usual reason for silence.
+- **The model process** is below, with the state of each model and the instances that reference it. With an address in `speech/settings`, its title says that the models run on another computer.
+- **Clicking an instance** opens the flow where it is linked, with a choice when there are several. One that is in no flow opens on the page Audio or Speech, and a model on the tab Models.
+- **The view is in the [address](main-frame.md#the-address-shows-the-same-view).** On a phone, it begins at the left and at a readable size.
 - **A type without instances** is listed in its boundary, with how to create one.
 - It is built on the [drawing area](drawing-area.md) and the existing subscriptions to links and types.
 
 It is not part of the Explorer, which is generic and knows neither models nor voices.
 
-## Not supported today
+## Not supported
 
 | What | Status |
 | --- | --- |
-| The plugin `audio`, with everything in it except the browser device, which is `speech.browser@1` today | [Designed](talking.md) |
 | Agents linked in flows | [Designed](talking.md#agents-in-flows) |
 | Speakers in Home Assistant | Later, number 33 in the [plan](../../plan/README.md#later) |
 | Voice activation | Later, number 34 |

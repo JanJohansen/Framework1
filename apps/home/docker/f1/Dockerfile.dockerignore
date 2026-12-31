@@ -10,3 +10,5 @@
 **/node_modules
 **/dist
 **/.env*
+# What an app has saved on the computer that makes the image, also passwords.
+apps/*/data

@@ -33,6 +33,8 @@ export interface BackupsOptions {
   coreDb: CoreDb;
   /** Where the backups are. */
   folder: string;
+  /** The folder with the files of the plugins. What a plugin has in `backed-up` there is in the backups. */
+  pluginFiles?: string;
   /** For files that are not finished or are only on their way. Everything in it is deleted at the start. It must be on the same disk as what is saved. */
   temporaryFolder: string;
   /** Stops everything, puts the file `copy` in the place of what is saved, and starts again. `copy` has been checked, and is in the temporary folder. */
@@ -83,10 +85,11 @@ const backupType = {
   },
 };
 
-export async function startBackups({ hub, coreDb, folder, temporaryFolder, restartWith, outcome, notifications, times }: BackupsOptions): Promise<Backups> {
+export async function startBackups({ hub, coreDb, folder, pluginFiles, temporaryFolder, restartWith, outcome, notifications, times }: BackupsOptions): Promise<Backups> {
   const { backupAfter } = { ...usualTimes, ...times };
   const backups = createBackupFolder(folder);
   const tickets = createFileTickets();
+  const copySaved = (part: SavedPart, path: string) => coreDb.copySaved(part, path, pluginFiles);
   /** What is wrong, by what F1 was doing. */
   const problems = new Map<string, string>();
   if (outcome && "problem" in outcome) problems.set("restoring", outcome.problem);
@@ -155,7 +158,7 @@ export async function startBackups({ hub, coreDb, folder, temporaryFolder, resta
       if (!isThere && Date.now() >= notBefore) {
         const hasWorked = await telling(part, "The backup of the night could not be made.", async () => {
           try {
-            await backups.add(part, "nightly", Date.now(), (path) => coreDb.copySaved(part, path));
+            await backups.add(part, "nightly", Date.now(), (path) => copySaved(part, path));
           } catch (error) {
             // Nothing has been recorded yet, which is as it should be in a new home.
             if (!(error instanceof F1Error && error.code === "not-found")) throw error;
@@ -191,7 +194,7 @@ export async function startBackups({ hub, coreDb, folder, temporaryFolder, resta
       if ((await partIn(copy)) !== backup.part) throw new Error("It has something else in it than its name says");
       if (backup.part === "framework1") await tryToOpen(copy);
       // Older ones are deleted only at the next start, since the one that is put back can be among them.
-      await backups.add(backup.part, "before-restoring", Date.now(), (path) => coreDb.copySaved(backup.part, path)).catch((error) => {
+      await backups.add(backup.part, "before-restoring", Date.now(), (path) => copySaved(backup.part, path)).catch((error) => {
         if (!(error instanceof F1Error && error.code === "not-found")) throw error;
       });
     });
@@ -216,7 +219,7 @@ export async function startBackups({ hub, coreDb, folder, temporaryFolder, resta
         const path = newTemporary();
         // It can take seconds, so the browser waits for it, and not the messages of everybody.
         const download = inTurn(async (): Promise<OfferedFile> => {
-          await coreDb.copySaved(part as SavedPart, path);
+          await copySaved(part as SavedPart, path);
           return { path, name: backupName(part as SavedPart, "downloaded", Date.now()), isTemporary: true };
         });
         void telling("download", "The copy could not be made.", () => download).then(show);

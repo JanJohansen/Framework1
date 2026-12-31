@@ -115,7 +115,7 @@ export interface NewNodeObject {
  * An entry in the list of blocks in the flow editor, which makes an object of the plugin and puts it in the flow. It is for something that is made for a flow, such as a voice that speaks. An object that
  * exists anyway, such as a lamp, is among the objects without this. Put one or more in a component, and give that to `fillTemplate` with the type of what it makes:
  *
- *     <NewNodeTemplate title="Text to speech" description="Says a text" category="Audio" :make="makeSpeaker" />
+ *     <NewNodeTemplate title="Text to speech" description="Says a text" category="Audio" :make="makeTextToSpeech" />
  *
  * `make` is called when the user has clicked the entry or dropped it in the drawing. When it fails, the flow editor shows the reason. The object belongs to the plugin, and is
  * still there when the node is removed. The component is there while the list is, and what else it shows is not seen.

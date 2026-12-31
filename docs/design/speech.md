@@ -65,7 +65,7 @@ A voice is an object, such as `speech/voice/anna`, of the type `speech.voice@1`,
 - **Snippets are saved texts** with the model, the voice and the style that suit them, such as "The washing machine is done", said cheerfully. One is played with a click, and a flow can say it.
 - **A recording has an ID before it is sent.** The page asks `speech/studio` for one, and sends the sound on a stream with the ID in its format. What is to be heard goes the other way in the same manner. A recording that is not saved is forgotten after an hour.
 - **Only administrators** make, change and remove voices and snippets. The page says that a voice of somebody else needs their permission.
-- **The recordings are files in the folder of the plugin,** which are not in the [backup](backup.md). They are never in the repo.
+- **The recordings are files in the folder of the plugin,** which are not in the [backup](backup.md#files-of-plugins). They are never in the repo.
 
 ## The first sound
 
@@ -79,24 +79,28 @@ It is to come as soon as possible, as the owner decided 2026-12-31.
 
 ## In flows
 
-What is used in a flow is an object, and a flow only refers to it, as it does to a lamp. It is made in the flow editor, where "Text to speech", "Speech to text" and "This browser" are under Blocks, in Audio, as the owner wanted it, 2026-12-31. The plugin adds them with [`NewNodeTemplate`](node-ui.md#blocks-from-other-plugins). They can be made on the page Speech too.
+What is used in a flow is an object, and a flow only refers to it, as it does to a lamp. It is made in the flow editor, where "Text to speech" and "Speech to text" are under Blocks, in Audio, as the owner wanted it, 2026-12-31. The plugin adds them with [`NewNodeTemplate`](node-ui.md#blocks-from-other-plugins). They can be made on the page Speech too.
 
 - **The model and the voice are chosen from lists beside the flow,** and in the Explorer, with a look of the plugin. Everywhere else, the voice is a list with names too, since its ID has a [value type with a control of its own](framework-and-apps.md#controls-for-value-types), `speech.voice-id@1`.
 - **An object stays when its node is removed,** since another flow can use it. It is removed on the page Speech.
 
 | Object | Inputs and calls | Outputs |
 | --- | --- | --- |
-| **Speech to text,** `speech.listener@1` | `audio`, a stream | `heard`, an event with the text, and `isListening` |
-| **Text to speech,** `speech.speaker@1` | `say` with a text, `stop`, and the inputs `voice`, `model` and `style` | `audio`, a stream, `isSpeaking`, and the event `finished` |
-| **A browser,** `speech.browser@1` | `speaker`, a stream | `microphone`, a stream, and `isTalking` |
+| **Speech to text,** `speech.speech-to-text@1` | `audio`, a stream, and the input `model` | `heard`, an event with the text, and `isListening` |
+| **Text to speech,** `speech.text-to-speech@1` | `say` with a text, `stop`, and the inputs `voice`, `model`, `style` and `language` | `audio`, a stream, `isSpeaking`, and the event `finished` |
 
 - **What is said while something else is being said** waits for its turn.
-- **Every browser is there by itself** while its page is open, and nobody turns anything on, as the owner decided 2026-12-31. A browser gives the microphone only to a page with HTTPS or at `localhost`, so one without that is not there.
+
+### Browsers
+
+The microphone and the speaker of a browser belong to the plugin [`audio`](talking.md), as `audio.browser@1`. Speech works without a browser when `audio` is disabled, but its buttons cannot record or play, and say so.
+
+- **Every browser is there by itself** while its page is open, and nobody turns anything on, as the owner decided 2026-12-31.
 - **F1 does not ask before it uses the speaker or the microphone.** The browser itself asks for the microphone, the first time that the button is held. It also keeps a page silent until its user has clicked somewhere on it.
 - **The button for talking is at the top of the page only while something receives the microphone,** such as a flow that is linked to it.
 
 - **One tab of a browser has the sound,** the first one, until it is closed. All tabs are the same client, and F1 closes the connection of one when another [announces something](protocol.md#several-connections-with-one-name). The others say where the sound is.
-- **What is chosen for a browser is saved in that browser:** how answers are read aloud.
+- **A browser saves only whether answers are read aloud.** How they sound is a [text-to-speech instance](talking.md#text-to-speech-is-independent-of-browsers).
 
 ## In other plugins
 
@@ -105,7 +109,7 @@ What is used in a flow is an object, and a flow only refers to it, as it does to
 | Template | What it is |
 | --- | --- |
 | `TalkButton` | A button that is held while one speaks, and that glows with the volume of the microphone. The text comes when it is let go of, and the plugin puts it where the user can read it before it is sent |
-| `ReadAloud` | A button that turns on that what is said is read aloud in this browser. Code and the addresses of links are left out |
+| `ReadAloud` | A button that turns on that what is said is read aloud in this browser, as an announcement. `textToSpeech` is the ID of the instance that says how it sounds. Code and the addresses of links are left out |
 
 ## Sharing
 

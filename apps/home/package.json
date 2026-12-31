@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@f1/admin-sdk": "workspace:*",
+    "@f1/audio-sdk": "workspace:*",
     "@f1/dashboard-sdk": "workspace:*",
     "@f1/explorer-sdk": "workspace:*",
     "@f1/flow-sdk": "workspace:*",
@@ -19,6 +20,7 @@
     "@home/sdk": "workspace:*"
   },
   "devDependencies": {
+    "@f1/audio": "workspace:*",
     "@f1/browser-test": "workspace:*",
     "@f1/core": "workspace:*",
     "@f1/core-db": "workspace:*",

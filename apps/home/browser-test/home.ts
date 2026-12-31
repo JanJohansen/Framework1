@@ -25,7 +25,7 @@ export interface TestHomeOptions {
   teamSpeak?: FakeTeamSpeak;
   /** The port where agents connect. Without it, F1 does not have the plugin MCP, since each home needs a port of its own. */
   mcpPort?: number;
-  /** Whether F1 has the plugin Speech, with made-up models. */
+  /** Whether F1 has the plugins Audio and Speech, with made-up models. */
   withSpeech?: boolean;
   /** Whether F1 has the plugin Video, which makes a browser a camera. */
   withVideo?: boolean;
@@ -60,7 +60,7 @@ export async function startTestHome({ teamSpeak, mcpPort, withTemplate = false, 
       "sensor.hall_plug_power": { state: "12", attributes: { friendly_name: "Hall plug power", unit_of_measurement: "W", device_class: "power" }, changed: 1700000000 },
     },
   });
-  const isLeftOut: Record<string, boolean> = { teamspeak: !teamSpeak, mcp: mcpPort === undefined, speech: !withSpeech, video: !withVideo };
+  const isLeftOut: Record<string, boolean> = { teamspeak: !teamSpeak, mcp: mcpPort === undefined, audio: !withSpeech, speech: !withSpeech, video: !withVideo };
   const all = [...pluginsOf(home1, { withTemplate }).filter(({ name }) => !isLeftOut[name]).map(withMadeUpModels), ...plugins];
   const started = await startTestApp({
     app,

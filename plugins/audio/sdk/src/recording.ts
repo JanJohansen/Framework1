@@ -106,13 +106,3 @@ export function loudnessOf(data: Uint8Array): number {
   const power = Math.sqrt(samples.reduce((sum, sample) => sum + (sample / 32768) ** 2, 0) / samples.length);
   return power === 0 ? 0 : Math.max(0, Math.min(1, 1 + Math.log10(power) / 3));
 }
-
-export function joinedPieces(pieces: readonly Uint8Array[]): Uint8Array {
-  const all = new Uint8Array(pieces.reduce((length, piece) => length + piece.length, 0));
-  let place = 0;
-  for (const piece of pieces) {
-    all.set(piece, place);
-    place += piece.length;
-  }
-  return all;
-}

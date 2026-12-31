@@ -26,7 +26,7 @@ export interface SpeakingOptions {
 }
 
 /**
- * Says one thing after the other to everybody that receives the stream, as fast as it is heard. It is what a speaker and a snippet are made of. Get one with
+ * Says one thing after the other to everybody that receives the stream, as fast as it is heard. It is what a text to speech and a snippet are made of. Get one with
  * `createSpeaking`.
  */
 export interface Speaking {

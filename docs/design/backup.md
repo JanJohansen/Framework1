@@ -8,13 +8,22 @@ A backup is one SQLite file with one of the two parts of what F1 has saved:
 
 | Part | File in the data folder | What is in it |
 | --- | --- | --- |
-| `framework1` | `framework1.sqlite` | Everything but history: flows, script types, approved clients, configuration, tags, which outputs are recorded, and the ages of the policies |
+| `framework1` | `framework1.sqlite` | Everything but history: flows, script types, approved clients, configuration, tags, which outputs are recorded, the ages of the policies, and the [files of plugins](#files-of-plugins) that belong in it |
 | `history` | `history.sqlite` | What has been recorded. It grows large, so it is a choice of its own |
 
-- **The files of the plugins are in none of them,** such as the log of the orchestrator. They are in `plugin-files` in the data folder.
+- **Most files of the plugins are in none of them,** such as the log of the orchestrator. They are in `plugin-files` in the data folder.
 - **The settings of the plugins are in `framework1`,** such as the token for Home Assistant. What is in `.env` is in none of them, such as the port of F1.
 - **A backup must be kept where others cannot read it.** It has the configuration as it is, also the secret texts, and the hashes that approve clients.
 - **It is a whole and correct file, made while F1 runs.** SQLite copies it with `VACUUM INTO` on a thread of its own. Nobody waits for that: 210 MB took 1.3 seconds, and no write took longer than 1.3 ms meanwhile.
+
+### Files of plugins
+
+What a plugin puts in the folder `backed-up` in its own folder is in every backup of `framework1`, such as the audio files of the plugin `audio`. All other files of plugins are not.
+
+- **In a backup they are in the table `plugin_files`,** with their path and content. It is only in backups, and not in the database that F1 runs from.
+- **Each backup has all of them.** With the last 14 nightly ones, 100 MB of files take 1.4 GB, so only what cannot be made again belongs there.
+- **Putting one back replaces them.** Files that are not in the backup are gone afterwards, and are in the one with the reason `before-restoring`. A backup from before there was such a table leaves the files alone.
+- **The paths are checked** when a backup is uploaded and when it is put back, so that nothing is written outside these folders.
 
 ## The folder
 

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /** A button that plays a sound in this browser, and stops it. The sound is asked for when the button is clicked, since it can take a while to make. */
 import { onBeforeUnmount, ref, shallowRef } from "vue";
+import type { Playing } from "@f1/audio-sdk";
 import { Icon, ProgressText } from "@f1/sdk/vue";
 import type { PreparedSound } from "../types/index.ts";
-import type { Playing } from "./sound-out.ts";
 import { useLoading } from "./use-loading.ts";
 import { problemOf, useStudio } from "./use-studio.ts";
 

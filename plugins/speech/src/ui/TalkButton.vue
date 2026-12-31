@@ -1,17 +1,18 @@
 <script setup lang="ts">
 /** What `TalkButton` of the SDK shows to other plugins: it is held while one speaks, and what was heard comes as text when it is let go of. It is heard in the language that answers are read aloud in. */
 import { onBeforeUnmount, ref } from "vue";
-import { ProgressText } from "@f1/sdk/vue";
-import HoldButton from "./HoldButton.vue";
-import { readingAloud } from "./reading-aloud.ts";
-import { joinedPieces, loudnessOf, openMicrophone, recordedRate, type Microphone } from "./sound-in.ts";
+import { joinedPieces, loudnessOf, openMicrophone, PushToTalkButton, recordedRate, type Microphone } from "@f1/audio-sdk";
+import { ProgressText, useIsOffered } from "@f1/sdk/vue";
 import { useLoading } from "./use-loading.ts";
+import { useManner } from "./use-manner.ts";
 import { problemOf, useStudio } from "./use-studio.ts";
 
-defineProps<{ isDisabled?: boolean }>();
+const { textToSpeech } = defineProps<{ isDisabled?: boolean; textToSpeech?: string }>();
 const emit = defineEmits<{ heard: [text: string] }>();
 const studio = useStudio();
-const state = ref<"ready" | "opening" | "listening" | "writing">("ready");
+const manner = useManner(() => textToSpeech);
+const hasButton = useIsOffered(PushToTalkButton);
+const state = ref<"ready" | "opening" | "talking" | "writing">("ready");
 const problem = ref<string>();
 const loudness = ref(0);
 const loading = useLoading();
@@ -30,7 +31,7 @@ async function begin() {
   } }));
   try {
     await opening;
-    if (microphone === opening) state.value = "listening";
+    if (microphone === opening) state.value = "talking";
   } catch (error) {
     if (microphone !== opening) return;
     microphone = undefined;
@@ -49,7 +50,7 @@ async function end() {
     const data = joinedPieces(mine);
     if (data.length / 2 / recordedRate < shortest) problem.value = "Hold the button while you speak, and let go when you have finished";
     else {
-      const text = (await studio.hear({ data, sampleRate: recordedRate }, readingAloud.value.language)).trim();
+      const text = (await studio.hear({ data, sampleRate: recordedRate }, manner.value.language)).trim();
       if (text) emit("heard", text);
       else problem.value = "Nothing was understood";
     }
@@ -64,7 +65,8 @@ onBeforeUnmount(() => void microphone?.then((opened) => opened.stop(), () => {})
 <template>
   <span class="talk">
     <ProgressText v-if="state === 'writing'" :text="loading({ task: 'hear' }, 'Transcribing')" />
-    <HoldButton v-else :is-opening="state === 'opening'" :is-listening="state === 'listening'" :loudness="loudness" :disabled="isDisabled" title="What you say is written, and you can read it before it is sent" @begin="begin" @end="end" />
+    <small v-else-if="!hasButton">The plugin Audio has the microphone, and does not run</small>
+    <PushToTalkButton v-else :is-opening="state === 'opening'" :is-talking="state === 'talking'" :loudness="loudness" :is-disabled="isDisabled" title="What you say is written, and you can read it before it is sent" @begin="begin" @end="end" />
     <small v-if="problem" role="alert">{{ problem }}</small>
   </span>
 </template>

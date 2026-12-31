@@ -1,4 +1,4 @@
-import { madeUpDevices } from "../../plugins/speech/test/made-up-devices.ts";
+import { madeUpDevices } from "../../plugins/audio/test/made-up-devices.ts";
 import { waitForEntries } from "../../framework/browser-test/src/index.ts";
 import { startTestHome } from "../../apps/home/browser-test/home.ts";
 import type { PictureTools } from "../pictures.ts";
@@ -21,16 +21,16 @@ export default async function followSteps({ page, home, owner, takePicture }: Pi
   await makeVoice("Søren", "I morges gik jeg en tur langs havnen med en kop kaffe.", "da");
   await call("studio:calls.makeSnippet", { name: "Dinner", text: "Dinner is ready. Come and eat!", model: "voxcpm", voice: anna, style: "cheerful", language: "en" });
   await call("studio:calls.makeSnippet", { name: "Vaskemaskinen", text: "Vaskemaskinen er færdig.", model: "omnivoice", language: "da" });
-  const speaker = await call("studio:calls.makeSpeaker", { name: "Kitchen voice" });
-  await owner.call(`${speaker}:calls.say`, { text: "Nobody hears this" });
-  await call("studio:calls.makeListener", { name: "Listener" });
+  const speaking = await call("studio:calls.makeTextToSpeech", { name: "Kitchen voice" });
+  await owner.call(`${speaking}:calls.say`, { text: "Nobody hears this" });
+  await call("studio:calls.makeSpeechToText", { name: "Kitchen hears" });
 
   const address = (path: string) => `${home.address}/#/speech/${path}`;
-  await waitForEntries(page, 7);
+  await waitForEntries(page, 8);
   await page.prepare(madeUpDevices);
   await page.goTo(address("models"));
   await page.reload();
-  const shown: [string, string, string][] = [["models", "article", "speech-models"], ["voices:open=voice/anna-calm", "h2", "speech-voice"], ["voices:new", "blockquote", "speech-new-voice"], ["snippets:open=snippet/dinner", "textarea", "speech-snippet"], ["flows", "article", "speech-flows"], ["browser", "section", "speech-browser"]];
+  const shown: [string, string, string][] = [["models", "article", "speech-models"], ["voices:open=voice/anna-calm", "h2", "speech-voice"], ["voices:new", "blockquote", "speech-new-voice"], ["snippets:open=snippet/dinner", "textarea", "speech-snippet"], ["flows", "article", "speech-flows"]];
   const takeAll = async (suffix: string) => {
     for (const [path, selector, name] of shown) {
       await page.goTo(address(path));
@@ -41,9 +41,9 @@ export default async function followSteps({ page, home, owner, takePicture }: Pi
   };
   await page.resize(1400, 900);
   await takeAll("");
-  const [browser] = Object.keys(await owner.get({ type: "speech.browser@1" }));
-  owner.announce("microphone-to-listener", { type: ["link@1"], from: `${browser}:outputs.microphone`, to: "speech/listener/listener:inputs.audio" });
-  await page.click(`button[aria-label="Talk to flows"]`);
+  const [browser] = Object.keys(await owner.get({ type: "audio.browser@1" }));
+  owner.announce("microphone-to-text", { type: ["link@1"], from: `${browser}:outputs.microphone`, to: "speech/speech-to-text/kitchen-hears:inputs.audio" });
+  await page.click(`button[aria-label="Push to talk"]`);
   await page.standStill();
   await takePicture("speech-tool");
   await page.press("Escape");

@@ -1,0 +1,10 @@
+{
+  "name": "audio",
+  "title": "Audio",
+  "description": "Makes every browser a microphone and a speaker, and plays music, announcements and alarms in one, some or all of them",
+  "version": "1.0.0",
+  "icon": "icon.svg",
+  "f1": 1,
+  "server": "src/plugin-server/main.ts",
+  "ui": "src/ui/index.ts"
+}

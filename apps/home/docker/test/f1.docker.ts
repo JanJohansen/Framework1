@@ -171,8 +171,15 @@ test("no secrets, data or history of Git are in the image, and F1 is not root", 
   const files = (await run(["docker", "run", "--rm", `${image}:latest`, "ls", "-A", "/f1"])).split(/\s+/);
   expect(files).toContain("apps");
   expect(files.filter((file) => file === "data" || file.startsWith(".env") || file === ".git" || file === ".claude" || file === "docs" || file.endsWith(".md"))).toEqual([]);
+  expect(await run(["docker", "run", "--rm", `${image}:latest`, "sh", "-c", "ls -d /f1/apps/*/data 2>/dev/null || true"])).toBe("");
   expect(await inContainer("id", "-u")).toBe("1000");
   expect(await inContainer("printenv", "F1_VERSION")).toBe(versions[0]);
+}, 60_000);
+
+test("ffmpeg is there for the players, and can fetch a radio station", async () => {
+  const protocols = await inContainer("ffmpeg", "-hide_banner", "-protocols");
+  for (const protocol of ["http", "https"]) expect(protocols).toContain(protocol);
+  expect(await inContainer("ffmpeg", "-hide_banner", "-decoders")).toContain(" mp3 ");
 }, 60_000);
 
 test("the time is that of Denmark", async () => {

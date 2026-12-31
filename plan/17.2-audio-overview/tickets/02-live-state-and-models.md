@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-- [ ] A link is highlighted while something is played or said through it, and not only while its stream is open
-- [ ] An error is red, with its message
-- [ ] The model process is outside the server, with the state of each model and which instances use it
-- [ ] Models on another computer are shown as such
+- [x] A link is highlighted while something is played or said through it, and not only while its stream is open
+- [x] An error is red, with its message
+- [x] The model process is outside the server, with the state of each model and which instances use it
+- [x] Models on another computer are shown as such

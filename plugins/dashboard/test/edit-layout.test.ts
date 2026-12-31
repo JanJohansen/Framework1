@@ -81,6 +81,15 @@ test("a group from when rooms were the only tag shows the same, whoever sends it
   expect(converted(saved({ find: { room: "Kitchen" } }))).toEqual(saved({ find: { tags: { room: "Kitchen" } } }));
 });
 
+test("a group that finds a type with an earlier name finds the same objects", () => {
+  const saved = (type: string) => ({ screen: "computer", format: "16:9", columns: 48, cards: [{ key: "c1", x: 0, y: 0, width: 48, height: 6, type: "group", each: { width: 12, height: 8 }, find: { type } }] }) as never;
+  for (const [before, now] of [["speech.speaker@1", "speech.text-to-speech@1"], ["speech.listener@1", "speech.speech-to-text@1"], ["speech.browser@1", "audio.browser@1"]] as const) {
+    expect(converted(saved(before))).toEqual(saved(now));
+    expect(readLayout(saved(before))).toEqual(saved(now));
+    expect(converted(saved(now))).toEqual(saved(now));
+  }
+});
+
 test("around a group that is higher than the user has made it, cards are where one lets them go", () => {
   const needed = ({ key }: { key: string }) => (key === "c1" ? 20 : 0);
   const group: CardContent = { type: "group", find: { type: "light@1" }, each: { width: 12, height: 8 } };

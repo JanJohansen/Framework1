@@ -256,16 +256,38 @@ A few words about how something is said, such as "cheerful". Not every model fol
 _Avoid_: Emotion, prompt
 
 **Text to speech**:
-An object that says the texts that it is given, one after the other. In code it is a speaker.
-_Avoid_: TTS on the page, synthesizer
+An object that says the texts that it is given, one after the other. An agent refers to one, which says how it sounds.
+_Avoid_: TTS on the page, synthesizer, speaker
 
 **Speech to text**:
-An object that hears a sound and tells what was said. In code it is a listener.
-_Avoid_: STT on the page, transcriber, recognizer
+An object that receives audio and emits what was said in it.
+_Avoid_: STT on the page, transcriber, recognizer, listener
+
+## Audio
+
+**Browser with audio**:
+The microphone and the speaker of one browser, as an object. It is a device: what is linked to it is about that browser only.
+_Avoid_: Speaker, sound card
 
 **Push to talk**:
 The microphone is only on while a button is held.
 _Avoid_: Hold to talk
+
+**Global push to talk**:
+A router with one button for all browsers. It gives the microphone of the browser that is talking, and plays the reply in the same browser.
+_Avoid_: Intercom, broadcast
+
+**Speaker group**:
+A fan-out of audio to several browsers. "All browsers" is one that is always there.
+_Avoid_: Zone, room, broadcast
+
+**Player**:
+An object that plays an audio file or a URL, such as internet radio.
+_Avoid_: Jukebox, media source
+
+**Priority**:
+Which of the inputs `audio`, `announcement` and `alarm` something is played on. An announcement lowers audio, and an alarm mutes both.
+_Avoid_: Channel, level
 
 ## Clients and plugins
 

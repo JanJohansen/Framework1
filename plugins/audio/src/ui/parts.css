@@ -1,0 +1,39 @@
+.card-heading {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.intro,
+.empty {
+  color: var(--f1-quiet);
+  margin: 0;
+  padding: calc(var(--f1-step) * 3) calc(var(--f1-step) * 4);
+}
+
+.empty,
+article {
+  border-top: 1px solid var(--f1-line);
+}
+
+article {
+  display: grid;
+  gap: calc(var(--f1-step) * 2.5);
+  grid-template-columns: minmax(0, 1fr);
+  padding: calc(var(--f1-step) * 3) calc(var(--f1-step) * 4);
+}
+
+h3 {
+  display: flex;
+  font-size: var(--f1-text-normal);
+  gap: calc(var(--f1-step) * 3);
+  margin: 0;
+}
+
+.activity {
+  color: var(--f1-good);
+  font-weight: 400;
+}
+
+article > p {
+  margin: 0;
+}

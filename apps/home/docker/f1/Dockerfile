@@ -14,6 +14,8 @@ RUN --mount=type=cache,target=/root/.bun/install/cache bun install --frozen-lock
 RUN bun framework/server/src/prepare.ts apps/home/src/app.ts
 
 FROM oven/bun:1.4.2-slim
+# Decodes MP3 files and radio stations for the players of the plugin audio.
+RUN apt-get update && apt-get install --yes --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
 WORKDIR /f1
 # Belongs to root, so that F1 cannot change its own program.
 COPY --from=built /f1 .

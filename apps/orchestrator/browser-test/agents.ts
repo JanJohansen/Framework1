@@ -13,9 +13,9 @@ export interface TestAgents extends TestApp {
   readonly folder: string;
 }
 
-/** `withSpeech` gives it the plugin Speech, with made-up models. */
+/** `withSpeech` gives it the plugins Audio and Speech, with made-up models. */
 export async function startTestAgents({ withSpeech = false } = {}): Promise<TestAgents> {
-  const withoutSpeech = { ...orchestrator, approvedPlugins: orchestrator.approvedPlugins?.filter((name) => name !== "speech") };
+  const withoutSpeech = { ...orchestrator, approvedPlugins: orchestrator.approvedPlugins?.filter((name) => !["audio", "speech"].includes(name)) };
   const model = startMadeUpModel();
   const started = await startTestApp({ ...(withSpeech ? { app: orchestrator, plugins: pluginsOf(orchestrator).map(withMadeUpModels) } : { app: withoutSpeech }), prepare: (dataFolder) => saveConfiguration(dataFolder, "simple-harness/models", { address: model.address }) }).catch(async (error) => {
     await model.stop();

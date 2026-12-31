@@ -158,9 +158,9 @@ export interface CoreDb {
   savePrivate(name: string, data: unknown): Promise<void>;
   /**
    * Copies one part of what is saved to a file that must not exist, as it is now. It can take seconds, and nobody waits for that. Fails if there is
-   * nothing saved, such as when no output has been recorded.
+   * nothing saved, such as when no output has been recorded. `pluginFiles` is the folder with the files of the plugins, of which those that belong in a backup are copied with `framework1`.
    */
-  copySaved(part: SavedPart, to: string): Promise<void>;
+  copySaved(part: SavedPart, to: string, pluginFiles?: string): Promise<void>;
   /** Nothing else can be called afterwards. */
   close(): Promise<void>;
 }
@@ -344,13 +344,13 @@ export function createCoreDb({ file, historyFile, renamedOwners }: CoreDbOptions
       saved.savePrivate(name, data);
     },
 
-    async copySaved(part, to) {
+    async copySaved(part, to, pluginFiles) {
       const from = part === "framework1" ? file : historyFile;
       if (from === undefined) throw new F1Error("not-found", "Nothing is saved in a file");
       if (part === "framework1") lateSaving.finish();
       // The answer comes when everything before it has been saved.
       else if ((await keeper.size()).ports === 0) throw new F1Error("not-found", "No history has been recorded yet");
-      await copyDatabase(from, to);
+      await copyDatabase(from, to, part === "framework1" ? pluginFiles : undefined);
     },
 
     async close() {

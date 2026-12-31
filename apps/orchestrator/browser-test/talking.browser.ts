@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { waitForEntries, type Page } from "@f1/browser-test";
-import type { Client } from "@f1/sdk";
-import { madeUpDevices, untilPlayed } from "@f1/speech/made-up-devices";
+import type { Client, LiveObject } from "@f1/sdk";
+import { madeUpDevices, untilPlayed } from "@f1/audio/made-up-devices";
 import { makeAgent, startTestAgents, type TestAgents } from "./agents.ts";
 
 // Somebody talks to an agent and hears the answer, with made-up models. The tests build on each other.
@@ -22,7 +22,7 @@ beforeAll(async () => {
   app.model.answerWith(({ last }) => ({ says: `I heard: ${last}` }));
   const agent = await makeAgent(client, { folder: app.folder });
   page = await app.openAsAdministrator();
-  await waitForEntries(page, 6);
+  await waitForEntries(page, 7);
   await page.prepare(madeUpDevices);
   await page.goTo(`${app.address}/#/orchestrator/agents/${agent}`);
   await page.reload();
@@ -31,9 +31,9 @@ beforeAll(async () => {
 afterAll(() => app?.stop());
 
 test("what is said while the button is held is written in the field, and is not sent", async () => {
-  await page.waitFor("button.hold", "Hold to talk");
+  await page.waitFor("button.hold", "Push to talk");
   await page.holdMouse("button.hold");
-  await page.waitFor("button.hold", "Listening");
+  await page.waitFor("button.hold", "Talking");
   await page.waitUntil("the button to glow", `Number(document.querySelector("button.hold").style.getPropertyValue("--loudness")) > 0.2`);
   await page.waitUntil("half a second to be said", "window.microphoneClock.currentTime > 0.5");
   await page.letGoOfMouse();
@@ -59,11 +59,17 @@ test("answers are read aloud when it is turned on, without those from before, an
 });
 
 test("an answer is read aloud while it is still written, and each part once", async () => {
-  // A model that always has the same voice, so that the answer can be divided.
-  await page.evaluate(`localStorage.setItem("f1.speech.reading-aloud", JSON.stringify({ isOn: true, model: "pocket-tts-int8", language: "en" }))`);
+  // A model that always has the same voice, so that the answer can be divided. It is the default for agents, and an earlier version remembered another one in the browser.
+  const reader = (await client.call("speech/studio:calls.makeTextToSpeech", { name: "Reader" })) as string;
+  await client.patch(reader, { inputs: { model: { value: "pocket-tts-int8" } } });
+  await client.patch("speech/settings", { config: { textToSpeech: reader } });
+  await page.evaluate(`localStorage.setItem("f1.speech.reading-aloud", JSON.stringify({ isOn: true, model: "omnivoice", language: "da" }))`);
   await page.reload();
   await page.waitFor("main .message.agent", "I heard: after");
   await page.waitFor("button[aria-pressed=true]", "Read aloud");
+  expect(await page.evaluate(`localStorage.getItem("f1.speech.reading-aloud")`)).toBe('{"isOn":true}');
+  // A page is silent until somebody has clicked on it.
+  await page.click(field);
   const first = "This is the first sentence, which is heard at once. ";
   const later = Promise.withResolvers<string>();
   app.model.answerWith(() => ({ says: `${first}And`, saysLater: later.promise }));
@@ -75,4 +81,20 @@ test("an answer is read aloud while it is still written, and each part once", as
   await untilPlayed(page, "And this is the rest of it, which came afterwards.");
   await page.waitFor("main .agent .status", "Free");
   expect(await page.evaluate("window.readHeard()")).toBe("");
+});
+
+test("an agent has a text to speech of its own, which is chosen in its definition", async () => {
+  const cheerful = (await client.call("speech/studio:calls.makeTextToSpeech", { name: "Cheerful" })) as string;
+  await client.patch(cheerful, { inputs: { model: { value: "voxcpm" } } });
+  await client.patch(cheerful, { inputs: { style: { value: "cheerful" } } });
+  const [definition] = Object.keys(await client.get({ type: "orchestrator.agent-definition@1" }));
+  const agentPage = await page.evaluate("location.hash");
+  await page.goTo(`${app.address}/#/orchestrator/configuration/${definition!.split("/")[1]}`);
+  await page.choose("select.text-to-speech", "Cheerful");
+  await page.click("form button", "Save");
+  while (((await client.get(definition!)) as LiveObject).outputs.textToSpeech?.value !== cheerful) await Bun.sleep(5);
+  app.model.answerWith(({ last }) => ({ says: `I heard: ${last}` }));
+  await page.goTo(`${app.address}/${agentPage}`);
+  await send("supper");
+  await untilPlayed(page, "(cheerful)I heard: supper");
 });

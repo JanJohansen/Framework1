@@ -216,8 +216,8 @@ export async function startStudio({ f1, folder, engine, models, voices, nodes, r
         return voice;
       },
       makeSnippet: (given) => nodes.makeSnippet(given),
-      makeSpeaker: ({ name }) => nodes.makeSpeaker(name),
-      makeListener: ({ name }) => nodes.makeListener(name),
+      makeTextToSpeech: ({ name }) => nodes.makeTextToSpeech(name),
+      makeSpeechToText: ({ name }) => nodes.makeSpeechToText(name),
     },
   });
 }

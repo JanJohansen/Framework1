@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
+import type { OutgoingStream } from "@f1/sdk";
 import type { Drawing } from "../src/types/drawing.ts";
+import { withPresentBlocks } from "../src/types/earlier-blocks.ts";
 import { linked, block, probe, problemOf, startFlows, theLamp, theSwitch, type RunningFlows } from "./running-flows.ts";
 
 // How flows are made, saved, deployed and removed.
@@ -228,6 +230,46 @@ test("a flow with the earlier button, whose output was an event, has the present
   await flows.browser.call(`${flow}/n1:calls.press`);
   await flows.settled();
   expect(flows.asked).toEqual(["blink"]);
+});
+
+test("a flow with a link to the earlier input of a browser has one to its announcements, in what runs and in the draft, and moves it once", async () => {
+  const wall = await flows.hub.connect("wall", { secret: "another", onWaiting: async (_, enter) => enter(await flows.hub.createAdministratorCode()) });
+  const pieces: string[] = [];
+  const stream = { portType: "stream", valueType: "audio@1" } as const;
+  wall.announce("sound", {
+    type: ["audio.browser@1"],
+    definition: { inputs: { announcement: { ...stream, severalSenders: true } } },
+    onStreamInput: { announcement: (incoming) => incoming.onPiece(({ data }) => void pieces.push(new TextDecoder().decode(data))) },
+  });
+  const sources: OutgoingStream[] = [];
+  flows.home.client.announce("voice", { type: ["made-up.voice@1"], definition: { outputs: { audio: { portType: "stream", valueType: { type: "audio@1", formats: [{ audio: "made-up" }] } } } }, onStreamOutput: { audio: (outgoing) => void sources.push(outgoing) } });
+  const nodes = [{ id: "voice", object: "home/voice", x: 0, y: 0 }, { id: "wall", object: "wall/sound", x: 300, y: 0 }];
+  const flow = await flows.runFlow(nodes, linked("voice.audio > wall.announcement"));
+  const drawing = (await flows.read(`${flow}:outputs.deployed.value`)) as Drawing;
+  const [link] = drawing.links;
+  const earlier = {
+    ...drawing,
+    nodes: drawing.nodes.map((node) => (node.id === "wall" ? { ...node, shown: ["inputs.speaker"], hidden: ["outputs.isTalking"] } : node)),
+    links: [{ ...link!, to: { node: "wall", port: "inputs.speaker" } }],
+  };
+  await flows.restartEngine(async () => {
+    const before = await flows.hub.connect("flow", { secret: "made-up" });
+    await before.patch(flow, { outputs: { deployed: { value: earlier }, draft: { value: earlier } } });
+    // The link itself is saved too, and its ends cannot be changed.
+    await before.patch(`${flow}/${link!.id}`, null);
+    before.announce(`${flow.slice("flow/".length)}/${link!.id}`, { type: ["link@1"], from: "home/voice:outputs.audio", to: "wall/sound:inputs.speaker", persist: true, tags: { flow: [flow] } });
+    await before.get(`${flow}/${link!.id}`);
+    before.close();
+  });
+  await flows.untilIs(`${flow}:outputs.running.value`, true);
+  const present = { ...drawing, nodes: drawing.nodes.map((node) => (node.id === "wall" ? { ...node, shown: ["inputs.announcement"], hidden: ["outputs.isTalking"] } : node)) };
+  for (const which of ["deployed", "draft"]) expect(await flows.read(`${flow}:outputs.${which}.value`)).toEqual(present);
+  expect((await flows.object(`${flow}/${link!.id}`)).to).toBe("wall/sound:inputs.announcement");
+  await flows.untilIs(`${flow}/${link!.id}:outputs.error.value`, []);
+  sources.at(-1)!.send(new TextEncoder().encode("Dinner"));
+  while (pieces.length === 0) await Bun.sleep(1);
+  expect(pieces).toEqual(["Dinner"]);
+  expect(withPresentBlocks(present as Drawing)).toBe(present as Drawing);
 });
 
 test("a flow with the earlier block for all, any or none has And and Or instead, and an input that nothing is linked to does not count", async () => {

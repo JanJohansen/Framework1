@@ -37,7 +37,8 @@ It has the camera, the line that is being drawn, and functions such as `see`, `s
 | Property or slot | Is |
 | --- | --- |
 | `view`, `label` | The view, and what the drawing is |
-| `lines` | Each with an ID, its two ends, a colour and a style. One with a `problem` is red, and one lights up when its `carriedAt` changes |
+| `lines` | Each with an ID, its two ends, a colour and a style. One with a `problem` is red, and one lights up when its `carriedAt` changes, or for as long as `isActive` is true. The styles are `solid`, `thick`, `dashed` and `dotted` |
+| `regions` | Titled boxes behind the nodes, each with an ID and a place, such as the runtime boundaries of the [audio overview](sound-overview.md). They cannot be selected |
 | `v-model:selected` | The IDs of the nodes and lines that are selected |
 | `canEdit` | Without it, one can only look and select |
 | `actions` | What the area asks for: `move`, `resize`, `letGo`, `moveBy`, `removeSelected`, `undo`, `redo` and others that can be left out, such as `copy`, `paste` and `drop` |

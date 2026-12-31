@@ -1,24 +1,30 @@
 <script setup lang="ts">
-/** A button that does something for as long as it is held, with the mouse, a finger, or the space bar. */
+/** What `PushToTalkButton` of the SDK shows: a button that does something for as long as it is held, with the mouse, a finger, or the space bar. */
 import { computed, onBeforeUnmount } from "vue";
 import { Icon } from "@f1/sdk/vue";
 import { microphonePath } from "./drawings.ts";
 
-const { isOpening, isListening, loudness = 0, disabled } = defineProps<{ /** Held, but the microphone is not open yet. */ isOpening: boolean; isListening: boolean; /** How loud it is now, from 0 to 1. The button glows with it, so that one sees that the microphone works. */ loudness?: number; disabled?: boolean }>();
+const { isOpening = false, isTalking = false, loudness = 0, isDisabled = false } = defineProps<{ isOpening?: boolean; isTalking?: boolean; loudness?: number; isDisabled?: boolean }>();
 const emit = defineEmits<{ begin: []; end: [] }>();
 let isHeld = false;
+/** The space bar is let go of without the button noticing it when something else has the focus. A pointer is not, and a drawing takes the focus while the button in it is held. */
+let isByKey = false;
 /** A quiet room is above 0 too, and does not glow. */
-const glow = computed(() => (isListening ? Math.max(0, Math.min(1, (loudness - 0.25) / 0.5)) : 0));
+const glow = computed(() => (isTalking ? Math.max(0, Math.min(1, (loudness - 0.25) / 0.5)) : 0));
 
 function begin() {
-  if (isHeld || disabled) return;
+  if (isHeld || isDisabled) return;
   isHeld = true;
   emit("begin");
 }
 function end() {
   if (!isHeld) return;
-  isHeld = false;
+  isHeld = isByKey = false;
   emit("end");
+}
+function pressKey() {
+  if (!isHeld) isByKey = true;
+  begin();
 }
 function press(event: PointerEvent) {
   if (event.button !== 0) return;
@@ -31,11 +37,11 @@ onBeforeUnmount(end);
 
 <template>
   <button
-    type="button" class="with-icon hold" :class="{ listening: isListening }" :style="{ '--loudness': glow.toFixed(2) }" :disabled="disabled" :aria-pressed="isOpening || isListening"
+    type="button" class="with-icon hold" :class="{ talking: isTalking }" :style="{ '--loudness': glow.toFixed(2) }" :disabled="isDisabled" :aria-pressed="isOpening || isTalking"
     @pointerdown="press" @pointerup="end" @pointercancel="end" @lostpointercapture="end" @contextmenu.prevent
-    @keydown.space.prevent="begin" @keyup.space.prevent="end" @blur="end"
+    @keydown.space.prevent="pressKey" @keyup.space.prevent="end" @blur="isByKey && end()"
   >
-    <Icon :path="microphonePath" />{{ isListening ? "Listening" : isOpening ? "Opening …" : "Hold to talk" }}
+    <Icon :path="microphonePath" />{{ isTalking ? "Talking" : isOpening ? "Opening …" : "Push to talk" }}
   </button>
 </template>
 
@@ -45,8 +51,8 @@ onBeforeUnmount(end);
   user-select: none;
 }
 
-.listening,
-.listening:hover:enabled {
+.talking,
+.talking:hover:enabled {
   background: color-mix(in srgb, var(--f1-bad) 25%, var(--f1-raised));
   box-shadow:
     0 0 calc(var(--f1-step) * 8 * var(--loudness)) calc(var(--f1-step) * 2 * var(--loudness)) var(--f1-bad),

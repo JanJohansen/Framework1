@@ -1,9 +1,8 @@
 <script setup lang="ts">
-/** The view of the plugin, with its parts: the voices, the snippets, what flows use, the sound of this browser, and the models. What is open is in the web address. */
+/** The view of the plugin, with its parts: the voices, the snippets, what flows and agents use, and the models. What is open is in the web address. */
 import { computed, ref, watch } from "vue";
 import { ProgressText, TabsControl, useViewPath, ViewTemplate } from "@f1/sdk/vue";
 import { parts, pathOf, placeIn, type Part, type SpeechPlace } from "./address.ts";
-import BrowserPart from "./BrowserPart.vue";
 import FlowsPart from "./FlowsPart.vue";
 import ModelsPart from "./ModelsPart.vue";
 import NameList from "./NameList.vue";
@@ -14,7 +13,7 @@ import VoiceMaker from "./VoiceMaker.vue";
 
 const { path } = defineProps<{ path?: string }>();
 const changePath = useViewPath();
-const { isLoaded, ready, canChange, models, voices, snippets, speakers, listeners } = useSpeech();
+const { isLoaded, ready, canChange, models, voices, snippets, speaking, hearing } = useSpeech();
 const hasAll = ref(false);
 void ready.then(() => (hasAll.value = true));
 
@@ -56,8 +55,7 @@ watch(place, ({ open, isNew }) => isNarrow && (isListOpen.value = !open && !isNe
         <p v-else-if="place.open && hasAll" class="quiet-text">The snippet is not there any more.</p>
         <p v-else class="quiet-text">A snippet is a text that is saved with its voice and how it is said, such as “The washing machine is done”. A flow can say it.</p>
       </template>
-      <FlowsPart v-else-if="place.part === 'flows'" :speakers="speakers" :listeners="listeners" :models="models" :voices="voices" :can-change="canChange" />
-      <BrowserPart v-else-if="place.part === 'browser'" :models="models" :voices="voices" />
+      <FlowsPart v-else-if="place.part === 'flows'" :speaking="speaking" :hearing="hearing" :models="models" :voices="voices" :can-change="canChange" />
       <ModelsPart v-else :models="models" :can-change="canChange" />
     </div>
   </ViewTemplate>

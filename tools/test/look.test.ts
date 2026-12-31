@@ -12,6 +12,7 @@ const drawn = [
   "framework/main-frame/src/controls/DrawingArea.vue",
   "framework/main-frame/src/controls/DrawingLine.vue",
   "framework/main-frame/src/controls/SliderControl.vue",
+  "plugins/audio/src/ui/OverviewPart.vue",
   "plugins/dashboard/src/ui/BoardGrid.vue",
   "plugins/dashboard/src/ui/GaugeDrawing.vue",
   "plugins/explorer/src/ui/ArchitectureView.vue",

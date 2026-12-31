@@ -6,13 +6,13 @@
   "exports": {
     "./plugin-server": "./src/plugin-server/main.ts",
     "./ui": "./src/ui/index.ts",
-    "./made-up-devices": "./test/made-up-devices.ts",
     "./with-made-up-models": "./test/with-made-up-models.ts"
   },
   "scripts": {
     "test": "bun test --timeout 120000"
   },
   "dependencies": {
+    "@f1/audio-sdk": "workspace:*",
     "@f1/explorer-sdk": "workspace:*",
     "@f1/flow-sdk": "workspace:*",
     "@f1/sdk": "workspace:*",

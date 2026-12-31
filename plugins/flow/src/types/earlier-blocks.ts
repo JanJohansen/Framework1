@@ -6,10 +6,32 @@ const allOrAny = "flow.combine@1";
 const buttonWithEvent = "flow.button@1";
 
 /**
- * A saved drawing with the blocks that there are now, in place of those from an earlier version of the plugin. They do the same as before. The engine uses
+ * A saved drawing with the blocks and the ports that there are now, in place of those from an earlier version. They do the same as before. The engine uses
  * it for all that it has saved, when it starts.
  */
-export function withPresentBlocks(drawing: Drawing): Drawing {
+export const withPresentBlocks = (drawing: Drawing): Drawing => withAnnouncements(withBlocks(drawing));
+
+/** The object of a browser with its microphone and its speaker, which has kept its ID, and its only input until 2026-12-31. */
+const browserWithSound = /^[^/]+\/sound$/;
+const earlierInput = "inputs.speaker";
+
+/**
+ * Links to the input `speaker` of a browser lead to `announcement` instead, since only speech could be linked to it. The flow plugin otherwise knows no other
+ * plugin. It is done here since nobody else can change what is saved of a flow, and F1 has no migrations of its own.
+ */
+function withAnnouncements(drawing: Drawing): Drawing {
+  const browsers = new Set(drawing.nodes.filter((node) => !isBlock(node) && browserWithSound.test(node.object)).map(({ id }) => id));
+  const isEarlier = (node: Drawing["nodes"][number]) => browsers.has(node.id) && !isBlock(node) && [...(node.shown ?? []), ...(node.hidden ?? [])].includes(earlierInput);
+  if (!drawing.links.some(({ to }) => browsers.has(to.node) && to.port === earlierInput) && !drawing.nodes.some(isEarlier)) return drawing;
+  const present = (port: string) => (port === earlierInput ? "inputs.announcement" : port);
+  return {
+    ...drawing,
+    nodes: drawing.nodes.map((node) => (isEarlier(node) && !isBlock(node) ? { ...node, ...(node.shown && { shown: node.shown.map(present) }), ...(node.hidden && { hidden: node.hidden.map(present) }) } : node)),
+    links: drawing.links.map((link) => (browsers.has(link.to.node) ? { ...link, to: { ...link.to, port: present(link.to.port) } } : link)),
+  };
+}
+
+function withBlocks(drawing: Drawing): Drawing {
   const buttons = new Set(drawing.nodes.filter((node) => isBlock(node) && node.type === buttonWithEvent).map(({ id }) => id));
   if (buttons.size === 0 && !drawing.nodes.some((node) => isBlock(node) && node.type === allOrAny)) return drawing;
   const present = (port: string) => (port === "outputs.pressed" ? "outputs.clicked" : port);

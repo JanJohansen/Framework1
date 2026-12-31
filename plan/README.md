@@ -16,6 +16,7 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 - **On a dashboard:** a card with a global push to talk, held in two browsers. The reply is played in the one that asked.
 - **The overview** shows all of it, and highlights what is played.
 - **How an agent sounds** is chosen in its definition, with a default on the page Speech, under Models.
+- **What the owner has found** is in [ticket 10](17.1-audio/tickets/10-what-the-owner-found.md), and waits for answers to the [questions](questions.md#audio).
 - **Only the owner can try** a real microphone, real speakers and a real radio station. The tests use made-up ones.
 - **To be reviewed:** the choices of the assistant in the [spec](17.1-audio/spec.md#decisions), [the player](../docs/design/talking.md#the-player) and [files in every backup](../docs/design/backup.md#files-of-plugins).
 

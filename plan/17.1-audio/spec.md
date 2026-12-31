@@ -54,3 +54,4 @@ Groups by tag, speakers in Home Assistant, voice activation, recording to a file
 | [07 The player](tickets/07-the-player.md) | Done |
 | [08 MP3 and internet radio](tickets/08-mp3-and-internet-radio.md) | Done |
 | [09 Text to speech independent of browsers](tickets/09-text-to-speech-independent-of-browsers.md) | Done |
+| [10 What the owner found](tickets/10-what-the-owner-found.md) | Not started |

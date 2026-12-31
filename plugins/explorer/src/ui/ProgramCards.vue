@@ -1,21 +1,20 @@
 <script setup lang="ts">
 /**
- * Programs: F1 as a bar at the top, and below it a card for each plugin server, browser and device, in three groups. A card says how
+ * Programs: a card for each plugin server, browser and device, in three groups. A card says how
  * many objects its program owns and how many subscriptions it has. A switch shows those that are not connected. Choosing a card
  * selects it, and the right panel then shows it. Nothing here can be changed.
  */
 import { Icon } from "@f1/sdk/vue";
 import { stateTextOf, type Program, type ProgramGroups } from "./programs.ts";
 import { useNow } from "./time.ts";
-import { graphPoints, summaryOf } from "./traffic.ts";
+import { graphPoints, hasTraffic, summaryOf } from "./traffic.ts";
 import type { TrafficHistory } from "./use-programs.ts";
 
-const { groups, selected, showsDisconnected, objectCount, history } = defineProps<{
+const { groups, selected, showsDisconnected, history } = defineProps<{
   groups: ProgramGroups;
   selected?: string;
   showsDisconnected: boolean;
-  objectCount: number;
-  /** The last seconds of traffic of each program, by its ID, for the graph on its card. */
+  /** The last minute of traffic of each program, by its ID, for the graph on its card. */
   history: TrafficHistory;
 }>();
 
@@ -25,6 +24,9 @@ const graphHeight = 28;
 
 /** The graph moves on also while nothing arrives, since F1 sends a rate only when it is another one. */
 const now = useNow(1000);
+
+/** Whether there is anything to tell about it. A card where all is 0 says nothing. */
+const isBusy = ({ id, traffic }: Program) => traffic !== undefined && hasTraffic(history[id] ?? [], now.value);
 
 /** The graph of a card, as the points of its line. */
 function graphOf(program: Program): string {
@@ -41,10 +43,6 @@ const sections = [
 
 <template>
   <div class="programs">
-    <header class="bar" aria-label="F1">
-      <strong>F1</strong>
-      <span>{{ objectCount }} objects</span>
-    </header>
     <label class="switch">
       <input type="checkbox" :checked="showsDisconnected" @change="emit('update:showsDisconnected', ($event.target as HTMLInputElement).checked)" />
       <span>Show those that are not connected<template v-if="!showsDisconnected && groups.hiddenCount > 0"> ({{ groups.hiddenCount }} hidden)</template></span>
@@ -67,13 +65,13 @@ const sections = [
               {{ program.ownedCount }} {{ program.ownedCount === 1 ? "object" : "objects" }} owned,
               {{ program.subscriptions.length }} {{ program.subscriptions.length === 1 ? "subscription" : "subscriptions" }}
             </span>
-            <span v-if="program.traffic" class="traffic">{{ summaryOf(program.traffic) }}</span>
+            <span v-if="isBusy(program)" class="traffic">{{ summaryOf(program.traffic) }}</span>
             <svg
-              v-if="program.traffic"
+              v-if="isBusy(program)"
               class="graph"
               :viewBox="`0 0 ${graphWidth} ${graphHeight}`"
               role="img"
-              aria-label="Traffic of the last seconds"
+              aria-label="Traffic of the last minute"
               preserveAspectRatio="none"
             >
               <polyline :points="graphOf(program)" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke" />
@@ -92,14 +90,6 @@ const sections = [
   flex-direction: column;
   gap: calc(var(--f1-step) * 3.5);
   padding: calc(var(--f1-step) * 3) calc(var(--f1-step) * 4);
-}
-
-.bar {
-  align-items: baseline;
-  border-bottom: 1px solid var(--f1-line);
-  display: flex;
-  gap: calc(var(--f1-step) * 3);
-  padding-bottom: calc(var(--f1-step) * 2);
 }
 
 h3 {

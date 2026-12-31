@@ -1,5 +1,5 @@
 import { computed, ref } from "vue";
-import type { Scope } from "@f1/sdk";
+import { compareNames, type Scope } from "@f1/sdk";
 import type { Drawing } from "../types/drawing.ts";
 import { flowTypes } from "../types/flow-types.ts";
 
@@ -16,6 +16,11 @@ export interface ListedFlow {
   readonly deployed?: Drawing;
   readonly draft?: Drawing;
 }
+
+/** What needs the user first, and what does nothing on purpose last. */
+const inOrder: readonly ListedFlow["status"][] = ["Stopped", "Runs", "Not deployed", "Disabled"];
+/** The flows for the overview: those that have stopped first, and those with the same status by name. */
+export const overviewOf = (flows: Iterable<ListedFlow>) => [...flows].sort((first, second) => inOrder.indexOf(first.status) - inOrder.indexOf(second.status) || compareNames(first.name, second.name));
 
 export type Flows = ReturnType<typeof useFlows>;
 

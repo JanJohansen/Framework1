@@ -60,7 +60,6 @@ async function change(id: string, field: Field, value: unknown) {
         </tr>
       </tbody>
     </table>
-    <p><small>“As sent” is what the source itself says, which can be different for each notification.</small></p>
   </section>
 </template>
 

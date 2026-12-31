@@ -5,6 +5,8 @@
  */
 import { computed, type VNode } from "vue";
 import { TemplateSlot, usePluginName, type TreeActions, type TreeEntry } from "@f1/sdk/vue";
+import Icon from "./Icon.vue";
+import IconButton from "./IconButton.vue";
 import SmallMenu from "./SmallMenu.vue";
 import TreeItems from "./TreeItems.vue";
 import TreeNameField from "./TreeNameField.vue";
@@ -29,15 +31,18 @@ const tree = useTree({ plugin, entries: () => entries, search: () => search, act
 const { shown, state } = tree;
 /** What is being made at the top, or nothing. */
 const adding = computed(() => (state.action?.do === "add" && state.action.inside === undefined ? state.action.what : undefined));
-const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 </script>
 
 <template>
   <!-- The keys of a drawing beside it, such as Delete, are not for what is selected here. -->
   <div class="tree" data-frame data-own-keys @dragend="state.dragged = state.mark = undefined">
     <div v-if="mayEdit" class="new">
-      <button v-if="actions.add" type="button" class="quiet" @click="tree.begin({ do: 'add', what: 'leaf' })">+ {{ capital(leaf) }}</button>
-      <button type="button" class="quiet" @click="tree.begin({ do: 'add', what: 'folder' })">+ Folder</button>
+      <template v-if="actions.add">
+        <button type="button" class="add" @click="tree.begin({ do: 'add', what: 'leaf' })"><Icon name="add" />New {{ leaf }}</button>
+        <!-- Made much more seldom, so it does not look as important. -->
+        <IconButton icon="new-folder" label="New folder" @click="tree.begin({ do: 'add', what: 'folder' })" />
+      </template>
+      <button v-else type="button" class="add" @click="tree.begin({ do: 'add', what: 'folder' })"><Icon name="new-folder" />New folder</button>
       <SmallMenu v-if="slots.more" :label="`More for all ${label.toLowerCase()}`"><TemplateSlot as="div" class="theirs" data-frame :data-plugin="plugin" :content="slots.more" /></SmallMenu>
     </div>
     <TreeNameField v-if="adding" :key="adding" :label="`Name of the new ${adding === 'leaf' ? leaf : 'folder'}`" button="Create" :is-busy="state.isBusy" @done="(name) => tree.add(adding!, name)" @cancel="tree.begin(undefined)" />
@@ -59,6 +64,7 @@ const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 .new {
   display: flex;
   gap: var(--f1-step);
+  padding-bottom: var(--f1-step);
   position: relative;
 }
 
@@ -66,8 +72,8 @@ const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
   margin-left: auto;
 }
 
-.new > button {
-  color: var(--f1-accent);
+.add {
+  flex: 1;
 }
 
 .theirs {

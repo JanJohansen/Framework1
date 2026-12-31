@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** The projects, the agent definitions and the team definitions, and a form for the one that is selected. */
 import { computed } from "vue";
-import { useViewPath } from "@f1/sdk/vue";
+import { Icon, useViewPath } from "@f1/sdk/vue";
 import DefinitionForm from "./DefinitionForm.vue";
 import ProjectForm from "./ProjectForm.vue";
 import TeamEditor from "./TeamEditor.vue";
@@ -30,21 +30,21 @@ const isDrawing = computed(() => teamDefinition.value !== undefined || selected.
   <div class="part" :class="{ 'has-selected': isOpen }">
     <div class="lists">
       <section class="card list" aria-label="Projects">
-        <h2 class="card-heading"><span>Projects</span><button type="button" class="quiet" @click="changePath('configuration/new-project')">New project</button></h2>
+        <h2 class="card-heading"><span>Projects</span><button type="button" class="with-icon" @click="changePath('configuration/new-project')"><Icon name="add" />New project</button></h2>
         <p v-if="!projects.length" class="quiet-text">There are none yet. A project is a folder that a team works on. It can begin empty.</p>
         <button v-for="each in projects" :key="each.id" type="button" class="quiet entry" :class="{ selected: each.key === selected }" @click="changePath(`configuration/${each.key}`)">
           <span class="name">{{ each.name }}</span><span class="about">{{ each.folder }}</span>
         </button>
       </section>
       <section class="card list" aria-label="Agent definitions">
-        <h2 class="card-heading"><span>Agent definitions</span><button type="button" class="quiet" @click="changePath('configuration/new')">New definition</button></h2>
+        <h2 class="card-heading"><span>Agent definitions</span><button type="button" class="with-icon" @click="changePath('configuration/new')"><Icon name="add" />New definition</button></h2>
         <p v-if="!definitions.length" class="quiet-text">There are none yet. A definition says what an agent is to be, and can be used for many.</p>
         <button v-for="each in definitions" :key="each.id" type="button" class="quiet entry" :draggable="isDrawing" @dragstart="(event) => event.dataTransfer?.setData(agentData, each.id)" :class="{ selected: each.key === selected }" @click="changePath(`configuration/${each.key}`)">
           <span class="name">{{ each.name }}</span><span class="about">{{ each.role }}</span>
         </button>
       </section>
       <section v-if="definitions.length" class="card list" aria-label="Team definitions">
-        <h2 class="card-heading"><span>Team definitions</span><button type="button" class="quiet" @click="changePath('configuration/new-team')">New team</button></h2>
+        <h2 class="card-heading"><span>Team definitions</span><button type="button" class="with-icon" @click="changePath('configuration/new-team')"><Icon name="add" />New team</button></h2>
         <button v-for="each in plans" :key="each.id" type="button" class="quiet entry" :class="{ selected: each.key === selected }" @click="changePath(`configuration/${each.key}`)"><span class="name">{{ each.name }}</span></button>
       </section>
       <p class="quiet-text">The address and the key of the program with the models are in <a href="#/admin/configuration">Admin</a>.</p>

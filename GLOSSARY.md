@@ -45,6 +45,10 @@ _Avoid_: URL, reference, key
 The moment a value was measured or an event happened, written `ts`. It is not the moment when someone received it.
 _Avoid_: Date, time, last changed
 
+**System object**:
+A live object that is only there for F1 or a plugin to work, such as a client, a type or a link. Lists leave it out until the user asks. The page calls them "those of F1".
+_Avoid_: Internal object, hidden object
+
 **Persistent object**:
 A live object that is recreated when Framework1 starts, together with its configuration, because nobody else would recreate it. Its provider decides this. Flows and plugins are examples.
 _Avoid_: Saved object, permanent object
@@ -258,6 +262,10 @@ _Avoid_: Session, context, service
 **Approval**:
 A user's permission for a client to use Framework1 under a certain name. Without it, a client can only ask for one.
 _Avoid_: Registration, pairing, login
+
+**Refused**:
+What an administrator has done to a client that waited for approval. It cannot ask again until an administrator lets it. A client that has been approved is disabled or withdrawn instead.
+_Avoid_: Blocked, denied, rejected, banned
 
 **Disabled**:
 Kept from doing anything by an administrator until it is enabled again. A disabled client keeps its approval, a disabled plugin stays installed, and a disabled flow keeps its drawing.

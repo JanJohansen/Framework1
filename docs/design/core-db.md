@@ -81,9 +81,17 @@ A definition can say that a port is a setting, such as the brightness of a lamp 
 inputs: { powerOnLevel: { portType: "state", valueType: { type: "number@1", unit: "%" }, group: "setting" } }
 ```
 
-- **`group` is `setting`,** on an input, an output or a call. It is left out for everything else. There was also `measurement`, which the owner dropped 2026-12-26: a measurement is an output like any other.
-- **It only decides where the port is listed.** The Explorer has a heading for settings, below the other ports. A program can use the port as any other.
+- **`group` is `setting` or `connection`,** on an input, an output or a call. `connection` is what says how well something can be reached, such as whether it is available and how strong its signal is. It is left out for everything else. There was also `measurement`, which the owner dropped 2026-12-26: a measurement is an output like any other.
+- **It only decides where the port is listed.** The Explorer has a card for the settings below the other ports, and last one for the connection. A new card on a dashboard shows neither. A program can use the port as any other.
 - **Two types can differ in it for the same port,** as with its name and description. The first type counts.
+
+## System objects
+
+Some objects are only there for F1 or a plugin to work, such as clients, types, links and what makes dashboards. Most users never need to see them, so a list leaves them out until they are asked for.
+
+- **They are the objects of F1 itself, all links, and those of a type with `isSystem: true`** in its definition. A plugin says it with `isSystem` in `defineType`.
+- **It only decides what a list shows.** They work as any other object, and anybody can read them.
+- **`systemObjectsFrom(f1)` of the SDK** tells which they are, so that all lists agree.
 
 ## Operations
 

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { emptyLayout, converted, readLayout, type CardContent, type Layout } from "../src/types/layout.ts";
-import { addCard, changeCard, changeFormat, moveCard, removeCard } from "../src/ui/edit-layout.ts";
+import { addCard, changeCard, changeFormat, fitCard, moveCard, removeCard, rowsFor } from "../src/ui/edit-layout.ts";
 
 const lamp: CardContent = { type: "object", object: "hue/lamp" };
 const power: CardContent = { type: "value", object: "hue/plug", output: "power" };
@@ -40,6 +40,21 @@ test("a new card has the size that its look says, in whole steps", () => {
   expect(sizeWith({ size: { width: 140, height: 80 } })).toBe("4x6");
   expect(sizeWith({ size: { width: 5000, height: 10 } })).toBe("48x3");
   expect(sizeWith({})).toBe("24x20");
+});
+
+test("a card gets the height that it needs, and a new one is placed again when it no longer fits where it is", () => {
+  const layout = added(emptyLayout, lamp, power, { type: "heading", text: "Below" });
+  const [first] = layout.cards;
+  expect(rowsFor(9)).toBe(3);
+  expect(rowsFor(17 * 5 - 8)).toBe(5);
+  expect(rowsFor(17 * 5 - 7)).toBe(6);
+  const lower = fitCard(layout, first!.key, 5);
+  expect(lower.cards[0]).toMatchObject({ x: first!.x, y: first!.y, height: 5 });
+  expect(lower.cards.slice(1)).toEqual(layout.cards.slice(1));
+  // In its old place it would push the heading down, so it goes below everything.
+  const higher = fitCard(layout, first!.key, 30, undefined, true);
+  expect(higher.cards[0]!.y).toBe(layout.cards[2]!.y + layout.cards[2]!.height);
+  expect(higher.cards.slice(1)).toEqual(layout.cards.slice(1));
 });
 
 test("a dashboard from before the grid was finer looks the same, and is changed only once", () => {

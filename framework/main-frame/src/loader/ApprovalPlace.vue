@@ -6,7 +6,7 @@ import { appPlace, appUi } from "./app-ui.ts";
 import PluginPlace from "./PluginPlace.vue";
 import WaitingScreen from "./WaitingScreen.vue";
 
-const waiting = defineProps<{ code: string; enterAdministratorCode: EnterAdministratorCode; isDisabled: boolean }>();
+const waiting = defineProps<{ code: string; enterAdministratorCode: EnterAdministratorCode; isDisabled: boolean; isRefused: boolean }>();
 </script>
 
 <template>

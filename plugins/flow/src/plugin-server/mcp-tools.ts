@@ -40,6 +40,7 @@ const portsValue = (what: string) => ({ valueType: { type: "list@1", items: "jso
 
 const mcpToolsType = defineType({
   name: "flow.mcp-tools@1",
+  isSystem: true,
   description: "Lets AI agents read flows and script types, make drafts, and deploy them",
   calls: {
     guide: { name: "Read the guide to flows and scripts", description: "How flows and scripts are written: nodes, links, every block with its settings and ports, the script types that users have made, and examples. Read it before you make a flow or a script", result: "json@1" },

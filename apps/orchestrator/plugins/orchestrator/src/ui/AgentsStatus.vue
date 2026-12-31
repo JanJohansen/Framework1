@@ -14,7 +14,7 @@ const shown = computed(() => Object.entries(types.data).map(([id, { name, output
 </script>
 
 <template>
-  <StatusTemplate>
+  <StatusTemplate :is-problem="shown.some(({ problem }) => problem !== undefined)">
     <span v-for="{ id, name, count, problem } in shown" :key="id" class="harness" :title="problem"><i :class="{ bad: problem }" />{{ name }}: {{ problem ? "cannot be used" : count === 1 ? "1 agent" : `${count} agents` }}</span>
   </StatusTemplate>
 </template>

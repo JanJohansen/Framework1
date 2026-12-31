@@ -3,7 +3,7 @@
  * The view of the plugin: the tree of dashboards, and the one that is open. An administrator can edit it where there is room for that. The left panel then has what can be
  * added, and the right one what can be changed about the selected card. Which dashboard is open is in the web address, and also whether it fills the screen.
  */
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { momentText } from "@f1/sdk";
 import { Icon, IconButton, useF1, useViewPath, ViewTemplate } from "@f1/sdk/vue";
 import type { Card, CardContent } from "../types/layout.ts";
@@ -13,11 +13,11 @@ import BoardDetails from "./BoardDetails.vue";
 import BoardGrid from "./BoardGrid.vue";
 import { provideBoardInfo } from "./board-info.ts";
 import CardDetails from "./CardDetails.vue";
-import { provideCardParts } from "./card-parts.ts";
+import { provideCardHeights, provideCardParts } from "./card-parts.ts";
 import CardPicker from "./CardPicker.vue";
 import DashboardTree from "./DashboardTree.vue";
 import { useDraft } from "./drafts.ts";
-import { addCard, changeCard, removeCard, usualSize, type CardChange, type NewLook } from "./edit-layout.ts";
+import { addCard, changeCard, fitCard, removeCard, rowsFor, usualSize, type CardChange, type NewLook } from "./edit-layout.ts";
 import { aboutObject, sourceNames } from "./find-objects.ts";
 import { itemKey, partsOfAll, rowsOfGroup, sectionsOf, titleOfGroup, type GroupSection } from "./group.ts";
 import GroupDetails from "./GroupDetails.vue";
@@ -77,6 +77,7 @@ const layout = computed(() => (mayEdit.value && draft.layout.value !== undefined
 const selected = ref<string>();
 const selectedCard = computed(() => layout.value?.cards.find(({ key }) => key === selected.value));
 const parts = provideCardParts();
+const heights = provideCardHeights();
 /** What the selected card is about. The panel has it in its headline, and where it belongs below that. */
 const about = computed(() => {
   const card = selectedCard.value;
@@ -91,6 +92,7 @@ const problem = ref("");
 const isSaving = ref(false);
 watch(id, () => {
   selected.value = undefined;
+  added.value = undefined;
   problem.value = "";
 });
 
@@ -145,7 +147,26 @@ function add(content: CardContent, look?: NewLook) {
   const { layout: changed, key } = addCard(draft.layout.value!, content, look, rowsNeeded);
   draft.change(changed);
   selected.value = key;
+  // One with a look has the size that its look says.
+  added.value = content.type === "object" && look === undefined ? key : undefined;
 }
+/** Gives a card the height that all of it can be seen with. */
+function fit(key: string, isNew = false) {
+  const height = heights.get(key)?.();
+  if (height !== undefined && draft.layout.value !== undefined) draft.change(fitCard(draft.layout.value, key, rowsFor(height), rowsNeeded, isNew));
+}
+/** One that has just been added gets the height that it needs, as soon as it is drawn with what is on it. */
+const added = ref<string>();
+watch(
+  () => added.value !== undefined && heights.has(added.value),
+  async (isDrawn) => {
+    if (!isDrawn) return;
+    const key = added.value!;
+    added.value = undefined;
+    await nextTick();
+    fit(key, true);
+  },
+);
 const change = (what: CardChange) => draft.change(changeCard(draft.layout.value!, selected.value!, what));
 function remove() {
   draft.change(removeCard(draft.layout.value!, selected.value!));
@@ -229,13 +250,13 @@ onBeforeUnmount(() => {
         <button type="button" :disabled="isSaving" @click="stopEditing()">Cancel</button>
       </template>
       <button v-else-if="mayEdit" type="button" @click="edit"><Icon name="rename" />Edit</button>
-      <IconButton icon="full-screen" label="Full screen" title="Full screen (F11)" @click="setFull(true)" />
+      <IconButton icon="expand" label="Show only the dashboard" title="Show only the dashboard (F11)" @click="setFull(true)" />
     </template>
     <div class="board">
       <template v-if="isFull">
         <span v-if="f1.connection !== 'connected'" class="lost" role="status">No connection to F1. Trying again …</span>
-        <button type="button" class="icon back" :class="{ hidden: !showsBack }" aria-label="Leave full screen" title="Leave full screen (F11)" @click="setFull(false)">
-          <Icon name="leave-full-screen" />
+        <button type="button" class="icon back" :class="{ hidden: !showsBack }" aria-label="Show everything again" title="Show everything again (F11)" @click="setFull(false)">
+          <Icon name="collapse" />
         </button>
       </template>
       <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
@@ -248,7 +269,7 @@ onBeforeUnmount(() => {
       <p v-if="!isLoaded">Loading …</p>
       <p v-else-if="id !== undefined && !board">There is no such dashboard. It may have been removed.</p>
       <template v-else-if="!board">
-        <p>{{ boards.first.value === undefined ? (mayEdit ? "There are no dashboards yet. Make the first with “+ Dashboard” in the list at the left." : "There are no dashboards yet. An administrator can make them.") : "Choose a dashboard in the list." }}</p>
+        <p>{{ boards.first.value === undefined ? (mayEdit ? "There are no dashboards yet. Make the first with “New dashboard” in the list at the left." : "There are no dashboards yet. An administrator can make them.") : "Choose a dashboard in the list." }}</p>
         <button v-if="!isLeftOpen" type="button" class="primary" @click="isLeftOpen = true">Show the list</button>
       </template>
       <template v-else>
@@ -261,7 +282,7 @@ onBeforeUnmount(() => {
       <HeadingDetails v-else-if="selectedCard.type === 'heading'" :key="selectedCard.key" :card="selectedCard" @change="change" @remove="remove" />
       <PageLinkDetails v-else-if="selectedCard.type === 'page-link'" :key="`link ${selectedCard.key}`" :card="selectedCard" :boards="[...boards.byId.value.values()]" :usual-name="usualNameOf(selectedCard)" @change="change" @remove="remove" />
       <GroupDetails v-else-if="selectedCard.type === 'group'" :key="`group ${selectedCard.key}`" :card="selectedCard" :objects="objects" :usual-name="usualNameOf(selectedCard)" :parts="partsOfGroup" @change="change" @remove="remove" />
-      <CardDetails v-else :key="`${selectedCard.key} ${selectedCard.object}`" :card="selectedCard" :about="about.text" :parts="parts.get(selectedCard.key)" @change="change" @remove="remove" />
+      <CardDetails v-else :key="`${selectedCard.key} ${selectedCard.object}`" :card="selectedCard" :about="about.text" :parts="parts.get(selectedCard.key)" :can-be-fitted="heights.has(selectedCard.key)" @fit="fit(selectedCard.key)" @change="change" @remove="remove" />
     </template>
   </ViewTemplate>
 </template>

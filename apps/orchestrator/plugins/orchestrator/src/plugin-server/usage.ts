@@ -3,6 +3,7 @@ import { defineType, type Client, type LiveObject } from "@f1/sdk";
 const usageType = defineType({
   name: "orchestrator.usage@1",
   names: { one: "Tokens of today" },
+  isSystem: true,
   description: "How much all teams have used together",
   outputs: {
     tokens: { portType: "state", valueType: "number@1", name: "Tokens", description: "In and out together, since midnight" },

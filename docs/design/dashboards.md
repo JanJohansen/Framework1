@@ -4,7 +4,7 @@ Pages that an administrator puts together from cards. The owner has decided the 
 
 ```
 +-----------------------------------------------------------+
-| [<] Living room                     [ ] Full screen  Edit |
+| [<] Living room                     [<>]             Edit |
 +--------------+--------------------------------------------+
 | Search       | Lamps                                      |
 |  Home        | +----------------+ +----------+ +--------+ |
@@ -78,9 +78,11 @@ A dashboard is made for a [format](dashboard-formats.md), such as 16:10 lying, w
 ## Editing
 
 - **"Edit" shows a list of what can be added at the left, and what can be changed about the selected card at the right.** Without a selected card, that is the dashboard itself. The controls on the cards do nothing meanwhile.
-- **The list has a search, and filters for the type, where something comes from, [each tag](framework-sdk.md#tags), such as the room, and the flow.** It shows everything from the start. Where something comes from is the plugin or other client that owns it, such as Home Assistant or Flows, so a new plugin is there by itself. With a flow, it has the blocks of the flow and the objects that its links join, which are found by the tags `flow` and `links`, so the dashboards do not know the flow plugin. A flow is there when it has been deployed. "Values" beside an object lists its single values.
+- **At the top are a heading, a page link and a group,** and below them the list of objects.
+- **The list has a search, and the common [filters](look.md#filters) for [each tag](framework-sdk.md#tags), such as the room, the type, where something comes from, and the flow.** It shows all that belongs to the home from the start, and the [system objects](core-db.md#system-objects) when one asks for them. Where something comes from is the plugin or other client that owns it, such as Home Assistant or Flows, so a new plugin is there by itself. With a flow, it has the blocks of the flow and the objects that its links join, which are found by the tags `flow` and `links`, so the dashboards do not know the flow plugin. A flow is there when it has been deployed. "Values" beside an object lists its single values.
 - **The headline of the right panel says what the card is:** an object, a flow node, a value, a heading, a page link or a group. Below it is where that belongs, such as "Warmth, in the flow Warm water".
 - **One chooses what a card with an object shows:** the heading, the body when its look has one, and each port. What the look has removed cannot be chosen. A look that fills the whole card is one part, so there is nothing to choose. "As from the start" gives back what the look begins with.
+- **A new card is as high as it needs to be,** and is put in the first place with room for it. "Fit to its content" in its details gives one that is there already the height that it needs.
 - **The dashboard is a sheet in its [format](dashboard-formats.md#editing),** with a line where the screen ends.
 - **Dragging a card moves it, and dragging its corner resizes it.** With the keyboard, the arrow keys move the card, Alt and the arrow keys resize it, and Delete removes it.
 - **Nothing changes for others before "Save".** What is not saved is kept as long as the page is not loaded again, so one can look something up elsewhere in F1. The browser asks before the page is closed while the dashboard is being edited, and not when one has gone elsewhere in F1.
@@ -99,8 +101,9 @@ An [AI agent](mcp.md) makes and changes dashboards with the tools of `dashboard/
 
 ## Full screen
 
-- **F11 and the button show only the cards,** without the top bar, the navigation, the panels, the footer and the name of the dashboard. F11, Escape or the button in the corner lead back. The button is seen for three seconds after somebody has moved the mouse or touched the screen.
+- **F11 and the button "Show only the dashboard" leave only the cards,** without the top bar, the navigation, the panels, the footer and the name of the dashboard. F11, Escape or the button in the corner lead back. The button is seen for three seconds after somebody has moved the mouse or touched the screen.
 - **Only the page changes, and never the browser or its window,** as the owner decided 2026-12-26. It first also filled the screen with the browser, which made F11 and the button do different things in different places. Whoever wants the menus of the browser gone too, such as on a tablet on the wall, uses the button of [the main frame](main-frame.md#decided-by-the-owner) for it. In F1 as [an app](docker.md#an-app-on-the-tablet), only the bars of the device are left.
+- **The icon of the button is unlike that of the main frame,** which hides the menus of the browser, since the two were mistaken for each other.
 - **It takes all of the width,** as everywhere, whichever screen it is made for. The owner asked for it, 2026-12-27.
 - **A dashboard that is being edited can fill the screen too,** to see how it will be. The editing goes on afterwards.
 - **It is in the address,** `#/dashboard/board-3:full`, so a tablet can open it that way.

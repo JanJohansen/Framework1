@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { bytesText, graphPoints, graphSeconds, sampleOf, summaryOf, withSample, type TrafficSample } from "../src/ui/traffic.ts";
+import { bytesText, graphPoints, graphSeconds, hasTraffic, sampleOf, summaryOf, withSample, type TrafficSample } from "../src/ui/traffic.ts";
 
 const rates = { from: { messages: 2, bytes: 300 }, to: { messages: 10, bytes: 4100 } };
 
@@ -42,6 +42,15 @@ test("what was before the graph begins is not drawn, except as the rate that sti
     { at: 10 * second, messages: 0, bytes: 0 },
   ];
   expect(graphPoints(samples, graphSeconds, 10, 500 * second)).toBe(`0.0,10.0 ${graphSeconds}.0,10.0`);
+});
+
+test("there is traffic when something was sent in the last minute, and each rate holds until the next", () => {
+  const samples = [{ at: 0, messages: 1, bytes: 10 }, { at: 10 * second, messages: 0, bytes: 0 }];
+  expect(hasTraffic(samples, 5 * second)).toBe(true);
+  expect(hasTraffic(samples, 69 * second)).toBe(true);
+  expect(hasTraffic(samples, 71 * second)).toBe(false);
+  expect(hasTraffic(samples.slice(0, 1), 500 * second)).toBe(true);
+  expect(hasTraffic([], second)).toBe(false);
 });
 
 test("an empty graph draws nothing", () => {

@@ -195,6 +195,18 @@
       padding: calc(var(--f1-step) * 1.5) calc(var(--f1-step) * 4);
     }
 
+    /* A button with an icon before its text, such as one that makes something new. */
+    button.with-icon {
+      align-items: center;
+      display: inline-flex;
+      /* Also in a heading. */
+      font-size: var(--f1-text-normal);
+      font-weight: normal;
+      gap: calc(var(--f1-step) * 1.5);
+      justify-content: center;
+      white-space: nowrap;
+    }
+
     :disabled {
       cursor: not-allowed;
       opacity: 0.5;

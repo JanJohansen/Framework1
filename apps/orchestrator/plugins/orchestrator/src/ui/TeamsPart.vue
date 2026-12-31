@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** All teams, or the one that is open. */
 import { computed } from "vue";
-import { useViewPath } from "@f1/sdk/vue";
+import { Icon, useViewPath } from "@f1/sdk/vue";
 import { teamPath, teamPlaceIn } from "./address.ts";
 import NewTeam from "./NewTeam.vue";
 import TeamView from "./TeamView.vue";
@@ -32,7 +32,7 @@ function about(team: ShownTeam): string {
   <TeamView v-if="team" :key="team.id" :team="team" :place="place" />
   <NewTeam v-else-if="selected === 'new'" />
   <section v-else class="card" aria-label="Teams">
-    <h2 class="card-heading"><span>Teams</span><button type="button" class="quiet" @click="changePath('teams/new')">New team</button></h2>
+    <h2 class="card-heading"><span>Teams</span><button type="button" class="with-icon" @click="changePath('teams/new')"><Icon name="add" />New team</button></h2>
     <p v-if="place.team">This team is not there any more. What it did is in the debugger.</p>
     <p v-if="!teams.length">There are no teams yet. A team works on a project, and you tell it what you want.</p>
     <button v-for="each in teams" :key="each.id" type="button" class="quiet entry" @click="changePath(teamPath(each.key))">

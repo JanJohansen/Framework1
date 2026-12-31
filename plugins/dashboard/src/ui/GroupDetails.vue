@@ -50,7 +50,7 @@ const nameFrom = (event: Event) => (event.target as HTMLInputElement).value.trim
   <div class="details">
     <fieldset>
       <legend>Finds</legend>
-      <div class="filters"><ObjectFilters :objects="objects" :model-value="card.find" @update:model-value="(find) => emit('change', { find })" /></div>
+      <div class="filters"><ObjectFilters :objects="objects" :among="objects.listed.value" :model-value="card.find" @update:model-value="(find) => emit('change', { find })" /></div>
     </fieldset>
     <fieldset v-if="found.length > 0" class="found">
       <legend>Found, {{ found.length }}</legend>

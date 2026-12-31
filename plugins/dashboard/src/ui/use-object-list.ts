@@ -1,5 +1,5 @@
 import { computed, ref } from "vue";
-import { appFrom, compareNames, tagFilters, typeNamesFrom, type ObjectSummary, type Scope } from "@f1/sdk";
+import { appFrom, compareNames, systemObjectsFrom, tagFilters, typeNamesFrom, type ObjectSummary, type Scope } from "@f1/sdk";
 import { boardTypeName } from "../types/layout.ts";
 
 /** What F1 needs for itself, and dashboards. */
@@ -21,6 +21,8 @@ export function useObjectList(f1: Scope) {
     typeNames: typeNamesFrom(f1),
     has: (id: string) => all.data[id] !== undefined,
     listed,
+    /** Whether something is only there for F1 or a plugin to work, so that the user must ask for it. */
+    isSystem: systemObjectsFrom(f1),
     app,
     /** The tags that these objects can be filtered and grouped by. */
     tagFilters: computed(() => tagFilters(listed.value, { first: app.groupBy, all: Object.values(all.data) as ObjectSummary[] })),

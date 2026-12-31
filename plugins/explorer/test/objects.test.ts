@@ -10,7 +10,7 @@ const listed = (...objects: [string, ListedObject][]) => listOf(Object.fromEntri
 
 test("each object is listed with its name, ID, types and owner, and nothing else", () => {
   const rows = listed(object("hue/reading", { name: "Reading lamp", type: ["light@1", "acme.bulb@1"], tags: { room: ["living room"] } }));
-  expect(rows).toEqual([{ id: "hue/reading", name: "Reading lamp", description: "", types: ["light@1", "acme.bulb@1"], typeTitles: ["Lamp", "Bulb"], owner: "hue", ownerId: "hue", online: true, tags: { room: ["living room"] }, userTags: {} }]);
+  expect(rows).toEqual([{ id: "hue/reading", name: "Reading lamp", description: "", types: ["light@1", "acme.bulb@1"], typeTitles: ["Lamp", "Bulb"], owner: "hue", ownerId: "hue", online: true, isSystem: false, tags: { room: ["living room"] }, userTags: {} }]);
 });
 
 test("an object's description comes with its row, for the hover over its name", () => {
@@ -32,6 +32,16 @@ test("an owner is shown with the title of its plugin, and otherwise with its own
     "plugin/hue": "f1",
     "browser-1/panel": "browser-1",
   });
+});
+
+test("a browser without a name is called what it says about itself, also as an owner", () => {
+  const rows = listed(object("client/browser-1", { type: ["client@1"], owner: "f1", description: "Windows, Edge" }), object("browser-1/panel", { owner: "browser-1", name: "Panel" }));
+  expect(rows.map(({ name, owner }) => [name, owner])).toEqual([["Panel", "Windows, Edge"], ["Windows, Edge", "f1"]]);
+});
+
+test("the system objects are marked", () => {
+  const rows = listOf(Object.fromEntries([object("hue/lamp"), object("client/tablet", { owner: "f1" })]), typeNamesIn(() => undefined), ({ owner }) => owner === "f1");
+  expect(rows.map(({ id, isSystem }) => [id, isSystem])).toEqual([["client/tablet", true], ["hue/lamp", false]]);
 });
 
 test("objects that are offline are marked, and types, clients and plugins are listed too", () => {

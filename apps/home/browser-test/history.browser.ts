@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
 import { defineType, type Client, type LiveObject, type OwnedObject } from "@f1/sdk";
 import type { Page } from "@f1/browser-test";
-import { settle, startTestHome, waitForEntries, type TestHome } from "./home.ts";
+import { chooseFilter, settle, startTestHome, waitForEntries, type TestHome } from "./home.ts";
 import { findTooSmall, findUnreadable } from "@f1/browser-test";
 
 // The History plugin: browsing several outputs, and choosing what is recorded.
@@ -165,12 +165,11 @@ test("there is a faint line where a new day begins", async () => {
 
 test("the list is filtered by the type of value", async () => {
   await goTo("/browse:list=build");
-  await page.waitFor('[aria-label="Type of value"] option', "Boolean");
-  await page.choose('[aria-label="Type of value"]', "Boolean");
+  await chooseFilter(page, ".picker", "Type of value", "Boolean");
   await page.click(".picker button", "Heat pump");
   await page.waitFor(".picker label", "Running");
   expect(await count(".picker label")).toBe(1);
-  await page.choose('[aria-label="Type of value"]', "Number");
+  await chooseFilter(page, ".picker", "Type of value", "Number");
   await page.waitFor(".picker label", "Temperature");
   // The object is gone, and only its history says that it was a number.
   await page.waitFor(".picker", "Is gone");
@@ -212,7 +211,7 @@ test("the recording part lists what is recorded", async () => {
 
 const openPump = async (which: "recorded" | "all" = "recorded") => {
   await goTo("/recording");
-  await page.choose('[aria-label="Which"]', which === "all" ? "All" : "Recorded");
+  await chooseFilter(page, ".recording", "Which", which === "all" ? "All" : "Recorded");
   await page.click(".recording .object", "Heat pump");
   await page.waitFor('[data-output="free"] select option', "Recorded");
 };
@@ -221,9 +220,10 @@ const recordingOf = async (id: string) => ((await other.get(id)) as LiveObject).
 test("an administrator chooses for one output, for the whole object and for a whole type", async () => {
   await openPump();
   await page.choose('[aria-label="Recording of Humidity"]', "Recorded");
-  await page.waitFor('[data-output="free"]', "In the end");
   // The policy follows from the type.
   await page.waitFor('[data-output="free"]', "Kept as Numbers");
+  // Nobody can tell yet how much room it takes, so nothing is said about it.
+  expect(await page.evaluate(`document.querySelector('[data-output="free"]').textContent`)).not.toContain("In the end");
   await page.waitFor('[data-output="running"]', "Kept as Booleans and choices");
   expect(await recordingOf("test-administrator/pump")).toEqual({ "outputs.free": true });
   await page.choose('[aria-label="Recording of Humidity"]', "As the plugin suggests");
@@ -266,7 +266,7 @@ test("the ages of a policy are changed there", async () => {
 
 test("the history of an object that is gone is deleted after a question", async () => {
   await goTo("/recording");
-  await page.choose('[aria-label="Which"]', "Gone, with history left");
+  await chooseFilter(page, ".recording", "Which", "Gone, with history left");
   await page.click(".recording .object", "test-administrator/gone");
   await page.click("button", "Delete its history");
   await page.click("button", "Keep it");

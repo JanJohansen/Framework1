@@ -91,7 +91,7 @@ test("the bell rings, and each time is listed", async () => {
 test("in a flow, the tank has a node of its own, and the wanted level is changed in it", async () => {
   await page.resize(1440, 860);
   await page.click("nav a", "Flows");
-  await page.click(".tree .new button", "+ Flow");
+  await page.click(".tree .new button", "New flow");
   await page.type('[aria-label="Name of the new flow"]', "Water");
   await page.click(".tree form button", "Create");
   await page.waitFor("header", "Water");

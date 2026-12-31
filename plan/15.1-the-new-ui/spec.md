@@ -32,6 +32,11 @@ By the owner, 2026-12-30, after seeing the changed version 5:
 - **The light look is removed.**
 - **When it is built, each page is evaluated** as a user sees it: whether it shows the right things and all of them, what only distracts, how one filters, and whether the buttons are clear. That is [ticket 11](tickets/11-the-pages-as-a-user-sees-them.md).
 
+By the owner, 2026-12-31, about the [evaluation](tickets/11-the-pages-as-a-user-sees-them.md):
+
+- **All 22 suggestions are built,** for F1, Home 1 and Agents 1.
+- **Showing or hiding a panel never moves the title or the tabs.** The button for it is somewhere else.
+
 ## Tickets
 
 | Ticket | Status |
@@ -46,4 +51,10 @@ By the owner, 2026-12-30, after seeing the changed version 5:
 | [08 The Explorer in the new look](tickets/08-the-explorer-in-the-new-look.md) | To be tried |
 | [09 The other plugins in the new look](tickets/09-the-other-plugins-in-the-new-look.md) | To be tried |
 | [10 Nothing is left of the old look](tickets/10-nothing-is-left-of-the-old-look.md) | To be tried |
-| [11 The pages as a user sees them](tickets/11-the-pages-as-a-user-sees-them.md) | To be decided by the owner |
+| [11 The pages as a user sees them](tickets/11-the-pages-as-a-user-sees-them.md) | Done |
+| [12 Clear buttons](tickets/12-clear-buttons.md) | To be tried |
+| [13 The title and the tabs stay where they are](tickets/13-the-title-and-the-tabs-stay.md) | To be tried |
+| [14 The same filters everywhere, and the objects of F1 on request](tickets/14-the-same-filters-everywhere.md) | To be tried |
+| [15 Less that distracts](tickets/15-less-that-distracts.md) | To be tried |
+| [16 The rest of the suggestions](tickets/16-the-rest-of-the-suggestions.md) | To be tried |
+| [17 Refusing a client](tickets/17-refusing-a-client.md) | To be tried |

@@ -23,6 +23,11 @@ test("what is controlled, what is only read and the settings are in groups of th
   expect(groupsOf([])).toEqual([]);
 });
 
+test("how well the object is reached is last, in a group of its own", () => {
+  const groups = groupsOf(rowsOf({ inputs: [], outputs: [port("available", { group: "connection" }), port("fade", { group: "setting" }), port("signal")], calls: [], events: [] } as never));
+  expect(groups.map(({ title }) => title)).toEqual(["Readings", "Settings", "Connection"]);
+});
+
 test("what the object does not have right now is last", () => {
   expect(shown({ inputs: [port("on", { isPresent: false }), port("level", { isPresent: false })], outputs: [port("on", { isPresent: false }), port("level")], calls: [port("find")] })).toEqual(["level input output", "find call", "on input output"]);
 });

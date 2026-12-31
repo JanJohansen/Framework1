@@ -61,7 +61,7 @@ afterAll(async () => {
   }
 });
 
-const panelButtons = (): Promise<string[]> => page.evaluate(`[...document.querySelectorAll("header button")].map(({ ariaLabel }) => ariaLabel).filter((label) => label?.includes("panel"))`);
+const panelButtons = (): Promise<string[]> => page.evaluate(`[...document.querySelectorAll("button")].filter((button) => !button.closest("aside")).map(({ ariaLabel }) => ariaLabel).filter((label) => label?.includes("panel")).sort((first, second) => Number(second.includes("left")) - Number(first.includes("left")))`);
 const boxOf = (selector: string): Promise<{ x: number; y: number; width: number; height: number }> => page.evaluate(`document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect().toJSON()`);
 const widthOf = async (selector: string) => Math.round((await boxOf(selector)).width);
 const left = "aside.left";
@@ -92,6 +92,20 @@ test("a panel and its button exist while the slot is filled, and the view can op
   expect(await panelButtons()).toEqual(["Hide the left panel"]);
 });
 
+test("the title and the toolbar stay where they are when a panel is hidden or shown", async () => {
+  const places = async () => [await boxOf("header h1"), await boxOf("header .toolbar")].map(({ x, y }) => [x, y]);
+  const before = await places();
+  await page.click("button", "Hide the left panel");
+  await page.waitUntilGone(left);
+  expect(await places()).toEqual(before);
+  // The button is at the edge of the view, where the panel was.
+  expect((await boxOf("button[aria-label='Show the left panel']")).x).toBe((await boxOf("main")).x);
+  expect(await page.evaluate("document.activeElement.ariaLabel")).toBe("Show the left panel");
+  await page.click("button", "Show the left panel");
+  await page.waitFor(left);
+  expect(await places()).toEqual(before);
+});
+
 test("the user resizes a panel with the mouse, within limits, and gets the usual size with a double click", async () => {
   const usual = await widthOf(left);
   await page.drag(leftEdge, 100);
@@ -108,7 +122,7 @@ test("the user resizes a panel with the mouse, within limits, and gets the usual
   // Dragged so far that nothing would be left.
   await page.drag(leftEdge, -usual);
   await page.waitUntilGone(left);
-  await page.click("header button", "Show the left panel");
+  await page.click("button", "Show the left panel");
   await page.waitFor(left);
   expect(await widthOf(left)).toBe(usual);
 });
@@ -158,11 +172,11 @@ test("the browser remembers the size of each panel and whether it is open, for e
   await page.click("main button", "Norway");
   await page.waitFor(right);
   expect(await widthOf(right)).toBe(usual + others);
-  await page.click("header button", "Hide the left panel");
+  await page.click("button", "Hide the left panel");
   await page.reload();
   await page.waitFor("main", "Norway");
   expect(await panelButtons()).toEqual(["Show the left panel"]);
-  await page.click("header button", "Show the left panel");
+  await page.click("button", "Show the left panel");
   await page.waitFor(left);
   expect(await widthOf(left)).toBe(leftWidth);
   await page.click("nav a", "bare");
@@ -178,7 +192,7 @@ test("on a narrow screen, a panel covers the view, and the toolbar has a line of
   await page.waitUntilGone(left);
   const [title, toolbar] = [await boxOf("header h1"), await boxOf("header .toolbar")];
   expect(toolbar.y).toBeGreaterThanOrEqual(title.y + title.height);
-  await page.click("header button", "Show the left panel");
+  await page.click("button", "Show the left panel");
   await page.waitFor(left);
   expect(await boxOf(left)).toEqual(await boxOf("main"));
   await page.click(`${left} button`, "Hide the left panel");
@@ -188,7 +202,7 @@ test("on a narrow screen, a panel covers the view, and the toolbar has a line of
   expect(await boxOf(right)).toEqual(await boxOf("main"));
   expect(await page.evaluate("document.documentElement.scrollWidth")).toBe(390);
   // Only one can cover the view.
-  await page.click("header button", "Show the left panel");
+  await page.click("button", "Show the left panel");
   await page.waitFor(left);
   await page.waitUntilGone(right);
   await page.click(`${left} button`, "Hide the left panel");

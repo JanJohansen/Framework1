@@ -9,14 +9,16 @@ function match(name: string, outputs: Record<string, unknown> = {}, description?
 
 const read = (...matches: [string, ClientMatch][]) => readClients(Object.fromEntries(matches), new Set(["home-assistant"]));
 
-test("clients are sorted by name, without the installed plugins, and those that wait for approval are apart", () => {
-  const { waiting, approved } = read(
+test("clients are sorted by name, without the installed plugins, and those that wait for approval or are refused are apart", () => {
+  const { waiting, refused, approved } = read(
     match("tablet 10"),
     match("home-assistant"),
     match("new", { waiting: true, code: "482 913" }, "Edge on Windows"),
     match("Tablet 2", { administrator: true, connections: 2 }),
     match("phone", { disabled: true, connections: 0 }),
+    match("stranger", { waiting: true, refused: true }),
   );
+  expect(refused.map(({ name }) => name)).toEqual(["stranger"]);
   expect(waiting).toEqual([{ id: "client/new", name: "new", title: "new", description: "Edge on Windows", code: "482 913", isBrowser: false, isAdministrator: false, isDisabled: false, connections: 1 }]);
   expect(approved.map(({ name }) => name)).toEqual(["phone", "Tablet 2", "tablet 10"]);
   expect(approved[1]).toMatchObject({ id: "client/Tablet 2", isAdministrator: true, isDisabled: false, connections: 2 });

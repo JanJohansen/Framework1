@@ -19,7 +19,8 @@ const address = computed(() => agent.data?.outputs.networkAddress?.value as stri
 const changes = computed(() => (agent.data?.outputs.changes?.value ?? []) as readonly AgentChange[]);
 const actions = computed(() => (agent.data?.outputs.actions?.value ?? []) as readonly AgentAction[]);
 const state = computed(() => {
-  const { waiting, disabled } = client.data?.outputs ?? {};
+  const { waiting, refused, disabled } = client.data?.outputs ?? {};
+  if (refused?.value === true) return "Refused";
   if (waiting?.value === true) return "Waits for approval";
   if (disabled?.value === true) return "Disabled";
   const lastUsed = agent.data?.outputs.lastUsed?.value as number | undefined;

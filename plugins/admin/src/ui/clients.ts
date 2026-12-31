@@ -1,7 +1,7 @@
 import type { Match } from "@f1/sdk";
 
 /** What the lists need to know about each client and plugin. Both types of objects belong to F1. */
-export const clientParts = ["description", "outputs.waiting", "outputs.administrator", "outputs.disabled", "outputs.connections", "outputs.lastConnected", "outputs.networkAddress", "outputs.type", "outputs.code"] as const;
+export const clientParts = ["description", "outputs.waiting", "outputs.refused", "outputs.administrator", "outputs.disabled", "outputs.connections", "outputs.lastConnected", "outputs.networkAddress", "outputs.type", "outputs.code"] as const;
 export const pluginParts = ["calls", "description", "outputs.disabled", "outputs.error", "outputs.missing", "outputs.version", "outputs.icon", "outputs.instanceOf"] as const;
 
 /** How long the name of a client can be. F1 refuses a longer one. */
@@ -85,14 +85,14 @@ export interface LookedAgain {
 
 const { compare } = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 
-/** The clients by whether they have been approved, sorted by name. An installed plugin is a client too, but is managed as a plugin. */
-export function readClients(matches: Readonly<Record<string, ClientMatch>>, pluginNames: ReadonlySet<string>): { waiting: ShownClient[]; approved: ShownClient[] } {
+/** The clients by whether they have been approved or refused, sorted by name. An installed plugin is a client too, but is managed as a plugin. */
+export function readClients(matches: Readonly<Record<string, ClientMatch>>, pluginNames: ReadonlySet<string>): { waiting: ShownClient[]; refused: ShownClient[]; approved: ShownClient[] } {
   const clients = Object.values(matches)
-    .map((match) => ({ client: readClient(match), isWaiting: match.outputs.waiting?.value === true }))
+    .map((match) => ({ client: readClient(match), state: match.outputs.waiting?.value !== true ? "approved" : match.outputs.refused?.value === true ? "refused" : "waiting" }))
     .filter(({ client }) => !pluginNames.has(client.name))
     .sort((first, second) => compare(first.client.title, second.client.title) || compare(first.client.name, second.client.name));
-  const withWaiting = (wanted: boolean) => clients.filter(({ isWaiting }) => isWaiting === wanted).map(({ client }) => client);
-  return { waiting: withWaiting(true), approved: withWaiting(false) };
+  const thatAre = (wanted: string) => clients.filter(({ state }) => state === wanted).map(({ client }) => client);
+  return { waiting: thatAre("waiting"), refused: thatAre("refused"), approved: thatAre("approved") };
 }
 
 function readClient({ id, name: givenName, description, outputs }: ClientMatch): ShownClient {

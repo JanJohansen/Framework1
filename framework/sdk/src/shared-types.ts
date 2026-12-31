@@ -44,7 +44,7 @@ export const notificationSource = defineType({ name: "notification-source@1", na
  * For the object of a plugin whose configuration is about the plugin as a whole, such as the flow engine. Admin shows it beside the plugin. Leave it out
  * for the configuration of a single thing, such as a lamp.
  */
-export const pluginConfiguration = defineType({ name: "plugin-configuration@1", names: { one: "Configuration of a plugin", several: "Configurations of plugins" }, description: "Has configuration of its plugin as a whole, which Admin shows beside the plugin" });
+export const pluginConfiguration = defineType({ name: "plugin-configuration@1", names: { one: "Configuration of a plugin", several: "Configurations of plugins" }, isSystem: true, description: "Has configuration of its plugin as a whole, which Admin shows beside the plugin" });
 
 /** What an agent can do with the tools of each level, from the lowest. Each level includes those before it. */
 export const mcpLevels = [
@@ -96,6 +96,7 @@ export interface McpAnswer {
 export const mcpTools = defineType({
   name: "mcp-tools@1",
   names: { one: "Tools for agents" },
+  isSystem: true,
   description: "Its calls are tools for AI agents",
   outputs: {
     tools: {

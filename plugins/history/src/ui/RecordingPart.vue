@@ -2,10 +2,10 @@
 /** The objects with what is recorded of each and how much room it takes, where an administrator chooses. The search, the filters and the object that is open are in the web address. */
 import { computed, ref, watch } from "vue";
 import { appFrom, sizeText, tagValues, typeNamesFrom } from "@f1/sdk";
-import { useF1 } from "@f1/sdk/vue";
+import { FilterChips, useF1, type ChosenFilters, type Filter } from "@f1/sdk/vue";
 import type { Order, OutputPlace, RecordingPlace, Which } from "./address.ts";
 import ObjectRecording from "./ObjectRecording.vue";
-import { choicesIn, listedFor, roomOf, type HistoryObject } from "./overview.ts";
+import { choicesIn, chosenOfTags, filtersOfTags, inTheEnd, listedFor, roomOf, tagsFrom, type HistoryObject } from "./overview.ts";
 import type { Descriptions } from "./use-descriptions.ts";
 import { usePolicies } from "./use-home.ts";
 
@@ -21,7 +21,24 @@ const typeNames = typeNamesFrom(f1);
 const policies = usePolicies();
 
 const found = computed(() => listedFor(objects, place));
-const choices = computed(() => choicesIn(objects, typeNames, app.groupBy));
+const whichChoices: { value: Which; name: string }[] = [
+  { value: "recorded", name: "Recorded" },
+  { value: "not", name: "Not recorded" },
+  { value: "gone", name: "Gone, with history left" },
+  { value: "all", name: "All" },
+];
+const filters = computed((): Filter[] => {
+  const { tags, types } = choicesIn(objects, typeNames, app.groupBy);
+  const ofTags = filtersOfTags(tags);
+  // The first tag is the one that the app groups by, if it has one.
+  const first = app.groupBy === undefined ? 0 : 1;
+  return [...ofTags.slice(0, first), { key: "type", title: "Type", values: types }, { key: "which", title: "Which", values: whichChoices, usual: "recorded" }, ...ofTags.slice(first)];
+});
+const chosen = computed((): ChosenFilters => ({ ...chosenOfTags(place.tags), ...(place.type !== "" && { type: [place.type] }), ...(place.which !== "recorded" && { which: [place.which] }) }));
+const choose = (now: ChosenFilters) => set({ tags: tagsFrom(now), type: now.type?.[0] ?? "", which: (now.which?.[0] ?? "recorded") as Which });
+
+/** What everything takes together, whatever is listed. */
+const whole = computed(() => roomOf(objects.flatMap(({ outputs }) => outputs)));
 const limit = ref(pageSize);
 watch(() => [place.search, place.tags, place.type, place.which, place.order], () => (limit.value = pageSize));
 /** The object that is open is always there, also when it does not fit the filters any more, such as when one has just stopped recording it. */
@@ -32,16 +49,8 @@ const listed = computed(() => {
 });
 
 const set = (changes: Partial<RecordingPlace>) => emit("change", { ...place, ...changes });
-function chooseTag(tag: string, value: string) {
-  const { [tag]: _before, ...others } = place.tags;
-  set({ tags: value === "" ? others : { ...others, [tag]: value } });
-}
 const valueOf = (event: Event) => (event.target as HTMLSelectElement).value;
 const toggle = (id: string) => set({ open: place.open === id ? undefined : id });
-const inTheEnd = (object: HistoryObject) => {
-  const { recorded, expectedBytes, unknown } = roomOf(object.outputs);
-  return recorded > 0 && unknown === recorded ? "not known yet" : `${unknown > 0 ? "over " : ""}${sizeText(expectedBytes)}`;
-};
 </script>
 
 <template>
@@ -52,26 +61,14 @@ const inTheEnd = (object: HistoryObject) => {
         <h2 class="card-heading">Objects</h2>
         <div class="filters">
           <input type="search" aria-label="Find an object" placeholder="Search" :value="place.search" @input="set({ search: valueOf($event) })" />
-          <select aria-label="Which" :value="place.which" @change="set({ which: valueOf($event) as Which })">
-            <option value="recorded">Recorded</option>
-            <option value="not">Not recorded</option>
-            <option value="gone">Gone, with history left</option>
-            <option value="all">All</option>
-          </select>
-          <select v-for="{ tag, title, values } in choices.tags" :key="tag" :aria-label="title" :value="place.tags[tag] ?? ''" @change="chooseTag(tag, valueOf($event))">
-            <option value="">{{ title }}: all</option>
-            <option v-for="value in values" :key="value">{{ value }}</option>
-          </select>
-          <select aria-label="Type" :value="place.type" @change="set({ type: valueOf($event) })">
-            <option value="">All types</option>
-            <option v-for="{ value, name } in choices.types" :key="value" :value="value">{{ name }}</option>
-          </select>
           <select aria-label="Order" :value="place.order" @change="set({ order: valueOf($event) as Order })">
             <option value="name">By name</option>
             <option value="now">What takes the most now</option>
             <option value="end">What takes the most in the end</option>
           </select>
+          <FilterChips class="chips" :filters="filters" :chosen="chosen" @update:chosen="choose" />
         </div>
+        <p class="whole">Everything takes {{ sizeText(whole.bytes) }} now<template v-if="inTheEnd(whole)">, and {{ inTheEnd(whole) }} in the end</template>.</p>
         <p v-if="listed.length === 0" class="none">No object fits.</p>
         <ul v-else>
           <li v-for="object in listed" :key="object.id" :data-object="object.id">
@@ -79,7 +76,7 @@ const inTheEnd = (object: HistoryObject) => {
               <span aria-hidden="true">{{ place.open === object.id ? "▾" : "▸" }}</span>
               <span class="name">{{ object.name }}<small>{{ object.isGone ? "Is gone" : tagValues(object, app.groupBy).join(", ") }}</small></span>
               <span class="count">{{ roomOf(object.outputs).recorded || "No" }} <small>{{ roomOf(object.outputs).recorded === 1 ? "output" : "outputs" }}</small></span>
-              <span class="size">{{ sizeText(roomOf(object.outputs).bytes) }}<small>In the end: {{ inTheEnd(object) }}</small></span>
+              <span class="size">{{ sizeText(roomOf(object.outputs).bytes) }}<small v-if="inTheEnd(roomOf(object.outputs))">In the end: {{ inTheEnd(roomOf(object.outputs)) }}</small></span>
             </button>
             <ObjectRecording v-if="place.open === object.id" :object="object" :policies="policies" :descriptions="descriptions" :can-change="canChange" @browse="(output) => emit('browse', output)" />
           </li>
@@ -112,6 +109,17 @@ p {
 
 .filters input {
   flex: 1 1 12rem;
+}
+
+/* On a line of its own below the search and the order. */
+.chips {
+  flex-basis: 100%;
+}
+
+.whole {
+  color: var(--f1-quiet);
+  font-variant-numeric: tabular-nums;
+  padding: 0 calc(var(--f1-step) * 4) calc(var(--f1-step) * 3);
 }
 
 .none {
@@ -172,8 +180,12 @@ small {
   }
 
   .filters select {
-    flex: 1 1 40%;
+    flex: 1;
     min-width: 0;
+  }
+
+  .whole {
+    padding-inline: calc(var(--f1-step) * 2.5);
   }
 
   .object {

@@ -100,6 +100,11 @@ test("a connected program has the traffic per second that F1 sends it, and a pro
   expect(groups.devices).toEqual([expect.objectContaining({ id: "client/old", traffic: undefined }), expect.objectContaining({ id: "client/tablet", traffic })]);
 });
 
+test("a browser that nobody has given a name is called what it says about itself", () => {
+  const { browsers, devices } = programsOf([client("client/browser-1", { type: "browser", description: "Windows, Edge" }), client("client/agent", { description: "An agent" })], [], none, false);
+  expect([...browsers, ...devices].map(({ name }) => name)).toEqual(["Windows, Edge", "agent"]);
+});
+
 test("a client that has been given a name is called that", () => {
   const { browsers } = programsOf([client("client/browser-1", { type: "browser", name: "Kitchen tablet" })], [], none, false);
   expect(browsers.map(({ name, id }) => [name, id])).toEqual([["Kitchen tablet", "client/browser-1"]]);

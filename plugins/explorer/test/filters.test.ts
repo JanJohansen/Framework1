@@ -18,7 +18,7 @@ const namesOf = (rows: ObjectRow[]) => rows.map(({ name }) => name);
 /** The values of a group, as the left panel shows them: label, and how many objects there would be with it. */
 function valuesOf(rows: ObjectRow[], query: Query, title: string) {
   const group = groupsOf(rows, query).find((group) => group.title === title);
-  return group?.values.map(({ label, count }) => [label, count]);
+  return group?.values.filter(({ count }) => count! > 0).map(({ name, count }) => [name, count]);
 }
 
 const home = rowsOf(
@@ -29,18 +29,23 @@ const home = rowsOf(
 );
 
 test("there is a group for the owner, one for the type and one for each tag with few values", () => {
-  expect(groupsOf(home, none).map(({ title }) => title)).toEqual(["Owner", "Type", "Floor", "Room"]);
+  expect(groupsOf(home, none).map(({ title }) => title)).toEqual(["Type", "Owner", "Floor", "Room"]);
+});
+
+test("the tag that the app groups by is the first filter, if anything has it", () => {
+  expect(groupsOf(home, none, { groupBy: "room" }).map(({ title }) => title)).toEqual(["Room", "Type", "Owner", "Floor"]);
+  expect(groupsOf(home, none, { groupBy: "project" }).map(({ title }) => title)).toEqual(["Type", "Owner", "Floor", "Room"]);
 });
 
 test("a tag with a different value for nearly every object gets no group, and the Explorer knows no names of tags", () => {
   const devices = Array.from({ length: 30 }, (_, number) => object(`hue/entity-${number}`, { name: `Entity ${number}`, tags: { device: [`device-${number}`], room: ["hall"] } }));
   const titles = groupsOf(rowsOf(...devices), none).map(({ title }) => title);
-  expect(titles).toEqual(["Owner", "Type", "Room"]);
+  expect(titles).toEqual(["Type", "Owner", "Room"]);
 });
 
 test("a tag with more than 50 values gets no group, even when they are shared", () => {
   const shelves = Array.from({ length: 120 }, (_, number) => object(`hue/book-${number}`, { name: `Book ${number}`, tags: { shelf: [`shelf ${number % 60}`] } }));
-  expect(groupsOf(rowsOf(...shelves), none).map(({ title }) => title)).toEqual(["Owner", "Type"]);
+  expect(groupsOf(rowsOf(...shelves), none).map(({ title }) => title)).toEqual(["Type", "Owner"]);
 });
 
 test("the number beside a value is how many objects there would be with it, given the other groups and the search", () => {
@@ -57,13 +62,11 @@ test("the number beside a value is how many objects there would be with it, give
   expect(valuesOf(home, { selection: {}, search: "speaker" }, "Room")).toEqual([["living room", 1]]);
 });
 
-test("a value that gives nothing is hidden, except one that is chosen", () => {
+test("a value that gives nothing now has the count 0", () => {
   // The plugin itself is an object too, and is owned by F1, which has nothing with the hall.
   expect(valuesOf(home, { selection: { "tag:room": ["hall"] }, search: "" }, "Owner")).toEqual([["Hue", 1]]);
-  expect(valuesOf(home, { selection: { "tag:room": ["hall"] }, search: "outlet" }, "Room")).toEqual([
-    ["hall", 0],
-    ["kitchen", 1],
-  ]);
+  const rooms = groupsOf(home, { selection: { "tag:room": ["hall"] }, search: "outlet" }).find(({ title }) => title === "Room")!;
+  expect(rooms.values.map(({ name, count }) => [name, count])).toEqual([["hall", 0], ["kitchen", 1], ["living room", 0]]);
 });
 
 test("values in a group are alternatives, and groups must all fit", () => {
@@ -129,13 +132,13 @@ test("user tags get their own group, apart from the owner's tags, and the filter
 
 test("a tag whose values are other objects gets no group, since it is a link", () => {
   const rows = rowsOf(object("hue/strip", { name: "Power strip" }), object("hue/outlet", { tags: { "connected-via": ["hue/strip", "hue/gone"], room: ["hall"] }, userTags: { near: ["hue/strip"] } }));
-  expect(groupsOf(rows, none).map(({ title }) => title)).toEqual(["Owner", "Type", "Room"]);
+  expect(groupsOf(rows, none).map(({ title }) => title)).toEqual(["Type", "Owner", "Room"]);
 });
 
 test("a tag that leads to other objects gets no group in a list without those objects either", () => {
   const rows = rowsOf(object("hue/bridge"), ...["a", "b", "c"].map((name) => object(`hue/${name}`, { tags: { "connected-via": ["hue/bridge"], room: ["hall"] } })));
   const behindTheBridge = rows.filter(({ tags }) => tags["connected-via"]);
-  expect(groupsOf(behindTheBridge, none, linkKeysOf(rows)).map(({ title }) => title)).toEqual(["Owner", "Type", "Room"]);
+  expect(groupsOf(behindTheBridge, none, { links: linkKeysOf(rows) }).map(({ title }) => title)).toEqual(["Type", "Owner", "Room"]);
 });
 
 const lamps = rowsOf(
@@ -179,7 +182,7 @@ test("letters outside English are parts of words, and signs are found as they ar
 test("a type has a name that can be read, and its ID as a hint", () => {
   const rows = listOf(Object.fromEntries([object("hue/a", { type: ["dimmable-light@1", "hue.scene@2"] }), object("x/b", { type: ["hue.dial@1"] }), object("x/c", { type: ["ikea.dial@1"] })]), typeNames);
   const types = groupsOf(rows, { selection: {}, search: "" }).find(({ title }) => title === "Type")!;
-  expect(types.values.map(({ label, hint }) => [label, hint])).toEqual([
+  expect(types.values.map(({ name, hint }) => [name, hint])).toEqual([
     ["Dial (hue.dial@1)", "hue.dial@1"],
     ["Dial (ikea.dial@1)", "ikea.dial@1"],
     ["Dimmable light", "dimmable-light@1"],
@@ -191,8 +194,8 @@ test("a type has a name that can be read, and its ID as a hint", () => {
 test("what is chosen is still there when no object has it any more, so that it can be left again", () => {
   const rows = rowsOf(["hue/lamp", { id: "hue/lamp", type: ["light@1"], owner: "hue", online: true, tags: { room: ["kitchen"] } }]);
   const groups = groupsOf(rows, { selection: { owner: ["browser-1"], "tag:floor": ["2"] }, search: "" });
-  expect(groups.find(({ key }) => key === "owner")?.values).toContainEqual({ value: "browser-1", label: "browser-1", count: 0, isChosen: true });
-  expect(groups.find(({ key }) => key === "tag:floor")).toEqual({ key: "tag:floor", title: "Floor", values: [{ value: "2", label: "2", count: 0, isChosen: true }] });
+  expect(groups.find(({ key }) => key === "owner")?.values).toContainEqual({ value: "browser-1", name: "browser-1", count: 0 });
+  expect(groups.find(({ key }) => key === "tag:floor")).toEqual({ key: "tag:floor", title: "Floor", several: true, values: [{ value: "2", name: "2", count: 0 }] });
 });
 
 test("the filter for owner has a type of a plugin under that plugin, and a shared one under F1", () => {

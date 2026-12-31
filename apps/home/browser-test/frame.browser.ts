@@ -161,12 +161,13 @@ test("everything in the frame can be reached and used with the keyboard", async 
   await page.waitFor("header h1", "All animals");
 });
 
-test("on a narrow screen, the navigation is at the bottom with its names, and nothing is outside the screen", async () => {
+test("on a narrow screen, the navigation is at the bottom with its names, and nothing is outside the screen. The footer has nothing to say, and the bell is in the top bar", async () => {
   await page.click("nav button");
   await page.resize(390, 760);
-  const [navigation, view, footer] = [await boxOf("nav"), await boxOf("main"), await boxOf("footer")];
-  expect(navigation.y).toBeGreaterThanOrEqual(footer.y + footer.height);
-  expect(footer.y).toBeGreaterThanOrEqual(view.y + view.height);
+  const [navigation, view, bell, top] = [await boxOf("nav"), await boxOf("main"), await boxOf(".bell > button"), await boxOf("header")];
+  expect(await page.evaluate(`document.querySelector(".frame > footer").checkVisibility()`)).toBe(false);
+  expect(navigation.y).toBeGreaterThanOrEqual(view.y + view.height);
+  expect(bell.y + bell.height).toBeLessThanOrEqual(top.y + top.height);
   expect(navigation.y + navigation.height).toBeLessThanOrEqual(760);
   expect(navigation.width).toBe(390);
   expect((await boxOf("nav a .name")).width).toBeGreaterThan(20);
@@ -174,21 +175,27 @@ test("on a narrow screen, the navigation is at the bottom with its names, and no
   expect(await page.evaluate("document.documentElement.scrollWidth")).toBe(390);
   await page.click("nav a", "Explorer");
   await page.waitFor(".objects", "Reading lamp");
+  // The buttons of the frame are beside the title, also where there is one for a panel.
+  const [title, last] = [await boxOf("header h1"), await boxOf(".bell > button")];
+  expect(last.y).toBeLessThan(title.y + title.height);
+  // The checkbox is beside its text, and not as wide as the panel.
+  expect(await page.evaluate(`document.querySelector(".list .system input").offsetWidth`)).toBeLessThan(60);
+  expect(await page.evaluate(`(({ scrollWidth, clientWidth }) => scrollWidth - clientWidth)(document.querySelector(".list .system"))`)).toBe(0);
   await page.resize(1280, 760);
   await page.click("nav button");
 });
 
 test("the last button in the top bar hides the menus of the browser, and brings them back", async () => {
-  expect(await page.evaluate(`[...document.querySelectorAll("header button")].filter((button) => button.offsetWidth > 0).at(-1).title`)).toBe("Hide the menus of the browser");
-  await page.click("header button", "Hide the menus of the browser");
+  expect(await page.evaluate(`[...document.querySelectorAll(".frame > header button")].filter((button) => button.offsetWidth > 0).at(-1).title`)).toBe("Hide the menus of the browser");
+  await page.click(".frame > header button", "Hide the menus of the browser");
   await page.waitUntil("the page to fill the screen", "document.fullscreenElement === document.documentElement");
-  await page.click("header button", "Show the menus of the browser");
+  await page.click(".frame > header button", "Show the menus of the browser");
   await page.waitUntil("the browser to be back", "document.fullscreenElement === null");
   // It can also end without the button.
-  await page.click("header button", "Hide the menus of the browser");
-  await page.waitFor("header button", "Show the menus of the browser");
+  await page.click(".frame > header button", "Hide the menus of the browser");
+  await page.waitFor(".frame > header button", "Show the menus of the browser");
   await page.evaluate("document.exitFullscreen()");
-  await page.waitFor("header button", "Hide the menus of the browser");
+  await page.waitFor(".frame > header button", "Hide the menus of the browser");
 });
 
 test("the button is not there in a browser that cannot hide its menus", async () => {

@@ -15,6 +15,7 @@ const tools: McpTool[] = [
 
 const mcpToolsType = defineType({
   name: "dashboard.mcp-tools@1",
+  isSystem: true,
   description: "Lets AI agents read and make dashboards",
   calls: {
     guide: { name: "Read the guide to dashboards", description: "How a dashboard is described: the screens, the grid, good sizes, and every type of card with examples. Read it before you use save_dashboard", result: "json@1" },

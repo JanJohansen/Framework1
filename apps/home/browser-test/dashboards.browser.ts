@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
 import { defineType, type Client, type LiveObject } from "@f1/sdk";
 import type { Page } from "@f1/browser-test";
-import { settle, startTestHome, waitForEntries, type TestHome } from "./home.ts";
+import { chooseFilter, settle, startTestHome, waitForEntries, type TestHome } from "./home.ts";
 import { findTooSmall, findUnreadable } from "@f1/browser-test";
 
 // Dashboards: making one, using what is on it, arranging the cards, narrow screens, saved views of history, folders and the full screen.
@@ -52,7 +52,7 @@ const settled = () => page.standStill();
 test("a dashboard is made in the tree, and a device and a value are put on it", async () => {
   await goTo("");
   await page.waitFor(".tree", "There are no dashboards yet");
-  await page.click(".tree button", "+ Dashboard");
+  await page.click(".tree button", "New dashboard");
   await page.type('[aria-label="Name of the new dashboard"]', "Living room");
   await page.press("Enter");
   // An empty one has nothing to look at, so it is edited at once.
@@ -61,7 +61,6 @@ test("a dashboard is made in the tree, and a device and a value are put on it", 
   await page.type(".picker input", "reading");
   await page.click(".picker .name", "Reading lamp");
   await page.waitFor(card("c1"), "Reading lamp");
-  await page.choose(`.picker [aria-label="From"]`, "All plugins");
   await page.type(".picker input", "pump");
   await page.click(".picker .more");
   await page.click(".picker ul ul button", "Temperature");
@@ -74,7 +73,7 @@ test("a dashboard is made in the tree, and a device and a value are put on it", 
     format: "16:9",
     columns: 48,
     cards: [
-      { key: "c1", x: 0, y: 0, width: 12, height: 12, type: "object", object: lamp },
+      { key: "c1", x: 0, y: 0, width: 12, height: 7, type: "object", object: lamp },
       { key: "c2", x: 12, y: 0, width: 8, height: 8, type: "value", object: pump, output: "temperature" },
     ],
   } as never);
@@ -133,22 +132,22 @@ test("cards are moved and resized with the mouse and the keyboard, and only Save
   await settled();
   expect((await places())[1]).not.toBe(first);
   // Over the other card, which moves down, and comes back when the first one is moved on.
-  await page.waitUntil("the other card to be pushed", `parseFloat(document.querySelector('${card("c2").trim()}').style.top) > ${(12 * step.row) / step.scale}`);
+  await page.waitUntil("the other card to be pushed", `parseFloat(document.querySelector('${card("c2").trim()}').style.top) > ${(10 * step.row) / step.scale}`);
   await page.moveMouse({ x: -step.column * 8, y: step.row * 4 });
   await page.waitUntil("the other card to be back", `parseFloat(document.querySelector('${card("c2").trim()}').style.top) === 0`);
   await page.letGoOfMouse();
   await settled();
   await page.holdMouse(card("c1", ".corner"));
-  await page.moveMouse({ x: step.column * 4, y: -step.row * 4 });
+  await page.moveMouse({ x: step.column * 4, y: step.row * 4 });
   await page.letGoOfMouse();
   // The focus is on the card, so the keys are for it.
   await page.evaluate(`document.querySelector('${card("c2").trim()}').focus()`);
   await page.press("ArrowRight");
   await page.press("ArrowRight", "Alt");
-  expect(await placesNow("dashboard/board-1")).toEqual(["c1 0,0 12x12", "c2 12,0 8x8"]);
+  expect(await placesNow("dashboard/board-1")).toEqual(["c1 0,0 12x7", "c2 12,0 8x8"]);
   await page.click(".toolbar button", "Save");
   await page.waitFor(".toolbar button", "Edit");
-  expect(await placesNow("dashboard/board-1")).toEqual(["c1 0,8 16x8", "c2 13,0 9x8"]);
+  expect(await placesNow("dashboard/board-1")).toEqual(["c1 0,8 16x11", "c2 13,0 9x8"]);
   await page.click(".toolbar button", "Edit");
   await page.click(card("c2"));
   await page.click(".right button", "Remove the card");
@@ -208,7 +207,7 @@ test("a saved view of history is drawn on a card, and its name leads to it", asy
   const view = (await other.call("history/views:calls.create", { name: "Warmth", view: { shown: [{ object: pump, output: "temperature" }, { object: pump, output: "running" }], period: { length: 60 * minute } } } as never)) as string;
   await goTo("/board-1");
   await page.click(".toolbar button", "Edit");
-  await page.choose('.picker [aria-label="From"]', "History");
+  await chooseFilter(page, ".picker", "From", "History");
   await page.click(".picker .name", "Warmth");
   await page.waitFor(card("c3", "path.line"));
   await page.click(".toolbar button", "Save");
@@ -242,10 +241,10 @@ test("F11 and the button show only what is on the dashboard, do the same each ti
   await page.press("F11");
   await untilHash("#/dashboard/board-1:full");
   await seen(true);
-  await page.click('[aria-label="Leave full screen"]');
+  await page.click('[aria-label^="Show everything again"]');
   await untilHash("#/dashboard/board-1");
   await seen(false);
-  await page.click('[aria-label="Full screen"]');
+  await page.click('[aria-label^="Show only the dashboard"]');
   await seen(true);
   await page.press("F11");
   await seen(false);

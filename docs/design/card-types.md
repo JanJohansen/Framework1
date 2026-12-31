@@ -82,7 +82,7 @@ A group needs two things more, which can come after the rest:
 
 ## On the dashboard
 
-- **They are in the list at the left,** as buttons beside "+ Heading", with the title of the plugin when one points at them.
+- **They are in the list at the left,** as buttons beside "Heading", with the title of the plugin when one points at them.
 - **It is saved** as `{ type: "own", cardType: "clock.clock@1", settings: { … }, name? }`.
 - **The plugin server checks only the size and the form of the settings.** Card types exist only in the page, so it cannot know which settings are right. The card gets the usual value of a setting that does not fit.
 - **A card whose plugin is gone stays,** says which type is missing, and keeps its settings until the plugin is back. One that fails says why, and the rest of the dashboard goes on.

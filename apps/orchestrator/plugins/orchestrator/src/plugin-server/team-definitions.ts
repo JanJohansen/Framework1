@@ -21,6 +21,7 @@ const teamDefinitionType = defineType({
 const makerType = defineType({
   name: "orchestrator.team-definitions@1",
   names: { one: "Maker of team definitions" },
+  isSystem: true,
   description: "Makes team definitions",
   outputs: { made: { portType: "state", valueType: "number@1", name: "Made", description: "How many have ever been made. The number of one that is removed is not used again" } },
   calls: {

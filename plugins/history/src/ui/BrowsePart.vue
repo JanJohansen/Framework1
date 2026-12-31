@@ -57,7 +57,8 @@ const names = Object.entries(namedLengths).map(([name, length]) => ({ name: name
 
 <template>
   <div class="browse">
-    <div class="controls">
+    <!-- Without a drawing there is no time to choose. -->
+    <div v-if="place.shown.length > 0" class="controls">
       <div role="group" aria-label="How much">
         <button v-for="{ name, length } in names" :key="name" type="button" :aria-pressed="place.period.length === length" @click="setLength(length)">{{ name }}</button>
       </div>

@@ -18,6 +18,7 @@ export const viewType = defineType({
 
 export const viewsType = defineType({
   name: "history.views@1",
+  isSystem: true,
   description: "Makes saved views of the history, and keeps the tree in which the user has organised them",
   outputs: {
     tree: { portType: "state", valueType: "json@1", name: "Tree of saved views", description: "The folders with the views in them" },

@@ -11,6 +11,7 @@ import type { Outcome, Work } from "./work.ts";
 const toolsType = defineType({
   name: "orchestrator.agent-tools@1",
   names: { one: "Tools for agents" },
+  isSystem: true,
   description: "What agents can ask F1 to do for them",
   calls: {
     use: {

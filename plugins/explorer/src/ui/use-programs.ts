@@ -25,6 +25,7 @@ const pluginParts = ["outputs.server.value", "outputs.disabled.value", "outputs.
 interface ClientMatch {
   readonly id: string;
   readonly name?: string;
+  readonly description?: string;
   readonly outputs?: Partial<Record<"type" | "connections" | "waiting" | "disabled" | "_subscriptions" | "_requests" | "_traffic", { value?: unknown }>>;
 }
 interface PluginMatch {
@@ -106,6 +107,7 @@ function clientFactsOf(match: ClientMatch): ClientFacts {
   return {
     id: match.id,
     name: match.name,
+    description: match.description,
     type: typeOf(outputs.type?.value),
     connections: typeof outputs.connections?.value === "number" ? outputs.connections.value : undefined,
     waiting: outputs.waiting?.value === true,

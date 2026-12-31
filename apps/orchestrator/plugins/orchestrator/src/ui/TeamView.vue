@@ -126,6 +126,9 @@ const remove = () => run(async () => {
 h2 small { color: var(--f1-quiet); flex: 1; font-weight: 400; }
 .definition { margin-left: calc(var(--f1-step) * 2.5); }
 .notice { background: var(--f1-raised); margin: 0; padding: calc(var(--f1-step) * 2.5) calc(var(--f1-step) * 4); }
+/* It lies on the colour that a button has elsewhere. */
+.notice button:not(.primary, .danger, .quiet) { background: var(--f1-surface); }
+.notice button:not(.primary, .danger, .quiet):hover:enabled { background: color-mix(in srgb, var(--f1-surface), var(--f1-text) 10%); }
 [role="alert"] { color: var(--f1-bad); margin: 0 calc(var(--f1-step) * 4); }
 .ask { align-items: end; display: flex; flex-wrap: wrap; gap: calc(var(--f1-step) * 1.5); padding: calc(var(--f1-step) * 3) calc(var(--f1-step) * 3); }
 .ask textarea { flex: 1 1 16rem; resize: vertical; }

@@ -2,9 +2,9 @@
 /** The list at the left of the browser: every object that there is history of, and inside each the outputs that can be shown. */
 import { computed, reactive, ref, watch } from "vue";
 import { appFrom, tagFilters, tagValues, type ValueGroup } from "@f1/sdk";
-import { useF1 } from "@f1/sdk/vue";
+import { FilterChips, useF1, type ChosenFilters } from "@f1/sdk/vue";
 import { mostShown, textOfOutput, type OutputPlace } from "./address.ts";
-import { hasTags, valueGroupsIn, matches, ofValueGroup, type HistoryObject } from "./overview.ts";
+import { filtersOfTags, hasTags, matches, ofValueGroup, tagsFrom, valueGroupsIn, type HistoryObject } from "./overview.ts";
 import type { Descriptions } from "./use-descriptions.ts";
 
 const { objects, shown, descriptions } = defineProps<{ objects: readonly HistoryObject[]; isLoaded: boolean; shown: readonly OutputPlace[]; descriptions: Descriptions }>();
@@ -15,17 +15,18 @@ const drawnAtOnce = 200;
 
 const app = appFrom(useF1());
 const search = ref("");
+const chosenFilters = ref<ChosenFilters>({});
 /** The value that is chosen for each tag, such as "Kitchen" for `room`. */
-const tags = ref<Record<string, string>>({});
-const valueGroup = ref<ValueGroup | "">("");
+const tags = computed(() => tagsFrom(chosenFilters.value));
+const valueGroup = computed(() => (chosenFilters.value.valueGroup?.[0] ?? "") as ValueGroup | "");
 // What is recorded from now on has no entries at first, and can be chosen anyway.
 const withHistory = computed(() => ofValueGroup(objects, ""));
-const filters = computed(() => tagFilters(withHistory.value, { first: app.groupBy, all: objects }));
-function choose(tag: string, value: string) {
-  const { [tag]: _before, ...others } = tags.value;
-  tags.value = value === "" ? others : { ...others, [tag]: value };
-}
-const valueGroups = computed(() => valueGroupsIn(objects));
+const filters = computed(() => {
+  const ofTags = filtersOfTags(tagFilters(withHistory.value, { first: app.groupBy, all: objects }));
+  // The first tag is the one that the app groups by, if it has one.
+  const first = app.groupBy === undefined ? 0 : 1;
+  return ofTags.toSpliced(first, 0, { key: "valueGroup", title: "Type of value", values: valueGroupsIn(objects) });
+});
 const found = computed(() => ofValueGroup(objects, valueGroup.value).filter((object) => hasTags(object, tags.value) && matches(object, search.value)));
 
 const opened = reactive(new Set<string>());
@@ -42,14 +43,7 @@ const chosenIn = (id: string) => shown.filter(({ object }) => object === id).len
 <template>
   <div class="picker">
     <input v-model="search" type="search" aria-label="Search what has been recorded" placeholder="Search" />
-    <select v-for="{ tag, title, values } in filters" :key="tag" :value="tags[tag] ?? ''" :aria-label="title" @change="choose(tag, ($event.target as HTMLSelectElement).value)">
-      <option value="">{{ title }}: all</option>
-      <option v-for="value in values" :key="value">{{ value }}</option>
-    </select>
-    <select v-if="valueGroups.length > 0" v-model="valueGroup" aria-label="Type of value">
-      <option value="">All types</option>
-      <option v-for="{ value, name } in valueGroups" :key="value" :value="value">{{ name }}</option>
-    </select>
+    <FilterChips v-model:chosen="chosenFilters" :filters="filters" />
     <p v-if="!isLoaded">Loading …</p>
     <p v-else-if="withHistory.length === 0">Nothing is recorded yet. An administrator chooses it under “Recording”.</p>
     <p v-else-if="found.length === 0">Nothing matches.</p>

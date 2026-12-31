@@ -43,7 +43,7 @@ function otherwiseFor(name: string): string {
   const decision = recordingDecision(name, { ofObject: others, ofTypes, suggested: descriptions.of(object.id)?.outputs[name]?.recording });
   return decisionText(decision, typeNames.one(decision.type ?? ""));
 }
-const inTheEnd = ({ policy, expectedBytes }: RecordedOutput) => (policy === notRecorded ? "nothing" : expectedBytes === undefined ? "not known yet" : sizeText(expectedBytes));
+const inTheEnd = ({ policy, expectedBytes }: RecordedOutput) => (policy === notRecorded ? "nothing" : expectedBytes === undefined ? undefined : sizeText(expectedBytes));
 
 async function removeAll() {
   await remove(object.id);
@@ -67,7 +67,7 @@ async function removeAll() {
           <RecordingChoice v-else :label="`Recording of ${label}`" :chosen="choices[`outputs.${name}`]" :otherwise="otherwiseFor(name)" :can-change="canChange" :is-busy="isBusy" @choose="(chosen) => choose(object.id, `outputs.${name}`, chosen)" />
           <small v-if="policy !== notRecorded">Kept as {{ policies.titleOf(policy) }}</small>
         </span>
-        <span class="size" :title="line && `${line.entries} ${line.entries === 1 ? 'entry' : 'entries'}`">{{ line ? sizeText(line.bytes) : "" }}<small v-if="line">In the end: {{ inTheEnd(line) }}</small></span>
+        <span class="size" :title="line && `${line.entries} ${line.entries === 1 ? 'entry' : 'entries'}`">{{ line ? sizeText(line.bytes) : "" }}<small v-if="line && inTheEnd(line)">In the end: {{ inTheEnd(line) }}</small></span>
         <button v-if="line" type="button" :aria-label="`Browse ${label}`" @click="emit('browse', { object: object.id, output: name })">Browse</button>
         <span v-else />
       </li>

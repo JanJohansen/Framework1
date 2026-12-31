@@ -31,6 +31,7 @@ export const boardType = defineType({
 
 export const boardsType = defineType({
   name: "dashboard.dashboards@1",
+  isSystem: true,
   description: "Makes dashboards, and keeps the tree in which the user has organised them",
   outputs: {
     tree: { portType: "state", valueType: "json@1", name: "Tree of dashboards", description: "The folders with the dashboards in them" },

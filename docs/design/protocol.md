@@ -23,7 +23,7 @@ Messages are JSON over WebSocket. Each one is an object with the operation in `o
 | `op` | Sent by | Other fields | Reply |
 | --- | --- | --- | --- |
 | `hello` | Client | `protocol`, `name`, `description`, `secret`, `code`, `adminCode`, `maxMessage`, `wakesEvery` | `waiting` or `welcome` |
-| `waiting` | Hub | `disabled` | |
+| `waiting` | Hub | `disabled`, `refused` | |
 | `welcome` | Hub | `protocol`, `time`, `saved` | |
 | `get` | Client | `address`, `history` | The data, or with `history` what has been [recorded](core-db.md#asking-for-history) of the output |
 | `subscribe` | Client, and hub to owner | `address` | The current data |
@@ -122,7 +122,7 @@ Every client must be approved by a user before it can do anything, from the firs
 
 1. The first time, a client makes a long random secret and saves it. It connects with its name, a description, the secret and a short code, such as `482 913`. The hub answers `waiting`, and the connection stays open. Anything else it sends is answered with `not-allowed`, except `ping`.
 2. It is shown as waiting in the admin plugin. The code is also shown in the browser or in the log of the device, so that the user can see that it is the right one.
-3. The user approves it, and the hub sends `welcome`. From then on, the name works only with that secret.
+3. The user approves it, and the hub sends `welcome`. Or the user [refuses it](#refusing-a-client). From then on, the name works only with that secret.
 4. The user can [disable the client or withdraw its approval](#disabling-and-withdrawing-a-client) at any time, for example for a lost phone.
 
 - **A plugin that is installed in F1 needs no approval**, because installing it is the approval. A plugin that runs somewhere else asks like any other client.
@@ -140,11 +140,12 @@ Every client must be approved by a user before it can do anything, from the firs
 
 Each approved client is a persistent object, such as `client/kitchen-tablet`, with the type `client@1`. F1 owns it. It shows whether the client is waiting, whether it is an administrator and how many connections it has, and `code` while it waits. `lastConnected` says when it last connected or disconnected, and `networkAddress` from where on the network, so that one that is not used can be recognised. The output `disabled` tells whether it has been shut out. F1 saves only a hash of each secret.
 
-It also has five calls, so the admin plugin needs nothing special in the core:
+It also has six calls, so the admin plugin needs nothing special in the core:
 
 | Call | Arguments | Refused when |
 | --- | --- | --- |
 | `approve` | `administrator` and `name`, optional | The client is not waiting |
+| `setRefused` | `value` | With `true`, the client is not waiting, or is refused already. With `false`, it is not refused |
 | `rename` | `name` | The client is not approved |
 | `setAdministrator` | `value` | The client is not approved, or it is the last administrator |
 | `setDisabled` | `value` | The client is not approved, or it is the last administrator |
@@ -153,7 +154,7 @@ It also has five calls, so the admin plugin needs nothing special in the core:
 - **They are calls and not inputs**, because whoever asks must learn at once whether it was refused. An input tells only that the value was passed on.
 - **Only an administrator that is not disabled may make them.** Everyone else gets `not-allowed`. What cannot be done now gives `conflict`, with a text that a page can show.
 - **The last administrator** is the only approved administrator that is not disabled. For a browser, only other browsers count, since a program that is an administrator, such as an [AI agent](mcp.md), approves nobody. Whether it is connected does not matter.
-- **The client object of an installed plugin refuses all five**, with `conflict`. [Its plugin is disabled instead](../architecture.md#disabling-a-plugin).
+- **The client object of an installed plugin refuses all six**, with `conflict`. [Its plugin is disabled instead](../architecture.md#disabling-a-plugin).
 - Everything is saved before the caller gets the answer.
 
 ### What a client is called
@@ -179,6 +180,17 @@ Besides the outputs above, the client object has some that show what the client 
 - **All connections of a client count together**, since all tabs of a browser are one client. A client that is not connected has none of the three.
 - **Traffic is counted when the messages are written**, and only while somebody subscribes to it. Bytes are the length of the text of the messages.
 - **Requests are noted all the time**, when F1 has accepted them. One that F1 refuses is not noted. F1 keeps the 1,000 addresses that the client has used most recently, and forgets them when its last connection ends.
+
+### Refusing a client
+
+An administrator can refuse a client that waits, as the owner decided 2026-12-31. Otherwise it goes on asking as long as it is there.
+
+- **It is refused until an administrator lets it ask again**, also when it comes back and when F1 is started again. Its object is therefore saved, with `waiting` and `refused` both `true`. The output `refused` is missing for all others.
+- **It is told so** with another `waiting`, which has the field `refused: true`, on the same connection. It keeps the connection, so that it goes on by itself if it may ask again, and it can do nothing meanwhile.
+- **Nobody is asked about it any more.** Admin does not count it among those that wait, and has the refused ones in a list below the clients.
+- **When it may ask again,** one that is connected waits as a new client with its code. One that is not connected is forgotten.
+- **An administrator code still lets it in,** so that nobody can be locked out of F1 by mistake.
+- **What is refused is the name,** whatever the secret is. A client can therefore ask again under another name, as a browser does when its saved data has been deleted. Refusing ends the asking of a device that means no harm, and what protects F1 is that nobody gets in without an approval.
 
 ### Disabling and withdrawing a client
 

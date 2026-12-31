@@ -23,9 +23,10 @@ export interface ConnectOptions extends ClientSettings {
    * function, the code is written to the console.
    *
    * It is also called when an administrator has disabled the client, now or earlier, with `true` for `isDisabled`. Nobody
-   * is then asked for an approval. The client goes on by itself when it is enabled.
+   * is then asked for an approval. The client goes on by itself when it is enabled. With `true` for `isRefused`, an administrator
+   * has refused to let the client in, and it is called again if the client may ask again.
    */
-  onWaiting?(code: string, enterAdministratorCode: EnterAdministratorCode, isDisabled: boolean): void;
+  onWaiting?(code: string, enterAdministratorCode: EnterAdministratorCode, isDisabled: boolean, isRefused: boolean): void;
 }
 
 /**
@@ -43,7 +44,7 @@ export async function connect({ onWaiting = writeCode, ...given }: Partial<Conne
     () => connection.now(),
   );
   const connection = await openConnection(settings, {
-    onWaiting: (enterAdministratorCode, isDisabled) => onWaiting(settings.code, enterAdministratorCode, isDisabled),
+    onWaiting: (enterAdministratorCode, isDisabled, isRefused) => onWaiting(settings.code, enterAdministratorCode, isDisabled, isRefused),
     onPatch: (id, data) => subscriptions.receivePatch(id, data),
     onRequest(id, data) {
       const inputs = readPath(data, ["inputs"]);
@@ -221,7 +222,8 @@ function addListener<Listener>(listeners: Set<{ listener: Listener }>, listener:
   return () => listeners.delete(entry);
 }
 
-function writeCode(code: string, _: EnterAdministratorCode, isDisabled: boolean): void {
+function writeCode(code: string, _: EnterAdministratorCode, isDisabled: boolean, isRefused: boolean): void {
+  if (isRefused) return console.log("This client has been refused in Framework1. It waits until an administrator lets it ask again");
   if (isDisabled) return console.log("This client is disabled in Framework1. It goes on when an administrator enables it");
   console.log(`Waiting to be approved in Framework1. The code is ${code}`);
 }

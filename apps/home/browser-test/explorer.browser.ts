@@ -33,12 +33,22 @@ test("the Explorer is at the bottom of the navigation, next to Admin", async () 
   expect(await page.evaluate(`[...document.querySelectorAll("nav a .name")].map((name) => name.textContent)`)).toEqual(["Dashboards", "Flows", "History", "Notifications", "Admin", "Explorer"]);
 });
 
-test("the list has every object with its name, and its room or else its type, and types, clients and plugins too", async () => {
+test("the list has every object of the home with its name, and its room or else its type, and types, clients and plugins when one asks for them", async () => {
   await page.click("nav a", "Explorer");
   await page.waitFor(".objects", "Desk lamp");
   expect(await rowNamed("Desk lamp")).toEqual(["Desk lamp", "Lamp"]);
   expect(await rowNamed("Reading lamp")).toEqual(["Reading lamp", "Living room"]);
-  expect((await rowsOnScreen()).map(([name]) => name)).toEqual(expect.arrayContaining(["Home Assistant", "client/test-administrator"]));
+  expect(await rowNamed("Home Assistant")).toBeUndefined();
+  await page.click("aside.left label", "Show also those of F1");
+  await page.waitFor(".objects", "Home Assistant");
+  expect(await rowNamed("client/test-administrator")).toBeDefined();
+  await page.click("aside.left label", "Show also those of F1");
+  await page.waitUntilGone(".objects", "Home Assistant");
+  // A search looks in all of them.
+  await page.type("input[type=search]", "home assistant");
+  await page.waitFor(".objects", "Home Assistant");
+  await page.type("input[type=search]", "");
+  await page.waitUntilGone(".objects", "Home Assistant");
   await page.waitFor("main .content", "Choose an object in the list");
 });
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** All agents, and the one that is selected. */
 import { computed, ref } from "vue";
-import { tellEditing, useF1, useViewPath } from "@f1/sdk/vue";
+import { Icon, tellEditing, useF1, useViewPath } from "@f1/sdk/vue";
 import AgentView from "./AgentView.vue";
 import { agentPath, agentPlaceIn, debuggerPath, entryTypes } from "./address.ts";
 import { useAction } from "./use-action.ts";
@@ -32,7 +32,7 @@ async function make() {
 <template>
   <div class="part" :class="{ 'has-selected': agent || selected === 'new' }">
     <section class="card list" aria-label="All agents">
-      <h2 class="card-heading"><span>Agents</span><button type="button" class="quiet" @click="changePath('agents/new')">New agent</button></h2>
+      <h2 class="card-heading"><span>Agents</span><button type="button" class="with-icon" @click="changePath('agents/new')"><Icon name="add" />New agent</button></h2>
       <p v-if="!agents.length" class="quiet-text">There are no agents yet.</p>
       <button v-for="each in agents" :key="each.id" type="button" class="quiet entry" :class="{ selected: each.key === place.key }" @click="changePath(agentPath(each.key))">
         <span class="name">{{ each.name }}</span>

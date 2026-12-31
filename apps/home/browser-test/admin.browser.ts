@@ -88,7 +88,8 @@ test("a browser that is not an administrator can read the lists, but not change 
 
 test("a client can be approved as an administrator at once", async () => {
   const name: string = await page.evaluate(`document.querySelector("${waitingList} .who").textContent.match(/browser-[0-9a-f]+/)[0]`);
-  await page.click(`${waitingList} button`, "Approve as administrator");
+  await page.click(`${waitingList} label`, "Is an administrator");
+  await page.click(`${waitingList} button.primary`, "Approve");
   await waitForSwitch(page, `${name} is an administrator`, "checked");
   await page.click("main [role=switch]", `${name} is an administrator`);
   await waitForSwitch(page, `${name} is an administrator`, "unchecked");
@@ -114,6 +115,26 @@ test("a browser says what it is, and is given a name when it is approved and lat
   await page.waitFor('[aria-label="Remove Hall tablet"]');
   // Nothing has to be approved again.
   await tablet.waitFor("nav a", "Explorer");
+});
+
+test("a client is refused, is told so and is not counted, and can be let ask again", async () => {
+  const stranger = await home.openPage();
+  const name = await nameOf(stranger);
+  await page.waitFor(waitingList, name);
+  await page.click(`${waitingList} button`, "Refuse");
+  await stranger.waitFor("h1", "This browser has been refused");
+  await page.waitUntilGone(waitingList);
+  await page.waitUntilGone(sign("alarm", "waiting for approval"));
+  // It is told again after a reload.
+  await stranger.reload();
+  await stranger.waitFor("h1", "This browser has been refused");
+  await page.click("main summary", "Refused, 1");
+  await page.waitFor('[aria-label="Refused clients"]', name);
+  expect(await findUnreadable(page)).toEqual([]);
+  await page.click('[aria-label="Refused clients"] button', "Let it ask again");
+  await stranger.waitFor("h1", "Waiting for approval");
+  await page.click(`${waitingList} button.primary`, "Approve");
+  await stranger.waitFor("nav a", "Explorer");
 });
 
 test("the last administrator cannot be disabled or stop being one, and the hub refuses it too", async () => {

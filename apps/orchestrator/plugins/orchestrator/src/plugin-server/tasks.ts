@@ -136,6 +136,7 @@ export interface Jobs {
 const countsType = defineType({
   name: "orchestrator.job-counts@1",
   names: { one: "Numbers of tasks" },
+  isSystem: true,
   description: "Which numbers have been used, so that none is used again",
   outputs: { tasks: number("Tasks", "How many have ever been made"), requests: number("User requests", "How many have ever been made") },
 });

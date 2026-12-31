@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * What the main frame provides around the slots of `f1.view@1`: the content with a panel on each side. The title, the toolbar, the buttons for the
- * panels and what the view shows in the footer are parts of the frame, and are moved there.
+ * panels and what the view shows in the footer are parts of the frame, and are moved there. Only the button for the left panel is at the edge of that panel instead, so that
+ * the title and the tabs never move.
  */
 import { inject, nextTick, onScopeDispose, useTemplateRef, watchEffect } from "vue";
 import { isFilled, TemplateSlot, useTemplateUser } from "@f1/sdk/vue";
@@ -21,7 +22,7 @@ const { title, fullScreen, leftOpen = undefined, rightOpen = undefined } = defin
   rightOpen?: boolean;
 }>();
 const emit = defineEmits<{ "update:leftOpen": [open: boolean]; "update:rightOpen": [open: boolean] }>();
-const { viewTitles, isFullScreen, placeBeforeTitle, placeAfterTitle, placeInFooter } = inject(frameKey)!;
+const { viewTitles, isFullScreen, placeAfterTitle, placeInFooter } = inject(frameKey)!;
 const plugin = useTemplateUser();
 watchEffect(() => viewTitles.set(plugin, title));
 watchEffect(() => (isFullScreen.value = fullScreen));
@@ -42,10 +43,9 @@ async function collapse(side: Side) {
 </script>
 
 <template>
-  <Teleport v-if="placeBeforeTitle" :to="placeBeforeTitle">
-    <PanelButton v-if="isFilled($slots.left)" ref="left-button" v-model="isLeftOpen" side="left" />
-  </Teleport>
   <Teleport v-if="placeAfterTitle" :to="placeAfterTitle">
+    <!-- On a narrow screen, there is no edge that it can be on. The toolbar is on a line of its own there, so nothing moves. -->
+    <PanelButton v-if="isNarrow && isFilled($slots.left)" ref="left-button" v-model="isLeftOpen" side="left" />
     <TemplateSlot v-if="$slots.toolbar" as="div" class="toolbar" :data-plugin="plugin" :content="$slots.toolbar" />
     <PanelButton v-if="isFilled($slots.right)" ref="right-button" v-model="isRightOpen" side="right" />
   </Teleport>
@@ -64,6 +64,7 @@ async function collapse(side: Side) {
       </aside>
       <PanelEdge v-if="!isNarrow" v-model="leftSize" side="left" @collapse="collapse('left')" />
     </template>
+    <div v-if="!isNarrow && !fullScreen && isFilled($slots.left)" class="at-edge"><PanelButton ref="left-button" v-model="isLeftOpen" side="left" is-at-edge /></div>
     <TemplateSlot as="div" class="content" :class="{ 'edge-to-edge': edgeToEdge }" :data-plugin="plugin" :content="$slots.default" />
     <template v-if="!fullScreen && isRightOpen && isFilled($slots.right)">
       <PanelEdge v-if="!isNarrow" v-model="rightSize" side="right" @collapse="collapse('right')" />
@@ -94,6 +95,15 @@ async function collapse(side: Side) {
 
 .edge-to-edge {
   padding: 0;
+}
+
+/* It takes no room, so that the content is the same with and without it. */
+.at-edge {
+  align-self: center;
+  flex: none;
+  position: relative;
+  width: 0;
+  z-index: 2;
 }
 
 .panel {

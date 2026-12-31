@@ -56,6 +56,40 @@ export interface Tab {
  */
 export const TabsControl = defineTemplate<{ label: string; tabs: readonly Tab[]; modelValue?: string; "onUpdate:modelValue"?: (value: string) => void }, { default: {} }>("f1.tabs@1");
 
+/** One value of a filter. */
+export interface FilterValue {
+  readonly value: string;
+  readonly name: string;
+  /** What is seen when the mouse rests on it, such as the ID of a type. */
+  readonly hint?: string;
+  /** How many there would be with it. One that gives nothing is not shown, unless it is chosen. */
+  readonly count?: number;
+}
+
+/** What a list can be filtered by, such as the room. */
+export interface Filter {
+  readonly key: string;
+  readonly title: string;
+  readonly values: readonly FilterValue[];
+  /** Whether several values can be chosen, as alternatives. Otherwise, choosing one leaves the one before. */
+  readonly several?: boolean;
+  /** For a filter that always has a value: the one that it has when nothing else is chosen. Its chip is then always shown. */
+  readonly usual?: string;
+}
+
+/** The values that are chosen, by the keys of the filters. A filter that is not used is left out. */
+export type ChosenFilters = Readonly<Record<string, readonly string[]>>;
+
+/**
+ * The filters of a list, as a row of chips, which are the same everywhere:
+ *
+ *     <FilterChips v-model:chosen="chosen" :filters="[{ key: 'tag:room', title: 'Room', values }]" />
+ *
+ * The first two filters are always seen, so give the most useful ones first: the tag that the app groups by, and the type. The rest are behind "More filters". One that is used says what is chosen and
+ * can be cleared with its cross. One with only one value to choose is left out, so give every value that there is, and a `count` of 0 for those that would give nothing now.
+ */
+export const FilterChips = defineTemplate<{ filters: readonly Filter[]; chosen: ChosenFilters; "onUpdate:chosen"?: (chosen: ChosenFilters) => void }>("f1.filter-chips@1");
+
 /** What a tree shows: a folder, which has `items`, or something in one. */
 export interface TreeEntry {
   /** The key of the folder, or the ID of the object. */

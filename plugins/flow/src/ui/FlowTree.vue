@@ -6,6 +6,7 @@ import { Icon, type TreeActions, TreeControl, type TreeEntry } from "@f1/sdk/vue
 import type { ExportChoice } from "../types/export-file.ts";
 import { flowTree, type FlowTree } from "../types/flow-tree.ts";
 import { engineId } from "../types/flow-types.ts";
+import FlowDot from "./FlowDot.vue";
 import type { Flows } from "./use-flows.ts";
 
 const { f1, flows } = defineProps<{ f1: Scope; flows: Flows; search: string; selected: string | undefined; mayEdit: boolean }>();
@@ -73,7 +74,7 @@ async function read() {
       <button type="button" class="quiet" @click="chooseFile()">Import …</button>
       <button type="button" class="quiet" @click="emit('export', { what: 'everything' })">Export everything …</button>
     </template>
-    <template #mark="{ key }"><span class="dot" :class="flowOf(key)?.status.toLowerCase().replace(' ', '-')" role="img" :aria-label="flowOf(key)?.status"></span></template>
+    <template #mark="{ key }"><FlowDot v-if="flowOf(key)" :status="flowOf(key)!.status" /></template>
     <template #badges="{ key }">
       <small v-if="flowOf(key)?.isDisabled">Disabled</small>
       <small v-else-if="flowOf(key)?.hasDraft" class="changed">Changed</small>
@@ -93,26 +94,6 @@ async function read() {
 </template>
 
 <style scoped>
-.dot {
-  border: 1.5px solid var(--f1-quiet);
-  border-radius: 50%;
-  box-sizing: border-box;
-  flex: none;
-  height: 0.55rem;
-  margin: 0 calc(var(--f1-step) * 0.5);
-  width: 0.55rem;
-}
-
-.runs {
-  background: var(--f1-good);
-  border-color: var(--f1-good);
-}
-
-.stopped {
-  background: var(--f1-bad);
-  border-color: var(--f1-bad);
-}
-
 small {
   color: var(--f1-quiet);
   flex: none;

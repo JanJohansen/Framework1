@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** The bell in the footer. The sign on it is that of the most serious notification there is, and it opens a window with all of them. */
+/** The bell in the footer, or in the top bar on a phone. The sign on it is that of the most serious notification there is, and it opens a window with all of them. */
 import { computed, ref, useId, useTemplateRef } from "vue";
 import { Icon, LevelSign, type Notifications } from "@f1/sdk/vue";
 import NotificationItem from "./NotificationItem.vue";
@@ -120,7 +120,7 @@ p {
 
 @media (max-width: 700px) {
   .window {
-    bottom: 6.5rem;
+    inset: 3.4rem 0.6rem auto auto;
   }
 }
 </style>

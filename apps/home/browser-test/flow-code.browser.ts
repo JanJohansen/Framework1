@@ -259,7 +259,7 @@ test("everything can be read, in two themes", async () => {
 test("on a phone, the code is in a plain field and cannot be changed", async () => {
   const { page, count } = flows;
   await page.resize(390, 800);
-  await page.waitUntilGone(".toolbar button", "Deploy");
+  await page.waitUntilGone(".toolbar button", "Undo");
   await page.click("button", "Show the right panel");
   await page.waitUntil("the plain field", `document.querySelector(".details textarea")?.disabled === true`);
   expect(await count(".monaco-editor")).toBe(0);

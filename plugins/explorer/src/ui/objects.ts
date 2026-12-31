@@ -1,4 +1,4 @@
-import { inWords, tagValues, type Match, type TypeNames } from "@f1/sdk";
+import { inWords, tagValues, titleOfObject, type Match, type TypeNames } from "@f1/sdk";
 
 /**
  * What the Explorer knows of an object: what a query for all objects gives of each one, without any values. The page would
@@ -9,7 +9,7 @@ export type ListedObject = Match<unknown, never>;
 /** One object in the list. It has no values, only what an object is. */
 export interface ObjectRow {
   id: string;
-  /** The name, or the ID for an object that has none. */
+  /** What it is called, as `titleOfObject` says: its name, or the ID for an object that has none. */
   name: string;
   /** What the object is, which the list shows when its name is pointed at. Empty when the object has none. */
   description: string;
@@ -23,6 +23,8 @@ export interface ObjectRow {
   /** For a type or a value type: the plugin that it belongs to, although F1 owns it, or `shared` when it belongs to none. */
   belongsTo?: { id: string; title: string } | "shared";
   online: boolean;
+  /** Whether it is only there for F1 or a plugin to work, so that the list leaves it out until it is asked for. */
+  isSystem: boolean;
   tags: Record<string, string[]>;
   /** The tags that an administrator gives. They are shown and searched apart from the owner's tags. */
   userTags: Record<string, string[]>;
@@ -32,17 +34,22 @@ const { compare } = new Intl.Collator(undefined, { numeric: true, sensitivity: "
 
 /**
  * The rows of all objects, sorted by name. The owner of an object is shown with the name of the object `plugin/<owner>`,
- * if the owner is a plugin that has one. Types, clients and plugins are rows too, since they are objects.
+ * if the owner is a plugin that has one, and another client is called what `titleOfObject` says. Types, clients and plugins are rows too, since they are objects.
  */
-export function listOf(objects: Record<string, ListedObject>, typeNames: TypeNames): ObjectRow[] {
-  const ownerTitle = (owner: string) => objects[`plugin/${owner}`]?.name ?? owner;
+export function listOf(objects: Record<string, ListedObject>, typeNames: TypeNames, isSystem: (object: ListedObject) => boolean = () => false): ObjectRow[] {
+  const ownerTitle = (owner: string) => {
+    const client = objects[`client/${owner}`];
+    const title = client && titleOfObject(client);
+    return objects[`plugin/${owner}`]?.name ?? (title === client?.id ? owner : title!);
+  };
   const belongsTo = (id: string): ObjectRow["belongsTo"] => {
     if (!/^(value-)?type\//.test(id)) return undefined;
     const plugin = pluginInTypeId(id);
     return plugin === undefined ? "shared" : { id: plugin, title: ownerTitle(plugin) };
   };
   return Object.values(objects)
-    .map(({ id, name, description, type, owner, online, tags, userTags }): ObjectRow => ({ id, name: name ?? id, description: description ?? "", types: type, typeTitles: type.map(typeNames.one), owner: ownerTitle(owner), ownerId: owner, belongsTo: belongsTo(id), online, tags: tags ?? {}, userTags: userTags ?? {} }))
+    .map((object) => ({ ...object, isSystem: isSystem(object), title: titleOfObject(object) }))
+    .map(({ id, title, description, type, owner, online, isSystem, tags, userTags }): ObjectRow => ({ id, name: title, description: description ?? "", types: type, typeTitles: type.map(typeNames.one), owner: ownerTitle(owner), ownerId: owner, belongsTo: belongsTo(id), online, isSystem, tags: tags ?? {}, userTags: userTags ?? {} }))
     .sort((first, second) => compare(first.name, second.name) || compare(first.id, second.id));
 }
 

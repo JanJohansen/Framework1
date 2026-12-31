@@ -7,7 +7,7 @@ const { failing, isLoaded } = useAdministration();
 </script>
 
 <template>
-  <StatusTemplate>
+  <StatusTemplate :is-problem="isLoaded && failing.length > 0">
     <template v-if="isLoaded && failing.length > 0">
       <a v-for="plugin in failing" :key="plugin.id" class="failing" href="#/admin" :title="plugin.problems.join('\n')"><LevelSign level="alarm" /><span>{{ plugin.title }}</span> <span class="why">{{ plugin.problems[0] }}</span></a>
     </template>

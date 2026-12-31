@@ -12,7 +12,6 @@ export interface Frame {
   readonly navigationTitles: Map<string, string>;
   readonly viewTitles: Map<string, string>;
   /** Where the open view puts what it shows in the top bar and in the footer. They are there as soon as the frame has been drawn. */
-  readonly placeBeforeTitle: Place;
   readonly placeAfterTitle: Place;
   readonly placeInFooter: Place;
 }

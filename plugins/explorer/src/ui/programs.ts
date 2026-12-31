@@ -1,3 +1,4 @@
+import { titleOfObject } from "@f1/sdk";
 import type { RequestedPart } from "./used-by.ts";
 import type { TrafficRates } from "./traffic.ts";
 
@@ -18,6 +19,8 @@ export interface ClientFacts {
   readonly id: string;
   /** What an administrator calls it. */
   readonly name?: string;
+  /** What it says about itself, such as "Windows, Edge" for a browser. */
+  readonly description?: string;
   /** Missing until F1 has said, which is only if the client has never connected since F1 started. */
   readonly type?: ProgramType;
   readonly connections?: number;
@@ -44,7 +47,7 @@ export interface PluginFacts {
 export interface Program {
   /** The ID of the client object, which is what the selection of the page names. */
   readonly id: string;
-  /** The title of the plugin if it has one, and otherwise the name of the client. */
+  /** The title of the plugin if it has one, and otherwise what the client is called everywhere. */
   readonly name: string;
   readonly type: ProgramType;
   readonly isConnected: boolean;
@@ -116,7 +119,7 @@ function programOf(client: ClientFacts, plugin: PluginFacts | undefined, type: P
   const isDisabled = plugin?.disabled ?? client.disabled ?? false;
   return {
     id: client.id,
-    name: plugin?.title ?? client.name ?? nameOf(client.id),
+    name: plugin?.title ?? nameOf(titleOfObject(client)),
     type,
     isConnected,
     isDisabled,

@@ -191,6 +191,7 @@ test("the window fits on a phone", async () => {
   await page.click(`${dialog} [data-missing] button`);
   await page.waitFor(`${dialog} .entry`);
   await page.resize(390, 844);
+  await page.waitUntilGone(".handle");
   // What is in the drawing follows its zoom.
   expect((await findTooSmall(page)).filter((found) => !/^(port|quiet more) /.test(found))).toEqual([]);
   expect(await page.evaluate(`document.querySelector("dialog").scrollWidth <= document.querySelector("dialog").clientWidth`)).toBe(true);

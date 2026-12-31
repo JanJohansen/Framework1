@@ -11,6 +11,7 @@ import ConnectionStatus from "./ConnectionStatus.vue";
 import NavigationEntry from "./NavigationEntry.vue";
 import NotificationBell from "./NotificationBell.vue";
 import NotificationPopups from "./NotificationPopups.vue";
+import { isNarrow } from "./panels.ts";
 import { frameKey } from "./places.ts";
 import PluginView from "./PluginView.vue";
 import StatusEntry from "./StatusEntry.vue";
@@ -44,10 +45,12 @@ const shown = computed(() => sorted.value.find(({ name }) => name === current.va
 const shownTitle = computed(() => shown.value && (viewTitles.get(shown.value.name) ?? titleOf(shown.value)));
 const outdated = computed(() => page.plugins.filter(({ isOutdated }) => isOutdated).map(({ title }) => title));
 
-const placeBeforeTitle = useTemplateRef("before-title");
 const placeAfterTitle = useTemplateRef("after-title");
 const placeInFooter = useTemplateRef("in-footer");
-provide(frameKey, { current, showsNames, isFullScreen, navigationTitles, viewTitles, placeBeforeTitle, placeAfterTitle, placeInFooter });
+const placeForBell = useTemplateRef("for-bell");
+/** Where the bell is instead of in the footer: in the corner when only the view is seen, and in the top bar on a phone, where the footer is mostly hidden. */
+const bellIsAt = computed(() => (isFullScreen.value ? "body" : isNarrow.value ? placeForBell.value : null));
+provide(frameKey, { current, showsNames, isFullScreen, navigationTitles, viewTitles, placeAfterTitle, placeInFooter });
 provideTemplateInside(NavigationTemplate, NavigationEntry);
 provideTemplateInside(ViewTemplate, PluginView);
 provideTemplateInside(StatusTemplate, StatusEntry);
@@ -70,9 +73,8 @@ watchEffect(() => (document.title = shownTitle.value === undefined ? app.title :
 <template>
   <div class="frame" :class="{ compact: !showsNames, full: isFullScreen }">
     <header v-show="!isFullScreen">
-      <div v-if="logo" class="brand"><AppLogo :logo="logo" :is-narrow="!showsNames">{{ app.shortTitle }}</AppLogo></div>
+      <div v-if="logo" class="brand"><AppLogo :logo="logo" :is-narrow="!showsNames || isNarrow">{{ app.shortTitle }}</AppLogo></div>
       <strong v-else class="brand" :title="app.title"><img v-if="app.icon" :src="app.icon" alt="" /><span>{{ app.shortTitle }}</span></strong>
-      <span ref="before-title" class="of-view" />
       <h1>{{ shownTitle }}</h1>
       <span ref="after-title" class="of-view" />
       <div class="tools">
@@ -81,6 +83,7 @@ watchEffect(() => (document.title = shownTitle.value === undefined ? app.title :
             <ToolButton :title="`${title} does not work as it should`"><template #icon>!</template>{{ problem }}</ToolButton>
           </template>
         </PluginPart>
+        <span ref="for-bell" class="for-bell" />
         <ThemeChoice />
         <BrowserHider />
       </div>
@@ -113,8 +116,8 @@ watchEffect(() => (document.title = shownTitle.value === undefined ? app.title :
         <template #failed="{ problem }"><span class="failed" :title="problem"><LevelSign level="alarm" label="Failed" />{{ title }}</span></template>
       </PluginPart>
       <span ref="in-footer" class="in-footer" />
-      <!-- When the footer is hidden, it is in the corner instead, as long as there are current notifications. -->
-      <Teleport to="body" :disabled="!isFullScreen">
+      <!-- In the corner, it is only there as long as there are current notifications. -->
+      <Teleport :to="bellIsAt" :disabled="bellIsAt === null">
         <span v-show="!isFullScreen || notifications.current.length > 0" class="bell-place" :class="{ alone: isFullScreen }">
           <NotificationBell ref="bell" v-model:corner="popupCorner" :notifications="notifications" :has-center="page.isInstalled('notifications')" />
         </span>
@@ -328,6 +331,7 @@ footer {
   }
 
   header {
+    column-gap: var(--f1-step);
     flex-wrap: wrap;
     padding-left: calc(var(--f1-step) * 2.5);
   }
@@ -335,6 +339,15 @@ footer {
   .brand,
   .compact .brand {
     width: auto;
+  }
+
+  /* The buttons of the frame stay beside the title, which is cut off if it is long. */
+  .brand img + span {
+    display: none;
+  }
+
+  h1 {
+    flex: 1 1 3.5rem;
   }
 
   nav,
@@ -351,6 +364,11 @@ footer {
 
   main {
     border-radius: var(--f1-card-radius);
+  }
+
+  /* There is little room, and it says nothing as long as all is well. */
+  .frame > footer:not(:has(.lost, .failed, .problem)) {
+    display: none;
   }
 }
 </style>

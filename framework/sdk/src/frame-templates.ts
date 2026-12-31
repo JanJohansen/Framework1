@@ -75,8 +75,11 @@ export const ViewTemplate = defineTemplate<
   }
 >("f1.view@1");
 
-/** Something short in the footer, such as how many lamps are on. It is always shown. When it is filled with nothing, it takes no room. */
-export const StatusTemplate = defineTemplate<{}, { default: {} }>("f1.status@1");
+/**
+ * Something short in the footer, such as how many lamps are on. It is always shown. When it is filled with nothing, it takes no room. On a phone, the footer is
+ * only there while something is wrong, so set `isProblem` while what is shown is that something fails.
+ */
+export const StatusTemplate = defineTemplate<{ isProblem?: boolean }, { default: {} }>("f1.status@1");
 
 /** An icon in the top bar that is always there, and opens a small window. The content of the window exists only while it is open. */
 export const ToolTemplate = defineTemplate<

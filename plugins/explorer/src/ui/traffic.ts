@@ -1,10 +1,10 @@
 /**
- * The traffic of a program, for its card in Programs: the numbers per second, and a graph of the last few seconds. The page keeps
+ * The traffic of a program, for its card in Programs: the numbers per second, and a graph of the last minute. The page keeps
  * one sample for each value that F1 sends, which is at most once a second and only when it has changed, and the graph begins when Programs is opened.
  */
 
 /** How many seconds the graph shows. */
-export const graphSeconds = 40;
+export const graphSeconds = 60;
 const graphMs = graphSeconds * 1000;
 
 /** Messages and bytes per second in one direction. */
@@ -39,6 +39,11 @@ export function sampleOf(rates: TrafficRates, at: number): TrafficSample {
 export function withSample(samples: readonly TrafficSample[], sample: TrafficSample): TrafficSample[] {
   const start = sample.at - graphMs;
   return [...samples.filter((_, index) => (samples[index + 1] ?? sample).at > start), sample];
+}
+
+/** Whether anything has been sent within what the graph shows. Each rate holds until the next. */
+export function hasTraffic(samples: readonly TrafficSample[], now: number): boolean {
+  return samples.some(({ messages, bytes }, index) => (messages > 0 || bytes > 0) && (samples[index + 1]?.at ?? now) >= now - graphMs);
 }
 
 /** The numbers in words, such as `12 messages a second, 3.4 kB a second`. `undefined` when F1 has not sent any yet. */

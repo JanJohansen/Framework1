@@ -15,6 +15,7 @@ import DeployStatus from "./DeployStatus.vue";
 import { pathOf, placeIn } from "./flow-address.ts";
 import ExportWindow from "./ExportWindow.vue";
 import FlowCanvas from "./FlowCanvas.vue";
+import FlowOverview from "./FlowOverview.vue";
 import FlowTree from "./FlowTree.vue";
 import ImportWindow from "./ImportWindow.vue";
 import LeftPanel from "./LeftPanel.vue";
@@ -175,20 +176,22 @@ const title = computed(() => (exists.value ? editor.value!.name.value : "Flows")
   <ViewTemplate :title="title" edge-to-edge :left-open="isNarrow ? isLeftOpen : undefined" :right-open="rightOpen" @update:left-open="(open) => (isLeftOpen = open)" @update:right-open="(open) => (isRightOpen = open)">
     <template v-if="editor && exists && mayEdit" #toolbar>
       <DeployStatus :editor="editor" />
+      <!-- They come and go with what has been changed. What is always there is after them, at the end, so that it never moves. -->
+      <button v-if="editor.hasDraft.value && editor.isDeployed.value" type="button" title="Go back to what was deployed" :disabled="!editor.canEdit.value || editor.isBusy.value" @click="editor.discard()">Discard</button>
+      <DeployButton :editor="editor" />
       <button type="button" class="quiet icon" title="Undo (Ctrl+Z)" aria-label="Undo" :disabled="!editor.canEdit.value || !editor.steps.canUndo" @click="editor.undo()">
         <Icon name="undo" />
       </button>
       <button type="button" class="quiet icon" title="Redo (Ctrl+Y)" aria-label="Redo" :disabled="!editor.canEdit.value || !editor.steps.canRedo" @click="editor.redo()">
         <Icon name="redo" />
       </button>
-      <button type="button" title="Go back to what was deployed" :disabled="!editor.canEdit.value || !editor.hasDraft.value || !editor.isDeployed.value || editor.isBusy.value" @click="editor.discard()">Discard</button>
-      <DeployButton :editor="editor" />
     </template>
     <template #left><LeftPanel v-model:tab="tab" :f1="f1" :flows="flows" :types="types" :editor="exists ? editor : undefined" :selected="flowId" :may-edit="mayEdit" @open="open" @removed="removed" @export="(choice) => (exporting = choice)" @import="(text, inside) => (importing = { text, inside })" /></template>
     <template v-if="!editor">
       <!-- On a phone, the panel on the left is closed at first. -->
       <div v-if="isNarrow" class="message"><FlowTree :f1="f1" :flows="flows" search="" :selected="undefined" :may-edit="mayEdit" @open="open" /></div>
-      <p v-else-if="flows.isLoaded.value" class="message">{{ flows.byId.value.size === 0 ? (mayEdit ? "There are no flows yet. Make the first with “+ Flow” on the left. A flow links objects, such as a button to what it turns on." : "There are no flows yet. An administrator can make them.") : "Choose a flow on the left" }}</p>
+      <FlowOverview v-else-if="flows.byId.value.size > 0" :flows="flows" @open="open" />
+      <p v-else-if="flows.isLoaded.value" class="message">{{ mayEdit ? "There are no flows yet. Make the first with “New flow” on the left. A flow links objects, such as a button to what it turns on." : "There are no flows yet. An administrator can make them." }}</p>
     </template>
     <p v-else-if="!editor.isLoaded.value" class="message">Loading …</p>
     <p v-else-if="!exists" class="message">There is no flow at this address. It may have been removed.</p>

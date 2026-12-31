@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { typeNamesIn, type RecordedOutput } from "@f1/sdk";
 import { usualRecording } from "../src/ui/address.ts";
-import { choicesIn, valueGroupsIn, listedFor, objectsOf, ofValueGroup, roomOf, type ListedObject } from "../src/ui/overview.ts";
+import { choicesIn, chosenOfTags, filtersOfTags, inTheEnd, tagsFrom, valueGroupsIn, listedFor, objectsOf, ofValueGroup, roomOf, type ListedObject } from "../src/ui/overview.ts";
 
 const object = (id: string, name: string, more: object = {}) => ({ id, name, type: ["lamp@1"], owner: "hue", online: true, ...more }) as unknown as ListedObject;
 const recorded = (address: string, bytes: number, more: Partial<RecordedOutput> = {}): RecordedOutput => ({ address, valueGroup: "boolean", policy: "choices", entries: 1, bytes, ...more });
@@ -45,6 +45,25 @@ test("the list of the browser is filtered by the value group, and has only the o
   expect(ofValueGroup(objects, "text")).toEqual([]);
   // Without a value group, only what nothing has been recorded of is left out.
   expect(ofValueGroup(objects, "").map(({ name }) => name)).toEqual(["Hall lamp", "hue/old", "Kitchen lamp"]);
+});
+
+test("the filters of the tags have what is in the address, by the names of the tags", () => {
+  expect(filtersOfTags([{ tag: "room", title: "Room", values: ["Hall", "Kitchen"] }])).toEqual([{ key: "tag:room", title: "Room", values: [{ value: "Hall", name: "Hall" }, { value: "Kitchen", name: "Kitchen" }] }]);
+  expect(chosenOfTags({ room: "Kitchen" })).toEqual({ "tag:room": ["Kitchen"] });
+  expect(tagsFrom({ "tag:room": ["Kitchen"], type: ["lamp@1"] })).toEqual({ room: "Kitchen" });
+});
+
+test("what is taken in the end is said as soon as it is known of something", () => {
+  const room = { recorded: 2, bytes: 10, expectedBytes: 5000, unknown: 0 };
+  expect(inTheEnd(room)).toBe("5 KB");
+  expect(inTheEnd({ ...room, unknown: 1 })).toBe("over 5 KB");
+  expect(inTheEnd({ ...room, unknown: 2 })).toBeUndefined();
+  expect(inTheEnd({ ...room, expectedBytes: 100, unknown: 1 })).toBeUndefined();
+});
+
+test("a browser without a name is called what it says about itself", () => {
+  const [browser] = objectsOf({ "client/browser-1": object("client/browser-1", undefined as unknown as string, { type: ["client@1"], description: "Windows, Edge" }) }, [], typeNames);
+  expect(browser?.name).toBe("Windows, Edge");
 });
 
 test("what takes the most comes first, now or in the end", () => {

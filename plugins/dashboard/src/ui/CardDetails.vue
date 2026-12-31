@@ -10,8 +10,8 @@ import PartsChooser from "./PartsChooser.vue";
 import { useCardLooks } from "./use-card-looks.ts";
 import { useObject } from "./use-object.ts";
 
-const { card, about, parts } = defineProps<{ card: Card & (ObjectCard | ValueCard); /** What it is and where it belongs, in words. */ about: string; /** What the card has, which it says itself. */ parts?: PartsOfCard }>();
-const emit = defineEmits<{ change: [change: CardChange]; remove: [] }>();
+const { card, about, parts } = defineProps<{ card: Card & (ObjectCard | ValueCard); /** What it is and where it belongs, in words. */ about: string; /** What the card has, which it says itself. */ parts?: PartsOfCard; /** It has a height that all of it can be seen with. */ canBeFitted: boolean }>();
+const emit = defineEmits<{ change: [change: CardChange]; remove: []; fit: [] }>();
 const { object, ports, isGone, valueOf } = useObject(card.object);
 const looksOf = useCardLooks();
 
@@ -67,6 +67,7 @@ const nameFrom = (event: Event) => (event.target as HTMLInputElement).value.trim
       </div>
       <p v-if="limitsProblem" role="alert">{{ limitsProblem }}</p>
     </template>
+    <button v-if="canBeFitted" type="button" class="fit" title="Makes the card as high as what is on it" @click="emit('fit')">Fit to its content</button>
     <button type="button" class="danger" @click="emit('remove')">Remove the card</button>
   </div>
 </template>
@@ -105,6 +106,7 @@ p {
   overflow-wrap: anywhere;
 }
 
+.fit,
 .danger {
   justify-self: start;
 }

@@ -73,8 +73,8 @@ export function createDefinitionMessages(send: (address: string, data: object) =
     typeNames(types) {
       return types.map((type) => {
         if (typeof type === "string") return type;
-        const { name, names, description } = type;
-        sendOnce(`type/${name}`, { type: ["type@1"], description, definition: { ...(names && { names }), ...definition(type) } });
+        const { name, names, isSystem, description } = type;
+        sendOnce(`type/${name}`, { type: ["type@1"], description, definition: { ...(names && { names }), ...(isSystem && { isSystem }), ...definition(type) } });
         return name;
       });
     },

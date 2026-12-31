@@ -348,7 +348,7 @@ function snapshotOf({ name, description, tags, ports }: DeviceState, trouble: st
   // A device with entities is available when Home Assistant can reach one of them. One without any has nothing to say.
   // Its port is the last of the definition, so that the device lists what its entities have first.
   if (ports.size > 0) {
-    definition.outputs.available = { portType: "state", valueType: "boolean@1", name: "Available", description: "Whether Home Assistant can reach the device" };
+    definition.outputs.available = { portType: "state", valueType: "boolean@1", name: "Available", description: "Whether Home Assistant can reach the device", group: "connection" };
     outputs.available = { value: trouble === undefined && [...ports.values()].some(({ reachable }) => reachable) };
   }
   outputs.error = { value: trouble === undefined ? problemsOf(inOrder.map(({ entityPorts }) => entityPorts), names) : [trouble] };

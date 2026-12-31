@@ -5,7 +5,7 @@ import type { Subscription } from "./subscriptions.ts";
 
 export { defineAppUi, type ApprovalScreen, type AppControls, type AppUi } from "./app-ui.ts";
 export { useClosingMenu } from "./closing-menu.ts";
-export { ChoiceControl, ColorControl, ConfigurationEditor, DrawingArea, SliderControl, SwitchControl, TabsControl, TreeControl, ValueControl, type ControlProperties, type DrawingActions, type TreeActions, type TreeEntry } from "./controls.ts";
+export { ChoiceControl, ColorControl, ConfigurationEditor, DrawingArea, FilterChips, SliderControl, SwitchControl, TabsControl, TreeControl, ValueControl, type ChosenFilters, type ControlProperties, type DrawingActions, type Filter, type FilterValue, type TreeActions, type TreeEntry } from "./controls.ts";
 export { FittingText, Icon, IconButton, LevelSign, ProblemText, type IconName } from "./components.ts";
 export { boxBetween, cameraAt, curveBetween, freePlace, grid, onGrid, overlaps, seenIn, showingAll, toDrawing, zoomed, zoomStep, type Box, type Camera, type Place, type Seen } from "./drawing-geometry.ts";
 export { endKey, useDrawingView, type DrawingEnd, type DrawingLine, type DrawingNode, type DrawingPort, type DrawingView, type DrawingViewOptions, type Linking, type LineStyle } from "./drawing-view.ts";

@@ -16,6 +16,8 @@ export interface ClientsOptions<Connection> {
   welcome(connection: Connection, name: string): void;
   /** Ends the connection in such a way that the client connects again, and calls `leave`. */
   disconnect(connection: Connection): Promise<void>;
+  /** Tells a client that is not let in why, when the reason has changed. */
+  tellWaiting(connection: Connection): void;
   /** Removes everything that the client owns. */
   removeObjects(name: string): Promise<void>;
   /** Shows a new administrator code to whoever has the computer, when a browser waits and no other can let it in. Without it, no code is made. */
@@ -30,13 +32,15 @@ export interface Origin {
   readonly address: string;
 }
 
-/** Why a client can do nothing: nobody has approved it, or an administrator has disabled it. */
-export type WaitingReason = "new" | "disabled";
+/** Why a client can do nothing: nobody has approved it, an administrator has refused it, or an administrator has disabled it. */
+export type WaitingReason = "new" | "refused" | "disabled";
 
 /**
  * Decides who may use F1, and shows each client as an object, such as `client/kitchen-tablet`. The hub
  * calls `greet` when a connection says hello and `leave` when it ends. A client that nobody has approved
  * waits, until an administrator approves it or one of its connections enters the administrator code.
+ *
+ * An administrator can also refuse one that waits. Its object is then saved, so that it is refused again each time it comes back under that name, until an administrator lets it ask again.
  *
  * A client that an administrator has disabled waits too, until it is enabled. It keeps its approval meanwhile.
  *
@@ -91,6 +95,7 @@ const clientType = {
   definition: {
     outputs: {
       waiting: { portType: "state", valueType: "boolean@1", description: "Whether the client waits for a user to approve it" },
+      refused: { portType: "state", valueType: "boolean@1", description: "Whether an administrator has refused to let the client in. It still waits then, and nobody is asked about it. It is missing for all others" },
       administrator: { portType: "state", valueType: "boolean@1", description: "Whether the client may approve others and decide what they may do" },
       disabled: { portType: "state", valueType: "boolean@1", description: "Whether an administrator has shut the client out for now" },
       connections: { portType: "state", valueType: "number@1", description: "How many connections the client has now" },
@@ -142,7 +147,7 @@ const newClient = {
 };
 
 export function createClients<Connection>(options: ClientsOptions<Connection>): Clients<Connection> {
-  const { coreDb, approveAll, set, patch, welcome, disconnect, removeObjects, showAdministratorCode } = options;
+  const { coreDb, approveAll, set, patch, welcome, disconnect, tellWaiting, removeObjects, showAdministratorCode } = options;
   const plugins = new Map<string, { secretHash: string; onConnections?: (count: number) => void }>();
   const connected = new Map<string, ConnectedClient<Connection>>();
   const clientOf = new Map<Connection, ConnectedClient<Connection>>();
@@ -159,7 +164,7 @@ export function createClients<Connection>(options: ClientsOptions<Connection>): 
   /** Everything that decides whether an approval is valid. The object comes last, since it is what makes it so. */
   async function approve(client: ConnectedClient<Connection>, administrator: boolean, givenName = "") {
     await coreDb.savePrivate(secretOf(client.name), client.secretHash);
-    const outputs = { waiting: { value: false }, administrator: { value: administrator }, disabled: { value: false }, code: null };
+    const outputs = { waiting: { value: false }, administrator: { value: administrator }, disabled: { value: false }, refused: null, code: null };
     await describe(client.name, { persist: true, outputs, ...(givenName.trim() && { name: givenName.trim() }) });
     letIn(client);
   }
@@ -190,6 +195,10 @@ export function createClients<Connection>(options: ClientsOptions<Connection>): 
   async function isAdministrator(name: string): Promise<boolean> {
     const { waiting, administrator, disabled } = await outputsOf(name);
     return waiting?.value === false && administrator?.value === true && disabled?.value !== true;
+  }
+
+  async function isRefused(name: string): Promise<boolean> {
+    return (await outputsOf(name)).refused?.value === true;
   }
 
   async function isBrowser(name: string): Promise<boolean> {
@@ -247,6 +256,28 @@ export function createClients<Connection>(options: ClientsOptions<Connection>): 
         const client = connected.get(name);
         if (client?.whyWaiting !== "new") throw new F1Error("conflict", `"${name}" does not wait for approval`);
         await approve(client, administrator as boolean, givenName as string | undefined);
+      },
+    },
+    setRefused: {
+      definition: {
+        description: "Refuses a client that waits, also each time it comes back. With \"false\", it may ask again",
+        arguments: { value: { valueType: "boolean@1" } },
+      },
+      async carryOut(name, { value }) {
+        refusePlugin(name);
+        const client = connected.get(name);
+        if (value) {
+          if (client?.whyWaiting !== "new") throw new F1Error("conflict", `"${name}" does not wait for approval`);
+          client.whyWaiting = "refused";
+          await patch(`client/${name}`, { persist: true, outputs: { refused: { value: true }, code: null } });
+        } else {
+          if (!(await isRefused(name))) throw new F1Error("conflict", `"${name}" has not been refused`);
+          if (!client) return patch(`client/${name}`, null);
+          client.whyWaiting = "new";
+          await patch(`client/${name}`, { persist: null, outputs: { refused: null } });
+          await describeNew(client);
+        }
+        for (const connection of client.connections) tellWaiting(connection);
       },
     },
     rename: {
@@ -365,7 +396,7 @@ export function createClients<Connection>(options: ClientsOptions<Connection>): 
       // The other connections of a client that waits already wait for the same.
       if (client.connections.size === 0) {
         const isNew = !approveAll && approved === undefined;
-        client.whyWaiting = isNew ? "new" : (await outputsOf(name)).disabled?.value === true ? "disabled" : undefined;
+        client.whyWaiting = isNew ? ((await isRefused(name)) ? "refused" : "new") : (await outputsOf(name)).disabled?.value === true ? "disabled" : undefined;
       }
       client.introduction = { description, code };
       client.address = address;

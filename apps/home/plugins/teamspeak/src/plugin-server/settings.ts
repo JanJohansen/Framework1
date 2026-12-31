@@ -22,6 +22,7 @@ export interface Configured {
 const port = { type: "number@1", min: 1, max: 65535 } as const;
 const connectionType = defineType({
   name: "teamspeak.connection@1",
+  isSystem: true,
   description: "How F1 gets in to a TeamSpeak 3 server",
   config: {
     address: { valueType: "string@1", name: "Address", description: "The IP address or the name of the server, without a port" },

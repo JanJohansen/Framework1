@@ -18,9 +18,10 @@ Three pages about what F1 has recorded: **Browse**, where several values are see
 
 ## Browse
 
-- **The list at the left has every output that there is history of,** also of objects that are gone. It is filtered by a search, [each tag](framework-sdk.md#tags), such as the room, and the type of value: number, boolean, choice, text, event or other. Up to eight are shown at a time, as there are that many colours that can be told apart.
+- **The list at the left has every output that there is history of,** also of objects that are gone. It is filtered by a search and the common [filters](look.md#filters): [each tag](framework-sdk.md#tags), such as the room, and the type of value: number, boolean, choice, text, event or other. Up to eight are shown at a time, as there are that many colours that can be told apart.
 - **Numbers with the same unit share a graph.** Everything else has a row of its own: true and false, choices and texts are bands, and events are marks. A number that is compacted has a pale area from the lowest to the highest.
 - **Above the drawing is each output,** with a summary of the period, or what it was at the moment that is pointed at with the mouse, a finger or the arrow keys.
+- **The time and the zoom come with the first output,** since there is nothing to choose a time for before that.
 - **Dragging with the mouse zooms to a part.** There are also buttons, the wheel with Ctrl held, which is what two fingers on a touchpad do, and the keys plus and minus. The wheel alone scrolls the page.
 - **When the period ends now, it follows what happens.** Going back stops that, and "Now" starts it again.
 - **The log has the events, and the changes of what is not a number,** the latest first, with the time, the object, the port and the value. The switch "Numbers" adds the numbers, which would otherwise hide everything else. Where F1 has summed them up, a line has the average, the lowest and the highest of a time. It says so when changes in the period are only summed up, or are too many to be there.
@@ -63,7 +64,8 @@ interface SeenHistory {
 ## Recording
 
 - **It is only the list of objects,** as the owner decided 2026-12-26, since one chooses here and seldom needs the rest.
-- **It has a search and filters,** and can be sorted by what takes the most now or in the end. An object that is opened has the choice for the whole object and for each output, with who has decided it and the policy that it is kept by. Its history can be deleted, also when the object is gone.
+- **Above the list is what everything takes together,** now and in the end. "In the end" is left out until it is known of something.
+- **It has a search and the common [filters](look.md#filters),** and can be sorted by what takes the most now or in the end. An object that is opened has the choice for the whole object and for each output, with who has decided it and the policy that it is kept by. Its history can be deleted, also when the object is gone.
 - **Only administrators choose,** here and under Policies. Everybody else sees the same without the controls.
 
 ## Policies

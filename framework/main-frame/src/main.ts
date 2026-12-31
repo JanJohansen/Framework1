@@ -6,6 +6,7 @@ import { connect, F1Error, type Client, type EnterAdministratorCode } from "@f1/
 import * as sdk from "@f1/sdk/vue";
 import { createApp, type App } from "vue";
 import ConfigurationEditor from "./controls/ConfigurationEditor.vue";
+import FilterChips from "./controls/FilterChips.vue";
 import FittingText from "./controls/FittingText.vue";
 import Icon from "./controls/Icon.vue";
 import IconButton from "./controls/IconButton.vue";
@@ -37,10 +38,10 @@ function show(app: App) {
   app.mount(place);
 }
 
-/** Can also happen later, if F1 comes back and no longer knows this browser, or if an administrator disables it. */
-function showWaitingScreen(code: string, enterAdministratorCode: EnterAdministratorCode, isDisabled: boolean) {
+/** Can also happen later, if F1 comes back and no longer knows this browser, or if an administrator refuses or disables it. */
+function showWaitingScreen(code: string, enterAdministratorCode: EnterAdministratorCode, isDisabled: boolean, isRefused: boolean) {
   isWaiting = true;
-  show(createApp(ApprovalPlace, { code, enterAdministratorCode, isDisabled }));
+  show(createApp(ApprovalPlace, { code, enterAdministratorCode, isDisabled, isRefused }));
 }
 
 /** Only now is anything of a plugin loaded, since the browser has been approved. */
@@ -53,6 +54,7 @@ function showPlugins(f1: Client) {
   sdk.provideTemplate(app, sdk.ChoiceControl, ChoiceControl);
   sdk.provideTemplate(app, sdk.ColorControl, ColorControl);
   sdk.provideTemplate(app, sdk.TabsControl, TabsControl);
+  sdk.provideTemplate(app, sdk.FilterChips, FilterChips);
   sdk.provideTemplate(app, sdk.TreeControl, TreeControl);
   sdk.provideTemplate(app, sdk.DrawingArea, DrawingArea);
   sdk.provideTemplate(app, sdk.ValueControl, ValueControl);

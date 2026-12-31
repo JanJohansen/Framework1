@@ -1,4 +1,4 @@
-import { inject, provide, shallowReactive, type InjectionKey } from "vue";
+import { inject, onScopeDispose, provide, shallowReactive, type InjectionKey } from "vue";
 import type { CardPart } from "../types/layout.ts";
 import type { CardPort } from "../types/ports.ts";
 
@@ -16,6 +16,24 @@ export interface PartsOfCard {
 /** By the key of the card. */
 type AllParts = Map<string, PartsOfCard>;
 const placeOfParts: InjectionKey<AllParts> = Symbol("parts of the cards");
+
+/** Gives how high a card has to be for all of it to be seen, in the pixels of the grid. */
+type MeasureHeight = () => number | undefined;
+const placeOfHeights: InjectionKey<Map<string, MeasureHeight>> = Symbol("heights of the cards");
+
+/** For the view: how the cards inside it are measured, by their keys. One that has no height of its own, or is not drawn yet, is not there. Call it in `setup`. */
+export function provideCardHeights(): Map<string, MeasureHeight> {
+  const heights = shallowReactive(new Map<string, MeasureHeight>());
+  provide(placeOfHeights, heights);
+  return heights;
+}
+
+/** For a card: says how it is measured, or that it cannot be. Call this in `setup`. */
+export function useTellHeight(key: string): (measure: MeasureHeight | undefined) => void {
+  const all = inject(placeOfHeights, undefined);
+  onScopeDispose(() => all?.delete(key));
+  return (measure) => void (measure ? all?.set(key, measure) : all?.delete(key));
+}
 
 /** For the view: the cards inside it say here what they have, for the panel beside them. Call it in `setup`. */
 export function provideCardParts(): AllParts {

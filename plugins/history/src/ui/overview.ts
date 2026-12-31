@@ -1,9 +1,10 @@
 /** The objects as both parts list them, with what F1 says about how each of their outputs is recorded. */
-import { compareNames, notRecorded, tagFilters, tagsOf, type Match, type TagFilter, type Tags, type TypeNames, type ValueGroup, type RecordedOutput } from "@f1/sdk";
+import { compareNames, notRecorded, sizeText, tagFilters, tagsOf, titleOfObject, type Match, type TagFilter, type Tags, type TypeNames, type ValueGroup, type RecordedOutput } from "@f1/sdk";
+import type { ChosenFilters, Filter } from "@f1/sdk/vue";
 import type { Order, OutputPlace, RecordingPlace } from "./address.ts";
 
-/** What a query for all objects gives of each one. */
-export type ListedObject = Match<unknown, never>;
+/** What a query for all objects gives of each one. The description is only there for clients, since a browser without a name is called what it says about itself. */
+export type ListedObject = Match<unknown, never> & { readonly description?: string };
 
 /** An output that is recorded, or that there is history of. */
 export interface RecordedLine extends RecordedOutput {
@@ -48,7 +49,7 @@ export function objectsOf(listed: Readonly<Record<string, ListedObject>>, record
   }
   const there = Object.values(listed)
     .filter(({ id, type }) => byObject.has(id) || !type.some((name) => leftOut.includes(name)))
-    .map(({ id, name, type, tags, userTags }): HistoryObject => ({ id, name: name ?? id, tags: tagsOf({ tags, userTags }), types: type, typeTitles: type.map(typeNames.one), isGone: false, outputs: byObject.get(id) ?? [] }));
+    .map(({ id, name, description, type, tags, userTags }): HistoryObject => ({ id, name: titleOfObject({ id, name, description }), tags: tagsOf({ tags, userTags }), types: type, typeTitles: type.map(typeNames.one), isGone: false, outputs: byObject.get(id) ?? [] }));
   const gone = [...byObject].filter(([id]) => !Object.hasOwn(listed, id)).map(([id, outputs]): HistoryObject => ({ id, name: id, tags: {}, types: [], typeTitles: [], isGone: true, outputs }));
   return [...there, ...gone].sort((first, second) => compareNames(first.name, second.name) || compareNames(first.id, second.id));
 }
@@ -61,6 +62,12 @@ export function roomOf(outputs: readonly RecordedOutput[]): Room {
     expectedBytes: outputs.filter(isRecorded).reduce((sum, { expectedBytes, bytes }) => sum + (expectedBytes ?? bytes), 0),
     unknown: outputs.filter((output) => isRecorded(output) && output.expectedBytes === undefined).length,
   };
+}
+
+/** About how much something takes in the end, in words. Nothing while it is not known of any of it, or only of what takes next to nothing, since there is nothing to say then. */
+export function inTheEnd({ recorded, expectedBytes, unknown }: Room): string | undefined {
+  if (unknown > 0 && (unknown === recorded || expectedBytes < 1000)) return undefined;
+  return `${unknown > 0 ? "over " : ""}${sizeText(expectedBytes)}`;
 }
 
 /** Whether every word is found in the name, the ID, a tag or a type. */
@@ -94,6 +101,14 @@ export function choicesIn(objects: readonly HistoryObject[], typeNames: TypeName
 }
 
 const valueGroupNames: Readonly<Record<ValueGroup, string>> = { number: "Number", boolean: "Boolean", choice: "Choice", text: "Text", event: "Event", other: "Other" };
+
+/** The filter for each tag. It has one value at a time, since that is what the address has. */
+export const filtersOfTags = (tags: readonly TagFilter[]): Filter[] => tags.map(({ tag, title, values }) => ({ key: tagKey + tag, title, values: values.map((name) => ({ value: name, name })) }));
+const tagKey = "tag:";
+/** What the user has chosen of the tags is in the address by the names of the tags, and in the filters by their keys. */
+export const chosenOfTags = (tags: Readonly<Record<string, string>>): ChosenFilters => Object.fromEntries(Object.entries(tags).map(([tag, value]) => [tagKey + tag, [value]]));
+export const tagsFrom = (chosen: ChosenFilters): Record<string, string> =>
+  Object.fromEntries(Object.entries(chosen).flatMap(([key, [value]]) => (key.startsWith(tagKey) && value !== undefined ? [[key.slice(tagKey.length), value]] : [])));
 
 /** The value groups that there is history of, for the filter, always in the same order. */
 export function valueGroupsIn(objects: readonly HistoryObject[]): { value: ValueGroup; name: string }[] {

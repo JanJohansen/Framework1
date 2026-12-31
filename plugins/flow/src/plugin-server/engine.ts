@@ -17,6 +17,7 @@ const nameValue = { type: "string@1", maxLength: 80 } as const;
 
 export const engineType = defineType({
   name: flowTypes.engine,
+  isSystem: true,
   description: "Makes flows and script types, runs the flows, and keeps the tree in which the user has organised them",
   config: {
     removeOldVersions: {

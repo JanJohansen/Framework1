@@ -25,6 +25,7 @@ export function useAdministration() {
     own: computed(() => clients.value.approved.find(({ name }) => name === f1.name)),
     isLoaded,
     waiting: computed(() => clients.value.waiting),
+    refused: computed(() => clients.value.refused),
     approved: computed(() => clients.value.approved),
     plugins,
     /** Those that cannot do what they are for. */

@@ -10,7 +10,7 @@
 - [x] Are the buttons clear enough, such as "+ Dashboard", "+ Flow" and "+ Heading"?
 - [x] What was found is written down, with a suggestion for each, for the owner to decide
 
-It was made 2026-12-30 from pictures of the pages of Home 1 with a made-up home, on a computer and on a phone. Agents 1 is not in it. **Nothing below is built.** The owner says yes or no to each number.
+It was made 2026-12-30 from pictures of the pages of Home 1 with a made-up home, on a computer and on a phone. Agents 1 is not in it. **The owner said yes to all of it,** 2026-12-31. It is built in tickets 12 to 17.
 
 ## The most important
 

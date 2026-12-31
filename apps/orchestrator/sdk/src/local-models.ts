@@ -18,6 +18,7 @@ export function announceModelSettings(f1: Client, onChange: (settings: ModelSett
       defineType({
         name: `${f1.name}.models@1`,
         names: { one: "Program with models" },
+        isSystem: true,
         description: "Where the program that runs the models is",
         config: {
           address: { valueType: "string@1", default: "http://127.0.0.1:8888/v1", name: "Address", description: "That of a program with the interface of OpenAI, such as Unsloth or LM Studio. It ends with /v1" },

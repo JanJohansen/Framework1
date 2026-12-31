@@ -148,7 +148,7 @@ test("an agent that may run deploys a change, and the user brings back what ran 
   expect(await findUnreadable(page)).toEqual([]);
   // Something that goes wrong is taken back from a phone too.
   await page.resize(390, 800);
-  await page.waitUntilGone(".toolbar button", "Deploy");
+  await page.waitUntilGone(".toolbar button", "Undo");
   await page.click(".by-agent button", "Bring back the one before");
   await page.waitUntilGone(".by-agent");
   await page.waitUntilGone("[data-node]", "Extra");

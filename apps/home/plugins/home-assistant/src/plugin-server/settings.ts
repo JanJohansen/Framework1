@@ -8,6 +8,7 @@ export interface Settings {
 
 const connectionType = defineType({
   name: "home-assistant.connection@1",
+  isSystem: true,
   description: "How F1 gets in to Home Assistant",
   config: {
     address: { valueType: "string@1", name: "Address", description: "Where Home Assistant is, such as http://homeassistant.local:8123" },

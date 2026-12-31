@@ -24,7 +24,7 @@ import {
   type PlainRecord,
   type Reply,
 } from "@f1/protocol";
-import { createClients } from "./clients.ts";
+import { createClients, type WaitingReason } from "./clients.ts";
 import { createHistoryObject, historyId } from "./history-object.ts";
 import { createLinks, linkTypeObject } from "./links.ts";
 import { createOfflineObjects } from "./offline-objects.ts";
@@ -152,6 +152,13 @@ interface Connection {
 
 type Socket = Bun.ServerWebSocket<Connection>;
 
+/** What a client that is not let in is told when it asks for something. */
+const whyNothing: Readonly<Record<WaitingReason, string>> = {
+  new: "The client can do nothing until a user has approved it",
+  refused: "The client has been refused, and can do nothing",
+  disabled: "The client is disabled, and can do nothing",
+};
+
 export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, respond, approveAll = false, showAdministratorCode, times }: HubOptions): Hub {
   const findSender = createSenderFinder(proxy);
   const { offlineAfter, removedAfter, pingEvery, historyAfter } = { ...usualTimes, ...times };
@@ -222,6 +229,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
       // Now, and not when the socket has closed, so that a new connection cannot be mistaken for a part of the old.
       await removeClient(socket);
     },
+    tellWaiting: sendWaiting,
     async removeObjects(name) {
       for (const id of Object.keys((await coreDb.get(queryId({ owner: name }))) as object)) {
         await applied(id, await coreDb.patch({ id, data: null, from: name }));
@@ -381,15 +389,15 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
   async function receiveWhileWaiting(socket: Socket, message: ClientMessage) {
     if (message.op === "ping") return send(socket, { op: "reply", request: message.request, data: null });
     if (message.op !== "hello") {
-      const isDisabled = clients.whyWaiting(socket) === "disabled";
-      throw new F1Error("not-allowed", isDisabled ? "The client is disabled, and can do nothing" : "The client can do nothing until a user has approved it");
+      throw new F1Error("not-allowed", whyNothing[clients.whyWaiting(socket)!]);
     }
     if (message.adminCode === undefined) throw new F1Error("invalid", "The client is already waiting");
     await clients.enterAdministratorCode(socket, message.adminCode);
   }
 
   function sendWaiting(socket: Socket) {
-    send(socket, clients.whyWaiting(socket) === "disabled" ? { op: "waiting", disabled: true } : { op: "waiting" });
+    const reason = clients.whyWaiting(socket);
+    send(socket, { op: "waiting", ...(reason === "disabled" && { disabled: true }), ...(reason === "refused" && { refused: true }) });
   }
 
   function end(socket: Socket, reason: CloseReason) {

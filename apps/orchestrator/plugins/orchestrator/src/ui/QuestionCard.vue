@@ -43,6 +43,9 @@ function choose(choice: AnswerChoice) {
 p { margin: 0; }
 label { color: var(--f1-quiet); display: grid; font-size: var(--f1-text-small); gap: var(--f1-step); }
 textarea { width: 100%; }
+/* It lies on the colour that a button has elsewhere. */
+.choices button:not(.primary, .danger, .quiet) { background: var(--f1-surface); }
+.choices button:not(.primary, .danger, .quiet):hover:enabled { background: color-mix(in srgb, var(--f1-surface), var(--f1-text) 10%); }
 .choices { display: flex; flex-wrap: wrap; gap: calc(var(--f1-step) * 1.5); }
 [role="alert"] { color: var(--f1-bad); }
 </style>

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
 import { defineType, type Client, type LiveObject } from "@f1/sdk";
 import type { Page } from "@f1/browser-test";
-import { settle, startTestHome, waitForEntries, type TestHome } from "./home.ts";
+import { chooseFilter, settle, startTestHome, waitForEntries, type TestHome } from "./home.ts";
 
 // Finding what is to be on a dashboard, graphs from flows, gauges, and the lines that show where screens end.
 let home: TestHome;
@@ -48,19 +48,22 @@ test("everything for a flow is found by the flow, and its graph is a graph on th
   const links = [{ id: "l1", from: { node: "n1", port: "outputs.temperature" }, to: { node: "n2", port: "inputs.value1" } }];
   await other.call(`${flow}:calls.saveDraft` as never, { drawing: { nodes, links } } as never);
   await other.call(`${flow}:calls.deploy` as never, {} as never);
+  // With only one flow, there would be nothing to choose.
+  const second = (await other.call("flow/engine:calls.create", { name: "Garden" } as never)) as string;
+  await other.call(`${second}:calls.saveDraft` as never, { drawing: { nodes: [{ id: "n1", x: 0, y: 0, type: "flow.slider@1", settings: {}, name: "Watering" }], links: [] } } as never);
+  await other.call(`${second}:calls.deploy` as never, {} as never);
   const board = await make("Water", []);
   await goTo(`/${board.split("/")[1]}`);
   await page.click(".toolbar button", "Edit");
   const listed = () => page.evaluate(`[...document.querySelectorAll(".picker .name span")].map((each) => each.textContent)`);
-  await page.waitFor('.picker [aria-label="Flow"]', "Warm water");
-  await page.choose('.picker [aria-label="Flow"]', "Warm water");
+  await chooseFilter(page, ".picker", "Flow", "Warm water");
   await page.waitUntil("only what is in the flow", `document.querySelectorAll(".picker .name").length === 3`);
   expect(await listed()).toEqual(["Heat pump", "Wanted", "Warmth"].sort());
   await page.click(".picker .name", "Warmth");
   await page.waitFor(card("c1", "path.line"));
   await page.waitFor(card("c1", ".own-row"), "Heat pump, Temperature");
-  await page.choose('.picker [aria-label="Flow"]', "All flows");
-  await page.choose('.picker [aria-label="Room"]', "Living room");
+  await page.click('.picker [aria-label="Clear Flow"]');
+  await chooseFilter(page, ".picker", "Room", "Living room");
   await page.waitUntilGone(".picker .name", "Heat pump");
   await page.waitFor(".picker .name", "Reading lamp");
   await page.click(".toolbar button", "Save");

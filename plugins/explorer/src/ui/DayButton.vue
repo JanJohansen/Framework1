@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * The last day of an output as a small graph, which opens its history. What cannot be drawn so small, such as texts and events, and what is not recorded
- * has a small clock instead. It is fetched when it comes into view, and again at most once a minute while the value changes.
+ * has a small clock instead, which is seen when the mouse is over the row. It is fetched when it comes into view, and again at most once a minute while the value changes.
  */
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from "vue";
 import { addressOfOutput, type History } from "@f1/sdk";
@@ -102,5 +102,16 @@ watch([paths, parts], () => (isDrawn.value = paths.value.length + parts.value.le
 
 .clock {
   color: var(--f1-quiet);
+}
+
+/* The same clock on every row would draw the eye more than the values. Where there is no mouse, it is always seen. */
+@media (hover: hover) {
+  .clock {
+    opacity: 0;
+  }
+
+  :is([role="row"]:is(:hover, :focus-within), .day:is(:hover, :focus-visible)) .clock {
+    opacity: 1;
+  }
 }
 </style>

@@ -5,7 +5,7 @@ import type { ObjectRow } from "../src/ui/objects.ts";
 
 /** A row of the table, with only what the links need changed from the defaults. */
 function row(id: string, changes: Partial<ObjectRow> = {}): ObjectRow {
-  return { id, name: id, description: "", types: [], typeTitles: (changes.types ?? []).map(typeNamesIn(() => undefined).one), owner: "", ownerId: "", online: true, tags: {}, userTags: {}, ...changes };
+  return { id, name: id, description: "", types: [], typeTitles: (changes.types ?? []).map(typeNamesIn(() => undefined).one), owner: "", ownerId: "", online: true, isSystem: false, tags: {}, userTags: {}, ...changes };
 }
 
 const rows = [

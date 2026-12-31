@@ -32,6 +32,8 @@ export interface ApprovalScreen {
   code: string;
   /** Whether an administrator has shut this browser out. Otherwise it is new. */
   isDisabled: boolean;
+  /** Whether an administrator has refused to let this browser in. The code is then of no use, and nobody is asked. */
+  isRefused: boolean;
   /** Tries an administrator code, and fails with a text for the user when it is wrong. When it is right, the page goes on by itself. */
   enterAdministratorCode: EnterAdministratorCode;
   /** What people call the app. */

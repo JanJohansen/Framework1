@@ -193,7 +193,7 @@ test("a type that no flow has can be removed, and its window does not come back 
 test("on a phone everything is large enough for a finger, and can be read", async () => {
   const { page } = flows;
   await page.resize(390, 844);
-  await page.waitUntilGone(".toolbar button", "Deploy");
+  await page.waitUntilGone(".toolbar button", "Undo");
   // A phone shows what runs, and not the draft with one node, also when the draft was being saved as the page became narrow.
   await page.waitUntil("the drawing that runs", `document.querySelectorAll("[data-node]").length === 2`);
   // The drawing can be enlarged with two fingers, and its ports with it.

@@ -8,6 +8,7 @@ const longestName = 60;
 
 export const mcpType = defineType({
   name: "mcp.agents@1",
+  isSystem: true,
   description: "Lets AI agents use Framework1, each with a key of its own",
   outputs: {
     port: { portType: "state", valueType: "number@1", name: "Port", description: "Where agents connect now. It has no value while they cannot" },
@@ -28,6 +29,7 @@ export const mcpType = defineType({
 
 export const agentType = defineType({
   name: "mcp.agent@1",
+  isSystem: true,
   description: "An AI agent that may use Framework1. Disable or remove its client in Admin to shut it out",
   outputs: {
     lastUsed: { portType: "state", valueType: "date-time@1", name: "Last used", description: "When it last asked for something, within a minute" },

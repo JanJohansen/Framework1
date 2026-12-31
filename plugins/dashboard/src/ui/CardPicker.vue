@@ -25,8 +25,14 @@ const isFiltered = computed(() => Object.keys(find.value).length > 0);
 const sourceOf = computed(() => sourceNames(objects.all.value));
 
 const words = computed(() => search.value.toLowerCase().split(/\s+/).filter(Boolean));
+
+/** What only F1 needs is there when the user asks for it, or searches. */
+const showsSystem = ref(false);
+const systemCount = computed(() => objects.listed.value.filter(objects.isSystem).length);
+const mustShowSystem = computed(() => words.value.length > 0);
+const among = computed(() => (showsSystem.value || mustShowSystem.value ? objects.listed.value : objects.listed.value.filter((object) => !objects.isSystem(object))));
 const found = computed(() =>
-  filtered(find.value, objects.listed.value, objects.all.value)
+  filtered(find.value, among.value, objects.all.value)
     // Without anything that says where it belongs, it says where it comes from, since a name like "Temperature" is not enough.
     .map((object) => ({ id: object.id, name: objects.nameOf(object.id), note: tagValues(object, objects.app.groupBy).join(", ") || sourceOf.value(object.owner), look: looksOf(object)[0] }))
     .filter(({ name, note }) => words.value.every((word) => `${name} ${note}`.toLowerCase().includes(word))),
@@ -35,13 +41,17 @@ const found = computed(() =>
 
 <template>
   <div class="picker">
-    <div class="others">
-      <button type="button" class="quiet" title="A text that divides the dashboard" @click="emit('add', { type: 'heading', text: 'Heading' })">+ Heading</button>
-      <button type="button" class="quiet" title="A button that leads to another dashboard or page" @click="emit('add', { type: 'page-link' })">+ Page link</button>
-      <button type="button" class="quiet" title="Finds its objects by itself, with the filters below" @click="emit('addGroup', { ...find })">+ Group</button>
+    <div class="others" role="group" aria-label="Add">
+      <button type="button" title="A text that divides the dashboard" @click="emit('add', { type: 'heading', text: 'Heading' })"><Icon name="heading" />Heading</button>
+      <button type="button" title="A button that leads to another dashboard or page" @click="emit('add', { type: 'page-link' })"><Icon name="page-link" />Page link</button>
+      <button type="button" title="Finds its objects by itself, with the filters below" @click="emit('addGroup', { ...find })"><Icon name="group" />Group</button>
     </div>
     <input v-model="search" type="search" aria-label="Search for something to add" :placeholder="objects.app.groupBy === undefined ? 'Search by name' : `Search by name or ${inWords(objects.app.groupBy).toLowerCase()}`" />
-    <ObjectFilters v-model="find" :objects="objects" />
+    <ObjectFilters v-model="find" :objects="objects" :among="among" />
+    <label v-if="systemCount > 0" class="system" :title="mustShowSystem ? 'A search looks in all of them' : 'What F1 and its plugins need to work, such as settings'">
+      <input type="checkbox" :checked="showsSystem || mustShowSystem" :disabled="mustShowSystem" @change="showsSystem = ($event.target as HTMLInputElement).checked" />
+      Show also those of F1 ({{ systemCount }})
+    </label>
     <p v-if="!objects.isLoaded.value">Loading …</p>
     <p v-else-if="found.length === 0">{{ words.length > 0 || isFiltered ? "Nothing here fits the search and the filters." : "There is nothing to add yet." }}</p>
     <ul v-else aria-label="What can be added">
@@ -68,13 +78,33 @@ const found = computed(() =>
 }
 
 .others {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  gap: calc(var(--f1-step) * 1.5);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .others button {
-  color: var(--f1-accent);
-  white-space: nowrap;
+  align-items: center;
+  display: grid;
+  gap: var(--f1-step);
+  justify-items: center;
+  padding: calc(var(--f1-step) * 2) var(--f1-step);
+}
+
+.system {
+  align-items: center;
+  color: var(--f1-quiet);
+  cursor: pointer;
+  display: flex;
+  font-size: var(--f1-text-small);
+  gap: calc(var(--f1-step) * 2);
+  min-height: 1.5rem;
+}
+
+@media (pointer: coarse) {
+  .system {
+    min-height: var(--f1-control);
+  }
 }
 
 ul {

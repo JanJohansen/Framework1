@@ -58,7 +58,7 @@ test("a group is called what it shows until the user gives it a name", () => {
 });
 
 test("what can be chosen is what any of the objects has, once for all that call it the same", () => {
-  const port = (name: string, label = name) => ({ name, label, isSetting: false, isCall: false });
+  const port = (name: string, label = name) => ({ name, label, isAside: false, isCall: false });
   const found = partsOfAll([
     { isWhole: false, parts: ["heading"], ports: [port("on", "On"), port("number-ceiling_level", "Level")], shown: ["on"] },
     { isWhole: true, parts: [], ports: [], shown: [] },

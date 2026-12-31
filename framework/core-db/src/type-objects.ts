@@ -1,5 +1,5 @@
 import { applyPatch, F1Error, frameworkName, isRecord, isTypeName, prefixOf, type Definition, type LiveObject, type PlainRecord } from "@f1/protocol";
-import { isSamePort, portParts, readDefinition, readTypeNaming, readValueTypeDefinition, singular } from "./definitions.ts";
+import { isSamePort, portParts, readDefinition, readIsSystem, readTypeNaming, readValueTypeDefinition, singular } from "./definitions.ts";
 
 /** The type that an object under each of these prefixes must have. */
 const typeOfTypes: Record<string, string> = { type: "type@1", "value-type": "value-type@1" };
@@ -15,7 +15,7 @@ export function isTypeId(id: string): boolean {
 /**
  * The parts of a type object after a client has defined the type. If it exists already, the plugin whose
  * name the type begins with can change it freely. Others can only add to it, since they may have an older or a newer version. What a
- * shared type, which begins with no plugin, and its ports are called, their descriptions, and how it is best recorded, are for everybody to improve, so the latest
+ * shared type, which begins with no plugin, and its ports are called, their descriptions, whether its objects are system objects, and how it is best recorded, are for everybody to improve, so the latest
  * of those count.
  */
 export function readTypeObject(id: string, data: unknown, from: string, existing: LiveObject | undefined): PlainRecord {
@@ -29,7 +29,8 @@ export function readTypeObject(id: string, data: unknown, from: string, existing
   const { description } = data;
   if (description !== undefined && typeof description !== "string") throw invalid(`"description" of "${id}" must be a text`);
   const names = prefix === "type" ? readTypeNaming(id, data.definition) : undefined;
-  const definition: Definition = prefix === "type" ? { ...(names && { names }), ...readDefinition(id, data.definition ?? {}) } : readValueTypeDefinition(id, data.definition);
+  const about = { ...(names && { names }), ...(prefix === "type" && readIsSystem(id, data.definition) && { isSystem: true }) };
+  const definition: Definition = prefix === "type" ? { ...about, ...readDefinition(id, data.definition ?? {}) } : readValueTypeDefinition(id, data.definition);
   const typeObject = (text: string | undefined, defined: unknown): PlainRecord => {
     return { type: data.type, persist: true, definition: defined, ...(text !== undefined && { description: text }) };
   };
@@ -41,7 +42,8 @@ export function readTypeObject(id: string, data: unknown, from: string, existing
   // What is there already counts, so that nobody can make the secret of somebody else's object readable.
   const merged = withAdditions(existing.definition ?? {}, definition);
   if (name.includes(".")) return typeObject(existing.description ?? description, merged);
-  return typeObject(description ?? existing.description, { ...(applyPatch(merged, withoutMeaningIn(definition)) as Definition), ...(names && { names }) });
+  const { isSystem: _before, ...improved } = applyPatch(merged, withoutMeaningIn(definition)) as Definition;
+  return typeObject(description ?? existing.description, { ...improved, ...about });
 }
 
 /** The definition with the ports and configuration fields that only the other one has. Those that both have are not mixed. */

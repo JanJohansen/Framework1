@@ -3,18 +3,19 @@ import { ref } from "vue";
 import type { EnterAdministratorCode } from "@f1/sdk";
 import { appOfPage } from "./app-of-page.ts";
 
-/** `isDisabled` when an administrator has shut this browser out. Otherwise it is new. */
-const { code, enterAdministratorCode, isDisabled } = defineProps<{
+/** `isDisabled` when an administrator has shut this browser out, and `isRefused` when one has refused to let it in. Otherwise it is new. */
+const { code, enterAdministratorCode, isDisabled, isRefused } = defineProps<{
   code: string;
   enterAdministratorCode: EnterAdministratorCode;
   isDisabled: boolean;
+  isRefused: boolean;
 }>();
 
 const entered = ref("");
 const problem = ref("");
 const isChecking = ref(false);
-/** A disabled browser normally only has to wait, and then the field would be confusing. */
-const asksForCode = ref(!isDisabled);
+/** One that is not new normally only has to wait, and then the field would be confusing. */
+const asksForCode = ref(!isDisabled && !isRefused);
 
 /** When the code is right, the page replaces this screen by itself. */
 async function send() {
@@ -36,7 +37,10 @@ async function send() {
     <template v-if="isDisabled">
       <h1>This browser is disabled</h1>
       <p>An administrator has disabled it. The page goes on by itself when it is enabled again.</p>
-      <button v-if="!asksForCode" type="button" @click="asksForCode = true">Use an administrator code</button>
+    </template>
+    <template v-else-if="isRefused">
+      <h1>This browser has been refused</h1>
+      <p>An administrator of {{ appOfPage.title }} has refused it, and is not asked again. If that was a mistake, an administrator can let it ask again under Admin.</p>
     </template>
     <template v-else>
       <h1>Waiting for approval</h1>
@@ -44,9 +48,10 @@ async function send() {
       <p class="code">{{ code }}</p>
       <p>An administrator can approve it under Admin, in a browser that is already approved. This page then goes on by itself.</p>
     </template>
-    <template v-if="asksForCode">
-      <p v-if="!isDisabled">If there is no such browser, {{ appOfPage.title }} has written an administrator code in the terminal or the log where it runs.</p>
-      <p>{{ isDisabled ? "To enable it" : "To get another code" }}, run this command on the computer where {{ appOfPage.title }} runs, in its folder:</p>
+    <button v-if="!asksForCode" type="button" @click="asksForCode = true">Use an administrator code</button>
+    <template v-else>
+      <p v-if="!isDisabled && !isRefused">If there is no such browser, {{ appOfPage.title }} has written an administrator code in the terminal or the log where it runs.</p>
+      <p>{{ isDisabled ? "To enable it" : isRefused ? "To let it in anyway" : "To get another code" }}, run this command on the computer where {{ appOfPage.title }} runs, in its folder:</p>
       <p><code>{{ appOfPage.administratorCodeCommand }}</code></p>
       <form @submit.prevent="send">
         <label for="administrator-code">Enter the administrator code</label>

@@ -9,7 +9,7 @@ import { Icon, isFilled, TemplateSlot, useIsOffered, useOpenView, ValueControl }
 import { ObjectProperties } from "@f1/explorer-sdk";
 import type { CardPart } from "../types/layout.ts";
 import { useCard } from "./card-frame.ts";
-import { useTellParts } from "./card-parts.ts";
+import { useTellHeight, useTellParts } from "./card-parts.ts";
 import { lastSeen, stateOnCard, switchOf } from "./card-state.ts";
 import DoesNotAnswer from "./DoesNotAnswer.vue";
 import ObjectPort from "./ObjectPort.vue";
@@ -89,8 +89,31 @@ function tell() {
     shown: seen.map((port) => port.name),
   });
 }
-onMounted(tell);
-onUpdated(tell);
+const root = useTemplateRef("root");
+/**
+ * How high the place of the card has to be for all of it to be seen, in the pixels of the grid. The rows fill the room that there is, so they are measured one by one. A look that has a part of its
+ * own, or all of the card, fills any height.
+ */
+function heightNeeded(): number | undefined {
+  const content = root.value;
+  if (!content || !shown.isLoaded.value || slots.body !== undefined) return undefined;
+  const heightOf = (element: HTMLElement) => {
+    if (!element.classList.contains("ports")) return element.offsetHeight;
+    const rows = [...element.children] as HTMLElement[];
+    const { paddingTop, paddingBottom } = getComputedStyle(element);
+    return (rows.length === 0 ? 0 : rows.at(-1)!.offsetTop + rows.at(-1)!.offsetHeight - rows[0]!.offsetTop) + parseFloat(paddingTop) + parseFloat(paddingBottom);
+  };
+  const around = content.closest<HTMLElement>("[data-card]")!.offsetHeight - content.offsetHeight;
+  return around + ([...content.children] as HTMLElement[]).reduce((sum, element) => sum + heightOf(element), 0);
+}
+const tellHeight = useTellHeight(frame.card.key);
+/** Only when it is there with its rows, so that whoever waits for the height gets the right one. */
+const tellAll = () => {
+  tell();
+  tellHeight(heightNeeded() === undefined ? undefined : heightNeeded);
+};
+onMounted(tellAll);
+onUpdated(tellAll);
 
 const whole = useTemplateRef("whole");
 const body = useTemplateRef("body");
@@ -112,7 +135,7 @@ onBeforeUnmount(() => observer.disconnect());
 <template>
   <div v-if="$slots.card" ref="whole" class="whole own"><TemplateSlot :content="size.width > 0 ? $slots.card : undefined" :data="size" /></div>
   <DoesNotAnswer v-else-if="isOffline && isGeneric" :name="name" :last-seen="lastSeen(object)" :can-open="canOpen" @open="open" />
-  <div v-else class="card-content" :class="{ on: state?.isOn }" :style="state?.isOn ? { '--light': state.light } : undefined" role="group" :aria-label="name">
+  <div v-else ref="root" class="card-content" :class="{ on: state?.isOn }" :style="state?.isOn ? { '--light': state.light } : undefined" role="group" :aria-label="name">
     <template v-for="{ rows, toggle } in [drawn()]">
       <TemplateSlot v-if="!isHidden('heading')" as="div" class="heading" :class="{ 'with-switch': toggle }" :content="$slots.heading" :data="{ name }">
         <span v-if="toggle" class="round"><Icon :name="state?.isLamp ? 'lamp' : 'power'" /></span>
@@ -126,7 +149,7 @@ onBeforeUnmount(() => observer.disconnect());
           <p v-if="shown.isGone.value" class="gone">There is no such object any more.</p>
           <template v-for="{ port, own } in rows" :key="port.name">
             <div v-if="own" class="own-row" :title="port.description"><TemplateSlot :content="own.content" :data="own.data" /></div>
-            <ObjectPort v-else :port="port" />
+            <ObjectPort v-else :port="port" :is-in-heading="toggle !== undefined && state?.said.includes(port.name)" />
           </template>
           <p v-if="shown.isLoaded.value && !shown.isGone.value && rows.length === 0 && !toggle && frame.card.ports === undefined" class="gone">It has nothing to show.</p>
         </TemplateSlot>

@@ -89,6 +89,21 @@ Plain elements get the look by themselves, as [today](main-frame.md#common-look)
 - **`--f1-control-fill`** is the colour of a switch that is on and of the filled part of a slider. A card sets it to the colour of its light.
 - **Firefox must be version 146 or newer,** from December 2025, and Safari 26, since the styles of F1 use `@scope`. In an older one, F1 works but has nearly no look. It was seen 2026-12-30 in Firefox 143, which was the one at hand.
 
+## Filters
+
+Every list is filtered in the same way, as the owner decided 2026-12-31: with `FilterChips`, a row of small buttons that each open a menu.
+
+- **The first two are always seen:** the [tag that the app groups by](framework-sdk.md#tags), such as the room, and the type. The rest are behind "More filters", unless they are used.
+- **One that is used is filled,** says what is chosen, as "Room: Kitchen", and has a cross. "Clear all" is there when several are used.
+- **One with only one value is left out,** and so is a value that gives nothing with what else is chosen, unless it is chosen itself.
+- **On a phone, they are in one row** that is moved sideways, so that the list has the height.
+- **The objects that only F1 needs are left out** of the Explorer and of what can be added to a dashboard, until the user chooses "Show also those of F1". A search looks in all of them. They are the [system objects](core-db.md#system-objects).
+
+## Buttons
+
+- **What makes something new is a filled button with an icon and what it makes,** such as "New dashboard". What is made more seldom beside it, such as a folder, is an `IconButton`.
+- **A button that has nothing to do is not there,** such as Deploy when nothing has changed. What stays is placed so that it does not move when others come and go.
+
 ## Dashboards
 
 - **The card of a lamp that is on** is lighter, in the colour of its light: its colour if it has one, or else its colour temperature. The card says the brightness and the colour temperature.

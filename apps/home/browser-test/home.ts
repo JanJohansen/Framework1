@@ -1,5 +1,5 @@
 import type { UpdateSource } from "@f1/core";
-import { saveConfiguration, startTestApp, type TestApp } from "@f1/browser-test";
+import { saveConfiguration, startTestApp, type Page, type TestApp } from "@f1/browser-test";
 import type { Client } from "@f1/sdk";
 import { pluginsOf, type App, type PluginPackage } from "@f1/server";
 import type { FakeTeamSpeak } from "@home/teamspeak/fake-teamspeak";
@@ -91,6 +91,23 @@ export async function startTestHome({ teamSpeak, mcpPort, withTemplate = false, 
     },
   };
 }
+
+/** Chooses a value in the row of filters in a part of the page, such as a room in `aside.left`, or leaves it when it is chosen. One that is behind "More filters" is taken out first. */
+export async function chooseFilter(page: Page, place: string, title: string, value: string): Promise<void> {
+  await openFilter(page, place, title);
+  await page.click(`${chipOf(place, title)} .menu label`, value);
+  await page.press("Escape");
+}
+
+/** Opens the menu of a filter, and returns its values, each with how many it would give where the list says so, as "Kitchen 2". */
+export async function openFilter(page: Page, place: string, title: string): Promise<string[]> {
+  await page.waitFor(`${place} .filter-chips`);
+  if (!(await page.evaluate(`document.querySelector(${JSON.stringify(chipOf(place, title))}) !== null`))) await page.click(`${place} .filter-chips .more`, "More filters");
+  await page.click(`${chipOf(place, title)} .open`);
+  await page.waitFor(`${chipOf(place, title)} .menu label`);
+  return page.evaluate(`[...document.querySelectorAll(${JSON.stringify(`${chipOf(place, title)} .menu label`)})].map((value) => [".label", ".count"].map((part) => value.querySelector(part)?.textContent.trim()).filter(Boolean).join(" "))`);
+}
+const chipOf = (place: string, title: string) => `${place} .chip[data-filter="${title}"]`;
 
 /** A device of the made-up Home Assistant, in the room with the given area. */
 function homeDevice(id: string, name: string, areaId: string) {

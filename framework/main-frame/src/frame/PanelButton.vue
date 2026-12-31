@@ -1,16 +1,18 @@
 <script setup lang="ts">
-/** Shows and hides a panel. The drawing shows on which side it is, and whether it is open. */
+/** Shows and hides a panel. The drawing shows on which side it is, and whether it is open. At the edge of the panel, it is a narrow handle with an arrow instead. */
 import { computed } from "vue";
+import { Icon } from "@f1/sdk/vue";
 import type { Side } from "./panels.ts";
 
-const { side } = defineProps<{ side: Side }>();
+const { side } = defineProps<{ side: Side; isAtEdge?: boolean }>();
 const isOpen = defineModel<boolean>({ required: true });
 const label = computed(() => `${isOpen.value ? "Hide" : "Show"} the ${side} panel`);
 </script>
 
 <template>
-  <button type="button" class="quiet panel-button" :aria-label="label" :title="label" @click="isOpen = !isOpen">
-    <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" aria-hidden="true">
+  <button type="button" class="quiet" :class="isAtEdge ? 'handle' : 'panel-button'" :aria-label="label" :title="label" @click="isOpen = !isOpen">
+    <span v-if="isAtEdge" class="arrow"><Icon :name="isOpen ? 'back' : 'forward'" /></span>
+    <svg v-else viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" aria-hidden="true">
       <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" />
       <rect :x="side === 'left' ? 1.5 : 10" y="2.5" width="4.5" height="11" :fill="isOpen ? 'currentColor' : 'none'" />
     </svg>
@@ -30,5 +32,33 @@ const label = computed(() => `${isOpen.value ? "Hide" : "Show"} the ${side} pane
 
 .panel-button:hover {
   color: var(--f1-text);
+}
+
+/* Narrow enough to be in the space around the content, and high enough to be hit. */
+.handle {
+  align-items: center;
+  background: var(--f1-raised);
+  border-radius: 0 var(--f1-radius) var(--f1-radius) 0;
+  color: var(--f1-quiet);
+  display: flex;
+  height: calc(var(--f1-step) * 14);
+  justify-content: center;
+  left: 0;
+  /* What it is in has no width of its own. */
+  max-width: none;
+  min-width: 0;
+  padding: 0;
+  position: absolute;
+  translate: 0 -50%;
+  width: calc(var(--f1-step) * 4);
+}
+
+.handle:hover:enabled {
+  background: var(--f1-accent);
+  color: var(--f1-on-accent);
+}
+
+.arrow {
+  flex: none;
 }
 </style>

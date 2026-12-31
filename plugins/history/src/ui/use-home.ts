@@ -10,6 +10,7 @@ const refreshWait = 100;
 export function useHome() {
   const f1 = useF1();
   const listed = f1.subscribe({ online: [true, false] });
+  const clients = f1.subscribe({ type: "client@1", online: [true, false] }, ["description"]);
   const recorded = f1.subscribe("f1/history:outputs._recorded.value") as Subscription<RecordedOutput[] | null>;
   const me = f1.subscribe(`client/${f1.name}`) as Subscription<LiveObject | undefined>;
   const typeNames = typeNamesFrom(f1);
@@ -19,10 +20,11 @@ export function useHome() {
   const refresh = () => {
     timer ??= setTimeout(() => {
       timer = undefined;
-      objects.value = objectsOf(listed.data, recorded.data ?? [], typeNames);
+      objects.value = objectsOf({ ...listed.data, ...clients.data }, recorded.data ?? [], typeNames);
     }, refreshWait);
   };
   listed.onChange(refresh);
+  clients.onChange(refresh);
   recorded.onChange(refresh);
   typeNames.onChange(refresh);
   listed.ready.then(() => {

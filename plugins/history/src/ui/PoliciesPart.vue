@@ -4,7 +4,7 @@ import { computed } from "vue";
 import { sizeText, type LiveObject, type Subscription } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
 import EarlierHistory from "./EarlierHistory.vue";
-import { roomOf, type HistoryObject } from "./overview.ts";
+import { inTheEnd, roomOf, type HistoryObject } from "./overview.ts";
 import PolicyList from "./PolicyList.vue";
 import TypeList from "./TypeList.vue";
 import type { Descriptions } from "./use-descriptions.ts";
@@ -27,7 +27,7 @@ const whole = computed(() => roomOf(outputs.value));
       <dl class="amounts" aria-label="How much room it takes">
         <div><dt>Recorded</dt><dd>{{ whole.recorded }} <small>outputs</small></dd></div>
         <div><dt>Takes now</dt><dd>{{ sizeText(whole.bytes) }}</dd></div>
-        <div><dt>In the end about</dt><dd>{{ sizeText(whole.expectedBytes) }}</dd></div>
+        <div v-if="inTheEnd(whole)"><dt>In the end about</dt><dd>{{ inTheEnd(whole) }}</dd></div>
       </dl>
       <p class="help">
         “In the end” is when everything has been recorded for as long as its policy keeps it, if it goes on changing as often as until now.

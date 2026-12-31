@@ -69,7 +69,8 @@ const move = (steps: number) => (size.value = withinLimits(size.value + steps * 
   margin: 0 -4px;
   touch-action: none;
   width: 9px;
-  z-index: 1;
+  /* Above the button that hides the panel, which begins at the edge, so that the edge can be dragged there too. */
+  z-index: 3;
 }
 
 .edge:hover,

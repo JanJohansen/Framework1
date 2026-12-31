@@ -150,7 +150,7 @@ test("New view begins with nothing chosen", async () => {
 test("views are organised in folders, renamed and found", async () => {
   await goTo("/browse:list=saved");
   await untilNames("Warmth", "Whole day");
-  await page.click(".tree .new button", "+ Folder");
+  await page.click(".tree .new button", "New folder");
   await write("Name of the new folder", "Kitchen");
   await untilNames("Warmth", "Whole day", "Kitchen");
   await choose("Whole day", "Move down");

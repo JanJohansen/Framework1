@@ -60,8 +60,8 @@ export interface ErrorSource {
 export type EnterAdministratorCode = (administratorCode: string) => Promise<void>;
 
 export interface ConnectionEvents {
-  /** The client is new or disabled, and nothing else happens until a user has approved or enabled it. */
-  onWaiting(enterAdministratorCode: EnterAdministratorCode, isDisabled: boolean): void;
+  /** The client is new, refused or disabled, and nothing else happens until a user has approved or enabled it. */
+  onWaiting(enterAdministratorCode: EnterAdministratorCode, isDisabled: boolean, isRefused: boolean): void;
   onPatch(id: string, data: unknown): void;
   /** Another client asks for something from an object that this client owns. */
   onRequest(id: string, data: unknown): void;
@@ -275,7 +275,7 @@ export async function openConnection({ url, ...client }: ClientSettings & { code
       case "waiting":
         state = "waiting";
         events.onState(state);
-        return events.onWaiting(enterAdministratorCode, message.disabled === true);
+        return events.onWaiting(enterAdministratorCode, message.disabled === true, message.refused === true);
       case "welcome":
         return welcome(message.time);
       case "reply": {

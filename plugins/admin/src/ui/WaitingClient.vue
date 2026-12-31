@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** A client that waits for approval, with what it can be recognised by. */
+/** A client that waits for approval, with what it can be recognised by. An administrator approves or refuses it. */
 import { ref } from "vue";
 import { Icon } from "@f1/sdk/vue";
 import { aboutClient, longestName, type ShownClient } from "./clients.ts";
@@ -8,7 +8,8 @@ import { useCalls } from "./use-calls.ts";
 const { client, canChange } = defineProps<{ client: ShownClient; canChange: boolean }>();
 const { call, problem } = useCalls(() => client.id);
 const name = ref("");
-const approve = (administrator: boolean) => call("approve", { administrator, ...(name.value.trim() && { name: name.value }) });
+const isAdministrator = ref(false);
+const approve = () => call("approve", { administrator: isAdministrator.value, ...(name.value.trim() && { name: name.value }) });
 </script>
 
 <template>
@@ -22,8 +23,9 @@ const approve = (administrator: boolean) => call("approve", { administrator, ...
     <strong v-if="client.code" class="code">{{ client.code }}</strong>
     <div class="choices">
       <input v-model="name" :aria-label="`Name of ${client.name}`" placeholder="Name, such as Tablet on the wall" autocomplete="off" :maxlength="longestName" :disabled="!canChange" />
-      <button type="button" :disabled="!canChange" @click="approve(true)">Approve as administrator</button>
-      <button type="button" class="primary" :disabled="!canChange" @click="approve(false)">Approve</button>
+      <label title="It can then approve others and change everything here"><input v-model="isAdministrator" type="checkbox" :disabled="!canChange" /> Is an administrator</label>
+      <button type="button" title="It is not let in, and nobody is asked about it again" :disabled="!canChange" @click="call('setRefused', { value: true })">Refuse</button>
+      <button type="button" class="primary" :disabled="!canChange" @click="approve">Approve</button>
     </div>
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
   </li>
@@ -82,7 +84,19 @@ button:not(.primary) {
   background: var(--f1-surface);
 }
 
-input {
+button:not(.primary):hover:enabled {
+  background: color-mix(in srgb, var(--f1-surface), var(--f1-text) 10%);
+}
+
+label {
+  align-items: center;
+  cursor: pointer;
+  display: flex;
+  gap: calc(var(--f1-step) * 2);
+  min-height: var(--f1-control);
+}
+
+.choices > input {
   flex: 1 1 14rem;
   min-width: 0;
 }
@@ -96,6 +110,10 @@ input {
   .code {
     grid-column: 1 / -1;
     text-align: center;
+  }
+
+  label {
+    flex: 1 0 100%;
   }
 
   .choices button {

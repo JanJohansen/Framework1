@@ -32,6 +32,7 @@ const definitionType = defineType({
 const makerType = defineType({
   name: "orchestrator.agent-definitions@1",
   names: { one: "Maker of agent definitions" },
+  isSystem: true,
   description: "Makes agent definitions",
   outputs: { made: { portType: "state", valueType: "number@1", name: "Made", description: "How many have ever been made. The number of one that is removed is not used again" } },
   calls: { create: { name: "Make an agent definition", description: "Returns its ID", forAdministrators: true, arguments: { name: { valueType: shortText }, ...fields }, result: "string@1" } },

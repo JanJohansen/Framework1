@@ -11,12 +11,13 @@ import { groupUnused, isLastAdministrator } from "./clients.ts";
 import PluginRow from "./PluginRow.vue";
 import RemoveClients from "./RemoveClients.vue";
 import { useAdministration } from "./use-administration.ts";
+import RefusedClients from "./RefusedClients.vue";
 import RunningVersion from "./RunningVersion.vue";
 import WaitingClient from "./WaitingClient.vue";
 
 const { path } = defineProps<{ path?: string }>();
 const changePath = useViewPath();
-const { own, isLoaded, waiting, approved, plugins, available, isAdministrator, hasNewVersion, canChange } = useAdministration();
+const { own, isLoaded, waiting, refused, approved, plugins, available, isAdministrator, hasNewVersion, canChange } = useAdministration();
 provideTemplateInside(AdminPartTemplate, AdminPart);
 /** The parts that other plugins have here. */
 const parts = useFills(AdminPartTemplate);
@@ -58,6 +59,7 @@ const open = computed(() => tabs.value.find(({ value }) => value === path)?.valu
             </tbody>
           </table>
           <p v-if="unused.length > 0"><button type="button" :disabled="!canChange" @click="isRemoving = true">Remove those not used …</button></p>
+          <RefusedClients v-if="refused.length > 0" :clients="refused" :can-change="canChange" />
           <RemoveClients v-if="isRemoving" :groups="unused" @close="isRemoving = false" />
         </section>
         <section class="card" aria-label="Plugins">

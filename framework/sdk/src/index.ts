@@ -48,6 +48,8 @@ export {
 export { isProtected, protectedBehind, protectedTag } from "./protected-objects.ts";
 export { defineTree, insideFolder, keepTree, nameFrom, treeCalls, type KeepTreeOptions, type Tree, type TreeFolder, type TreeItem, type TreeLeaf, type TreePlace, type TreeShape } from "./tree.ts";
 export type { Subscription } from "./subscriptions.ts";
+export { titleOfObject } from "./object-titles.ts";
+export { systemObjectsFrom } from "./system-objects.ts";
 export { tagFilters, tagsOf, tagsThatLead, tagsWithFewValues, tagValues, type TagFilter, type TaggedObject, type Tags } from "./tags.ts";
 export { compareNames, inWords, typeNamesFrom, typeNamesIn, type TypeNames } from "./type-names.ts";
 export { ownValueText } from "./known-value-types.ts";

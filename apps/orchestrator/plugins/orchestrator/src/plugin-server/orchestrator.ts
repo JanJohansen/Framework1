@@ -19,6 +19,7 @@ const day = 24 * 60 * 60 * 1000;
 const settingsType = defineType({
   name: "orchestrator.settings@1",
   names: { one: "Settings of the agents" },
+  isSystem: true,
   description: "What holds for all teams",
   config: {
     keepLogDays: { valueType: { type: "number@1", unit: "days", min: 1, step: 1 }, default: 30, name: "Keep the log for", description: "Older entries of what agents have done are removed" },
@@ -45,6 +46,7 @@ const whichEntries = {
 const logType = defineType({
   name: "orchestrator.log@1",
   names: { one: "Log of agents" },
+  isSystem: true,
   description: "Everything that agents have done",
   outputs: { entry: { portType: "event", valueType: "json@1", name: "Entry", description: "Something has begun or ended, and is saved" } },
   calls: {

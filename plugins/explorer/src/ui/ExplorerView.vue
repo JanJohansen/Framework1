@@ -6,6 +6,7 @@
  * Programs and Architecture are made only while one of them is open.
  */
 import { computed, onScopeDispose, ref, watch } from "vue";
+import { appFrom } from "@f1/sdk";
 import { TabsControl, useF1, useViewPath, ViewTemplate } from "@f1/sdk/vue";
 import ArchitectureView from "./ArchitectureView.vue";
 import LineDetails from "./LineDetails.vue";
@@ -77,7 +78,7 @@ function showOnly(group: LinkGroup) {
 function showOwned(owner: string) {
   go({ part: "objects", ownedBy: owner });
 }
-const list = useObjectList(rows);
+const list = useObjectList(rows, appFrom(f1).groupBy);
 // "Show what it owns" in Programs chooses the owner in the filters, so that the list shows exactly those objects.
 watch(
   () => location.value.ownedBy,
@@ -163,7 +164,6 @@ const rightTitle = computed(() => {
         :groups="programGroups"
         :selected="location.selection"
         :shows-disconnected="showsDisconnected"
-        :object-count="rows.length"
         :history="trafficHistory"
         @select="selectProgram"
         @update:shows-disconnected="showsDisconnected = $event"
@@ -214,7 +214,8 @@ const rightTitle = computed(() => {
       <ProgramDetails :program="selectedProgram" @owned="showOwned" />
     </template>
 
-    <template v-if="part === 'objects' && isLoaded" #footer>
+    <template v-if="part === 'programs' && isLoaded" #footer>{{ rows.length }} {{ plural(rows.length) }}</template>
+    <template v-else-if="part === 'objects' && isLoaded" #footer>
       {{ list.displayed.length === list.count ? list.count : `${list.displayed.length} of ${list.count}` }} {{ plural(list.count) }}
     </template>
   </ViewTemplate>

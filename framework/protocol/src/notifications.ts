@@ -90,7 +90,7 @@ export interface LoggedNotification {
   readonly isOngoing?: boolean;
 }
 
-const asSent = { value: "as-sent", name: "As sent" };
+const asSent = { value: "as-sent", name: "The source decides" };
 /** What an administrator can choose for a source. It is a part of the object and not of its type, since a released type cannot get more levels. */
 export const notificationSourceConfig = {
   enabled: { valueType: "boolean@1", default: true, name: "Enabled", description: "Whether it can show notifications" },

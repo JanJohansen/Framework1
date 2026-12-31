@@ -1,31 +1,15 @@
 import { inWords, tagsThatLead, tagsWithFewValues, typeNamesIn } from "@f1/sdk";
+import type { Filter, FilterValue } from "@f1/sdk/vue";
 import { titleOfUserTag, type ObjectRow } from "./objects.ts";
 
 /**
- * What the user has chosen in the left panel and typed in the search. Values in one group are alternatives, so an object
+ * What the user has chosen in the filters and typed in the search. Values in one group are alternatives, so an object
  * needs one of them, and the groups must all fit. The keys of `selection` are `owner`, `type`, or `tag:` and the name of a tag,
  * so that a tag called `type` cannot be mistaken for the type of an object.
  */
 export interface Query {
   readonly selection: Readonly<Record<string, readonly string[]>>;
   readonly search: string;
-}
-
-/** One value that the left panel shows, with how many objects there would be with it. */
-export interface FilterValue {
-  readonly value: string;
-  readonly label: string;
-  /** What the value really is, where the label is a name for it, such as `dimmable-light@1` for "Dimmable lamp". */
-  readonly hint?: string;
-  readonly count: number;
-  readonly isChosen: boolean;
-}
-
-/** A group of the left panel: the owner, the type, or one tag. */
-export interface FilterGroup {
-  readonly key: string;
-  readonly title: string;
-  readonly values: FilterValue[];
 }
 
 const ownerKey = "owner";
@@ -57,12 +41,13 @@ interface Index {
 const indexes = new WeakMap<readonly ObjectRow[], Index>();
 
 /**
- * Groups for the owner, the type, and each tag that has few values, in that order and with the tags sorted by name. A tag
+ * The filters: the tag that the app groups by, the type, the owner, and then each other tag that has few values, sorted by name. Each has every value that there is, also those that would give
+ * nothing now, which have the count 0. A tag
  * with a different value for nearly every object gets none, and neither does one that leads to other objects, since it is a link, which
  * one follows instead. The rule is that of the SDK, which every plugin uses, and the Explorer knows no names of tags. When `rows` are only some of the objects, give the `links` that are found
  * among all of them, since the objects that a tag leads to can be missing in `rows`.
  */
-export function groupsOf(rows: readonly ObjectRow[], query: Query, links: ReadonlySet<string> = linkKeysOf(rows)): FilterGroup[] {
+export function groupsOf(rows: readonly ObjectRow[], query: Query, { links = linkKeysOf(rows), groupBy }: { links?: ReadonlySet<string>; groupBy?: string } = {}): Filter[] {
   const index = indexOf(rows);
   const words = wordsOf(query.search);
   const searched = rows.map((_, number) => matchesSearch(index, number, words));
@@ -70,7 +55,8 @@ export function groupsOf(rows: readonly ObjectRow[], query: Query, links: Readon
   // What is chosen is always shown, also when the last object with it is gone, since the user could otherwise not see what hides the others.
   const chosenKeys = Object.keys(query.selection).filter((key) => query.selection[key]!.length > 0);
   const keys = new Set([...index.keys.filter((key) => !links.has(key)), ...chosenKeys]);
-  return [...keys].map((key): FilterGroup => {
+  const first = [tagPrefix + groupBy, typeKey].filter((key) => keys.has(key));
+  return [...new Set([...first, ...keys])].map((key): Filter => {
     // The counts leave out the group itself, so that choosing one value shows what the others would give.
     const counts = new Map<string, number>();
     const chosen = new Set(query.selection[key] ?? []);
@@ -82,10 +68,9 @@ export function groupsOf(rows: readonly ObjectRow[], query: Query, links: Readon
       for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
     });
     const values = [...domain]
-      .map((value): FilterValue => ({ value, ...labelOf(index, key, value), count: counts.get(value) ?? 0, isChosen: chosen.has(value) }))
-      .filter(({ count, isChosen }) => count > 0 || isChosen)
-      .sort((first, second) => compare(first.label, second.label));
-    return { key, title: index.titles.get(key) ?? titleOfKey(key), values };
+      .map((value): FilterValue => ({ value, ...labelOf(index, key, value), count: counts.get(value) ?? 0 }))
+      .sort((first, second) => compare(first.name, second.name));
+    return { key, title: index.titles.get(key) ?? titleOfKey(key), several: true, values };
   });
 }
 
@@ -119,11 +104,11 @@ export function filterRows(rows: readonly ObjectRow[], query: Query): ObjectRow[
   return [...matching.filter(inName), ...matching.filter((number) => !inName(number))].map((number) => rows[number]!);
 }
 
-/** What a value is called in the left panel. The owner and the type have names, and the value of a tag is shown as it is. */
-function labelOf({ ownerTitles, typeTitles }: Index, key: string, value: string): Pick<FilterValue, "label" | "hint"> {
-  if (key === ownerKey) return { label: ownerTitles.get(value) ?? value };
-  if (key === typeKey) return { label: typeTitles.get(value) ?? value, hint: value };
-  return { label: value };
+/** What a value is called. The owner and the type have names, and the value of a tag is shown as it is. */
+function labelOf({ ownerTitles, typeTitles }: Index, key: string, value: string): Pick<FilterValue, "name" | "hint"> {
+  if (key === ownerKey) return { name: ownerTitles.get(value) ?? value };
+  if (key === typeKey) return { name: typeTitles.get(value) ?? value, hint: value };
+  return { name: value };
 }
 
 /** The name of each type, by its ID. Two types with the same name also show their IDs, so that they can be told apart. */

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
 import type { Client, LiveObject } from "@f1/sdk";
 import type { Page } from "@f1/browser-test";
-import { startTestHome, waitForEntries, type TestHome } from "./home.ts";
+import { chooseFilter, startTestHome, waitForEntries, type TestHome } from "./home.ts";
 import { findTooSmall, findUnreadable } from "@f1/browser-test";
 
 // Groups, which find their objects by themselves and grow, and links to other pages.
@@ -56,14 +56,14 @@ test("a group is added with the filters that are chosen, and what it leaves out 
   const board = await make("Lamps", []);
   await show(board);
   await page.click(".toolbar button", "Edit");
-  await page.choose('.picker [aria-label="Type"]', "Lamps");
-  await page.choose('.picker [aria-label="Room"]', "Attic");
+  await chooseFilter(page, ".picker", "Type", "Lamps");
+  await chooseFilter(page, ".picker", "Room", "Attic");
   await page.waitUntilGone(".picker .name", "Hall lamp");
-  await page.click(".picker button", "+ Group");
+  await page.click(".picker button", "Group");
   await page.waitFor(".right", "Group");
   await page.waitFor(card("c1", "h2"), "Lamps, Attic");
   await page.waitFor(item("window", ".name"), "Window");
-  await page.choose('.right [aria-label="Room"]', "Room: all");
+  await page.click('.right [aria-label="Clear Room"]');
   await page.waitFor(item("hall", ".name"), "Hall lamp");
   // Each lamp has its own name for the port, and it is one choice for all that call it the same. The lamp in the hall has none.
   expect(await page.evaluate(`[...document.querySelectorAll(".right .ports label")].filter(({ textContent }) => textContent.includes("Level")).map(({ textContent }) => textContent.trim().replace(/\\s+/g, " "))`)).toHaveLength(1);
@@ -165,7 +165,7 @@ test("a link leads to another dashboard, also in full screen, or to any page", a
   const board = await make("Start", []);
   await show(board);
   await page.click(".toolbar button", "Edit");
-  await page.click(".picker button", "+ Page link");
+  await page.click(".picker button", "Page link");
   await page.waitFor(card("c1"), "Choose where it leads");
   await page.choose('.right [aria-label="Leads to"]', "Kitchen");
   await page.waitFor(card("c1", "a"), "Kitchen");
@@ -177,7 +177,7 @@ test("a link leads to another dashboard, also in full screen, or to any page", a
   await page.waitFor(card("c1", ".with-icon svg"));
   await page.waitUntilGone(card("c1", ".arrow"));
   expect(await textSize()).toBeGreaterThan(2 * usualSize);
-  await page.click(".picker button", "+ Page link");
+  await page.click(".picker button", "Page link");
   await page.waitFor(card("c2"));
   await page.choose('.right [aria-label="Leads to"]', "Another page");
   await page.type(".right input[inputmode]", "javascript:alert(1)");

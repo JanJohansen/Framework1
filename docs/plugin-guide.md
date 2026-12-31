@@ -96,6 +96,7 @@ It is put in `plugins` in the data folder of the app, which is `data/plugins` he
 - **The ID is what the thing keeps for ever,** such as its ID in the other system, and not its name. F1 puts the name of the plugin before it. It has no dot, colon or slash that was not put there on purpose. See [IDs](design/core-db.md#ids).
 - **The name is what people call the thing,** and is patched when it changes.
 - **A type of the plugin begins with its name:** `teamspeak.channel@1`. Use a [shared type](architecture.md#shared-types) when one fits, since others then know the object. Use both when a type of your own adds something. A type that several plugins of an app are to share goes in the SDK of the app, such as `@home/sdk`, and never in `@f1/sdk`, which only has types that F1 itself gives a meaning.
+- **A type whose objects only your plugin needs,** such as the one with its calls, has `isSystem: true`. Lists then leave them out until the user [asks for them](design/core-db.md#system-objects).
 - **A type says what people call it,** with `names: { one: "Lamp", several: "Lamps" }`. Filters, groups and the Explorer show it. Without it, they make a name from the ID. Names and descriptions can be improved at any time, without a new version of the type. A page gets them with `typeNamesFrom(f1)`, and never writes the ID of a type where people read it.
 - **A tag is for finding or linking,** such as `room`. The ID of another object in a tag, such as `part-of`, becomes a link both ways in the Explorer. A plugin that lists objects offers whatever tags there are, with `tagFilters` of [the SDK](design/framework-sdk.md#tags), and knows no tag by name.
 - **An object that is gone is removed.** One that cannot be reached for a while stays.
@@ -118,7 +119,7 @@ See `log.ts` of the orchestrator in `apps/orchestrator`, which has a SQLite file
 - **Say as much as is known of the value:** the unit, the limits and the choices. A list is `list@1` with `items`.
 - **An output is how it is, and an input is what was asked for.** The output changes only when the thing says so, never because somebody asked.
 - **What is not known has no value.** Remove it with `{ value: null }` instead of a guess, a 0 or an old value.
-- **A setting that is seldom changed** has `group: "setting"`.
+- **A setting that is seldom changed** has `group: "setting"`. What says how well something can be reached, such as its signal strength, has `group: "connection"`.
 - **Suggest `recording: true` only for what somebody would want to look back at,** and agree on it with the owner. Names of people are not recorded unless the owner chooses it. An administrator can choose any other output later. How long it is kept follows from the value type. See [choosing what is recorded](design/core-db.md#choosing-what-is-recorded).
 - **Patch only what has changed.** A patch changes only what is in it, also inside a value that is an object. A property that the value is not to have any more must therefore be `null`. A list is replaced as a whole.
 
@@ -152,6 +153,8 @@ Every object has a page in the Explorer, a node in a flow and a card on a dashbo
 - **What only an administrator decides,** and is more than settings, is a part of Admin: fill `AdminPartTemplate` from `@f1/admin-sdk`, as the plugin for [agents](design/mcp.md#on-the-page) does.
 - **Describe the ports that matter most first.** A card shows the first three from the start.
 - **A value that the usual controls do not suit,** such as a strength from 1 to 5, gets a value type with `defineValueType`, and [a control and a text](design/framework-and-apps.md#controls-for-value-types) with `defineValueLook`. Base it on the standard type that comes nearest, since that one's control is used without your plugin. The template has `strength` as the example.
+- **A list that can be filtered uses `FilterChips`** from `@f1/sdk/vue`, so that [filters](design/look.md#filters) are the same everywhere. Give the tag that the app groups by first, and then the type.
+- **What makes something new is a filled button** with the icon `add` and what it makes, with the class `with-icon`.
 - **Something that users organise in folders,** such as flows, saved views or dashboards, uses the tree of the SDK: `treeCalls` and `keepTree` in the plugin server, and `TreeControl` from `@f1/sdk/vue` on the page. See [a tree of folders](design/framework-sdk.md#a-tree-of-folders).
 - **Something that is drawn as nodes with lines,** such as a flow or a team, uses `DrawingArea` and `useDrawingView` from `@f1/sdk/vue`. See the [drawing area](design/drawing-area.md).
 - **Use the [common look](design/main-frame.md#common-look):** the controls of `@f1/sdk/vue`, and the variables, never a fixed colour or size, so that every [theme](design/look.md#themes) fits. The styles are `scoped`.

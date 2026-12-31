@@ -37,7 +37,7 @@ const rows = (): Promise<{ name: string; in: string | undefined; out: string | u
 test("the ports are in a card for what is controlled and one for what is read, with headings, and an input and an output with the same name share a row", async () => {
   await page.resize(1440, 900);
   await page.waitFor(".object .port .name", "Brightness");
-  expect(await page.evaluate(`[...document.querySelectorAll(".object [role=columnheader]")].filter((heading) => heading.checkVisibility()).map((heading) => heading.textContent)`)).toEqual(["Control", "Input", "Output", "Last day", "Measured", "Readings", "", "Output", "Last day", "Measured"]);
+  expect(await page.evaluate(`[...document.querySelectorAll(".object [role=columnheader]")].filter((heading) => heading.checkVisibility()).map((heading) => heading.textContent)`)).toEqual(["Control", "Input", "Output", "Last day", "Measured", "Connection", "", "Output", "Last day", "Measured"]);
   expect(await rows()).toEqual([{ name: "On", in: "On", out: "false" }, { name: "Brightness", in: "Brightness", out: "0%" }, { name: "Available", out: "true" } as never]);
   expect(await page.evaluate(`[...document.querySelectorAll(".object [role=tab]")].map((tab) => tab.textContent)`)).toEqual(["Control", "Links", "About"]);
   expect(await page.evaluate(`document.querySelector("main .content .object") !== null`)).toBe(true);
@@ -112,7 +112,7 @@ test("a phone and a narrow panel have the same table without the last two column
   await page.waitFor(".object .port .name", "Brightness");
   await page.resize(390, 900);
   await page.waitUntil("the width", "innerWidth === 390");
-  expect(await page.evaluate(`[...document.querySelectorAll(".object [role=columnheader]")].filter((heading) => heading.checkVisibility()).map((heading) => heading.textContent)`)).toEqual(["Control", "Input", "Output", "Readings", "", "Output"]);
+  expect(await page.evaluate(`[...document.querySelectorAll(".object [role=columnheader]")].filter((heading) => heading.checkVisibility()).map((heading) => heading.textContent)`)).toEqual(["Control", "Input", "Output", "Connection", "", "Output"]);
   expect(await page.evaluate(`new Set([...document.querySelectorAll(".object [role=tab]")].map((tab) => tab.offsetTop)).size`)).toBe(1);
   expect(await findTooSmall(page)).toEqual([]);
   expect(await findStickingOut(page)).toEqual([]);

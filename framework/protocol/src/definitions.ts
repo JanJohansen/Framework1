@@ -9,7 +9,7 @@ export function isTypeName(value: unknown): value is string {
 export type ValueType = string | { readonly type: string; readonly [option: string]: unknown };
 
 /** What a port can be, besides what the object is for. */
-export const portGroups = ["setting"] as const;
+export const portGroups = ["setting", "connection"] as const;
 export type PortGroup = (typeof portGroups)[number];
 
 export interface OutputDefinition {
@@ -19,7 +19,7 @@ export interface OutputDefinition {
   /** What people call it, such as `Power-on level`. Without it, the Explorer makes a name from the ID of the port. */
   readonly name?: string;
   readonly description?: string;
-  /** `setting` for a port that is a setting, such as a brightness after a power cut. Such ports are listed under a heading of their own. Left out for what the object is for. */
+  /** `setting` for a port that is a setting, such as a brightness after a power cut, and `connection` for how well the object is reached, such as the strength of its signal. Such ports are listed under headings of their own. Left out for what the object is for. */
   readonly group?: PortGroup;
   /** Whether the author suggests to record it. An administrator can decide something else, and how long it is kept follows from the value type. */
   readonly recording?: boolean;
@@ -32,7 +32,7 @@ export interface InputDefinition {
   /** What people call it, such as `Power-on level`. Without it, the Explorer makes a name from the ID of the port. */
   readonly name?: string;
   readonly description?: string;
-  /** `setting` for a port that is a setting, such as a brightness after a power cut. Such ports are listed under a heading of their own. Left out for what the object is for. */
+  /** `setting` for a port that is a setting, such as a brightness after a power cut, and `connection` for how well the object is reached, such as the strength of its signal. Such ports are listed under headings of their own. Left out for what the object is for. */
   readonly group?: PortGroup;
 }
 
@@ -49,7 +49,7 @@ export interface CallDefinition {
   /** What people call it, such as `Power-on level`. Without it, the Explorer makes a name from the ID of the port. */
   readonly name?: string;
   readonly description?: string;
-  /** `setting` for a port that is a setting, such as a brightness after a power cut. Such ports are listed under a heading of their own. Left out for what the object is for. */
+  /** `setting` for a port that is a setting, such as a brightness after a power cut, and `connection` for how well the object is reached, such as the strength of its signal. Such ports are listed under headings of their own. Left out for what the object is for. */
   readonly group?: PortGroup;
   readonly arguments?: { readonly [name: string]: ArgumentDefinition };
   /** The value type of what the caller gets. Left out when there is nothing to get. */
@@ -86,6 +86,8 @@ export interface TypeNaming {
 export interface Definition {
   /** Only on an object that represents a type of object. */
   readonly names?: TypeNaming;
+  /** Only on an object that represents a type of object: whether the objects are only there for F1 or a plugin to work, such as one that makes dashboards. Lists leave such objects out until somebody asks for them. */
+  readonly isSystem?: boolean;
   readonly inputs?: { readonly [name: string]: InputDefinition };
   readonly outputs?: { readonly [name: string]: OutputDefinition };
   readonly calls?: { readonly [name: string]: CallDefinition };

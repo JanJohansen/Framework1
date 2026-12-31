@@ -24,7 +24,12 @@ The owner has tried the most of it, 2026-12-29, and found that it works well. Th
 - **Each page in the new look,** above all the Explorer, Admin and a dashboard with lamps that are on, and the values in the heading of a group.
 - **What fails and what waits,** with the signs in the navigation, in the footer and on the bell.
 
-**Next: the owner answers the [evaluation of the pages](15.1-the-new-ui/tickets/11-the-pages-as-a-user-sees-them.md),** with yes or no to each of the 22 suggestions. The suggestion is to begin with 1, 2 and 3: clear buttons, the Explorer without the objects of F1 itself, and the same filters everywhere.
+**All 22 suggestions of the [evaluation of the pages](15.1-the-new-ui/tickets/11-the-pages-as-a-user-sees-them.md) are built** 2026-12-31, for F1, Home 1 and Agents 1, and are to be tried:
+
+- **The button that hides the left panel** is on the edge of the panel, so the title and the tabs [never move](15.1-the-new-ui/tickets/13-the-title-and-the-tabs-stay.md).
+- **[Clear buttons](15.1-the-new-ui/tickets/12-clear-buttons.md),** and [the same filters everywhere](15.1-the-new-ui/tickets/14-the-same-filters-everywhere.md), with the objects of F1 itself on request.
+- **[Less that distracts](15.1-the-new-ui/tickets/15-less-that-distracts.md)** and [the rest](15.1-the-new-ui/tickets/16-the-rest-of-the-suggestions.md), above all on a dashboard while it is edited, in Recording of History, and on a phone.
+- **[Refusing a client](15.1-the-new-ui/tickets/17-refusing-a-client.md)** that waits, in Admin.
 
 **To be tried first:** [the graph as an editor](14.1-the-orchestrator/tickets/18-the-graph-as-an-editor.md) in the [orchestrator of agents](14.1-the-orchestrator/spec.md), part 14.1, which is called Agents 1, built 2026-12-30. It is tried with `bun run agents`, and then `http://localhost:4300`. Qwen4 stays the model for agents, and the comparison with Muse-Glimmer has ended, as the owner decided the same day.
 

@@ -29,9 +29,9 @@ The top bar has the logo, the title and toolbar of the open view, and the icons 
 
 - **The frame belongs to F1** and is not a plugin. It works even if every plugin fails.
 - **A navigation column** on the far left selects the view of a plugin, or the admin page, as in VS Code. A plugin gives its icon and title.
-- **A left and a right panel**, which a view fills when it needs them. The user can resize and collapse them.
+- **A left and a right panel**, which a view fills when it needs them. The user can resize and collapse them. The button for the left one is on its edge, or at the left edge of the page when it is hidden, so that the title and the tabs never move. The owner asked for it, 2026-12-31.
 - **What a panel shows is up to the view.** The right panel is not always the property editor.
-- **A footer** shows the connection and the status of different things. At its right is the bell of the [notifications](notifications.md#on-the-page), whose popups are in a corner of the page. Both belong to the frame, so they work also when a plugin fails.
+- **A footer** shows the connection and the status of different things. At its right is the bell of the [notifications](notifications.md#on-the-page), whose popups are in a corner of the page. Both belong to the frame, so they work also when a plugin fails. On a phone, the footer is only there while something is wrong, and the bell is in the top bar.
 - **The frame is a template with named slots**, which plugins fill, like the [nodes in a flow](../architecture.md#when-one-plugin-builds-on-another).
 - **F1 provides a small set of its own components and a common look**, as a part of the SDK. A plugin is free to make a UI that looks entirely different.
 - **The UI of a plugin is trusted.** It has the same rights as the browser it runs in, so in the browser of an administrator it could approve a client. Accepted for now. It must be reconsidered before plugins from strangers are installed.
@@ -92,7 +92,7 @@ A plugin fills up to four templates. It can leave out any of them, so a plugin w
 | --- | --- | --- |
 | `f1.navigation@1` | `icon`, `badge` | Always |
 | `f1.view@1` | `left`, `toolbar`, the content, `right`, `footer` | While the view is open |
-| `f1.status@1` | The content | Always, in the footer |
+| `f1.status@1` | The content | Always, in the footer. On a phone only while something is wrong, which it says with `is-problem` |
 | `f1.tool@1` | `icon`, and the content of a small window | The icon always, in the top bar. The window when the icon is selected |
 
 ```vue
@@ -110,7 +110,7 @@ A plugin fills up to four templates. It can leave out any of them, so a plugin w
 - **The status and tools are sorted by the title of the plugin**, as the navigation is. The window of a tool is closed by its content with `close`, with Escape, or by a click outside it, and its content exists only while it is open.
 - **`edge-to-edge`** removes the space around the content, for a view such as the flow editor.
 - **`full-screen`** shows only the content of the view, without the top bar, the navigation, the panels and the footer. The view then has its own way back, and says itself when there is no connection. [Dashboards](dashboards.md#full-screen) use it.
-- **On a phone**, the navigation is at the bottom, a panel covers the view, and the toolbar has a line of its own. Panels are closed there when a view is opened, and opening one closes the other.
+- **On a phone**, the navigation is at the bottom, a panel covers the view, and the toolbar has a line of its own. Panels are closed there when a view is opened, and opening one closes the other. Both buttons for the panels are then in the top bar. The app has only its icon there, and a long title is cut off, so that the buttons stay on one line with them.
 - **The edge of a panel** is dragged, or moved with the arrow keys. A double click gives the usual size, and Enter collapses the panel.
 - **The browser remembers** the size of each panel for each view, and whether it is open. When the view decides that itself, only the size is remembered.
 
@@ -168,6 +168,7 @@ The code of the page loader is in `framework/main-frame/src/loader`, and that of
 | Needs a switch, a slider, a choice, a colour, or whatever fits a value type | Uses `SwitchControl`, `SliderControl`, `ChoiceControl`, `ColorControl` or `ValueControl` from `@f1/sdk/vue`, with `label`, `v-model` and `disabled`. The page provides them, so a change reaches every plugin at once, and so does [a control of the app](framework-and-apps.md#replacing-a-control). The styles of a plugin do not change them |
 | Has a value type of its own that needs another control | [Says how it looks](framework-and-apps.md#controls-for-value-types), and `ValueControl` uses it in all plugins |
 | Has several parts, or divides something into tabs | Uses `TabsControl` from `@f1/sdk/vue`, with `label`, `tabs` and `v-model`. The parts of a view are in the slot `toolbar`, and are then beside the title. A tab can have a sign |
+| Has a list that can be filtered | Uses `FilterChips` from `@f1/sdk/vue`, with `filters` and `v-model:chosen`. See [filters](look.md#filters) |
 | Has an icon, a button with only an icon, a sign of how serious something is, or something that fails | Uses [the components](look.md#components) `Icon`, `IconButton`, `LevelSign` and `ProblemText` |
 | Has something that the user organises in folders | Uses `TreeControl` from `@f1/sdk/vue`. See [a tree of folders](framework-sdk.md#a-tree-of-folders) |
 | Has something that is drawn as nodes with lines between them | Uses `DrawingArea` from `@f1/sdk/vue`. See the [drawing area](drawing-area.md) |
@@ -183,7 +184,7 @@ As built:
 
 - **The look covers** buttons, selects, text fields, checkboxes, radio buttons, switches, sliders, tables and `<h2>`. A switch is `SwitchControl`. An `<input type="checkbox" role="switch">` looks the same, but an app cannot replace it.
 - **A button is filled, and a field has a border and a dark inside,** so that they cannot be mistaken for each other. The owner found them too alike until 2026-12-26.
-- **Five classes are there for those who want them:** `primary` for the most important button, `danger` for one that removes something, `quiet` for one that looks like text, `card` for a box around what belongs together, and `card-heading` for its heading.
+- **Six classes are there for those who want them:** `primary` for the most important button, `danger` for one that removes something, `quiet` for one that looks like text, `card` for a box around what belongs together, `card-heading` for its heading, and `with-icon` for a button with an icon before its text.
 - **What is important is seen at once:** the headline is the largest, the heading of a section is bold, the name of a field is small and quiet, and a hint is small, quiet and thin.
 - **Two colours are for lines:** `--f1-border` is around what can be used and is easy to see, and `--f1-line` only divides, such as rows and cards.
 - **Each port type has a colour,** such as `--f1-event`, wherever ports are drawn. They are those of the [architecture](../architecture.md#flows).

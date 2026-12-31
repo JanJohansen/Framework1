@@ -7,7 +7,7 @@ import { useCard } from "./card-frame.ts";
 import FollowedValue from "./FollowedValue.vue";
 import { isPresent, type CardPort } from "../types/ports.ts";
 
-const { port } = defineProps<{ port: CardPort }>();
+const { port } = defineProps<{ port: CardPort; /** The heading of the card says the value already, so that it is not beside the slider too. */ isInHeading?: boolean }>();
 const { card, shown } = useCard();
 
 const object = computed(() => shown.object.value);
@@ -50,7 +50,7 @@ async function run() {
 </script>
 
 <template>
-  <div class="port" :class="{ slider: isSlider }" :title="port.description">
+  <div class="port" :class="{ slider: isSlider, 'in-heading': isInHeading }" :title="port.description">
     <button v-if="port.isCall" type="button" class="call" :disabled="!canAsk || isRunning" @click="run">{{ port.label }}</button>
     <template v-else>
       <span class="label">{{ port.label }}</span>
@@ -78,6 +78,11 @@ async function run() {
   min-height: var(--f1-control);
   /* The menu of a colour opens below it. */
   position: relative;
+}
+
+.in-heading {
+  --f1-slider-columns: minmax(0, 1fr);
+  --f1-slider-number: none;
 }
 
 /* Two fields below each other do not touch. */

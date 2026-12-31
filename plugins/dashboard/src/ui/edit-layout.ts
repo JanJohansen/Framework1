@@ -4,6 +4,19 @@ import { firstFreePlace, gap, laidOut, leastSize, movedTo, rowStep, type Box } f
 import type { Card, CardContent, Layout } from "../types/layout.ts";
 import { grown, ungrown, type RowsNeeded } from "./growing.ts";
 
+/** How many rows of the grid a card needs for a height in pixels. */
+export const rowsFor = (height: number) => Math.max(leastSize, Math.ceil((height + gap) / rowStep));
+
+/** Gives a card another height. One that has just been added is also placed again, since it may have room somewhere else now, or not where it is. */
+export function fitCard(layout: Layout, key: string, height: number, needed: RowsNeeded<Card> = nothingMore, isNew = false): Layout {
+  const seen = grown(layout.cards, needed, layout.columns);
+  const card = seen.find((each) => each.key === key);
+  if (!card) return layout;
+  if (!isNew) return moveCard(layout, key, { ...card, height }, needed);
+  const place = firstFreePlace(seen.filter((each) => each !== card), { width: card.width, height }, layout.columns);
+  return toSave(layout, seen.map((each) => (each === card ? { ...card, ...place } : each)), { key, height });
+}
+
 /** What can be changed about a card without moving it. A property that is `undefined` is removed. */
 export type CardChange = { readonly [Name in "name" | "ports" | "hides" | "look" | "output" | "hidesGraph" | "gauge" | "text" | "to" | "icon" | "textSize" | "find" | "leavesOut" | "each" | "headings" | "hidesName" | "values"]?: unknown };
 

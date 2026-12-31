@@ -34,6 +34,7 @@ const projectType = defineType({
 const makerType = defineType({
   name: "orchestrator.projects@1",
   names: { one: "Maker of projects" },
+  isSystem: true,
   description: "Makes a folder into a project, and gives it a Git repo if it has none",
   outputs: { made: { portType: "state", valueType: "number@1", name: "Made", description: "How many have ever been made. The number of one that is removed is not used again" } },
   calls: {

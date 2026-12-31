@@ -8,8 +8,8 @@ import { defineTemplate } from "./templates.ts";
 
 /** The icons of F1, by what they mean. */
 export type IconName =
-  | "add" | "back" | "bell" | "chart" | "check" | "close" | "configure" | "copy" | "dashboard" | "device" | "down" | "download" | "drop" | "flow" | "folder" | "forward" | "full-screen" | "history" | "lamp"
-  | "leave-full-screen" | "move" | "pause" | "power" | "redo" | "reload" | "remove" | "rename" | "search" | "shield" | "start" | "subtract" | "undo" | "upload" | "warmth" | "warning";
+  | "add" | "back" | "bell" | "chart" | "check" | "close" | "collapse" | "configure" | "copy" | "dashboard" | "device" | "down" | "download" | "drop" | "expand" | "flow" | "folder" | "forward" | "full-screen" | "group" | "heading" | "history" | "lamp"
+  | "leave-full-screen" | "move" | "new-folder" | "page-link" | "pause" | "power" | "redo" | "reload" | "remove" | "rename" | "search" | "shield" | "start" | "subtract" | "undo" | "upload" | "warmth" | "warning";
 
 /**
  * One of the icons of F1, such as `<Icon name="rename" />`. It has the colour of the text, and its size follows that of the text. A plugin that needs another drawing gives it in `path`, as lines

@@ -60,6 +60,13 @@ export function readTypeNaming(id: string, definition: unknown): TypeNaming | un
   return { one, ...(several !== undefined && { several }) };
 }
 
+/** Reads whether the definition of a type says that its objects are system objects. */
+export function readIsSystem(id: string, definition: unknown): boolean {
+  const isSystem = isRecord(definition) ? definition.isSystem : undefined;
+  if (isSystem !== undefined && typeof isSystem !== "boolean") throw new F1Error("invalid", `The definition of "${id}" is refused: "isSystem" must be true or false`);
+  return isSystem === true;
+}
+
 function readPort(part: keyof typeof portTypes, name: string, port: unknown, refuse: Refuse): unknown {
   const what = `the ${singular(part)} "${name}"`;
   if (!isRecord(port) || !portTypes[part].includes(port.portType as string)) {

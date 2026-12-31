@@ -256,7 +256,7 @@ test("on a phone, a flow can be looked at and moved around, but not changed", as
   await page.click(".toolbar button", "Discard");
   await untilDeployed();
   await page.resize(390, 800);
-  await page.waitUntilGone(".toolbar button", "Deploy");
+  await page.waitUntilGone(".toolbar button", "Undo");
   await page.click("button", "Show all");
   await page.standStill();
   await page.waitFor(`${node("Toggle")} .value`, "true");
@@ -274,7 +274,7 @@ test("on a phone, a flow can be looked at and moved around, but not changed", as
   await page.pinch(".canvas", 2);
   await page.waitUntil("the drawing to be twice as large", `Math.abs(parseInt(document.querySelector(".percent").textContent) - ${small * 2}) <= 2`);
   await page.resize(1440, 860);
-  await page.waitFor(".toolbar button", "Deploy");
+  await page.waitFor(".toolbar button", "Undo");
 });
 
 test("somebody who is not an administrator can look at everything, and change nothing", async () => {
@@ -283,7 +283,7 @@ test("somebody who is not an administrator can look at everything, and change no
   // F1 keeps the last browser that is an administrator.
   await flows.home.openAsAdministrator();
   await wall.call(`${own}:calls.setAdministrator`, { value: false });
-  await page.waitUntilGone(".toolbar button", "Deploy");
+  await page.waitUntilGone(".toolbar button", "Undo");
   await page.click(`${node("Script")} .head`);
   await page.waitFor("textarea");
   expect(await count(".details input:enabled, .details textarea:enabled, .details select:enabled, .left-panel [role=tab], .tree .icon, .tree summary, .tree .new, button[data-port]")).toBe(0);
@@ -291,7 +291,7 @@ test("somebody who is not an administrator can look at everything, and change no
   await page.press("ArrowRight");
   expect(await count(node("Script"))).toBe(1);
   await wall.call(`${own}:calls.setAdministrator`, { value: true });
-  await page.waitFor(".toolbar button", "Deploy");
+  await page.waitFor(".toolbar button", "Undo");
   expect(await count(".notice")).toBe(0);
 });
 

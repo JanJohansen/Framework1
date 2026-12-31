@@ -21,8 +21,8 @@ export interface PortDefinition {
   /** What it is called by itself, such as "Brightness". The device puts the name of the entity to it. */
   name: string;
   description: string;
-  /** Whether it is a setting. The device adds it, from what Home Assistant says of the entity. */
-  group?: "setting";
+  /** `connection` for the strength of its signal. The device adds `setting`, from what Home Assistant says of the entity. */
+  group?: "setting" | "connection";
   /** Whether it is suggested to record it. The device adds it to its outputs. */
   recording?: true;
 }
@@ -164,6 +164,9 @@ function show(entityId: string, { state, trouble }: KnownAboutEntity, callServic
   };
 }
 
+/** Whether the entity says how strong the signal of the device is. The quality of a Zigbee link has a unit of its own, and no class. */
+const isSignalStrength = ({ attributes }: EntityState) => attributes.device_class === "signal_strength" || attributes.unit_of_measurement === "lqi";
+
 /** What the state and attributes say about the ports: their value types, values and what can be asked of them. */
 function describe(entityId: string, state: EntityState, callService: CallService, lamp: LampControl): Description {
   const { parts, problem } = partsOfEntity(entityId, state, callService, lamp);
@@ -186,7 +189,7 @@ function describe(entityId: string, state: EntityState, callService: CallService
       described.onInput[port] = input.set;
     }
     if (output) {
-      described.definition.outputs[port] = { portType: "state", valueType: output.valueType, name, description: output.description };
+      described.definition.outputs[port] = { portType: "state", valueType: output.valueType, name, description: output.description, ...(isSignalStrength(state) && { group: "connection" }) };
       described.values[port] = output.value;
     }
     if (event) {

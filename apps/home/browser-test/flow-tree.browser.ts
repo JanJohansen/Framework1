@@ -31,7 +31,7 @@ async function write(label: string, name: string) {
 test("folders are made in folders, and flows in them", async () => {
   const { page, create } = flows;
   await create("Other");
-  await page.click(".tree .new button", "+ Folder");
+  await page.click(".tree .new button", "New folder");
   await write("Name of the new folder", "Home");
   await untilNames("Other", "Home");
   await choose("Home", "New folder");
@@ -98,7 +98,7 @@ test("a flow is disabled and enabled with a button in the tree, and both the tre
   await page.click(".tree .name", "Lights");
   await page.waitFor("header", "Lights");
   // There is nothing to disable yet.
-  expect(await count(".tree .icon")).toBe(0);
+  expect(await count('.tree [aria-label^="Disable"]')).toBe(0);
   await add("Blocks", "Toggle");
   await page.click(".toolbar button", "Deploy");
   await untilDeployed();

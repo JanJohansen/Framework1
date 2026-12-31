@@ -101,7 +101,7 @@ export async function startFlowHome(options?: TestHomeOptions): Promise<FlowHome
     untilSaved: () => untilStatus("Not deployed"),
     untilLinks: (count) => page.waitUntil(`${count} links`, `document.querySelectorAll("[data-link]").length === ${count}`),
     async create(name) {
-      await page.click(".tree .new button", "+ Flow");
+      await page.click(".tree .new button", "New flow");
       await page.type('[aria-label="Name of the new flow"]', name);
       await page.click(".tree form button", "Create");
       await page.waitFor("header", name);

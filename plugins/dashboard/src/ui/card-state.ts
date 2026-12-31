@@ -11,6 +11,8 @@ export interface StateOnCard {
   readonly light: string;
   /** Such as "On, 50 %, 2700 K". It is empty when nobody knows. */
   readonly text: string;
+  /** The names of the ports whose values are in the text while it is on, so that nothing else on the card needs to say them. */
+  readonly said: readonly string[];
 }
 
 /** The port that turns an object on and off, if it has one. */
@@ -34,6 +36,7 @@ export function stateOnCard(ports: readonly CardPort[], valueOf: (name: string) 
     isLamp,
     light: (colour && colorText(valueOf(colour.name))) ?? (isLamp ? lightOf(warmth && valueOf(warmth.name)) : "var(--f1-accent)"),
     text: typeof on !== "boolean" ? "" : isOn ? ["On", ...details].join(", ") : "Off",
+    said: [brightness, warmth].flatMap((each) => each?.name ?? []),
   };
 }
 

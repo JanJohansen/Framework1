@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import type { Client, LiveObject } from "@f1/sdk";
 import type { Page } from "@f1/browser-test";
-import { startTestHome, waitForEntries, type TestHome } from "./home.ts";
+import { chooseFilter, openFilter, startTestHome, waitForEntries, type TestHome } from "./home.ts";
 
 // What has a look as a node in a flow has the same one on a dashboard. The plugin template has made one for its tank, and knows nothing about dashboards.
 let home: TestHome;
@@ -88,9 +88,10 @@ test("what can be added is filtered by where it comes from, and a button is smal
   const board = await show([]);
   await page.click(".toolbar button", "Edit");
   await page.waitFor(".picker .name", "Boost");
-  const sources: string[] = await page.evaluate(`[...document.querySelectorAll('.picker [aria-label="From"] option')].map(({ textContent }) => textContent)`);
-  expect(sources).toEqual(expect.arrayContaining(["All plugins", "Plugin template", "Flows", "Home Assistant"]));
-  await page.choose('.picker [aria-label="From"]', "Flows");
+  const sources = await openFilter(page, ".picker", "From");
+  expect(sources).toEqual(expect.arrayContaining(["Plugin template", "Flows", "Home Assistant"]));
+  await page.press("Escape");
+  await chooseFilter(page, ".picker", "From", "Flows");
   await page.waitUntilGone(".picker .name", "Made-up tank");
   await page.click(".picker .name", "Boost");
   await page.waitFor(card("c1", ".press"), "Boost");

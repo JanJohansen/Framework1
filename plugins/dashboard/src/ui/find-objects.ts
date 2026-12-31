@@ -1,5 +1,5 @@
 /** What the list of what can be added is filtered by. An object says itself where it belongs, with its tags, so the names of the plugins are not needed. */
-import { compareNames, linkType, tagValues, type ObjectSummary } from "@f1/sdk";
+import { compareNames, linkType, tagValues, titleOfObject, type ObjectSummary } from "@f1/sdk";
 
 const distinct = (values: readonly string[]) => [...new Set(values)].sort(compareNames);
 
@@ -11,8 +11,13 @@ export function sourcesIn(listed: readonly ObjectSummary[], all: readonly Object
 
 /** Gives the name of a plugin or another client that owns something. */
 export function sourceNames(all: readonly ObjectSummary[]): (owner: string) => string {
-  const names = new Map(all.map(({ id, name }) => [id, name]));
-  return (owner) => names.get(`plugin/${owner}`) ?? names.get(`client/${owner}`) ?? (owner === "f1" ? "F1" : owner);
+  const byId = new Map(all.map((object) => [object.id, object]));
+  const nameOf = (id: string) => {
+    const object = byId.get(id);
+    const title = object && titleOfObject(object);
+    return title === id ? undefined : title;
+  };
+  return (owner) => nameOf(`plugin/${owner}`) ?? nameOf(`client/${owner}`) ?? (owner === "f1" ? "F1" : owner);
 }
 
 /** What an object on a card is, in words: a node that a flow has made, or anything else. It says where it belongs, since the card itself does not. */

@@ -1,4 +1,4 @@
-import type { Removable } from "@f1/protocol";
+import type { PortGroup, Removable } from "@f1/protocol";
 
 /** The name and version of a type. A type that belongs to a plugin begins with its name: `hue.lamp@1`. */
 export type TypeName = `${string}@${number}`;
@@ -119,8 +119,8 @@ export interface StateDefinition {
   /** What people call it, such as `Power-on level`. Without it, the Explorer makes a name from the ID of the port. */
   readonly name?: string;
   readonly description?: string;
-  /** `setting` for a port that is a setting, such as a brightness after a power cut. Such ports are listed under a heading of their own. Left out for what the object is for. */
-  readonly group?: "setting";
+  /** `setting` for a port that is a setting, such as a brightness after a power cut, and `connection` for how well the object is reached, such as the strength of its signal. Such ports are listed under headings of their own. Left out for what the object is for. */
+  readonly group?: PortGroup;
   /** `true` when it is worth recording. F1 finds how long it is kept from the value type. Otherwise, it is not recorded unless an administrator chooses so. Only for outputs. */
   readonly recording?: boolean;
 }
@@ -132,8 +132,8 @@ export interface EventDefinition {
   /** What people call it, such as `Power-on level`. Without it, the Explorer makes a name from the ID of the port. */
   readonly name?: string;
   readonly description?: string;
-  /** `setting` for a port that is a setting, such as a brightness after a power cut. Such ports are listed under a heading of their own. Left out for what the object is for. */
-  readonly group?: "setting";
+  /** `setting` for a port that is a setting, such as a brightness after a power cut, and `connection` for how well the object is reached, such as the strength of its signal. Such ports are listed under headings of their own. Left out for what the object is for. */
+  readonly group?: PortGroup;
   /** `true` when it is worth recording. F1 finds how long it is kept from the value type. Otherwise, it is not recorded unless an administrator chooses so. Only for outputs. */
   readonly recording?: boolean;
 }
@@ -144,8 +144,8 @@ export interface StreamDefinition {
   /** What people call it, such as `Power-on level`. Without it, the Explorer makes a name from the ID of the port. */
   readonly name?: string;
   readonly description?: string;
-  /** `setting` for a port that is a setting, such as a brightness after a power cut. Such ports are listed under a heading of their own. Left out for what the object is for. */
-  readonly group?: "setting";
+  /** `setting` for a port that is a setting, such as a brightness after a power cut, and `connection` for how well the object is reached, such as the strength of its signal. Such ports are listed under headings of their own. Left out for what the object is for. */
+  readonly group?: PortGroup;
 }
 
 /** Every object already has the output `error`, so a type cannot define it. */
@@ -167,8 +167,8 @@ export interface CallDefinition {
   /** What people call it, such as `Power-on level`. Without it, the Explorer makes a name from the ID of the port. */
   readonly name?: string;
   readonly description?: string;
-  /** `setting` for a port that is a setting, such as a brightness after a power cut. Such ports are listed under a heading of their own. Left out for what the object is for. */
-  readonly group?: "setting";
+  /** `setting` for a port that is a setting, such as a brightness after a power cut, and `connection` for how well the object is reached, such as the strength of its signal. Such ports are listed under headings of their own. Left out for what the object is for. */
+  readonly group?: PortGroup;
   /** Names that begin with `f1` are reserved, such as `f1Timeout`. */
   readonly arguments?: { readonly [name: string]: ArgumentDefinition } & { readonly [name: `f1${string}`]: never };
   /** The value type of what the caller gets. Left out when there is nothing to get. */
@@ -205,6 +205,11 @@ export interface TypeDefinition extends ObjectDefinition {
   readonly name: TypeName;
   /** What people call it, such as `{ one: "Lamp", several: "Lamps" }`. It can be changed without a new version. Without it, pages make a name from the ID. */
   readonly names?: { readonly one: string; readonly several?: string };
+  /**
+   * `true` when the objects are only there for F1 or the plugin to work, such as one that makes dashboards or holds the address of a server, and not something that the app is about. Lists leave them
+   * out until the user asks for them. It can be changed without a new version.
+   */
+  readonly isSystem?: boolean;
   readonly description?: string;
 }
 

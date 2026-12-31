@@ -1,12 +1,11 @@
 <script setup lang="ts">
 /**
- * The left panel of Objects: the search, a small button for each filter, and every object that matches, by name. Each has a dot, or a
+ * The left panel of Objects: the search, the filters, and every object that matches, by name. Each has a dot, or a
  * triangle when it is offline, and where it belongs, such as the room it is in. What the user has searched for and chosen is kept by the view, in `list`.
  */
 import { computed, nextTick, onMounted, useTemplateRef, watch } from "vue";
 import { appFrom, inWords } from "@f1/sdk";
-import { Icon, useF1 } from "@f1/sdk/vue";
-import FilterMenu from "./FilterMenu.vue";
+import { FilterChips, Icon, useF1 } from "@f1/sdk/vue";
 import { searchHint } from "./filters.ts";
 import { placeOf } from "./objects.ts";
 import type { ObjectList } from "./use-object-list.ts";
@@ -31,17 +30,18 @@ onMounted(showSelected);
   <div class="list">
     <header>
       <input v-model="list.search" type="search" aria-label="Search objects" :placeholder="`Search by ${searched} or ID`" :title="searchHint" />
-      <div class="filters">
-        <FilterMenu v-for="group in list.groups" :key="group.key" :group="group" @toggle="(value) => list.toggle(group.key, value)" />
-        <button v-if="list.isFiltered" type="button" class="quiet" @click="list.clear()">Clear</button>
-      </div>
+      <FilterChips v-model:chosen="list.chosen" :filters="list.groups" />
+      <label v-if="list.systemCount > 0 && !list.limitedTo" class="system" :title="list.mustShowSystem ? 'A search looks in all of them' : 'What F1 and its plugins need to work, such as clients, types and settings'">
+        <input type="checkbox" :checked="list.showsSystem || list.mustShowSystem" :disabled="list.mustShowSystem" @change="list.showsSystem = ($event.target as HTMLInputElement).checked" />
+        Show also those of F1 ({{ list.systemCount }})
+      </label>
       <p v-if="list.limitedTo" class="limited">
         Only the {{ list.count }} of “{{ list.limitedTo }}”. <button type="button" class="quiet" @click="list.showAll()">Show all objects</button>
       </p>
     </header>
     <p v-if="!isLoaded">Loading …</p>
-    <p v-else-if="list.count === 0">There are no objects.</p>
-    <p v-else-if="list.matchCount === 0">No object matches.</p>
+    <p v-else-if="list.count === 0">There are no objects yet.</p>
+    <p v-else-if="list.matchCount === 0">No object matches. <button v-if="list.isFiltered" type="button" class="quiet" @click="list.clear()">Clear the search and the filters</button></p>
     <ul v-else ref="objects" class="objects">
       <li v-for="row in list.displayed" :key="row.id" :class="{ offline: !row.online }">
         <button type="button" :title="row.description || undefined" :aria-current="row.id === selected ? 'true' : undefined" @click="emit('select', row.id)">
@@ -65,17 +65,27 @@ onMounted(showSelected);
 header {
   display: grid;
   gap: calc(var(--f1-step) * 2);
+  grid-template-columns: minmax(0, 1fr);
 }
 
-input {
+[type="search"] {
   width: 100%;
 }
 
-.filters {
+.system {
+  align-items: center;
+  color: var(--f1-quiet);
+  cursor: pointer;
   display: flex;
-  flex-wrap: wrap;
-  gap: calc(var(--f1-step) * 1.5);
-  position: relative;
+  font-size: var(--f1-text-small);
+  gap: calc(var(--f1-step) * 2);
+  min-height: 1.5rem;
+}
+
+@media (pointer: coarse) {
+  .system {
+    min-height: var(--f1-control);
+  }
 }
 
 p {

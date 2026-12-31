@@ -6,7 +6,7 @@ export interface CardPort {
   readonly label: string;
   readonly description?: string;
   /** Something that is seldom changed, which a card shows only when it is chosen. */
-  readonly isSetting: boolean;
+  readonly isAside: boolean;
   readonly input?: { readonly valueType: AnyValueType };
   readonly output?: { readonly valueType?: unknown; readonly isEvent: boolean };
   readonly isCall: boolean;
@@ -42,7 +42,7 @@ export function portsOf({ outputs, inputs, calls }: Pick<Described, "outputs" | 
   return [...values, ...withoutArguments.map(([name, call]): CardPort => ({ ...about(name, call), isCall: true }))];
 }
 
-const about = (name: string, { name: label, description, group }: AnyPort) => ({ name, label: label ?? labelOf(name), ...(description !== undefined && { description }), isSetting: group === "setting" });
+const about = (name: string, { name: label, description, group }: AnyPort) => ({ name, label: label ?? labelOf(name), ...(description !== undefined && { description }), isAside: group !== undefined });
 
 /**
  * The ports that a card shows: those that are `chosen`, or otherwise the first ones that the object has right now. A card of its own chooses by name. A group chooses by label,
@@ -50,7 +50,7 @@ const about = (name: string, { name: label, description, group }: AnyPort) => ({
  */
 export function shownPorts(ports: readonly CardPort[], chosen: readonly string[] | undefined, object: LiveObject | undefined): CardPort[] {
   if (chosen !== undefined) return [...new Set(chosen.flatMap((wanted) => ports.filter(({ name, label }) => name === wanted || label === wanted)))];
-  return ports.filter((port) => !port.isSetting && port.name !== contactPort && isPresent(port, object)).slice(0, usualCount);
+  return ports.filter((port) => !port.isAside && port.name !== contactPort && isPresent(port, object)).slice(0, usualCount);
 }
 
 /** What the look of a card does with the ports. The generic one does nothing. */

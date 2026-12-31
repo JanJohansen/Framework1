@@ -1,6 +1,6 @@
 # Audio routing and agents in flows
 
-**Agreed 2026-12-31, except one [open question](#to-decide). Nothing is implemented.** Covers audio input from any browser, audio output to any set of speakers, and agents as nodes in flows. It extends [speech](speech.md). Where each object runs is drawn in the [audio overview](sound-overview.md).
+**Agreed 2026-12-31. Nothing is implemented.** Covers audio input from any browser, audio output to any set of speakers, and agents as nodes in flows. It extends [speech](speech.md). Where each object runs is drawn in the [audio overview](sound-overview.md).
 
 The principle, from the owner: everything is a live object, an instance of one or more object types. An app such as Agents 1 is one composition of those objects, and a flow is another, more dynamic one. No type here is therefore made for one use case, such as a broadcast.
 
@@ -11,7 +11,7 @@ The names are the agreed ones. The last column says what exists today.
 | Object type | Role | Inputs and calls | Outputs | Today |
 | --- | --- | --- | --- | --- |
 | `audio.browser@1` | Device: the microphone and speaker of one browser | `audio`, `announcement`, `alarm`: streams | `microphone`: stream, `isTalking`: state | `speech.browser@1`, with one input, `speaker` |
-| `audio.global-talk-to-speak@1` | Router: the microphone of whichever browser is talking, and the reply back to the same browser | `reply`: stream. `start`, `stop`: calls | `microphone`: stream, `isActive`: state, `device`: state, the ID of the active browser | New |
+| `audio.global-push-to-talk@1` | Router: the microphone of whichever browser is talking, and the reply back to the same browser | `reply`: stream. `start`, `stop`: calls | `microphone`: stream, `isActive`: state, `device`: state, the ID of the active browser | New |
 | `audio.speaker-group@1` | Fan-out: one stream to several speakers | `audio`, `announcement`, `alarm`: streams | `isPlaying`: state | New |
 | `audio.player@1` | Source: plays an audio file or a URL, such as internet radio | `play`, `stop`: calls | `audio`: stream, `isPlaying`: state, `finished`: event | New |
 | `speech.speech-to-text@1` | Speech to text | `audio`: stream, `model`: state | `heard`: event, `isListening`: state | `speech.listener@1` |
@@ -25,7 +25,7 @@ The names are the agreed ones. The last column says what exists today.
 | --- | --- | --- |
 | `audio.browser@1` | One for each connected browser: `<client>/sound` | The page, automatically |
 | `speech.speech-to-text@1`, `speech.text-to-speech@1`, `speech.snippet@1`, `audio.player@1` | Any number | A user, in the flow editor or on the plugin's page |
-| `audio.global-talk-to-speak@1` | One for each destination, such as "Ask the house" | A user. Placed on any number of dashboards |
+| `audio.global-push-to-talk@1` | One for each destination, such as "Ask the house" | A user. Placed on any number of dashboards |
 | `audio.speaker-group@1` | "All browsers", whose members are all instances of `audio.browser@1`, and any number of groups with configured members, such as "Upstairs" | "All browsers" by the plugin, the others by a user |
 | `orchestrator.member@1` | One for each agent: `orchestrator/member-3` | A user, on the page Agents |
 
@@ -33,7 +33,7 @@ The names are the agreed ones. The last column says what exists today.
 
 **`audio.browser@1` is a device.** An instance is one specific browser, and a link from its `microphone` carries only what is said in that browser.
 
-**`audio.global-talk-to-speak@1` is a router.** It captures nothing itself. When its button is held on a dashboard, the page calls `start` with the ID of its own `audio.browser@1` instance. The router then subscribes to the `microphone` of that instance, and sends its `reply` to the `announcement` of the same instance.
+**`audio.global-push-to-talk@1` is a router.** It captures nothing itself. When its button is held on a dashboard, the page calls `start` with the ID of its own `audio.browser@1` instance. The router then subscribes to the `microphone` of that instance, and sends its `reply` to the `announcement` of the same instance.
 
 Both use a button, so the difference is only what a flow links to:
 
@@ -55,7 +55,7 @@ flowchart LR
   end
   subgraph server["F1 server"]
     subgraph audio["Plugin audio"]
-      M["Ask the house<br>audio.global-talk-to-speak@1"]
+      M["Ask the house<br>audio.global-push-to-talk@1"]
     end
     subgraph speech["Plugin speech"]
       L["House hears<br>speech.speech-to-text@1"]
@@ -142,6 +142,16 @@ flowchart LR
 
 A group only passes each input on to the same input of its members. Muted streams go on, so music continues where the broadcast is by then, and an announcement during an alarm is not heard. Another type of speaker, such as one in Home Assistant, must implement the priorities in its own plugin.
 
+**Streams with the same priority** on one browser, such as a reply and a broadcast announcement:
+
+| Input | When a second stream arrives |
+| --- | --- |
+| `audio` | It replaces the first |
+| `announcement` | It waits until the first is finished |
+| `alarm` | It is not played, and the first goes on |
+
+A stream input accepts one sender today, and refuses the second with `busy`, so this has to be implemented.
+
 **Several flows with announcements** use the same text-to-speech instance, whose `say` accepts any number of links and which queues the texts.
 
 **Constraints:**
@@ -160,7 +170,7 @@ A new generic plugin `audio` in `plugins/` defines the types for devices, routin
 | Type | Defined by | Instances owned by |
 | --- | --- | --- |
 | `audio.browser@1` | Plugin `audio` | The page in the browser, which has the microphone and the speaker |
-| `audio.global-talk-to-speak@1` | Plugin `audio` | The plugin server of `audio`, so it exists whether or not a browser is connected |
+| `audio.global-push-to-talk@1` | Plugin `audio` | The plugin server of `audio`, so it exists whether or not a browser is connected |
 
 **Migration.** Instances of `speech.speaker@1` and `speech.listener@1` are persistent, and flows have links to the input `speaker` of browsers. Both homes need a migration of the type names and of those links.
 
@@ -217,15 +227,10 @@ The owner, 2026-12-31:
 - The agent plugins become generic and are enabled in Home 1. Communication between F1 apps comes later, through a gateway.
 - Agents are exposed to flows without a separate opt-in for each agent.
 - An agent has the tools that a developer or administrator configures.
-- The router is an object of its own, `audio.global-talk-to-speak@1`. The text on its button is "Push to talk".
+- The router is an object of its own, `audio.global-push-to-talk@1`. The text on its button is "Push to talk".
 - Speaker targets are individual browsers, all browsers and configured groups. Groups by tag may come later.
 - The priorities are `audio`, `announcement` and `alarm`. An announcement lowers `audio`, and an alarm mutes both.
 - There is a separate plugin `audio`, and the two speech types get the names above.
 - An agent refers to a text-to-speech instance for Read aloud, with a default in `speech/settings`.
-- The design is settled before implementation.
-
-## To decide
-
-| Question | Recommendation |
-| --- | --- |
-| What happens when two streams have the same priority on the same browser, such as two announcements? A stream input accepts one sender, and refuses the second with `busy` | `announcement`: the second waits until the first is finished. `audio`: the latest replaces the one before it. `alarm`: the first goes on |
+- Streams with the same priority: the latest `audio` replaces the one before it, announcements wait for each other, and the first alarm goes on.
+- The order of implementation: the plugin `audio` with the migration, the router, groups and priorities, then the [overview page](sound-overview.md), then [roles](roles.md), then agents in flows and in Home 1.

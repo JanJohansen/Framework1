@@ -15,7 +15,7 @@ flowchart LR
   end
   subgraph server["F1 server"]
     subgraph audioIn["Plugin audio"]
-      R["audio.global-talk-to-speak@1<br>microphone, reply"]
+      R["audio.global-push-to-talk@1<br>microphone, reply"]
       PL["audio.player@1<br>audio"]
     end
     subgraph speech["Plugin speech"]
@@ -69,7 +69,7 @@ flowchart LR
   end
   subgraph server["F1 server"]
     subgraph audioIn["Plugin audio"]
-      R["Ask the house<br>audio.global-talk-to-speak@1"]
+      R["Ask the house<br>audio.global-push-to-talk@1"]
       P["Siren<br>audio.player@1"]
     end
     subgraph speech["Plugin speech"]

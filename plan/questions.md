@@ -8,8 +8,6 @@ What is not decided yet, and what must be investigated first. A question is remo
 | --- | --- | --- |
 | How do the words get [from a harness to a provider](../docs/design/model-providers.md#who-has-the-key): through an address that the object of the provider gives, or all through F1? | [Ticket 28](14.1-the-orchestrator/tickets/28-model-providers.md) of Agents 1 | The address, since Pi and all such programs know that interface already. The object is still in F1 |
 | Is Plapre 3, which speaks Danish, put off? It needs vLLM, and its makers do not say that it runs on Windows | [Ticket 15](16.2-speech/tickets/15-edda-and-plapre.md) of speech | Yes, since Danish is only nice to have, and VoxCPM2 and OmniVoice speak it |
-| What happens when [two streams have the same priority](../docs/design/talking.md#to-decide) on the same browser, such as two announcements? | Audio routing is built | Announcements wait for each other, the latest `audio` replaces the one before it, and the first alarm goes on |
-| In which order are they built? | Implementation starts | The plugin `audio` with the migration, routing and groups, the audio overview, roles, then agents in flows and in Home 1 |
 | Who may see and change which dashboards? Until then, everybody sees them and administrators change them | After the roles | Developers change them. Whether some are only for some is asked when somebody needs it |
 | Can calls and streams be recorded too? | Nothing | Decide after states and events work |
 | Can two clients exchange stream data directly? | Nothing | Decide when the server becomes a bottleneck |

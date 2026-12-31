@@ -34,8 +34,7 @@ test("the first load of about 3,000 objects is shown, and the footer counts them
 });
 
 test("typing a search shows what it finds, and only the first of many", async () => {
-  // The page still works through the messages of the objects for a while after the list has stopped growing.
-  await page.evaluate("new Promise((resolve) => requestIdleCallback(() => resolve()))");
+  // The page can still be working through the messages of the objects. It is not waited for until it is idle, since a browser on a busy computer may never be.
   // Each step is timed from the typing until the list shows what the search gives.
   const typedAt = async (text: string, expected: (rows: string[]) => boolean) => {
     const started = performance.now();

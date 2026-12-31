@@ -1,6 +1,6 @@
 # Roles design
 
-**Proposed 2026-12-31, and nothing of it is built.** The owner asked for it: there are only administrators and everybody else today, so flows are either for all or for nobody but administrators. All questions are [answered](#decided).
+**Agreed 2026-12-31, and nothing of it is built.** The owner asked for it: there are only administrators and everybody else today, so flows are either for all or for nobody but administrators. All questions are [answered](#decided).
 
 ## Three roles
 
@@ -47,7 +47,7 @@ Roles control access to instances of these types. No new type is needed.
 
 ## Protected objects
 
-An administrator or a developer marks an object as protected in About. The hub then refuses its inputs and calls from guests, and a card shows its values without controls. A link of a flow goes on working, since a developer has made it.
+An administrator or a developer marks an object as protected in About. It is the user tag `protected`, which already keeps [AI agents](mcp.md#what-is-protected) away from it. The hub then refuses its inputs and calls from guests, and a card shows its values without controls. A link of a flow goes on working, since a developer has made it.
 
 ## What changes in the code
 

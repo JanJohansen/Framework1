@@ -142,15 +142,21 @@ flowchart LR
 
 A group only passes each input on to the same input of its members. Muted streams go on, so music continues where the broadcast is by then, and an announcement during an alarm is not heard. Another type of speaker, such as one in Home Assistant, must implement the priorities in its own plugin.
 
-**Streams with the same priority** on one browser, such as a reply and a broadcast announcement:
+### Streams with the same priority
 
-| Input | When a second stream arrives |
+Such as a reply and an announcement in all browsers, at the same time in one browser:
+
+| Input | When a second stream becomes active |
 | --- | --- |
 | `audio` | It replaces the first |
-| `announcement` | It waits until the first is finished |
-| `alarm` | It is not played, and the first goes on |
+| `announcement`, `alarm` | It waits until the first has ended, and is then played |
 
-A stream input accepts one sender today, and refuses the second with `busy`, so this has to be implemented.
+- **A waiting stream is buffered** for up to 60 seconds, so a short message is played from its beginning, also when its source has finished meanwhile.
+- **One that is longer and still active** is not buffered further, and is played live from the moment that it is its turn. One that is longer and has ended is played with its last 60 seconds.
+- **Active** means from the first piece until the piece with the mark *end*, or until the stream is closed. A link keeps a stream open also while nothing is played.
+- **The inputs accept several senders.** A stream input accepts one today, and refuses the others with `busy`. That is changed in the protocol, for inputs that declare it.
+
+### More about output
 
 **Several flows with announcements** use the same text-to-speech instance, whose `say` accepts any number of links and which queues the texts.
 
@@ -232,5 +238,5 @@ The owner, 2026-12-31:
 - The priorities are `audio`, `announcement` and `alarm`. An announcement lowers `audio`, and an alarm mutes both.
 - There is a separate plugin `audio`, and the two speech types get the names above.
 - An agent refers to a text-to-speech instance for Read aloud, with a default in `speech/settings`.
-- Streams with the same priority: the latest `audio` replaces the one before it, announcements wait for each other, and the first alarm goes on.
+- Streams with the same priority: the latest `audio` replaces the one before it, announcements wait for each other, and so do alarms.
 - The order of implementation: the plugin `audio` with the migration, the router, groups and priorities, then the [overview page](sound-overview.md), then [roles](roles.md), then agents in flows and in Home 1.

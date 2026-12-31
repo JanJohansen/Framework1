@@ -6,6 +6,8 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 ## Next
 
+**To be implemented now is step 17,** which the owner agreed to 2026-12-31, in this order: [17.1 Audio](17.1-audio/spec.md), [17.2 the audio overview](17.2-audio-overview/spec.md), [17.3 roles](17.3-roles/spec.md) and [17.4 agents in flows](17.4-agents-in-flows/spec.md). It begins with [a stream input with several senders](17.1-audio/tickets/01-a-stream-input-with-several-senders.md). Two [questions](questions.md#to-decide) are open, about the decoder and about where the overview is, and neither blocks the first seven tickets.
+
 **What the owner asked for after having tried flows** is built 2026-12-31 and is to be tried after an update:
 
 - **[Speech in the flow editor](16.2-speech/tickets/16-speech-blocks-in-the-flow-editor.md)** works in both directions, as the owner confirmed 2026-12-31. Then [the voice became a list](16.2-speech/tickets/18-the-voice-is-chosen-from-a-list.md) everywhere, which is to be tried.
@@ -25,9 +27,7 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 - **The node Video** in flows, in Display: link the video of a camera to it. It can be a card on a dashboard, and so can the camera itself.
 - **The cameras of Home Assistant:** the video of a Reolink camera works in a flow, as the owner confirmed 2026-12-31. It no longer has to be turned on.
 
-**Three designs are agreed with the owner,** 2026-12-31, and none is implemented: [audio routing and agents in flows](../docs/design/talking.md), [roles](../docs/design/roles.md) and the [audio overview page](../docs/design/sound-overview.md). The order: the plugin `audio` with the migration, the router, groups and priorities, then the overview page, roles, and agents in flows and in Home 1. The spec and tickets of the plugin `audio` are not written yet.
-
-**Next** are [model providers](14.1-the-orchestrator/tickets/28-model-providers.md), when the owner has answered the [question](questions.md) about them. English is by far the most important language for speech, and Danish is nice to have, as the owner said 2026-12-31. Then comes [progress and words everywhere](15.1-the-new-ui/tickets/20-progress-and-words-everywhere.md), which is agreed.
+**After step 17** come [model providers](14.1-the-orchestrator/tickets/28-model-providers.md), when the owner has answered the [question](questions.md) about them. English is by far the most important language for speech, and Danish is nice to have, as the owner said 2026-12-31. Then comes [progress and words everywhere](15.1-the-new-ui/tickets/20-progress-and-words-everywhere.md), which is agreed.
 
 **What the owner found when speech was tried first** is built 2026-12-31, in the tickets [11](16.2-speech/tickets/11-what-the-owner-found.md) of speech and [19](15.1-the-new-ui/tickets/19-progress-tabs-and-words.md) of the UI. The generation of speech is good, and the PC serves both the language model and the voices.
 
@@ -88,6 +88,10 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 
 | Step | Part | Status |
 | --- | --- | --- |
+| **17. Audio, roles and agents in flows** | [17.1 Audio](17.1-audio/spec.md): devices, speaker groups, priorities, push to talk and playback | Not started |
+| | [17.2 Audio overview](17.2-audio-overview/spec.md): a drawing of all audio objects and where they run | Not started |
+| | [17.3 Roles](17.3-roles/spec.md): guest, developer and administrator, and protected objects | Not started |
+| | [17.4 Agents in flows](17.4-agents-in-flows/spec.md): agents in Home 1, linked in flows, with configured tools | Not started |
 | **16. Speech and streams** | [16.1 Streams](16.1-streams/spec.md): sound, and later video, goes from one object to another | Done |
 | | [16.2 Speech](16.2-speech/spec.md): a plugin that speaks and listens, with voices that are made on a page | To be tried |
 | | [16.3 Video](16.3-video/spec.md): cameras on dashboards, in flows and in the Explorer | To be tried |
@@ -138,10 +142,9 @@ The owner wants these later. Their order is not decided. Everything that is put 
 
 | # | What | Waits for |
 | --- | --- | --- |
-| 1 | Who may do what, for which there is a [proposal with roles](../docs/design/roles.md). Today every approved client can set every input and run every call, so anybody can turn off the freezer. An administrator should always be able to, and other users perhaps not. A tag on the object could say that it is protected | Other people than the owner use F1. Until then the owner accepts the risk, 2026-12-25 |
 | 2 | A faulty node: what a thread for each flow does not solve. See the [questions](questions.md#to-investigate) | An investigation |
 | 3 | A first small device, such as an ESP32 | A design discussion |
-| 4 | Access rules for dashboards: who may see and change which. The owner wants them, but not at first, 2026-12-26 | Dashboards, and together with 1 |
+| 4 | Access rules for dashboards: who may see and change which. The owner wants them, but not at first, 2026-12-26 | [Roles](17.3-roles/spec.md) work |
 | 5 | [Card types from plugins](../docs/design/card-types.md), part 10.4. The design is agreed, 2026-12-30. Put off by the owner, 2026-12-27 | The owner wants it |
 | 6 | Scripts that decide what a [page that fills itself](10.2-pages-that-fill-themselves/spec.md) shows | It is seen what its choices cannot do |
 | 7 | More types of cards for dashboards, such as pictures, and a gauge as a block in flows | The owner chooses which |

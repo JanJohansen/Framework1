@@ -1,4 +1,5 @@
 import type { PortGroup, Removable } from "@f1/protocol";
+import type { IncomingStream, OutgoingStream } from "./streams.ts";
 
 /** The name and version of a type. A type that belongs to a plugin begins with its name: `hue.lamp@1`. */
 export type TypeName = `${string}@${number}`;
@@ -151,8 +152,8 @@ export interface StreamDefinition {
 /** Every object already has the output `error`, so a type cannot define it. */
 export type OutputDefinitions = { readonly [name: string]: StateDefinition | EventDefinition | StreamDefinition } & { readonly error?: never };
 
-/** What others can ask an object for. The value is what was last asked for, and the output says how it is now. */
-export type InputDefinitions = { readonly [name: string]: StateDefinition };
+/** What others can ask an object for, or send to it. The value of a state is what was last asked for, and the output says how it is now. */
+export type InputDefinitions = { readonly [name: string]: StateDefinition | StreamDefinition };
 
 /** One of the named arguments of a call. */
 export interface ArgumentDefinition {
@@ -270,8 +271,18 @@ export type InputListener<Value> = (value: Value) => unknown;
  * what an input accepts, its value is `never`, so that the author has to say what to expect: `(value: unknown) => ...`.
  */
 export type InputListeners<Types extends readonly TypeReference[], Own> = {
-  [Name in keyof KnownInputs<Types, Own>]?: InputListener<Port<KnownInputs<Types, Own>, Name>>;
+  [Name in NamesOf<KnownInputs<Types, Own>, "state">]?: InputListener<Port<KnownInputs<Types, Own>, Name>>;
 } & IfOpen<Types, { [name: string]: InputListener<never> }, unknown>;
+
+/** The functions that can be given to `announce`, one for each stream input that the object has. */
+export type StreamInputListeners<Types extends readonly TypeReference[], Own> = {
+  [Name in NamesOf<KnownInputs<Types, Own>, "stream">]?: (stream: IncomingStream) => unknown;
+} & IfOpen<Types, { [name: string]: (stream: IncomingStream) => unknown }, unknown>;
+
+/** The same for its stream outputs. */
+export type StreamOutputListeners<Types extends readonly TypeReference[], Own> = {
+  [Name in NamesOf<KnownOutputs<Types, Own>, "stream">]?: (stream: OutgoingStream) => unknown;
+} & IfOpen<Types, { [name: string]: (stream: OutgoingStream) => unknown }, unknown>;
 
 /** What the owner can do with its inputs: correct one with a value, remove one with `null`, and return it with `{}`. */
 export type ChangedInputs<Types extends readonly TypeReference[], Own> = {

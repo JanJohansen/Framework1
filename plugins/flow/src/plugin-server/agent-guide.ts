@@ -35,6 +35,7 @@ A link is a text: "low.outputs.on > wait.inputs.on". It goes from an output to a
 - An output is a state, which always has a value, or an event, which happens.
 - A state can be linked to an input, and never to a call. The input follows it.
 - An event can start a call, and can set an input when it carries a value.
+- A stream, such as sound, can be linked only to an input that takes a stream with a common format, and an input takes only one. No block has streams, so they go from one object to another.
 - Nothing is converted, so the types of the values must match. A number does not fit a boolean. When both ends have a unit, it must be the same one.
 - An input can follow only one state. Use flow.or@1 or flow.and@1 to put several together.
 - A link sets an input when the state changes. A pump that somebody turns off by hand stays off until the state changes again. A state that gets the same value once more does nothing, so a script that counts readings does not see it.

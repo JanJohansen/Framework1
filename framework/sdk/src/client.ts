@@ -1,4 +1,4 @@
-import { addressOfOutput, F1Error, isRecord, readPath, type HistoryRequest as SentHistoryRequest, type PlainRecord } from "@f1/protocol";
+import { addressOfOutput, F1Error, isRecord, readPath, type HistoryRequest as SentHistoryRequest, type OpenedStream, type PlainRecord, type StreamFormat } from "@f1/protocol";
 import { completeSettings, type ClientSettings } from "./client-settings.ts";
 import { openConnection, type ConnectionState, type EnterAdministratorCode, type ErrorSource, type Request } from "./connection.ts";
 import { describeObject } from "./describe.ts";
@@ -8,6 +8,7 @@ import { createOwnedObjects } from "./owned-objects.ts";
 import { createOwnPlugin } from "./own-plugin.ts";
 import { idOfQuery, subscribeToQuery } from "./queries.ts";
 import { createScope, type Changes, type ErrorListener, type Scope } from "./scope.ts";
+import { connectStream } from "./streams.ts";
 import { callListener, createSubscriptions, type Subscription } from "./subscriptions.ts";
 
 /** JavaScript lets a timer with a longer time, in milliseconds, run out at once. It is more than 24 days. */
@@ -54,6 +55,7 @@ export async function connect({ onWaiting = writeCode, ...given }: Partial<Conne
     },
     onCall: owned.call,
     onHistory: owned.history,
+    onOpen: (address, opened) => owned.openStream(address, () => connectStream(settings.url, opened, () => connection.now())),
     onEmit: (address, event) => subscriptions.receiveEvent(address, event),
     onEventsLost: (address, count) => subscriptions.receiveLost(address, count),
     onSubscribe: owned.start,
@@ -131,6 +133,11 @@ export async function connect({ onWaiting = writeCode, ...given }: Partial<Conne
     return promise.finally(() => clearTimeout(timer));
   }
 
+  async function openStream(address: string, formats: readonly StreamFormat[] | undefined) {
+    const opened = (await request({ op: "open", address, ...(formats && { formats }) })) as OpenedStream;
+    return connectStream(settings.url, opened, () => connection.now());
+  }
+
   /** Sent again when the connection is back, if it is lost before F1 has answered. */
   function sendRemoval(id: string) {
     connection.request(
@@ -162,10 +169,10 @@ export async function connect({ onWaiting = writeCode, ...given }: Partial<Conne
   return createScope(
     {
       name,
-      announce(objectName, { whileNeeded = {}, onInput = {}, onCall = {}, onConfig, onHistory, ...given }) {
+      announce(objectName, { whileNeeded = {}, onInput = {}, onCall = {}, onConfig, onHistory, onStreamInput = {}, onStreamOutput = {}, ...given }) {
         const id = `${name}/${objectName}`;
         const object = { ...given, ...(onHistory && { givesHistory: true }) };
-        connection.send({ op: "set", address: id, data: owned.announce(id, withTypeNames(object), object, { whileNeeded, onInput, onCall, onConfig, onHistory }) });
+        connection.send({ op: "set", address: id, data: owned.announce(id, withTypeNames(object), object, { whileNeeded, onInput, onCall, onConfig, onHistory, onStreamInput, onStreamOutput }) });
         connection.decideLater(() => owned.startNeeded(id));
         return {
           id,
@@ -204,6 +211,7 @@ export async function connect({ onWaiting = writeCode, ...given }: Partial<Conne
         if (data !== undefined) await request({ op: "patch", address: id, data });
       },
       call: (address, given = {}) => call(address, given),
+      openStream,
       plugin: ownPlugin,
       get connection() {
         return connection.state;

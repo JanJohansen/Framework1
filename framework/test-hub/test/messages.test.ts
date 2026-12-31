@@ -143,7 +143,6 @@ test("an operation that is not built yet gives invalid, with a text that says so
   const notBuilt = { code: "invalid", message: expect.stringContaining("not built yet") };
   const unbuilt = [
     { op: "emit", address: "hue/lamp-3:outputs.pressed", age: 5000 },
-    { op: "open", address: "hue/lamp-3:outputs.video", formats: [] },
     { op: "subscribe", address: "IDX/?" },
     { op: "get", address: "IDX/type=?" },
     { op: "patch", address: "hue/lamp-3", data: { outputs: { on: { value: true, age: 5000 } } } },
@@ -153,8 +152,8 @@ test("an operation that is not built yet gives invalid, with a text that says so
     expect(await client.next()).toEqual({ op: "reply", request: 7, error: notBuilt });
   }
 
-  client.send({ op: "open", address: "hue/lamp-3:outputs.video" });
-  expect(await client.next()).toEqual({ op: "error", about: "open", address: "hue/lamp-3:outputs.video", error: notBuilt });
+  client.send({ op: "emit", address: "hue/lamp-3:outputs.pressed", age: 5000 });
+  expect(await client.next()).toEqual({ op: "error", about: "emit", address: "hue/lamp-3:outputs.pressed", error: notBuilt });
 });
 
 
@@ -167,6 +166,8 @@ test("a message with the wrong form gives invalid, and the connection goes on", 
     { op: "fly" },
     { op: "welcome" },
     { op: "get" },
+    { op: "open", address: "hue/lamp-3" },
+    { op: "open", address: "hue/lamp-3:outputs.video", formats: "h264" },
     { op: "set", address: "hue/lamp-3" },
     { op: "set", address: "hue/lamp-3", data: null },
     { op: "set", address: "hue/lamp-3:outputs", data: { type: ["lamp@1"] } },

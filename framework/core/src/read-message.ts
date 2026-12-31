@@ -1,6 +1,5 @@
 import { callIn, F1Error, isRecord, isReservedName, outputIn, parseAddress, type ClientMessage, type ErrorCode, type Hello, type HistoryRequest } from "@f1/protocol";
 
-const notBuilt = ["open"];
 /** What an owner can say about a call. Everything else is decided by the hub, or means that the owner has failed. */
 const errorsFromOwner: readonly unknown[] = ["failed", "invalid", "not-found"] satisfies ErrorCode[];
 
@@ -8,7 +7,6 @@ const errorsFromOwner: readonly unknown[] = ["failed", "invalid", "not-found"] s
 export function readMessage(message: unknown): ClientMessage {
   if (!isRecord(message) || typeof message.op !== "string") throw invalid("A message must be an object with an op");
   const { op, request, address, data, history } = message;
-  if (notBuilt.includes(op)) throw invalid(`"${op}" is not built yet`);
   if (request !== undefined && typeof request !== "number") throw invalid("request must be a number");
   if (op === "hello") return readHello(message);
   if (op === "reply") return readReply(message);
@@ -35,6 +33,8 @@ export function readMessage(message: unknown): ClientMessage {
       return { op, request, address, data };
     case "call":
       return readCall(address, request, data);
+    case "open":
+      return readOpen(address, request, message.formats);
     case "emit":
       return readEmit(address, request, message);
     default:
@@ -86,6 +86,14 @@ function readCall(address: string, request: number | undefined, data: unknown): 
   if (callIn(parseAddress(address).path) === undefined) throw invalid('"call" must have the address of a call, such as "acme/pump-3:calls.flush"');
   if (data !== undefined && !isRecord(data)) throw invalid('The data of a "call" must be an object with the arguments by their names');
   return { op: "call", request, address, data: data ?? {} };
+}
+
+function readOpen(address: string, request: number | undefined, formats: unknown): ClientMessage {
+  if (request === undefined) throw invalid('"open" must have a request number');
+  const { path } = parseAddress(address);
+  if (path.length !== 2 || !["inputs", "outputs"].includes(path[0]!)) throw invalid('"open" must have the address of an input or an output, such as "camera/door:outputs.video"');
+  if (formats !== undefined && !(Array.isArray(formats) && formats.every(isRecord))) throw invalid('"formats" of "open" must be a list of objects');
+  return { op: "open", request, address, ...(formats && { formats }) };
 }
 
 function readReply({ request, data, error }: Record<string, unknown>): ClientMessage {

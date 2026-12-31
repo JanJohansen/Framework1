@@ -61,7 +61,7 @@ async function problemsWithLinks(f1: Client, drawing: Drawing, known: ReadonlyMa
   const nodes = new Map(drawing.nodes.map((node) => [node.id, node]));
   const problems: string[] = [];
   const matched: { text: string; output: LinkableOutput; target: LinkableTarget }[] = [];
-  /** The inputs that follow a state already. */
+  /** The inputs that follow a state or a stream already. */
   const followed = new Set<string>();
 
   for (const link of drawing.links) {
@@ -84,9 +84,9 @@ async function problemsWithLinks(f1: Client, drawing: Drawing, known: ReadonlyMa
     const block = nodes.get(link.to.node)!;
     const refusal = isBlock(block) && output.valueType !== undefined ? find(block.type)?.refuses?.(standardTypeOf(output.valueType).type) : undefined;
     if (refusal !== undefined) say(refusal);
-    if (part !== "inputs" || output.portType !== "state") continue;
+    if (part !== "inputs" || output.portType === "event") continue;
     const address = `${link.to.node}.${link.to.port}`;
-    if (followed.has(address)) say("an input can follow only one state, and it has one already. Put something between them, such as flow.or@1");
+    if (followed.has(address)) say(output.portType === "stream" ? "an input can take only one stream, and it has one already" : "an input can follow only one state, and it has one already. Put something between them, such as flow.or@1");
     followed.add(address);
   }
 

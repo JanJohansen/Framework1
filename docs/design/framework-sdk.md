@@ -71,6 +71,31 @@ outputs: { inside: { portType: "state", valueType: temperature } }
 - **An event without a `valueType` carries no data.** Every other port must have one.
 - **A type can also be given by its name alone**, `type: ["acme.heat-pump@1"]`. TypeScript then accepts any output, but still checks those of the other types.
 
+## Streams
+
+Sound, video and files go through [streams](protocol.md#streams), which have a connection of their own.
+
+```ts
+f1.announce("microphone", {
+  type: microphone,
+  onStreamOutput: {
+    audio: (stream) => {
+      const stopRecording = record((sound) => stream.send(sound));
+      stream.onClosed(stopRecording);
+    },
+  },
+});
+
+const heard = await f1.receiveStream("sound/microphone:outputs.audio", [{ audio: "pcm-s16", sampleRate: 16000, channels: 1 }]);
+heard.onPiece(({ data, isEnd }) => { ... });
+```
+
+- **`onStreamOutput` and `onStreamInput` of `announce`** have a function for each stream port. It runs when somebody receives from the output or sends to the input, and gets the stream, with its `format`. One stream serves everybody that receives the same format.
+- **`f1.receiveStream(address, formats)` and `f1.sendStream(address, formats)`** open a stream of another object. They fail with `no-format` when the two have nothing in common, and `sendStream` with `busy` when somebody else sends to it.
+- **`send(data, { ts, canStart, isStartData, isEnd })`** sends a piece. Without the marks, it was recorded now, and a receiver can begin with it.
+- **`onPiece`** gets each piece, also those that came before it was called. **`onClosed`** tells that the stream has ended, whoever ended it, and `close` ends it.
+- **A stream belongs to its scope,** so one that a component has opened ends with the component. It is not opened again by itself when its object has been away, except on a link.
+
 ## Owning objects
 
 ```ts

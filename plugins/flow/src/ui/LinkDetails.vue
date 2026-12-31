@@ -18,6 +18,9 @@ const ends = computed(() =>
     return { word, which, others: others.map(({ address, label }) => ({ value: address, name: label })), node: end.node, title: viewAt(end)?.title ?? end.node, port: port?.label ?? labelOf(end.port.split(".")[1]!), portType: port?.portType };
   }),
 );
+/** A stream has no last value. Its link says whether it is open. */
+const isStream = computed(() => portOf(viewAt(link.from), link.from.port)?.portType === "stream");
+const isOpen = computed(() => editor.linkState(link).carried?.value === true);
 const carried = computed(() => {
   const { carried } = editor.linkState(link);
   const from = portOf(viewAt(link.from), link.from.port);
@@ -37,9 +40,15 @@ const carried = computed(() => {
         <ChoiceControl v-if="end.others.length > 0" :label="`Another port on ${end.title}`" :choices="end.others" :model-value="undefined" @update:model-value="(address) => editor.moveLinkEnd(link.id, end.which, String(address))" />
       </dd>
     </template>
-    <dt>Carried last</dt>
-    <dd v-if="carried"><span>{{ carried.text }}</span><small>{{ carried.time }}</small></dd>
-    <dd v-else><small>Nothing yet</small></dd>
+    <template v-if="isStream">
+      <dt>Stream</dt>
+      <dd><span>{{ isOpen ? "Open" : "Not open" }}</span></dd>
+    </template>
+    <template v-else>
+      <dt>Carried last</dt>
+      <dd v-if="carried"><span>{{ carried.text }}</span><small>{{ carried.time }}</small></dd>
+      <dd v-else><small>Nothing yet</small></dd>
+    </template>
   </dl>
 </template>
 

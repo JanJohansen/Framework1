@@ -42,7 +42,7 @@ test("an event sets an input when it carries a value, and a state never starts a
   expect(whyNotLinked(event("boolean@1"), input("boolean@1"))).toBeUndefined();
   expect(whyNotLinked(event(), input("boolean@1"))).toBe("The event carries no value that the input could get");
   expect(whyNotLinked(state("boolean@1"), call())).toBe("A state cannot start a call. Only an event can");
-  expect(whyNotLinked({ portType: "stream", valueType: "audio@1" }, call())).toBe("Streams cannot be linked yet");
+  expect(whyNotLinked({ portType: "stream", valueType: "audio@1" }, call())).toBe("A stream can only go to an input that takes a stream");
 });
 
 test("an event makes a call that needs nothing, or what the event carries", () => {

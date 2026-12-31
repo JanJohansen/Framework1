@@ -46,7 +46,7 @@ The mode Auto, sending anything to GitHub, a fence held by the operating system,
 | [16 The graph and the overview](tickets/16-the-graph-and-the-overview.md) | Done |
 | [17 A real team](tickets/17-a-real-team.md) | Done |
 | [18 The graph as an editor](tickets/18-the-graph-as-an-editor.md) | To be tried |
-| [19 Speech](tickets/19-speech.md) | Not started, and needs a design or an answer first |
+| [19 Speech](tickets/19-speech.md) | In [part 16.2](../16.2-speech/spec.md#tickets), ticket 09 |
 | [20 Claude Code and Copilot](tickets/20-claude-code-and-copilot.md) | Not started, and needs a design or an answer first |
 | [21 A project from nothing](tickets/21-a-project-from-nothing.md) | Done |
 | [22 Whole numbers in the settings](tickets/22-whole-numbers-in-the-settings.md) | Done |

@@ -9,6 +9,9 @@ import { grid, type Box, type Place } from "@f1/sdk/vue";
 
 export type PortType = "state" | "event" | "call" | "stream";
 
+/** Whether an input can have only one link from an output of this type, while it can have any number from events. */
+export const isFollowed = (portType: string | undefined) => portType === "state" || portType === "stream";
+
 /** One port as it is drawn on a node. */
 export interface PortView {
   /** As in the drawing, such as `outputs.on`. */

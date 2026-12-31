@@ -293,19 +293,11 @@ Read a file, write a file, find in files, and run a command. They are in the SDK
 
 ## Speech
 
-A button is held to talk to any agent, and the answer is heard. It is in English, the models run at home, and it comes after the first team.
-
-| | Model | Runs on |
-| --- | --- | --- |
-| Speech to text | NVIDIA Parakeet-TDT 0.6B v2, int8, through sherpa-onnx | Processor |
-| Text to speech | OmniVoice | Graphics card |
-| Text to speech, when the graphics card has no room | Kyutai Pocket TTS, 100M | Processor |
-
-Each is a plugin with a shared type for each direction, so that another model can take its place. Unsloth on the owner's computer also lists OmniVoice, so it may be able to run it. That has not been tried.
+A button is held to talk to any agent, and the answer is heard, in English or Danish. The models run at home, in the plugin [speech](speech.md), which Home 1 has too.
 
 ## Where the framework may lack something
 
-- **A conversation** grows while it is written, and an output is a whole value. Sending only what is new may need [streams](../architecture.md), which are designed and not built. Sound needs them too, or is sent in pieces over HTTP.
+- **A conversation** grows while it is written, and an output is a whole value. Sending only what is new may need [streams](protocol.md#streams), which sound uses.
 - **The graph** should look and work like the flow editor. That one belongs to a plugin, so what both need would move to the SDK.
 
 ## In which order

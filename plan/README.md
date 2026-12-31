@@ -51,6 +51,8 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 
 | Step | Part | Status |
 | --- | --- | --- |
+| **16. Speech and streams** | [16.1 Streams](16.1-streams/spec.md): sound, and later video, goes from one object to another | Done |
+| | [16.2 Speech](16.2-speech/spec.md): a plugin that speaks and listens, with voices that are made on a page | Being built |
 | **15. A new UI** | [15.1 The new UI](15.1-the-new-ui/spec.md): more modern and unified, with themes, and without a UI library | To be tried |
 | **14. An orchestrator of agents** | [14.1 The orchestrator](14.1-the-orchestrator/spec.md): an app that shows and controls AI agents, alone or in teams | To be tried |
 | **13. A framework for any app** | [13.1 The framework and apps](13.1-the-framework-and-apps/spec.md): the framework knows nothing about homes, the home automation app Home 1 is built on top of it, and plugins are found and then added by an administrator. The design is agreed | Done |
@@ -100,7 +102,7 @@ The owner wants these later. Their order is not decided. Everything that is put 
 | --- | --- | --- |
 | 1 | Who may do what. Today every approved client can set every input and run every call, so anybody can turn off the freezer. An administrator should always be able to, and other users perhaps not. A tag on the object could say that it is protected | Other people than the owner use F1. Until then the owner accepts the risk, 2026-12-25 |
 | 2 | A faulty node: what a thread for each flow does not solve. See the [questions](questions.md#to-investigate) | An investigation |
-| 3 | A first small device, such as an ESP32, and streams | A design discussion |
+| 3 | A first small device, such as an ESP32 | A design discussion |
 | 4 | Access rules for dashboards: who may see and change which. The owner wants them, but not at first, 2026-12-26 | Dashboards, and together with 1 |
 | 5 | [Card types from plugins](../docs/design/card-types.md), part 10.4. The design is agreed, 2026-12-30. Put off by the owner, 2026-12-27 | The owner wants it |
 | 6 | Scripts that decide what a [page that fills itself](10.2-pages-that-fill-themselves/spec.md) shows | It is seen what its choices cannot do |
@@ -123,6 +125,9 @@ The owner wants these later. Their order is not decided. Everything that is put 
 | 26 | Removing `apps/server`, which leads an F1 from before 2026-12-29 to where the program is now when it gets a new version | No home runs such an old version |
 | 28 | How the [prototype of the orchestrator](14.1-the-orchestrator/tickets/01-a-prototype-of-what-is-seen.md) looks. The owner finds so far that it works well, and lets another agent look at the visual side, 2026-12-30 | The owner brings what that agent finds |
 | 31 | A complete refactor of the UI with a UI library for the general things, such as buttons, texts, small popups and badges, so that F1 is much more modern, attractive and unified, and with themes to choose from. The owner wants it, 2026-12-30, and does not mean the flow editor, which needs no library. It replaces the [decision from 2026-12-24](5.5-the-look-of-the-ui/spec.md#decisions) to use none. Number 28 can be a part of it. The owner decided the same day: a theme is a set of colours, corners, spacing and font that each person chooses for their browser, in dark and in light, and an app says which one it begins with. The library is chosen by looking at the same real pages of F1, made with two or three of them. Another agent gives a third opinion on the choice | New research |
+| 32 | Video from Home Assistant, such as that of the Reolink cameras, on a dashboard. [Streams](16.1-streams/spec.md) are prepared for it. The owner, 2026-12-31 | The owner wants it |
+| 33 | Speech through the speakers in Home Assistant, which is a new thing for F1 to do in the home. The owner, 2026-12-31 | [Speech](16.2-speech/spec.md) works |
+| 34 | Listening without a button. The owner wants only hold to talk at first, 2026-12-31 | [Speech](16.2-speech/spec.md) works |
 | 27 | [A fence](../docs/research/fencing-agents.md) held by the operating system around the commands of agents. The design is prepared for it, as the owner decided 2026-12-29 | Agents are to run commands without asking |
 
 Small things that can be done at any time:

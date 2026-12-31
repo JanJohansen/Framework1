@@ -218,7 +218,7 @@ A call without `result` gives the caller `null`. Names of arguments that begin w
 | `video@1` | `formats` that are offered, such as resolutions and frame rate. Can include sound. For streams |
 | `bytes@1` | `format`. For streams of any other type |
 
-When a source offers several formats, [the receiver chooses one](design/protocol.md#streams) when it opens the stream.
+When a source offers several formats, [the receiver chooses one](design/protocol.md#streams) when it opens the stream. Sound without compression is `{ audio: "pcm-s16", sampleRate: 48000, channels: 1 }`: 16-bit whole numbers, little-endian.
 
 - **A default value is allowed for configuration, inputs and arguments, but not for outputs.** An output with a default would look like a real measurement.
 - **The owner checks the values it receives.** See [Configuration](design/core-db.md#configuration).

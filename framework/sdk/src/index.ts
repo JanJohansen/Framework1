@@ -57,3 +57,5 @@ export { exactDurationText, valueText, valueTypeText } from "./value-texts.ts";
 export { colorText, colorValue, controlFor, standardTypeOf, type AnyValueType, type ControlType, type RgbColor, type StandardValueType } from "./value-types.ts";
 export { isForRole, isHigher, levelOf, notificationLevels, notificationSourceConfig, type LoggedNotification, type NotificationGiven, type NotificationLevel, type NotificationLevelName, type NotificationTarget } from "@f1/protocol";
 export { addressOfOutput, applyPatch, describedConfig, F1Error, linkType, problemWithValue, readLinkEnds, replacingPatch, recordingDecision, whyNotLinked, type ConfigDefinition, type CompactedEntry, type EarlierHistory, type ErrorCode, type History, type HistoryEntry, type HistoryPeriod, type InputState, type LinkableOutput, type LinkableTarget, type LiveObject, type ObjectPatch, type ObjectSummary, type ValueGroup, type OutputState, type RecordedOutput, type RecordingChoices, type RecordingDecision } from "@f1/protocol";
+export type { IncomingStream, OutgoingStream, PieceOptions } from "./streams.ts";
+export type { StreamFormat, StreamPiece } from "@f1/protocol";

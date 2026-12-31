@@ -1,4 +1,4 @@
-import { colorText, labelOf, ownValueText, standardTypeOf, type Described, type LiveObject, type OutputState, type Subscription } from "@f1/sdk";
+import { colorText, labelOf, ownValueText, standardTypeOf, valueTypeText, type Described, type LiveObject, type OutputState, type Subscription } from "@f1/sdk";
 
 /** Which part of the object a line is from. */
 export type PortRole = "output" | "input" | "call";
@@ -33,6 +33,8 @@ export interface PortLine {
   readonly color?: string;
   /** Milliseconds since 1970 in UTC, when the value was measured or set. */
   readonly time?: number;
+  /** Only for a stream, which has no value: what is in it, such as "audio as pcm-s16, 48 kHz, mono". */
+  readonly streamText?: string;
   /** An event, or an on-demand value: it is sent only while somebody follows it, which the page does while the object is open. */
   readonly isFollowable: boolean;
   /** An event is not kept by F1, so the page lists what was followed instead of a value. */
@@ -200,6 +202,7 @@ function linesOf(role: PortRole, described: Record<string, DescribedPort> | unde
     const definition = described?.[name];
     const state = present[name];
     const isEvent = role === "output" && definition?.portType === "event";
+    const isStream = definition?.portType === "stream";
     const color = standardTypeOf(definition?.valueType).type === "rgb-color@1" ? colorText(state?.value) : undefined;
     const own = ownValueText(state?.value, definition?.valueType);
     const choices = choiceNamesOf(definition?.valueType);
@@ -209,7 +212,8 @@ function linesOf(role: PortRole, described: Record<string, DescribedPort> | unde
       role,
       description: definition?.description,
       ...(definition?.group !== undefined && { group: definition.group }),
-      isPresent: state !== undefined || isEvent,
+      isPresent: state !== undefined || isEvent || isStream,
+      ...(isStream && { streamText: valueTypeText(definition.valueType) }),
       value: own ?? color ?? choices.get(state?.value) ?? (state?.value === undefined ? undefined : textOf(state.value)),
       ...(color && { color }),
       ...(choices.size > 0 && { choices }),

@@ -2,7 +2,7 @@ import { whyNotLinked, type LinkableOutput, type LinkableTarget } from "@f1/sdk"
 import { isBlock, isSameData, type DrawnEnd, type DrawnLink, type DrawnNode, type Drawing } from "../types/drawing.ts";
 import type { Ports } from "../types/object-description.ts";
 import { withChosenPorts } from "./edit-drawing.ts";
-import { labelOf, portsOf, type PortView } from "./node-view.ts";
+import { isFollowed, labelOf, portsOf, type PortView } from "./node-view.ts";
 
 export type { Ports };
 
@@ -22,17 +22,17 @@ export const definitionAt = (ports: Ports | undefined, { port }: DrawnEnd): Defi
   const [part, name] = port.split(".") as [keyof Ports, string];
   return ports?.[part]?.[name] as Definition | undefined;
 };
-const isState = (definition: Definition | undefined) => definition !== undefined && "portType" in definition && definition.portType === "state";
+const isFollowing = (definition: Definition | undefined) => definition !== undefined && "portType" in definition && isFollowed(definition.portType);
 
 /**
- * The ports on this side of an object that can be linked to `other`, which is the port at the other end. An input that follows a state already, as `isTaken`
+ * The ports on this side of an object that can be linked to `other`, which is the port at the other end. An input that follows a state or a stream already, as `isTaken`
  * says, cannot follow another one.
  */
 export function fittingPorts(ports: Ports, side: PortView["side"], other: Definition, findValueType?: FindValueType, isTaken: (address: string) => boolean = () => false): PortView[] {
   return portsOf(ports).filter(({ side: own, definition, address, portType }) => {
     if (own !== side) return false;
     const [output, target] = side === "output" ? [definition, other] : [other, definition];
-    if (side === "input" && portType === "state" && isState(other) && isTaken(address)) return false;
+    if (side === "input" && isFollowed(portType) && isFollowing(other) && isTaken(address)) return false;
     return whyNotLinked(output as LinkableOutput, target as LinkableTarget, findValueType) === undefined;
   });
 }
@@ -61,14 +61,14 @@ export function replaceObject(drawing: Drawing, ids: ReadonlySet<string>, { obje
   type MovingEnd = (typeof ends)[number];
 
   const found = new Map<MovingEnd, string>();
-  /** The inputs that follow a state now, by node and port. */
+  /** The inputs that follow a state or a stream now, by node and port. */
   const taken = new Set<string>();
-  const carriesState = ({ other, before }: MovingEnd) => (other ? isState(other) : isState(before));
+  const carriesFollowed = ({ other, before }: MovingEnd) => isFollowing(other ?? before);
   function fits(end: MovingEnd): PortView[] {
     const isTaken = (address: string) => taken.has(`${end.node} ${address}`);
     if (end.other) return fittingPorts(definition, end.side, end.other, findValueType, isTaken);
     const comparedPartsOf = (each: Definition | undefined) => each && ["portType", "valueType", "arguments"].map((part) => (each as Record<string, unknown>)[part]);
-    return ports.filter((port) => port.side === end.side && !(port.portType === "state" && isTaken(port.address)) && (end.before ? isSameData(comparedPartsOf(port.definition as Definition), comparedPartsOf(end.before)) : port.address === end.address));
+    return ports.filter((port) => port.side === end.side && !(isFollowed(port.portType) && isTaken(port.address)) && (end.before ? isSameData(comparedPartsOf(port.definition as Definition), comparedPartsOf(end.before)) : port.address === end.address));
   }
   // One way after the other for all links, so that a link never takes the port that has the name of another one.
   const ways: ((end: MovingEnd, fitting: readonly PortView[]) => readonly PortView[])[] = [
@@ -82,7 +82,7 @@ export function replaceObject(drawing: Drawing, ids: ReadonlySet<string>, { obje
       const [port, ...others] = way(end, fits(end));
       if (!port || others.length > 0) continue;
       found.set(end, port.address);
-      if (end.side === "input" && port.portType === "state" && carriesState(end)) taken.add(`${end.node} ${port.address}`);
+      if (end.side === "input" && isFollowed(port.portType) && carriesFollowed(end)) taken.add(`${end.node} ${port.address}`);
     }
   }
 

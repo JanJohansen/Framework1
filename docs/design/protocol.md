@@ -393,12 +393,12 @@ Every open stream has a WebSocket connection of its own, so that a slow video ca
 
 ```json
 { "op": "open", "request": 12, "address": "camera/door:outputs.video", "formats": [{ "video": "h264", "audio": "aac", "height": 720 }] }
-{ "op": "reply", "request": 12, "data": { "format": { "video": "h264", "audio": "aac", "height": 720 }, "stream": "/stream/8f3a..." } }
+{ "op": "reply", "request": 12, "data": { "format": { "video": "h264", "audio": "aac", "height": 720 }, "stream": "/f1/stream/8f3a..." } }
 ```
 
 1. The receiver reads on the object which formats are offered, and sends the ones it can use, with the best first.
-2. The hub chooses the first one that the source offers. If the source is not already sending it, the hub sends `open` to the owner, with an address in `stream` where it should deliver the data.
-3. The receiver gets the chosen format and an address of its own. Each address works for one connection and expires after 10 seconds if it is not used.
+2. The hub chooses the first one that the source offers. A wanted format can leave out what makes no difference: `{ "audio": "pcm-s16" }` fits what is offered with any sample rate, and what is offered then decides. Without a list, the receiver takes the first that is offered. If the source is not already sending it, the hub sends `open` to the owner, with an address in `stream` where it should deliver the data.
+3. The receiver gets the chosen format and an address of its own. Each address works for one connection and expires after 10 seconds if it is not used. Nobody can guess it. It is below `/f1`, so that whatever passes the hub on, such as a proxy, passes the streams on too.
 4. A receiver leaves by closing its connection. When the last one has left, the hub closes the connection to the owner, which then stops.
 
 - **Receivers with the same format share one stream from the source.** Another format is a separate stream.
@@ -406,7 +406,7 @@ Every open stream has a WebSocket connection of its own, so that a slow video ca
 - **Sound and picture that belong together are one stream**, and its format describes both. A camera that also offers the sound alone has a second output for it.
 - **If the source disappears**, the connection is closed, and the receiver opens the stream again when the object is back online.
 
-**Sending to an object** works the same way. A client opens `speaker/kitchen:inputs.audio` with the formats it can deliver, and gets an address to send to. A stream input has one sender at a time, and others get `busy`. Mixing sound is a job for a node or a plugin. On a link between two streams, the hub chooses the first format that the receiver accepts and the source offers.
+**Sending to an object** works the same way. A client opens `speaker/kitchen:inputs.audio` with the formats it can deliver, and gets an address to send to. A stream input has one sender at a time, and others get `busy`. Mixing sound is a job for a node or a plugin. On a link between two streams, the hub chooses the first format that the receiver accepts and the source offers. The hub opens the stream itself when both ends are there, and again a second after it has ended. Nothing is kept as the value of a stream input, so one that is set to a value refuses it with `invalid`.
 
 ### Pieces of a stream
 
@@ -414,10 +414,11 @@ Each binary message is one piece. It starts with 9 bytes, followed by the conten
 
 | Bytes | Contains |
 | --- | --- |
-| 1 | Marks: *can start here* (1) and *start data* (2) |
+| 1 | Marks: *can start here* (1), *start data* (2) and *end* (4) |
 | 8 | Timestamp in milliseconds since 1970, as a 64-bit floating-point number, big-endian |
 
 - **Can start here.** In a compressed video, most pictures only describe what has changed. A new receiver starts at a marked piece. For a slow receiver, the hub drops data until the next marked piece.
 - **Start data** is what a receiver needs before anything else, such as the settings of a decoder. The hub keeps it and sends it first to every new receiver.
+- **End** says that nothing more belongs to the piece, such as when somebody has let go of the button and finished speaking. The stream stays open, and the content can be empty. A slow receiver gets the mark even when it has missed what came before.
 - **The timestamp** is when the piece was recorded. It shows how far behind a receiver is, and lets data from different sources be compared.
-- **A stream that must be complete**, such as a file, has `complete: true` in its format. A receiver that is too slow is then disconnected with an error, instead of getting a file with holes.
+- **A stream that must be complete**, such as a file, has `complete: true` in its format. What waits for a slow receiver is kept, up to 64 MB, and one that is slower still is disconnected, instead of getting a file with holes. It also gets everything when the source has finished.

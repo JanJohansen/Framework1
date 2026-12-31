@@ -1,11 +1,12 @@
-import { F1Error, type EarlierHistory, type History, type HistoryPeriod, type LiveObject, type ObjectPatch } from "@f1/protocol";
+import { F1Error, outputIn, parseAddress, type EarlierHistory, type History, type HistoryPeriod, type LiveObject, type ObjectPatch, type StreamFormat } from "@f1/protocol";
 import type { ConnectionState, ErrorSource } from "./connection.ts";
-import type { AnnouncedOutputs, CallListeners, ChangedCalls, ChangedInputs, ChangedOutputs, Configuration, EventData, EventName, InputListeners, ObjectDefinition, OutputName, TypeReference } from "./define.ts";
+import type { AnnouncedOutputs, CallListeners, ChangedCalls, ChangedInputs, ChangedOutputs, Configuration, EventData, EventName, InputListeners, ObjectDefinition, OutputName, StreamInputListeners, StreamOutputListeners, TypeReference } from "./define.ts";
 import type { Described } from "./describe.ts";
 import type { HistoryRequest } from "./history.ts";
 import type { WhileNeeded } from "./owned-objects.ts";
 import type { PluginObject } from "./own-plugin.ts";
 import type { Match, ObjectQuery, QuerySubscription } from "./queries.ts";
+import type { IncomingStream, OutgoingStream } from "./streams.ts";
 import type { Subscription } from "./subscriptions.ts";
 
 /** The whole object for an ID. What a part contains is not known. */
@@ -51,6 +52,16 @@ export interface Announcement<Types extends readonly TypeReference[] = readonly 
    * when it throws, the caller gets the text. The object has the calls that it has a function for.
    */
   onCall?: NoInfer<CallListeners<Types, Own>>;
+  /**
+   * Called when somebody has a stream for an input. The object has the stream inputs that it has a function for. There is one at a time for each input, and the next
+   * comes after it has ended. When it throws, the sender gets the text.
+   */
+  onStreamInput?: NoInfer<StreamInputListeners<Types, Own>>;
+  /**
+   * Called when somebody needs a stream from an output, once for each format, however many receive it. Send until `onClosed` of the stream, which comes when the last
+   * receiver has left. When it throws, the receiver gets the text.
+   */
+  onStreamOutput?: NoInfer<StreamOutputListeners<Types, Own>>;
   /**
    * Called with the whole configuration, with the defaults filled in: once when F1 has got the object, and each time it has changed. It is not called
    * for an object without configuration. When it throws, the text is in the output `error` until a later configuration succeeds.
@@ -161,6 +172,13 @@ export interface Scope {
    */
   call(address: string, given?: CallArguments): Promise<unknown>;
   /**
+   * Receives a stream from an output, such as `camera/door:outputs.video`. `formats` are those that you can use, with the best first, and without them you take any.
+   * It ends with the scope, and when the source or the connection has gone. Open it again then, if you still need it.
+   */
+  receiveStream(address: string, formats?: readonly StreamFormat[]): Promise<IncomingStream>;
+  /** Sends a stream to an input, such as `speaker/kitchen:inputs.audio`. Fails with `busy` while somebody else sends to it. */
+  sendStream(address: string, formats?: readonly StreamFormat[]): Promise<OutgoingStream>;
+  /**
    * Tells about errors that nobody waits for, such as an announced object that is refused. They are
    * written to the console as long as there is no listener.
    */
@@ -189,6 +207,7 @@ export interface SharedClient {
   subscribe(target: string | ObjectQuery, given?: readonly string[] | { history: HistoryRequest }): Subscription<unknown>;
   patch(id: string, changes: ObjectPatch | null): Promise<void>;
   call(address: string, given?: CallArguments): Promise<unknown>;
+  openStream(address: string, formats: readonly StreamFormat[] | undefined): Promise<IncomingStream & OutgoingStream>;
   readonly connection: ConnectionState;
   /** Returns what removes the listener. */
   addConnectionListener(listener: (state: ConnectionState) => void): () => void;
@@ -215,6 +234,18 @@ export function createScope(client: SharedClient, onClose: () => void): Scope {
     if (isClosed) throw new F1Error("invalid", "The scope has been closed");
   }
 
+  async function openStream(address: string, formats: readonly StreamFormat[] | undefined) {
+    requireOpen();
+    const stream = await client.openStream(address, formats);
+    // The scope can have been closed while the stream was being opened.
+    if (isClosed) {
+      stream.close();
+      throw new F1Error("invalid", "The scope has been closed");
+    }
+    stream.onClosed(endWithScope(stream.close));
+    return stream;
+  }
+
   return {
     name: client.name,
     // What was checked in the editor makes no difference to what is sent.
@@ -230,6 +261,14 @@ export function createScope(client: SharedClient, onClose: () => void): Scope {
     }) as SharedClient["subscribe"] as Scope["subscribe"],
     patch: client.patch,
     call: client.call,
+    async receiveStream(address, formats) {
+      if (outputIn(parseAddress(address).path) === undefined) throw new F1Error("invalid", `"${address}" is not the address of an output`);
+      return openStream(address, formats);
+    },
+    async sendStream(address, formats) {
+      if (parseAddress(address).path[0] !== "inputs") throw new F1Error("invalid", `"${address}" is not the address of an input`);
+      return openStream(address, formats);
+    },
     onError(listener) {
       requireOpen();
       endWithScope(client.addErrorListener(listener));

@@ -3,7 +3,9 @@ import {
   addressOfOutput,
   applyPatch,
   callIn,
+  chooseFormat,
   F1Error,
+  formatsOf,
   frameworkName,
   isQueryId,
   isRecord,
@@ -38,6 +40,7 @@ import { createRequestLog } from "./request-log.ts";
 import { createTrafficCounter } from "./traffic.ts";
 import { createPendingCalls, type PendingCall } from "./pending-calls.ts";
 import { readMessage } from "./read-message.ts";
+import { createStreams, streamPath } from "./streams.ts";
 import { createSubscriptions } from "./subscriptions.ts";
 
 /** In milliseconds. Tests use shorter ones. */
@@ -146,6 +149,8 @@ interface Connection {
   isEnded: boolean;
   /** How many pings have been sent since the client last showed that it reads. */
   silentPings: number;
+  /** Only for a connection that carries a stream and nothing else: what its address ends with. */
+  streamKey?: string;
   /** Everything to the client goes through this. */
   outbox?: Outbox;
 }
@@ -212,6 +217,14 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
     unsubscribe: (owner, address) => send(owner, { op: "unsubscribe", address }),
   });
 
+  const streams = createStreams<Socket>({
+    askOwner(owner, address, format, stream, answer) {
+      const request = nextRequest();
+      pendingCalls.add(request, { owner, caller: undefined, address, answer: (reply) => answer("error" in reply ? reply.error : undefined) });
+      send(owner, { op: "open", request, address, format, stream });
+    },
+  });
+
   const clients = createClients<Socket>({
     coreDb,
     approveAll,
@@ -274,6 +287,11 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
       if (!owner) throw new F1Error("offline", `"${ownerOf(id)}" is not connected`);
       passOnCall(owner, { from, address: `${id}:calls.${name}`, data: given, caller: undefined, answer: (reply) => "error" in reply && failed(reply.error.message) });
     },
+    connectStream(from, to, format, closed) {
+      const [source, target] = [from, to].map((address) => ownerRequests.ownerOf(parseAddress(address).id));
+      if (!source || !target) throw new F1Error("offline", `"${ownerOf(source ? to : from)}" is not connected`);
+      return streams.connect({ owner: source, address: from }, { owner: target, address: to }, format, closed);
+    },
     show: async (id, outputs) => applied(id, await coreDb.patch({ id, data: { outputs }, from: frameworkName })),
     reviewNeeds: reviewOwnerRequests,
     inOrder,
@@ -292,6 +310,11 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
     fetch(request, server) {
       if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") return respond?.(request, () => server.timeout(request, 0)) ?? expectWebSocket();
       if (!isFromOwnPage(request.headers, names)) return new Response("Only the page of Framework1 can connect", { status: 403 });
+      const { pathname } = new URL(request.url);
+      if (pathname.startsWith(streamPath)) {
+        const data = { protocol: 0, isEnded: false, silentPings: 0, fromBrowser: false, address: "", streamKey: pathname.slice(streamPath.length) };
+        return server.upgrade(request, { data }) ? undefined : expectWebSocket();
+      }
       const fromBrowser = request.headers.get("origin") !== null;
       return findSender(request.headers, server.requestIP(request)?.address ?? "").then((address) =>
         server.upgrade(request, { data: { protocol: 0, isEnded: false, silentPings: 0, fromBrowser, address } }) ? undefined : expectWebSocket(),
@@ -302,10 +325,13 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
       sendPings: false,
       idleTimeout: 0,
       open(socket) {
+        const { streamKey } = socket.data;
+        if (streamKey !== undefined) return streams.opened(streamKey, socket) ? undefined : socket.close(1008, "The address of the stream does not work, or not any more");
         sockets.add(socket);
         socket.data.outbox = createOutbox(socket, (bytes) => socket.data.name !== undefined && traffic.count(socket.data.name, "to", bytes));
       },
       drain(socket) {
+        if (socket.data.streamKey !== undefined) return streams.drained(socket.data.streamKey);
         // It has read a lot, even if it has not come to the ping yet.
         socket.data.silentPings = 0;
         socket.data.outbox!.resume();
@@ -314,11 +340,15 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
         socket.data.silentPings = 0;
       },
       message(socket, text) {
+        const { streamKey } = socket.data;
+        // At once and not in turn, since a stream has nothing to do with the messages.
+        if (streamKey !== undefined) return typeof text === "string" ? undefined : streams.received(streamKey, text);
         // Not a sign that it reads. One that only sends would otherwise get replies without end.
         if (socket.data.name !== undefined) traffic.count(socket.data.name, "from", String(text).length);
         inOrder(() => receive(socket, String(text)));
       },
       close(socket) {
+        if (socket.data.streamKey !== undefined) return streams.closed(socket.data.streamKey);
         sockets.delete(socket);
         inOrder(() => removeClient(socket));
       },
@@ -412,6 +442,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
       if (message.op === "reply") return await receiveReply(socket, message);
       if (message.op === "subscribe") return await subscribe(socket, message.request, message.address);
       if (message.op === "call") return await call(socket, client, message);
+      if (message.op === "open") return await openStream(socket, client, message);
       if (message.op === "get" && message.history) return answerWithHistory(socket, message.request, message.address, message.history);
       const data = await carryOut(socket, client, message);
       if ("request" in message && message.request !== undefined) send(socket, { op: "reply", request: message.request, data });
@@ -421,7 +452,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
   }
 
   /** Returns the data for the reply. */
-  async function carryOut(socket: Socket, client: string, message: Exclude<ClientMessage, { op: "subscribe" | "call" | "reply" }>): Promise<unknown> {
+  async function carryOut(socket: Socket, client: string, message: Exclude<ClientMessage, { op: "subscribe" | "call" | "open" | "reply" }>): Promise<unknown> {
     switch (message.op) {
       case "hello":
         throw new F1Error("invalid", "The client has already said hello");
@@ -516,6 +547,26 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
     if ((await coreDb.describedPorts(id)).calls[name]?.forAdministrators && !(await clients.isAdministrator(client))) throw new F1Error("not-allowed", "Only an administrator can do this");
     requestLog.note(client, address);
     passOnCall(owner, { from: client, address, data, caller, answer: (reply) => send(caller, { op: "reply", request, ...reply }) });
+  }
+
+  /** Opens a stream from an output, or to an input. The client gets the reply when the owner is ready, and the messages of others do not wait for that. */
+  async function openStream(socket: Socket, client: string, { request, address, formats }: Extract<ClientMessage, { op: "open" }>) {
+    const { id, path } = parseAddress(address);
+    if ((await coreDb.get(id)) === undefined) throw new F1Error("not-found", `"${id}" does not exist`);
+    const [part, name] = path as ["inputs" | "outputs", string];
+    const port = (await coreDb.describedPorts(id))[part][name];
+    if (port?.portType !== "stream") throw new F1Error("not-found", `"${address}" is not a stream`);
+    const owner = ownerRequests.ownerOf(id);
+    if (!owner) throw new F1Error("offline", `"${ownerOf(id)}" is not connected`);
+    const offered = formatsOf(port.valueType);
+    const format = chooseFormat(formats, offered);
+    if (!format) throw new F1Error("no-format", `"${address}" has none of the formats. It has ${JSON.stringify(offered)}`);
+    requestLog.note(client, address);
+    const opening = part === "outputs" ? streams.receive(socket, owner, address, format) : streams.send(socket, owner, address, format);
+    opening.then(
+      (stream) => send(socket, { op: "reply", request, data: { format, stream } }),
+      (error: unknown) => send(socket, { op: "reply", request, error: errorData(error) }),
+    );
   }
 
   /** Asks the owner to carry out a call. `answer` gets what came of it, whenever that is. */
@@ -708,6 +759,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
 
   /** The connection has ended, so it neither owns nor needs anything. */
   async function removeClient(socket: Socket) {
+    streams.clientGone(socket);
     await clients.leave(socket);
     const { name } = socket.data;
     // The requests of a client are forgotten when its last connection ends, so that a reconnecting client starts again.
@@ -817,6 +869,8 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
       clearInterval(reviewingTypes);
       ownOnDemand.stop();
       historyObject.stop();
+      streams.stop();
+      links.stop();
       await server.stop(true);
       await work;
       // The Core DB may be closed from now on.

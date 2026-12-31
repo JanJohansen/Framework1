@@ -1,4 +1,4 @@
-import { F1Error, protocolVersions, type ClientMessage, type EarlierHistory, type ErrorData, type HistoryPeriod, type HubMessage, type PlainRecord } from "@f1/protocol";
+import { F1Error, protocolVersions, type ClientMessage, type EarlierHistory, type ErrorData, type HistoryPeriod, type HubMessage, type OpenedStream, type PlainRecord } from "@f1/protocol";
 import type { ClientSettings } from "./client-settings.ts";
 
 type Unnumbered<Message> = Message extends { op: "reply" } ? never : Message extends { request?: number } ? Omit<Message, "request"> : never;
@@ -69,6 +69,8 @@ export interface ConnectionEvents {
   onCall(address: string, given: PlainRecord, from: string): Promise<unknown>;
   /** F1 asks what is known of an output that this client owns, from a time in which F1 did not record it. */
   onHistory(address: string, period: HistoryPeriod): Promise<EarlierHistory>;
+  /** Somebody needs a stream from an output that this client owns, or has one for an input. Finished when it is connected. */
+  onOpen(address: string, opened: OpenedStream): Promise<void>;
   onEmit(address: string, event: OutputEvent): void;
   /** The hub has dropped this many events, because the program read too slowly. They would have come before the next one. */
   onEventsLost(address: string, count: number): void;
@@ -291,6 +293,8 @@ export async function openConnection({ url, ...client }: ClientSettings & { code
         return void answerLater(message.request, () => events.onCall(message.address, message.data, message.from));
       case "history":
         return void answerLater(message.request, () => events.onHistory(message.address, { from: message.from, to: message.to }));
+      case "open":
+        return void answerLater(message.request, () => events.onOpen(message.address, { format: message.format, stream: message.stream }));
       case "emit":
         return events.onEmit(message.address, { data: message.data, ts: message.ts, from: message.from });
       case "lost":

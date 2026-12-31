@@ -1,6 +1,7 @@
 import { addressOfOutput, applyPatch, callIn, describedConfig, F1Error, isOlder, isRecord, outputIn, parseAddress, problemWithArguments, problemWithValue, readPath, type ClientMessage, type Definition, type EarlierHistory, type HistoryPeriod, type PlainRecord } from "@f1/protocol";
 import type { AskedBy, InputListener, ObjectDefinition, TypeReference } from "./define.ts";
 import { createOwnedInputs, type InputFunctions, type OwnedInputs } from "./owned-inputs.ts";
+import type { IncomingStream, OutgoingStream } from "./streams.ts";
 import { isSameData } from "./same-data.ts";
 import { createUnsent } from "./unsent.ts";
 
@@ -13,6 +14,9 @@ export type CallFunctions = Record<string, ((given: never, asked: AskedBy) => un
 /** Tells what the author knows of an output from before F1 recorded it. */
 export type HistoryFunction = (output: string, period: HistoryPeriod) => EarlierHistory | Promise<EarlierHistory>;
 
+/** A function for each stream input or stream output. */
+export type StreamFunctions<Stream> = Record<string, ((stream: Stream) => unknown) | undefined>;
+
 /** What comes before the text about a configuration that could not be used. */
 const configurationInErrors = "Configuration";
 
@@ -24,6 +28,8 @@ interface Owned {
   onInput: InputFunctions;
   onCall: CallFunctions;
   onHistory: HistoryFunction | undefined;
+  onStreamInput: StreamFunctions<IncomingStream>;
+  onStreamOutput: StreamFunctions<OutgoingStream>;
   /** The same as `described` was given, with all changes. */
   described: Described;
   /** Stays when the object is announced again. */
@@ -63,6 +69,8 @@ export interface OwnedObjects {
   call(address: string, given: PlainRecord, from: string): Promise<unknown>;
   /** Asks the author about the history of an output from before. Fails with what F1 is to be told. */
   history(address: string, period: HistoryPeriod): Promise<EarlierHistory>;
+  /** Gives the author a stream for an input or an output, which `connect` connects to. Fails with what whoever opened it is to be told. */
+  openStream(address: string, connect: () => Promise<IncomingStream & OutgoingStream>): Promise<void>;
   /** What the hub already needs from an object with this ID is still needed when it is announced again. */
   announce<Data extends object>(id: string, object: Data, described: Described, functions: AuthorFunctions): Data;
   /** To be called after `announce`, when the author has got the object that `whileNeeded` may use. */
@@ -101,6 +109,8 @@ export interface AuthorFunctions {
   onCall: CallFunctions;
   onConfig: ((config: never) => unknown) | undefined;
   onHistory: HistoryFunction | undefined;
+  onStreamInput: StreamFunctions<IncomingStream>;
+  onStreamOutput: StreamFunctions<OutgoingStream>;
 }
 
 /** What says which values the ports have. In what is sent to F1, there are only names instead of definitions. */
@@ -203,10 +213,10 @@ export function createOwnedObjects(sendErrors: (id: string, data: object) => voi
   }
 
   return {
-    announce(id, given, described, { whileNeeded, onInput, onCall, onConfig, onHistory }) {
-      const inputs = { ...availableIn(onInput), ...namesIn(given, "inputs") };
+    announce(id, given, described, { whileNeeded, onInput, onCall, onConfig, onHistory, onStreamInput, onStreamOutput }) {
+      const inputs = { ...availableIn(onInput), ...availableIn(onStreamInput), ...namesIn(given, "inputs") };
       const calls = { ...availableIn(onCall), ...namesIn(given, "calls") };
-      requireFunctions(id, { inputs, calls }, { onInput, onCall });
+      requireFunctions(id, { inputs, calls }, { onInput, onCall, onStreamInput });
       const object = { ...given, ...(!isEmpty(inputs) && { inputs }), ...(!isEmpty(calls) && { calls }) };
       const previous = objects.get(id);
       if (previous) stopProducing(previous);
@@ -216,6 +226,8 @@ export function createOwnedObjects(sendErrors: (id: string, data: object) => voi
         onInput,
         onCall,
         onHistory,
+        onStreamInput,
+        onStreamOutput,
         described,
         inputs: previous?.inputs ?? createOwnedInputs(() => showProblems(id)),
         configuring: previous?.configuring ?? createOwnedInputs(() => showProblems(id)),
@@ -275,6 +287,21 @@ export function createOwnedObjects(sendErrors: (id: string, data: object) => voi
       const { onHistory } = objects.get(id) ?? {};
       if (onHistory === undefined || output === undefined) throw new F1Error("not-found", `"${address}" has no history from before`);
       return onHistory(output, period);
+    },
+    async openStream(address, connect) {
+      const { id, path } = parseAddress(address);
+      const owned = objects.get(id);
+      const [part, name = ""] = path;
+      const functions = part === "inputs" ? owned?.onStreamInput : owned?.onStreamOutput;
+      const start = functions && Object.hasOwn(functions, name) ? functions[name] : undefined;
+      if (!start) throw new F1Error("not-found", `"${address}" does not exist right now`);
+      const stream = await connect();
+      try {
+        await (start as (stream: IncomingStream & OutgoingStream) => unknown)(stream);
+      } catch (error) {
+        stream.close();
+        throw new F1Error("failed", error instanceof Error ? error.message : String(error));
+      }
     },
     startNeeded(id) {
       const owned = objects.get(id);
@@ -454,17 +481,17 @@ function withoutInputValues(object: PlainRecord): PlainRecord {
 }
 
 /** The ports that the author has given a function for, as they are when nothing else is said about them. */
-function availableIn(functions: InputFunctions | CallFunctions): PlainRecord {
+function availableIn(functions: Record<string, unknown>): PlainRecord {
   return Object.fromEntries(Object.keys(functions).filter((name) => functions[name] !== undefined).map((name) => [name, {}]));
 }
 
 /** An input or a call that nobody carries out would accept everything and do nothing. */
-function requireFunctions(id: string, { inputs, calls }: Record<"inputs" | "calls", PlainRecord>, { onInput, onCall }: Pick<AuthorFunctions, "onInput" | "onCall">): void {
-  const missingIn = (ports: PlainRecord, functions: InputFunctions | CallFunctions) => {
+function requireFunctions(id: string, { inputs, calls }: Record<"inputs" | "calls", PlainRecord>, { onInput, onCall, onStreamInput }: Pick<AuthorFunctions, "onInput" | "onCall" | "onStreamInput">): void {
+  const missingIn = (ports: PlainRecord, functions: Record<string, unknown>) => {
     return Object.keys(ports).find((name) => ports[name] !== null && !(Object.hasOwn(functions, name) && functions[name]));
   };
-  const input = missingIn(inputs, onInput);
-  if (input !== undefined) throw new F1Error("invalid", `The input "${input}" of "${id}" needs a function in onInput`);
+  const input = missingIn(inputs, { ...onInput, ...onStreamInput });
+  if (input !== undefined) throw new F1Error("invalid", `The input "${input}" of "${id}" needs a function in onInput, or in onStreamInput if it takes a stream`);
   const call = missingIn(calls, onCall);
   if (call !== undefined) throw new F1Error("invalid", `The call "${call}" of "${id}" needs a function in onCall`);
 }

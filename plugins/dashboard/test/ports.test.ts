@@ -57,3 +57,8 @@ test("a look decides which ports there are from the start, and the user can choo
   expect(rows({ hasBody: true, made: ["power"], removed: ["on"] }, ["on", "scene"])).toEqual([7, ["scene"]]);
   expect(rows({ hasBody: true, made: ["power"] }, [])).toEqual([8, []]);
 });
+
+test("a card has no streams, since they have no value to show", () => {
+  const stream = { portType: "stream", valueType: "audio@1" } as const;
+  expect(portsOf({ outputs: { sound: stream }, inputs: { speaker: stream, on: { portType: "state", valueType: "boolean@1" } }, calls: {} } as never).map(({ name }) => name)).toEqual(["on"]);
+});

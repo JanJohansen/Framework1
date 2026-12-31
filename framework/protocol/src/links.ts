@@ -2,6 +2,7 @@ import { callIn, outputIn, parseAddress } from "./address.ts";
 import { isReservedArgument, type CallDefinition, type InputDefinition } from "./definitions.ts";
 import { F1Error } from "./errors.ts";
 import { isRecord, type PlainRecord } from "./patch.ts";
+import { chooseFormat, type StreamFormat } from "./streams.ts";
 
 /** The type of an object that is a link. F1 itself gives it a meaning: it carries the data. */
 export const linkType = "link@1";
@@ -43,7 +44,12 @@ export type FindValueType = (name: string) => unknown;
  */
 export function whyNotLinked(output: LinkableOutput, target: LinkableTarget, findValueType: FindValueType = () => undefined): string | undefined {
   const mismatch = (from: unknown, to: unknown) => whyNotMatching(baseOf(from, findValueType), baseOf(to, findValueType), findValueType);
-  if (output.portType === "stream") return "Streams cannot be linked yet";
+  const takesStream = "portType" in target && target.portType === "stream";
+  if (output.portType === "stream") {
+    if (!takesStream) return "A stream can only go to an input that takes a stream";
+    return mismatch(output.valueType, target.valueType) ?? (formatOfLink(output, target, findValueType) ? undefined : "They have no format in common");
+  }
+  if (takesStream) return "The input takes a stream";
   if ("portType" in target) {
     if (output.portType === "event" && output.valueType === undefined) return "The event carries no value that the input could get";
     return mismatch(output.valueType, target.valueType);
@@ -60,6 +66,17 @@ export function whyNotLinked(output: LinkableOutput, target: LinkableTarget, fin
   }
   if (required.length > 1) return `The call needs ${listed(required)}, and the event does not carry all of them`;
   return mismatch(output.valueType, target.arguments![required[0]!]!.valueType);
+}
+
+/** The format of a stream across a link: the first that the input takes and the output offers. `undefined` if there is none. */
+export function formatOfLink(output: LinkableOutput, input: Pick<InputDefinition, "valueType">, findValueType: FindValueType = () => undefined): StreamFormat | undefined {
+  return chooseFormat(formatsOf(input.valueType, findValueType), formatsOf(output.valueType, findValueType));
+}
+
+/** The formats that a port offers or takes. `undefined` for one that does not say. */
+export function formatsOf(valueType: unknown, findValueType: FindValueType = () => undefined): readonly StreamFormat[] | undefined {
+  const { formats } = baseOf(valueType, findValueType);
+  return Array.isArray(formats) ? formats.filter(isRecord) : undefined;
 }
 
 /** The arguments of the call that an event makes, when `whyNotLinked` has nothing against it. */
@@ -105,6 +122,9 @@ const names: Record<string, string> = {
   "list@1": "a list",
   "record@1": "a record",
   "json@1": "plain data",
+  "audio@1": "sound",
+  "video@1": "video",
+  "bytes@1": "bytes",
 };
 
 const nameOf = ({ type }: Base) => names[type] ?? `"${type}"`;

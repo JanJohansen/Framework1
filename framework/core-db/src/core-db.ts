@@ -408,6 +408,9 @@ export function createCoreDb({ file, historyFile, renamedOwners }: CoreDbOptions
       const asked = readRequest(id, data);
       const missing = Object.keys(asked).find((name) => !Object.hasOwn(current.inputs ?? {}, name));
       if (missing !== undefined) throw new F1Error("not-found", `"${id}" has no input "${missing}" right now`);
+      const described = describedPorts("inputs", current, findType);
+      const stream = Object.keys(asked).find((name) => described[name]?.portType === "stream");
+      if (stream !== undefined) throw new F1Error("invalid", `The input "${stream}" of "${id}" takes a stream, and not a value`);
       const changes = store(id, { inputs: withInputTimestamps(asked, Date.now()) });
       // A request can hold only a part of a value that is a record, and the owner gets the whole of it.
       const inputs = Object.keys(asked).map((name) => [name, { value: objects.get(id)!.inputs![name]!.value }]);

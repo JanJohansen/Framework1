@@ -7,6 +7,8 @@ const mostLinks = 40;
 
 type Port = { portType?: string; valueType?: unknown; name?: string; description?: string };
 
+const isStream = (port: unknown) => (port as Port | undefined)?.portType === "stream";
+
 export const readObjects: Tool = {
   name: "read_objects",
   level: "look",
@@ -47,7 +49,8 @@ async function readObject(f1: Client, id: string): Promise<string> {
     ...section("Tags", tagLines),
     ...section("Errors", errors),
     ...section("Outputs", outputNames.map((output) => outputLine(output, described.outputs[output], outputs[output]))),
-    ...section("Inputs, which can be set", Object.keys(inputs).map((input) => lineOf(input, described.inputs[input], valueTypeText((described.inputs[input] as Port | undefined)?.valueType)))),
+    ...section("Inputs that take a stream, through a link", Object.keys(described.inputs).filter((input) => isStream(described.inputs[input])).map((input) => lineOf(input, described.inputs[input], valueTypeText((described.inputs[input] as Port).valueType)))),
+    ...section("Inputs, which can be set", Object.keys(inputs).filter((input) => !isStream(described.inputs[input])).map((input) => lineOf(input, described.inputs[input], valueTypeText((described.inputs[input] as Port | undefined)?.valueType)))),
     ...section("Calls", Object.keys(calls).map((call) => callLine(call, described.calls[call]))),
     ...section("Links", await linksOf(f1, id)),
   ]
@@ -68,6 +71,7 @@ function lineOf(start: string, port: Port | undefined, type: string): string {
 function outputLine(name: string, given: unknown, output: LiveObject["outputs"][string] | undefined): string {
   const port = given as Port | undefined;
   const type = valueTypeText(port?.valueType);
+  if (port?.portType === "stream") return lineOf(name, port, `stream of ${type}`);
   if (port?.portType === "event") return lineOf(name, port, port.valueType === undefined ? "event" : `event with ${type}`);
   if (output?.value === undefined || output.value === null) return lineOf(output?.onDemand ? `${name} is worked out only while somebody follows it` : `${name} is not known`, port, type);
   return lineOf(`${name} = ${valueForAgent(output.value, port?.valueType)}${output.ts === undefined ? "" : `, since ${momentText(output.ts)}`}`, port, type);

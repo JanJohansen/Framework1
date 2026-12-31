@@ -1,6 +1,7 @@
 import type { ErrorData } from "./errors.ts";
 import type { HistoryRequest } from "./history.ts";
 import type { PlainRecord } from "./patch.ts";
+import type { StreamFormat } from "./streams.ts";
 
 /** The versions of the protocol that this package knows. */
 export const protocolVersions: readonly number[] = [1];
@@ -30,11 +31,20 @@ export type ClientMessage =
   | { op: "emit"; request?: number; address: string; data?: unknown; ts?: number }
   /** `data` holds the arguments by their names. */
   | { op: "call"; request: number; address: string; data: PlainRecord }
+  /** Opens a stream from an output, or to an input. `formats` are those that the client can use, with the best first. The reply is an `OpenedStream`. */
+  | { op: "open"; request: number; address: string; formats?: readonly StreamFormat[] }
   /** Only asks for a reply, which shows that the hub is still there. */
   | { op: "ping"; request: number }
   | Reply;
 
 export type Reply = { op: "reply"; request: number; data: unknown } | { op: "reply"; request: number; error: ErrorData };
+
+/** What a client gets when it has opened a stream. */
+export interface OpenedStream {
+  readonly format: StreamFormat;
+  /** Where to connect, on the same address as the hub. It works once, and for ten seconds. */
+  readonly stream: string;
+}
 
 export type CloseReason = "no-common-version" | "invalid-hello" | "name-taken" | "replaced";
 
@@ -49,6 +59,8 @@ export type HubMessage =
   | { op: "call"; request: number; address: string; data: PlainRecord; from: string }
   /** Asks the owner what it knows of an output from a time in which F1 did not record it. The reply is an `EarlierHistory`. */
   | { op: "history"; request: number; address: string; from: number; to: number }
+  /** Somebody needs a stream from an output of the owner, or has one for an input. The owner connects to `stream`, and then replies. */
+  | { op: "open"; request: number; address: string; format: StreamFormat; stream: string }
   /** With `from`, it is what that client asks the owner of the object to do. Without it, it is a change to follow. */
   | { op: "patch"; address: string; data: unknown; from?: string }
   | { op: "emit"; address: string; data?: unknown; ts: number; from: string }

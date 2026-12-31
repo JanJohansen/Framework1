@@ -123,3 +123,13 @@ test("a time that is written wrongly, and an argument that does not exist, say w
   const text = await use("read_history", { id: "acme/outside", output: "temperature", from: "2026-01-01", to: "2026-01-02 08:00" });
   expect(text).toContain("2026-01-01 00:00 – 2026-01-02 08:00");
 });
+
+test("an agent sees which ports are streams, and what is in them", async () => {
+  const sound = { portType: "stream", valueType: { type: "audio@1", formats: [{ audio: "pcm-s16", sampleRate: 16000, channels: 1 }] } } as const;
+  home.announce("phone", { type: ["acme.phone@1"], name: "Phone", definition: { inputs: { speaker: sound }, outputs: { microphone: sound } }, onStreamInput: { speaker() {} }, onStreamOutput: { microphone() {} } } as never);
+  await settled();
+  const text = await use("read_objects", { ids: ["acme/phone"] });
+  expect(text).toContain("microphone | stream of audio as pcm-s16, 16 kHz, mono");
+  expect(text).toContain("Inputs that take a stream, through a link:\n- speaker | audio as pcm-s16, 16 kHz, mono");
+  expect(text).not.toContain("which can be set");
+});

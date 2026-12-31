@@ -29,7 +29,8 @@ interface AnyPort {
 
 /** All that a card can show of an object, in the order that it describes them in, which puts what matters most first. The errors and the debug ports are not among them. */
 export function portsOf({ outputs, inputs, calls }: Pick<Described, "outputs" | "inputs" | "calls">): CardPort[] {
-  const isShown = ([name]: [string, unknown]) => name !== "error" && !name.startsWith("_");
+  // A stream has no value to show.
+  const isShown = ([name, port]: [string, AnyPort]) => name !== "error" && !name.startsWith("_") && port.portType !== "stream";
   const listed = (ports: object) => (Object.entries(ports) as [string, AnyPort][]).filter(isShown);
   const [ofInputs, ofOutputs] = [new Map(listed(inputs)), new Map(listed(outputs))];
   const values = [...new Set([...ofOutputs.keys(), ...ofInputs.keys()])].map((name): CardPort => {

@@ -17,10 +17,12 @@ const shown = useShownObject();
 <template>
   <div class="port" role="row" :class="{ dimmed: !row.isPresent || !shown.object.online }">
     <span class="what" role="rowheader"><DescribedName :name="row.label" :description="row.description" /></span>
-    <InputCell v-if="row.input" class="in" :input="row.input" :has-output="row.output !== undefined" />
+    <div v-if="row.input?.streamText !== undefined" class="in stream" role="cell">{{ row.input.streamText }}</div>
+    <InputCell v-else-if="row.input" class="in" :input="row.input" :has-output="row.output !== undefined" />
     <CallCell v-else-if="row.call" class="in" :call="row.call" />
     <div v-else class="in" role="cell" aria-label="No input" />
-    <template v-if="row.output">
+    <div v-if="row.output?.streamText !== undefined" class="out stream" role="cell">{{ row.output.streamText }}</div>
+    <template v-else-if="row.output">
       <div class="out" role="cell"><OutputValue :port="row.output" /></div>
       <div class="wide" role="cell"><DayButton v-if="row.output.isPresent" :port="row.output" /></div>
       <div class="wide time" role="cell"><MeasuredTime v-if="row.output.isPresent" :port="row.output" /></div>
@@ -88,6 +90,13 @@ const shown = useShownObject();
   overflow-wrap: anywhere;
   text-align: right;
   white-space: pre-line;
+}
+
+/* What is in a stream, in words, since it has no value. */
+.stream {
+  color: var(--f1-quiet);
+  font-size: var(--f1-text-small);
+  font-weight: normal;
 }
 
 .wide {

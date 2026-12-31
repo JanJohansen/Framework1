@@ -136,9 +136,9 @@ const isSameEnd = (first: DrawnEnd, second: DrawnEnd) => first.node === second.n
  * Links an output to an input or a call. `isState` says that it is the output of a state: an input can follow only one of those, so the link that is
  * there is replaced. Which of the links come from a state is told by `isFromState`. The same link is not made twice.
  */
-export function addLink(drawing: Drawing, from: DrawnEnd, to: DrawnEnd, isState: boolean, isFromState: (link: DrawnLink) => boolean): Drawing {
+export function addLink(drawing: Drawing, from: DrawnEnd, to: DrawnEnd, isOnlyOne: boolean, isFromOnlyOne: (link: DrawnLink) => boolean): Drawing {
   if (drawing.links.some((link) => isSameEnd(link.from, from) && isSameEnd(link.to, to))) return drawing;
-  const kept = isState && to.port.startsWith("inputs.") ? drawing.links.filter((link) => !isSameEnd(link.to, to) || !isFromState(link)) : drawing.links;
+  const kept = isOnlyOne && to.port.startsWith("inputs.") ? drawing.links.filter((link) => !isSameEnd(link.to, to) || !isFromOnlyOne(link)) : drawing.links;
   // Taken from the whole drawing, so that the new link is not taken for the one that it replaces.
   return { ...drawing, links: [...kept, { id: freeId(drawing, "l"), from, to }] };
 }

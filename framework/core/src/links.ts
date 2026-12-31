@@ -1,6 +1,7 @@
 import {
   addressOfOutput,
   argumentsFrom,
+  formatOfLink,
   frameworkName,
   isRecord,
   linkType,
@@ -18,6 +19,7 @@ import {
   type LiveObject,
   type ObjectChange,
   type PlainRecord,
+  type StreamFormat,
 } from "@f1/protocol";
 
 /** In milliseconds. An event that is older than this starts nothing, so that an old press of a doorbell does not ring now. */
@@ -25,6 +27,8 @@ const oldestEvent = 10_000;
 /** A link in a loop that carries more often than this in a second is stopped. */
 const mostInLoop = 100;
 const second = 1000;
+/** How long a link waits before it opens a stream again that has ended by itself, in milliseconds. */
+const reopenAfter = 1000;
 
 /** What the links need from the hub. */
 export interface LinksOptions {
@@ -38,6 +42,8 @@ export interface LinksOptions {
   setInput(from: string, id: string, input: string, value: unknown): Promise<void>;
   /** Makes a call. `failed` gets the text when the owner has answered that it could not be done. */
   call(from: string, id: string, call: string, given: PlainRecord, failed: (text: string) => void): void;
+  /** Carries a stream from an output to an input. Finished when both owners are ready, with what ends it. `closed` is told when it has ended, whoever did it. */
+  connectStream(from: string, to: string, format: StreamFormat, closed: () => void): Promise<() => void>;
   /** Changes the outputs of the link itself. */
   show(linkId: string, outputs: PlainRecord): Promise<void>;
   /** What is needed from the owner of this object has changed. */
@@ -71,6 +77,8 @@ export interface Links {
   happened(id: string, output: string, ts: number, data: unknown): Promise<void>;
   /** Gives the inputs what they have not got yet. */
   carry(): Promise<void>;
+  /** Nothing is opened again after this. */
+  stop(): void;
 }
 
 interface Link {
@@ -87,12 +95,21 @@ interface Link {
   isStopped: boolean;
   /** Whether its owner lets it carry nothing for now. */
   isDisabled: boolean;
+  /** The stream that it carries now, or is opening. */
+  stream?: OpenStream;
   /** When it began to count, and how often it has carried since. */
   counting: { since: number; times: number };
 }
 
+interface OpenStream {
+  readonly format: StreamFormat;
+  /** Set when the link does not want it any more, also while it is being opened. */
+  isUnwanted: boolean;
+  end?: () => void;
+}
+
 /** What the ports at the two ends are, for a link that can carry. */
-type Route = { isEvent: boolean } & ({ input: InputDefinition | undefined } | { call: CallDefinition | undefined });
+type Route = { isEvent: boolean; streamFormat?: StreamFormat } & ({ input: InputDefinition | undefined } | { call: CallDefinition | undefined });
 
 const typeObject = {
   type: ["type@1"],
@@ -108,13 +125,15 @@ const typeObject = {
 export { typeObject as linkTypeObject };
 
 export function createLinks(options: LinksOptions): Links {
-  const { read, described, isReachable, setInput, call, show, reviewNeeds, inOrder } = options;
+  const { read, described, isReachable, setInput, call, connectStream, show, reviewNeeds, inOrder } = options;
   const links = new Map<string, Link>();
   /** The links that begin or end at an object, by its ID, in the order in which they were made. */
   const fromObject = new Map<string, Set<Link>>();
   const toObject = new Map<string, Set<Link>>();
   /** Those that may have something to carry. */
   const waiting = new Set<Link>();
+  /** The links whose streams are to be opened again. */
+  const reopening = new Set<ReturnType<typeof setTimeout>>();
 
   function add(object: LiveObject) {
     const link: Link = {
@@ -137,6 +156,7 @@ export function createLinks(options: LinksOptions): Links {
   function remove(link: Link) {
     links.delete(link.id);
     waiting.delete(link);
+    endStream(link);
     for (const [map, id] of [[fromObject, link.ends.from.id], [toObject, link.ends.to.id]] as const) {
       map.get(id)?.delete(link);
       if (map.get(id)?.size === 0) map.delete(id);
@@ -156,6 +176,54 @@ export function createLinks(options: LinksOptions): Links {
     if (link.problem === problem) return;
     link.problem = problem;
     await show(link.id, { error: { value: problem === undefined ? [] : [problem] } });
+  }
+
+  function endStream(link: Link) {
+    const { stream } = link;
+    link.stream = undefined;
+    if (!stream) return;
+    stream.isUnwanted = true;
+    stream.end?.();
+  }
+
+  /** Opens the stream of a link that can carry one, unless it is open. The messages do not wait for the owners. */
+  function carryStream(link: Link, format: StreamFormat) {
+    if (link.stream && Bun.deepEquals(link.stream.format, format)) return;
+    endStream(link);
+    const stream: OpenStream = { format, isUnwanted: false };
+    link.stream = stream;
+    const { from, to } = link.ends;
+    let hasEnded = false;
+    const ended = (problem?: string) => {
+      if (hasEnded) return;
+      hasEnded = true;
+      const isCurrent = link.stream === stream;
+      if (isCurrent) link.stream = undefined;
+      inOrder(async () => {
+        if (!links.has(link.id) || link.stream) return;
+        await show(link.id, { value: { value: false } });
+        if (problem !== undefined) await say(link, problem);
+      });
+      if (!isCurrent) return;
+      const timer = setTimeout(() => {
+        reopening.delete(timer);
+        inOrder(async () => void (links.has(link.id) && waiting.add(link)));
+      }, reopenAfter);
+      reopening.add(timer);
+    };
+    const opening = async () => connectStream(`${from.id}:outputs.${from.output}`, `${to.id}:inputs.${to.name}`, format, () => ended());
+    opening().then(
+      (end) => {
+        if (stream.isUnwanted) return end();
+        stream.end = end;
+        inOrder(async () => {
+          if (link.stream !== stream) return;
+          link.problem = undefined;
+          await show(link.id, { value: { value: true }, error: { value: [] } });
+        });
+      },
+      (error: unknown) => ended(error instanceof Error ? error.message : String(error)),
+    );
   }
 
   /** Whether the owner of the link may do anything. One that is only away for a while may, but not one that is disabled or no longer installed. */
@@ -184,11 +252,12 @@ export function createLinks(options: LinksOptions): Links {
     if (to.part === "calls" && (port as CallDefinition | undefined)?.forAdministrators) return { problem: "The call is only for administrators, and a link cannot make it" };
     const reason = output && port && whyNotLinked(output, port);
     if (reason !== undefined) return { problem: reason };
+    const streamFormat = output?.portType === "stream" && port ? formatOfLink(output, port as InputDefinition) : undefined;
     if (!isEvent) {
       const other = [...(toObject.get(to.id) ?? [])].find((each) => each.id !== id && each.ends.to.name === to.name && each.ends.to.part === "inputs" && each.route && "isEvent" in each.route && !each.route.isEvent);
-      if (other) return { problem: `The input already follows "${other.ends.from.id}:outputs.${other.ends.from.output}", and can follow only one state` };
+      if (other) return { problem: `The input already follows "${other.ends.from.id}:outputs.${other.ends.from.output}", and can follow only one ${streamFormat ? "stream" : "state"}` };
     }
-    return to.part === "inputs" ? { isEvent, input: port as InputDefinition | undefined } : { isEvent, call: port as CallDefinition | undefined };
+    return to.part === "inputs" ? { isEvent, ...(streamFormat && { streamFormat }), input: port as InputDefinition | undefined } : { isEvent, call: port as CallDefinition | undefined };
   }
 
   /** The route of a link that can carry now. Says why when it cannot. */
@@ -300,6 +369,7 @@ export function createLinks(options: LinksOptions): Links {
 
     async announced(id) {
       for (const each of toObject.get(id) ?? []) waiting.add(each);
+      for (const each of fromObject.get(id) ?? []) if (each.route && "streamFormat" in each.route) waiting.add(each);
       const link = links.get(id);
       if (!link?.isStopped) return;
       link.isStopped = false;
@@ -323,12 +393,22 @@ export function createLinks(options: LinksOptions): Links {
       for (const link of waiting) {
         waiting.delete(link);
         const route = await usableRoute(link);
-        if (!route) continue;
         const { from } = link.ends;
+        if (!route?.streamFormat) endStream(link);
+        if (!route) continue;
+        if (route.streamFormat) {
+          if (isReachable(from.id)) carryStream(link, route.streamFormat);
+          else await say(link, `"${ownerOf(from.id)}" is not connected`);
+          continue;
+        }
         const value = route.isEvent ? undefined : await read(`${addressOfOutput(from.id, from.output)}.value`);
         if (value === undefined || (link.carried && Bun.deepEquals(link.carried.value, value))) await say(link, undefined);
         else await give(link, route, value);
       }
+    },
+
+    stop() {
+      for (const timer of reopening) clearTimeout(timer);
     },
   };
 }

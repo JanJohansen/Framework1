@@ -14,6 +14,8 @@ export interface CallControls {
 
 /** The control of an input. */
 export interface InputRow extends ConfigRow {
+  /** Only for a stream, which only a link or a program can send to: what is in it. */
+  readonly streamText?: string;
   /** Whether the object has the input right now. If not, such as for a lamp without contact, it cannot be used. */
   readonly isPresent: boolean;
   /** What was asked for last, while the output with the same name says something else and has not changed since. */

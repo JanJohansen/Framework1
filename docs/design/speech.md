@@ -1,0 +1,71 @@
+# Speech design
+
+How F1 hears and speaks: the plugin `speech`, its models, its voices and its nodes in flows. The owner asked for it and decided the main lines 2026-12-31, and left the details to the assistant. It is for both Home 1 and Agents 1. The facts are in the [research](../research/speech-models.md), and what carries the sound is [streams](protocol.md#streams).
+
+## Decided by the owner
+
+2026-12-31:
+
+- **One plugin for all apps,** with VoxCPM, OmniVoice and Pocket TTS for speaking, Parakeet for hearing, and DPDFNet for removing noise from a recording before a voice is cloned.
+- **The plugin starts Python servers** that run the models.
+- **One speech server on the owner's PC,** which has the graphics card. The plugin in one app runs the models and keeps the voices, and that of another app uses it over the home network, with an address and a key.
+- **English and Danish** must work.
+- **A page makes voices that can be reused,** with snippets of text that can be saved.
+- **Nodes in flows** turn speech into text and text into speech.
+- **Browsers are the first microphones and speakers,** and listen only while a button is held. Speakers in Home Assistant and listening without a button come later, and so do video streams, such as those of the Reolink cameras.
+- **The packages and models** may be installed, OmniVoice included. Its model is licensed for non-commercial use only.
+
+## The models
+
+| Model | Does | Runs on | Languages | Licence of the model |
+| --- | --- | --- | --- | --- |
+| Parakeet v3 | Speech to text | Processor | 25, with English and Danish | CC-BY 4.0 |
+| Parakeet v2 | Speech to text | Processor | English | CC-BY 4.0 |
+| VoxCPM2 | Text to speech, with a description of how it is said | Graphics card | 30, with English and Danish | Apache 2.0 |
+| OmniVoice | Text to speech, with marks such as `[laughter]` | Graphics card | More than 600, with English and Danish | CC-BY-NC, not for commercial use |
+| Pocket TTS | Text to speech | Processor | English | CC-BY 4.0 |
+| DPDFNet | Removes noise | Processor | Any | Apache 2.0 |
+
+- **Each model is an object,** such as `speech/voxcpm`, of the type `speech.model@1`. It says whether it is installed, loading, ready or has failed, and has the calls `install`, `load` and `unload`.
+- **Nothing is installed by itself.** An administrator presses Install, and sees the size and the licence first.
+- **A model is loaded when it is first used,** and is unloaded when nobody has used it for a while, since the graphics card also has the models of the agents. How long is a setting. VoxCPM2 takes 7 GB of the card and OmniVoice 4 GB, so they do not fit beside a model of 20 GB for agents. When there is too little room, the plugin says so, and Pocket TTS on the processor can be used instead.
+
+## The Python servers
+
+- **The plugin starts one for each environment,** and not one for each model: `processor` has Parakeet, Pocket TTS and DPDFNet, and `voxcpm` and `omnivoice` have one each, since they need different versions of PyTorch.
+- **They are talked to through their standard input and output,** and open no port. A server ends when the plugin does, since its input then ends.
+- **`uv` installs Python and the packages,** in the folder of the plugin. The versions are fixed in the plugin.
+- **VoxCPM2 is loaded once as a part of its installation,** since it is compiled the first time, which takes over 3 minutes. It is kept, and takes half a minute from then on.
+- **What is sent is a line of JSON,** followed by as many bytes as it says in `bytes`. Requests have a number, and an answer can come in several pieces, such as sound while it is made.
+
+## Voices
+
+A voice is an object, such as `speech/voice/anna`, of the type `speech.voice@1`, and works with every model that can clone.
+
+- **It consists of** a cleaned recording of 3 to 30 seconds, the exact text that is said in it, the language, and a name.
+- **It is made on the page Speech:** the user records or chooses a file, the noise is removed, Parakeet writes the text, and the user corrects it, listens and saves.
+- **Both recordings are kept,** the original and the cleaned one, so that the cleaning can be undone.
+- **Speech is recognised from the original,** since the noise removal can change a word. This was seen in the trial.
+- **Snippets are saved texts** with the model, the voice and the style that suit them, such as "The washing machine is done", said cheerfully. One is played with a click, and a flow can say it.
+- **Only administrators** make, change and remove voices and snippets. The page says that a voice of somebody else needs their permission.
+- **The recordings are files in the folder of the plugin,** which are not in the [backup](backup.md). They are never in the repo.
+
+## In flows
+
+What is used in a flow is an object that is made on the page Speech, so that a flow only refers to it, as it does to a lamp.
+
+| Object | Inputs and calls | Outputs |
+| --- | --- | --- |
+| **Speech to text,** `speech.listener@1` | `audio`, a stream | `heard`, an event with the text, and `isListening` |
+| **Text to speech,** `speech.speaker@1` | `say` with a text, `stop`, and the inputs `voice`, `model` and `style` | `audio`, a stream, `isSpeaking`, and the event `finished` |
+| **A browser,** `speech.browser@1` | `speaker`, a stream | `microphone`, a stream, and `isTalking` |
+
+- **What is said while something else is being said** waits for its turn.
+- **A browser is there only when its user has turned it on** on the page Speech, and while the page is open. A browser gives the microphone only to a page with HTTPS or at `localhost`.
+
+## Sharing
+
+- **The settings are configuration** of `speech/settings`: whether the models run here or on another computer, the address, the port and the key.
+- **The plugin that runs the models listens on a port of its own,** only when a key has been set. The key is secret.
+- **The voices belong to the one that runs the models,** and the other shows the same ones.
+- **When it cannot be reached,** the other says so, and uses the models that it has installed itself, if any.

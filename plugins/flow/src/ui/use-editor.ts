@@ -7,7 +7,7 @@ import { changeType } from "../types/change-type.ts";
 import { emptyDrawing, isBlock, isSameData, type DrawnEnd, type DrawnLink, type DrawnNode, type Drawing } from "../types/drawing.ts";
 import { contentOf, isScript } from "../types/script-types.ts";
 import { addLink, addNode, changeNode, changeSetting, changeValue, copyParts, hideAllUnlinked, moveNodes, pasteParts, removeParts, resizeNode, type NewNode } from "./edit-drawing.ts";
-import { placeOfPort, portOf, viewOf, type NodeLayout, type NodeView, type PortView } from "./node-view.ts";
+import { isFollowed, placeOfPort, portOf, viewOf, type NodeLayout, type NodeView, type PortView } from "./node-view.ts";
 import { definitionAt, fittingPorts, replaceObject, type Ports, type Replacement } from "./replace-object.ts";
 import { createScriptMistakes, type Mistake } from "./script-mistakes.ts";
 import { useKnownObjects } from "./use-known-objects.ts";
@@ -227,8 +227,7 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
   function link(first: DrawnEnd, second: DrawnEnd) {
     if (whyNot(first, second) !== undefined) return;
     const [from, to] = portOf(views.value.get(first.node), first.port)?.side === "output" ? [first, second] : [second, first];
-    const isState = portOf(views.value.get(from.node), from.port)?.portType === "state";
-    change(addLink(drawing.value, from, to, isState, (link) => portTypeOf(link) === "state"));
+    change(addLink(drawing.value, from, to, isFollowed(portOf(views.value.get(from.node), from.port)?.portType), (link) => isFollowed(portTypeOf(link))));
   }
   /** The node or link that is to be brought into view, a link with both of its nodes. */
   const wanted = shallowRef<string>();
@@ -507,7 +506,7 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
       const [node, otherEnd] = [nodeAt(link[which]), link[which === "from" ? "to" : "from"]];
       const [ports, otherNode] = [node && portsOfNode(node), nodeAt(otherEnd)];
       const other = otherNode && definitionAt(portsOfNode(otherNode), otherEnd);
-      const isTaken = (address: string) => shown.value.links.some((each) => each !== link && each.to.node === link.to.node && each.to.port === address && portTypeOf(each) === "state");
+      const isTaken = (address: string) => shown.value.links.some((each) => each !== link && each.to.node === link.to.node && each.to.port === address && isFollowed(portTypeOf(each)));
       return ports && other ? fittingPorts(ports, which === "from" ? "output" : "input", other, findValueType, isTaken) : [];
     },
     moveLinkEnd: (id: string, which: "from" | "to", port: string) => change({ ...drawing.value, links: drawing.value.links.map((link) => (link.id === id ? { ...link, [which]: { ...link[which], port } } : link)) }),

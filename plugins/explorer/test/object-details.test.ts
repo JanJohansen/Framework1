@@ -173,3 +173,10 @@ test("an error that begins with the name of a part is about that part", () => {
   expect(errorsAbout(errors, "Configuration")).toEqual(["Too slow"]);
   expect(errorsAbout(errors, "off")).toEqual([]);
 });
+
+test("a stream says what is in it, is there when it is described, and has no value", () => {
+  const stream = { portType: "stream", valueType: { type: "audio@1", formats: [{ audio: "pcm-s16", sampleRate: 16000, channels: 1 }] } } as const;
+  const { inputs, outputs } = portsOf({ outputs: { heard: stream }, inputs: { speaker: stream }, calls: {}, config: {} } as unknown as Described, { outputs: {}, inputs: {}, calls: {} } as never);
+  for (const line of [inputs[0], outputs[0]]) expect(line).toMatchObject({ isPresent: true, streamText: "audio as pcm-s16, 16 kHz, mono", isFollowable: false, isEvent: false });
+  expect(outputs[0]!.value).toBeUndefined();
+});

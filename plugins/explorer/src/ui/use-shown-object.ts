@@ -11,7 +11,7 @@ import { useF1 } from "@f1/sdk/vue";
 import { endsOf, factsOf, linksTo, type LinkGroup } from "./links.ts";
 import { errorsOf, isDebugName, latestEventCount, outputsByPortType, portsOf, presentFirst, type FollowedPort } from "./object-details.ts";
 import { summaryOf, type ObjectRow } from "./objects.ts";
-import { callControlsOf, inputControlsOf, type CallPanel } from "./port-controls.ts";
+import { callControlsOf, inputControlsOf, type CallPanel, type InputRow } from "./port-controls.ts";
 
 /** `control` is what can be controlled and measured, and `about` is everything else. The panel of another plugin has a tab for each. */
 export type ObjectPartName = "control" | "about";
@@ -74,16 +74,17 @@ function makeShownObject(id: string, part: ObjectPartName | undefined, rows: () 
   const me = markRaw(f1.subscribe(`client/${f1.name}`) as Subscription<LiveObject | undefined>);
   onScopeDispose(() => me.cancel());
   /** The inputs that anybody can set, and the calls that anybody can run. Debug ports are read only, so they are left out. */
-  const inputs = computed(() =>
-    presentFirst(
+  const inputs = computed(() => {
+    const streams = new Map(ports.value.inputs.flatMap(({ name, streamText }) => (streamText === undefined ? [] : [[name, streamText]])));
+    return presentFirst(
       inputControlsOf(
         // In the order of the rows, which is that of the outputs.
         Object.fromEntries(ports.value.inputs.flatMap(({ name }) => (described.value?.inputs[name] ? [[name, described.value.inputs[name]]] : []))),
         object.value?.inputs ?? {},
         object.value?.outputs,
-      ),
-    ),
-  );
+      ).map((input): InputRow => (streams.has(input.name) ? { ...input, isPresent: true, streamText: streams.get(input.name)! } : input)),
+    );
+  });
   const calls = computed(() =>
     presentFirst(
       Object.entries(described.value?.calls ?? {})

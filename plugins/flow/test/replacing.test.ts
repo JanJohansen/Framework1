@@ -113,3 +113,11 @@ test("one with the same name and type is suggested, and of two the one with the 
 test("a file gets a name that every computer can have", () => {
   expect([fileNameFrom("Hall: on/off?"), fileNameFrom(" ... "), fileNameFrom("Køkken")]).toEqual(["Hall on off", "flow", "Køkken"]);
 });
+
+test("a stream moves only to an input that takes streams and that nothing is linked to", () => {
+  const stream = (audio: string) => ({ portType: "stream", valueType: { type: "audio@1", formats: [{ audio }] } }) as const;
+  const speaker: Ports = { inputs: { left: stream("pcm-s16"), right: stream("pcm-s16"), file: stream("mp3"), volume: state("number@1") } };
+  const addresses = (taken: string[]) => fittingPorts(speaker, "input", stream("pcm-s16"), undefined, (address) => taken.includes(address)).map(({ address }) => address);
+  expect(addresses([])).toEqual(["inputs.left", "inputs.right"]);
+  expect(addresses(["inputs.left"])).toEqual(["inputs.right"]);
+});

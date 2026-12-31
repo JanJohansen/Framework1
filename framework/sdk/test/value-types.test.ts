@@ -1,5 +1,5 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
-import { colorText, colorValue, controlFor, defineValueType, ownValueText, rgbColor, standardTypeOf, valueText } from "@f1/sdk";
+import { colorText, colorValue, controlFor, defineValueType, ownValueText, rgbColor, standardTypeOf, valueText, valueTypeText } from "@f1/sdk";
 import { defineValueLook, ownControlOf, provideValueTypes, type KnownValueType } from "@f1/sdk/vue";
 
 const endings: (() => void)[] = [];
@@ -68,4 +68,10 @@ test("a colour is written as a browser writes it, and read back", () => {
   expect(colorText({ red: 255 })).toBeUndefined();
   expect(colorText(undefined)).toBeUndefined();
   expect(colorValue("#ff000a")).toEqual({ red: 255, green: 0, blue: 10 });
+});
+
+test("the formats of a stream are told in a few words", () => {
+  expect(valueTypeText({ type: "audio@1", formats: [{ audio: "pcm-s16", sampleRate: 48000, channels: 1 }, { audio: "opus" }] })).toBe("audio as pcm-s16, 48 kHz, mono or opus");
+  expect(valueTypeText({ type: "video@1", formats: [{ video: "h264", height: 720, bitrate: 2000 }] })).toBe("video as h264, 720 lines, bitrate 2000");
+  expect(valueTypeText("audio@1")).toBe("audio");
 });

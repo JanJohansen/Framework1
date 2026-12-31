@@ -40,10 +40,20 @@ export function exactDurationText(milliseconds: number): string {
 /** What a value can be, for whoever has to write one, such as `number from 0 to 100 %`. A choice is given by its value, with its name after it. */
 export function valueTypeText(valueType: unknown): string {
   if (valueType === undefined) return "anything";
-  const { type, unit, min, max, choices, items, fields } = standardTypeOf(valueType);
+  const { type, unit, min, max, choices, items, fields, formats } = standardTypeOf(valueType);
   if (Array.isArray(choices)) return `one of ${choices.map(({ value, name }: { value: unknown; name?: string }) => `${JSON.stringify(value)}${name === undefined ? "" : ` (${name})`}`).join(", ")}`;
   const name = type.replace(/@\d+$/, "");
   if (items !== undefined) return `list of ${valueTypeText(items)}`;
   if (fields !== undefined) return `{ ${Object.entries(fields as object).map(([field, inside]) => `${field}: ${valueTypeText(inside)}`).join(", ")} }`;
+  if (Array.isArray(formats) && formats.length > 0) return `${name} as ${formats.map((format: object) => Object.entries(format).map(([property, value]) => formatPartText(property, value)).filter(Boolean).join(", ")).join(" or ")}`;
   return [name, min !== undefined && `from ${min}`, max !== undefined && `to ${max}`, unit].filter(Boolean).join(" ");
+}
+
+/** One property of the format of a stream. One that nobody here knows is written with its name. */
+function formatPartText(property: string, value: unknown): string {
+  if (property === "sampleRate" && typeof value === "number") return `${value / 1000} kHz`;
+  if (property === "channels") return value === 1 ? "mono" : value === 2 ? "stereo" : `${value} channels`;
+  if (property === "height") return `${value} lines`;
+  if (property === "complete") return value === true ? "without losing anything" : "";
+  return property === "audio" || property === "video" || property === "format" ? String(value) : `${property} ${typeof value === "object" ? JSON.stringify(value) : String(value)}`;
 }

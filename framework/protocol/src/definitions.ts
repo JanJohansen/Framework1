@@ -25,9 +25,9 @@ export interface OutputDefinition {
   readonly recording?: boolean;
 }
 
-/** An input that others can set. Streams are not built yet. */
+/** An input that others can set, or one that takes a stream. */
 export interface InputDefinition {
-  readonly portType: "state";
+  readonly portType: "state" | "stream";
   readonly valueType: ValueType;
   /** What people call it, such as `Power-on level`. Without it, the Explorer makes a name from the ID of the port. */
   readonly name?: string;

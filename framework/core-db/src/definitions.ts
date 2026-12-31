@@ -19,7 +19,7 @@ import {
 type PortDefinition = InputDefinition | OutputDefinition | CallDefinition;
 
 /** The port types that inputs and outputs can have. */
-const portTypes = { inputs: ["state"], outputs: ["state", "event", "stream"] };
+const portTypes = { inputs: ["state", "stream"], outputs: ["state", "event", "stream"] };
 /** The parts of a definition that describe ports, with what one of them is called in a text. */
 const singulars = { inputs: "input", outputs: "output", calls: "call" };
 export type PortPart = keyof typeof singulars;

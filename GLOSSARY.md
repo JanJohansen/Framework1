@@ -263,9 +263,9 @@ _Avoid_: TTS on the page, synthesizer
 An object that hears a sound and tells what was said. In code it is a listener.
 _Avoid_: STT on the page, transcriber, recognizer
 
-**Hold to talk**:
+**Push to talk**:
 The microphone is only on while a button is held.
-_Avoid_: Push to talk
+_Avoid_: Hold to talk
 
 ## Clients and plugins
 

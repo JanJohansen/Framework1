@@ -1,78 +1,146 @@
 # Audio overview page
 
-A page that visualizes the audio objects of F1 and their links. The owner asked for it 2026-12-31. The page is **agreed and not implemented**. Its content depends on the open questions in [audio routing](talking.md#to-decide).
+A page that visualizes the audio objects of F1, where they run and how they are linked. The owner asked for it 2026-12-31. The page is **agreed and not implemented**. The objects are designed in [audio routing](talking.md), and the diagrams show that design. What exists today is in its [table of types](talking.md#object-types).
 
-## Object types and how they connect
+In both diagrams, the outer boxes are **runtime boundaries**: the browser, the F1 server with one process for each plugin, and the process that runs the models. The browser is drawn on both sides, since it is both source and destination. The plugin `audio` is drawn twice for the same reason. Thick lines are audio streams, thin lines are events, and dotted lines are calls outside of links.
 
-Dashed types are [proposed](talking.md#object-types). Thick lines are audio streams, thin lines are text or events.
+## Object types
+
+Each box is an **object type** with its main ports, inside the process that owns its instances. Everything that can be linked to a group can also be linked directly to a browser.
 
 ```mermaid
 flowchart LR
-  subgraph Sources
-    B1["speech.browser@1<br>output microphone"]
-    PT["audio.push-to-talk@1<br>output microphone"]:::proposed
-    PL["audio.player@1<br>output audio"]:::proposed
+  subgraph browserIn["Browser: source"]
+    B1["audio.browser@1<br>microphone"]
   end
-  L["speech.listener@1<br>speech to text"]
-  F["Flow logic, scripts,<br>orchestrator.member@1"]
-  S["speech.speaker@1<br>text to speech"]
-  N["speech.snippet@1"]
-  subgraph Destinations
-    B2["speech.browser@1<br>input speaker"]
-    PR["audio.push-to-talk@1<br>input reply"]:::proposed
-    SG["audio.speaker-group@1<br>inputs music, announcement, alarm"]:::proposed
+  subgraph server["F1 server"]
+    subgraph audioIn["Plugin audio"]
+      R["audio.global-talk-to-speak@1<br>microphone, reply"]
+      PL["audio.player@1<br>audio"]
+    end
+    subgraph speech["Plugin speech"]
+      L["speech.speech-to-text@1<br>audio, heard"]
+      S["speech.text-to-speech@1<br>say, audio"]
+      N["speech.snippet@1<br>say, audio"]
+    end
+    subgraph logic["Plugin flow"]
+      F["flow.compare@1, flow.script@1,<br>flow.notifications@1 and others"]
+    end
+    subgraph agents["Plugin orchestrator"]
+      A["orchestrator.member@1<br>send, answered"]
+    end
+    subgraph audioOut["Plugin audio"]
+      G["audio.speaker-group@1<br>audio, announcement, alarm"]
+    end
   end
+  subgraph models["Model process, Python, on this or another computer"]
+    M["Speech models"]
+  end
+  subgraph browserOut["Browser: destination"]
+    B2["audio.browser@1<br>audio, announcement, alarm"]
+  end
+  B1 ==> R
   B1 ==> L
-  PT ==> L
+  R ==> L
   L -- heard --> F
+  L -- heard --> A
+  F -- send --> A
   F -- say --> S
   F -- say --> N
-  S ==> B2
-  S ==> PR
-  S ==> SG
-  N ==> B2
-  N ==> SG
-  PL ==> B2
-  PL ==> SG
-  classDef proposed stroke-dasharray: 5 5
+  F -- play --> PL
+  A -- answered --> S
+  S == reply ==> R
+  R ==> B2
+  S ==> G
+  N ==> G
+  PL ==> G
+  G ==> B2
+  speech -.- models
 ```
 
-`speech.browser@1` and `audio.push-to-talk@1` are drawn twice, since they are both source and destination.
+## Instances
 
-Referenced by the speech types, and not linked in flows:
+Each box is an **instance**, with its name and type. The example has two flows: a question to an agent, asked on the kitchen tablet, and an alarm that is played in all browsers.
 
-| Object type | Referenced in | Example of an instance |
+```mermaid
+flowchart LR
+  subgraph tabletIn["Browser: Kitchen tablet"]
+    K1["Kitchen tablet<br>audio.browser@1"]
+  end
+  subgraph server["F1 server"]
+    subgraph audioIn["Plugin audio"]
+      R["Ask the house<br>audio.global-talk-to-speak@1"]
+      P["Siren<br>audio.player@1"]
+    end
+    subgraph speech["Plugin speech"]
+      L["House hears<br>speech.speech-to-text@1"]
+      S["Anna<br>speech.text-to-speech@1"]
+    end
+    subgraph logic["Plugin flow"]
+      N["Notifications<br>flow.notifications@1"]
+    end
+    subgraph agents["Plugin orchestrator"]
+      A["House agent<br>orchestrator.member@1"]
+    end
+    subgraph audioOut["Plugin audio"]
+      G["All browsers<br>audio.speaker-group@1"]
+    end
+  end
+  subgraph tabletOut["Browser: Kitchen tablet"]
+    K2["Kitchen tablet<br>audio.browser@1"]
+  end
+  subgraph phoneOut["Browser: Phone"]
+    H2["Phone<br>audio.browser@1"]
+  end
+  K1 == microphone ==> R
+  R == "microphone → audio" ==> L
+  L -- "heard → send" --> A
+  A -- "answered → say" --> S
+  S == "audio → reply" ==> R
+  R == "reply → announcement" ==> K2
+  N -- "alarmArrived → play" --> P
+  P == "audio → alarm" ==> G
+  G == alarm ==> K2
+  G == alarm ==> H2
+```
+
+## What runs where
+
+| Runtime | What runs there | Notes |
 | --- | --- | --- |
-| `speech.model@1` | `model` | `speech/voxcpm` |
-| `speech.voice@1` | `voice` | `speech/voice/anna` |
+| **Browser** | The page is a client. It owns its instance of `audio.browser@1`, records the microphone, and mixes and plays audio | The type is defined by the plugin `audio`. The instance exists while the page is connected |
+| **F1 server, hub** | Routes every link, and passes every audio stream on between clients | It never converts or mixes audio |
+| **F1 server, plugin processes** | `audio`, `speech`, `flow` and `orchestrator`, one process each. Scripts of flows run in worker threads of `flow` | Each is a client of the hub and owns its instances |
+| **Model process** | The speech models, in Python, started by `speech` | It is no F1 client. With an address in `speech/settings`, the models run on another computer. `speech.model@1` instances are owned by `speech` and report their state |
 
-Outside of the object graph: `TalkButton` and `ReadAloud` at an agent's conversation, which call `speech/studio` directly.
+Not in the diagrams: `speech.voice@1` and `speech.model@1`, which are referenced by the inputs `voice` and `model` and not linked, and the UI templates `TalkButton` and `ReadAloud`, which call `speech/studio` from the page.
+
+## The page
+
+A tab "Overview" on the page Speech, read-only. It draws the **instances** that exist, laid out as in the second diagram: browsers as sources at the left, the F1 server with a boundary for each plugin in the middle, and browsers as destinations at the right. The owner of each instance, which F1 knows, decides its boundary.
+
+- **Each box** has the name of the instance and its type. The tooltip has the ID.
+- **Links across all flows** are shown together, which no single flow does.
+- **Live state:** a link is highlighted while its stream is active, and errors are red with the message.
+- **Unlinked instances** are visible as such, the usual reason for silence.
+- **The model process** is below, with the state of each model and the instances that reference it.
+- **Clicking an instance** opens its flow, voice or model.
+- **A type without instances** is listed in its boundary, with how to create one.
+- It is built on the [drawing area](drawing-area.md) and the existing subscriptions to links and types.
+
+It is not part of the Explorer, which is generic and knows neither models nor voices.
 
 ## Not supported today
 
 | What | Status |
 | --- | --- |
-| Input from any browser, speaker groups, priorities, playing files and URLs | [Proposed](talking.md) |
-| Agents as nodes in flows | [Proposed](talking.md#agents-in-flows) |
+| The plugin `audio`, with everything in it except the browser device, which is `speech.browser@1` today | [Designed](talking.md) |
+| Agents linked in flows | [Designed](talking.md#agents-in-flows) |
 | Speakers in Home Assistant | Later, number 33 in the [plan](../../plan/README.md#later) |
 | Voice activation | Later, number 34 |
 | Recording a stream to a file | Not designed |
 | Synchronized playback on several devices | Not designed |
 
-## The page
-
-A tab "Overview" on the page Speech, read-only. It shows **instances**, in one column for each stage: sources, speech to text, consumers of the text, text to speech, destinations. The column heading is the name of the type, and each box is an instance.
-
-- **Links across all flows** are shown together, which no single flow does.
-- **Live state:** a link is highlighted while its stream is active, and errors are red with the message.
-- **Unlinked instances** are visible as such, the usual reason for silence.
-- **Models** are below, with their state and the instances that reference them.
-- **Clicking an instance** opens its flow, voice or model. The tooltip has the ID and the type name.
-- **An empty column** says which type belongs there and how to create an instance.
-- It is built on the [drawing area](drawing-area.md) and the existing subscriptions to links and types.
-
-It is not part of the Explorer, which is generic and knows neither models nor voices.
-
 ## Decided
 
-The owner, 2026-12-31: a tab on the page Speech, read-only, without video.
+The owner, 2026-12-31: a tab on the page Speech, read-only, without video. Diagrams show runtime boundaries, and say whether they show types or instances.

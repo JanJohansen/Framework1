@@ -8,12 +8,8 @@ What is not decided yet, and what must be investigated first. A question is remo
 | --- | --- | --- |
 | How do the words get [from a harness to a provider](../docs/design/model-providers.md#who-has-the-key): through an address that the object of the provider gives, or all through F1? | [Ticket 28](14.1-the-orchestrator/tickets/28-model-providers.md) of Agents 1 | The address, since Pi and all such programs know that interface already. The object is still in F1 |
 | Is Plapre 3, which speaks Danish, put off? It needs vLLM, and its makers do not say that it runs on Windows | [Ticket 15](16.2-speech/tickets/15-edda-and-plapre.md) of speech | Yes, since Danish is only nice to have, and VoxCPM2 and OmniVoice speak it |
-| Is [`audio.push-to-talk@1`](../docs/design/talking.md#audio-input-device-or-push-to-talk) worth having, or are links to individual browsers enough? | Audio routing is built | Have it. Otherwise each tablet needs its own speech-to-text instance and links |
-| Which [speaker targets](../docs/design/talking.md#audio-output-devices-and-groups) besides individual browsers: all browsers, configured groups, groups by tag? | The same | The first two, with one type |
-| Are `music`, `announcement` and `alarm` separate stream inputs with different priority? | The same | Yes |
-| Is there a [separate `audio` plugin](../docs/design/talking.md#a-separate-audio-plugin), and do the types of text to speech and speech to text get clearer names? | The same | Yes, before there are more instances to migrate |
-| Does an agent refer to a [text-to-speech instance](../docs/design/talking.md#text-to-speech-is-independent-of-browsers) for Read aloud, with a default in `speech/settings`? | The same | Yes |
-| In which order are audio routing, the audio overview, roles and agents in flows built? | The design is settled | Decide when the five above are answered |
+| What happens when [two streams have the same priority](../docs/design/talking.md#to-decide) on the same browser, such as two announcements? | Audio routing is built | Announcements wait for each other, the latest `audio` replaces the one before it, and the first alarm goes on |
+| In which order are they built? | Implementation starts | The plugin `audio` with the migration, routing and groups, the audio overview, roles, then agents in flows and in Home 1 |
 | Who may see and change which dashboards? Until then, everybody sees them and administrators change them | After the roles | Developers change them. Whether some are only for some is asked when somebody needs it |
 | Can calls and streams be recorded too? | Nothing | Decide after states and events work |
 | Can two clients exchange stream data directly? | Nothing | Decide when the server becomes a bottleneck |

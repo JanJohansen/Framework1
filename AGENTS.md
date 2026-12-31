@@ -14,6 +14,7 @@ The owner is a software developer. Treat everything as technical documentation o
 
 - **Use the established technical term,** and not a plain-language paraphrase of it: "instance", "subscribe" and not "follow", "stream", "router", "fan-out", "default", "read-only", "current notifications" and not "what there is to tell", "notification log" and not "earlier".
 - **An object is an instance of an object type.** A plugin instance is an instance of a plugin, and not a copy of it. Say which of the two is meant, type or instance, in every overview, table and diagram, and give the type name, such as `speech.browser@1`.
+- **A diagram of a system shows runtime boundaries:** the browser, the F1 server with its plugin processes, and other processes or computers. It says whether it shows types or instances.
 - **Say "type", and not "kind".** Look in the `_Avoid_` lines of the [glossary](GLOSSARY.md) before you name something. When one of them forbids the established term, tell the owner instead of paraphrasing.
 - **Write short, direct sentences** that say what a thing is or does: ports, calls, state, constraints. Leave out metaphors and stories.
 - The UI also follows [the guide for UI texts](docs/design/ui-texts.md).

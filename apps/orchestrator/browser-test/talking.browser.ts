@@ -1,0 +1,58 @@
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { waitForEntries, type Page } from "@f1/browser-test";
+import type { Client } from "@f1/sdk";
+import { madeUpDevices, untilPlayed } from "@f1/speech/made-up-devices";
+import { makeAgent, startTestAgents, type TestAgents } from "./agents.ts";
+
+// Somebody talks to an agent and hears the answer, with made-up models. The tests build on each other.
+let app: TestAgents;
+let page: Page;
+let client: Client;
+const field = "main .agent form textarea";
+const send = async (text: string) => {
+  await page.type(field, text);
+  await page.click("main .agent form button", "Send");
+  await page.waitFor("main .message.agent", `I heard: ${text}`);
+};
+
+beforeAll(async () => {
+  app = await startTestAgents({ withSpeech: true });
+  client = await app.connectAdministrator("office");
+  while ((await client.get("speech/studio:online" as string).catch(() => false)) !== true) await Bun.sleep(5);
+  app.model.answerWith(({ last }) => ({ says: `I heard: ${last}` }));
+  const agent = await makeAgent(client, { folder: app.folder });
+  page = await app.openAsAdministrator();
+  await waitForEntries(page, 6);
+  await page.prepare(madeUpDevices);
+  await page.goTo(`${app.address}/#/orchestrator/agents/${agent}`);
+  await page.reload();
+  await page.waitFor("main .agent .status", "Free");
+});
+afterAll(() => app?.stop());
+
+test("what is said while the button is held is written in the field, and is not sent", async () => {
+  await page.waitFor("button.hold", "Hold to talk");
+  await page.holdMouse("button.hold");
+  await page.waitFor("button.hold", "Listening");
+  await page.waitUntil("half a second to be said", "window.microphoneClock.currentTime > 0.5");
+  await page.letGoOfMouse();
+  await page.waitUntil("the text", `document.querySelector(${JSON.stringify(field)}).value.includes("aaaa")`);
+  expect(await page.evaluate("window.microphones")).toBe(0);
+  expect(await page.evaluate(`document.querySelectorAll("main .message").length`)).toBe(0);
+});
+
+test("a click is no speech, and says what to do", async () => {
+  await page.click("button.hold");
+  await page.waitFor(".talk [role=alert]", "Hold the button while you speak");
+});
+
+test("answers are read aloud when it is turned on, without those from before, and not after it is turned off", async () => {
+  await send("before");
+  await page.click("button", "Read aloud");
+  await send("dinner");
+  await untilPlayed(page, "I heard: dinner");
+  await page.click("button", "Read aloud");
+  await send("after");
+  await page.waitFor("main .agent .status", "Free");
+  expect(await page.evaluate("window.readHeard()")).toBe("");
+});

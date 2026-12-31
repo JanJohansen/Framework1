@@ -237,6 +237,32 @@ _Avoid_: Runtime, executor
 The view in which flows are drawn and followed.
 _Avoid_: Canvas, designer
 
+## Speech
+
+**Voice**:
+How somebody sounds, made from a short recording and the text that is said in it. Every model that speaks can use it.
+_Avoid_: Clone, profile, speaker
+
+**Snippet**:
+A text that is saved together with how it is said: the model, the voice, the language and the style.
+_Avoid_: Phrase, template, preset
+
+**Style**:
+A few words about how something is said, such as "cheerful". Not every model follows it.
+_Avoid_: Emotion, prompt
+
+**Text to speech**:
+An object that says the texts that it is given, one after the other. In code it is a speaker.
+_Avoid_: TTS on the page, synthesizer
+
+**Speech to text**:
+An object that hears a sound and tells what was said. In code it is a listener.
+_Avoid_: STT on the page, transcriber, recognizer
+
+**Hold to talk**:
+The microphone is only on while a button is held.
+_Avoid_: Push to talk
+
 ## Clients and plugins
 
 **App**:

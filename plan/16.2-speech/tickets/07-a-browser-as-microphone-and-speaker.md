@@ -4,6 +4,6 @@
 
 **Blocked by:** 06
 
-- [ ] It is turned on for each browser, and is gone when the page is closed
-- [ ] It listens only while the button is held, and shows that it does
-- [ ] It says what is wrong when the browser gives no microphone, such as without HTTPS
+- [x] It is turned on for each browser, and is gone when the page is closed
+- [x] It listens only while the button is held, and shows that it does
+- [x] It says what is wrong when the browser gives no microphone, such as without HTTPS

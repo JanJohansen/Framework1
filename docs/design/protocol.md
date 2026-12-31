@@ -406,7 +406,7 @@ Every open stream has a WebSocket connection of its own, so that a slow video ca
 - **Sound and picture that belong together are one stream**, and its format describes both. A camera that also offers the sound alone has a second output for it.
 - **If the source disappears**, the connection is closed, and the receiver opens the stream again when the object is back online.
 
-**Sending to an object** works the same way. A client opens `speaker/kitchen:inputs.audio` with the formats it can deliver, and gets an address to send to. A stream input has one sender at a time, and others get `busy`. Mixing sound is a job for a node or a plugin. On a link between two streams, the hub chooses the first format that the receiver accepts and the source offers. The hub opens the stream itself when both ends are there, and again a second after it has ended. Nothing is kept as the value of a stream input, so one that is set to a value refuses it with `invalid`.
+**Sending to an object** works the same way. A client opens `speaker/kitchen:inputs.audio` with the formats it can deliver, and gets an address to send to. The object is the receiver here, so it is the input that can leave out what makes no difference, and it gets the format of the sender. A stream input has one sender at a time, and others get `busy`. Mixing sound is a job for a node or a plugin. On a link between two streams, the hub chooses the first format that the receiver accepts and the source offers. The hub opens the stream itself when both ends are there, and again a second after it has ended. Nothing is kept as the value of a stream input, so one that is set to a value refuses it with `invalid`.
 
 ### Pieces of a stream
 

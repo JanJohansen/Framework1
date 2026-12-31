@@ -4,5 +4,5 @@
 
 **Blocked by:** 07
 
-- [ ] What was heard can be seen before it is sent
-- [ ] The voice is chosen, and the sound can be turned off
+- [x] What was heard can be seen before it is sent
+- [x] The voice is chosen, and the sound can be turned off

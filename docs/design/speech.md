@@ -34,7 +34,8 @@ How F1 hears and speaks: the plugin `speech`, its models, its voices and its nod
 
 - **The plugin starts one for each environment,** and not one for each model: `processor` has Parakeet, Pocket TTS and DPDFNet, and `voxcpm` and `omnivoice` have one each, since they need different versions of PyTorch.
 - **They are talked to through their standard input and output,** and open no port. A server ends when the plugin does, since its input then ends.
-- **`uv` installs Python and the packages,** in the folder of the plugin. The versions are fixed in the plugin.
+- **`uv` installs Python and the packages,** in the folder of the plugin. The versions are fixed in the plugin, and each model that is downloaded has a checksum or a commit. `uv` must be on the computer already, and is not in the Docker image, so Home 1 on the home server uses the models of another computer.
+- **Models are installed one at a time,** since several share their packages. All six take about 23 GB on the disk.
 - **VoxCPM2 is loaded once as a part of its installation,** since it is compiled the first time, which takes over 3 minutes. It is kept, and takes half a minute from then on.
 - **What is sent is a line of JSON,** followed by as many bytes as it says in `bytes`. Requests have a number, and an answer can come in several pieces, such as sound while it is made.
 
@@ -47,6 +48,7 @@ A voice is an object, such as `speech/voice/anna`, of the type `speech.voice@1`,
 - **Both recordings are kept,** the original and the cleaned one, so that the cleaning can be undone.
 - **Speech is recognised from the original,** since the noise removal can change a word. This was seen in the trial.
 - **Snippets are saved texts** with the model, the voice and the style that suit them, such as "The washing machine is done", said cheerfully. One is played with a click, and a flow can say it.
+- **A recording has an ID before it is sent.** The page asks `speech/studio` for one, and sends the sound on a stream with the ID in its format. What is to be heard goes the other way in the same manner. A recording that is not saved is forgotten after an hour.
 - **Only administrators** make, change and remove voices and snippets. The page says that a voice of somebody else needs their permission.
 - **The recordings are files in the folder of the plugin,** which are not in the [backup](backup.md). They are never in the repo.
 
@@ -63,9 +65,22 @@ What is used in a flow is an object that is made on the page Speech, so that a f
 - **What is said while something else is being said** waits for its turn.
 - **A browser is there only when its user has turned it on** on the page Speech, and while the page is open. A browser gives the microphone only to a page with HTTPS or at `localhost`.
 
+- **One tab of a browser has the sound,** the first one, until it is closed. All tabs are the same client, and F1 closes the connection of one when another [announces something](protocol.md#several-connections-with-one-name). The others say where the sound is.
+- **What is chosen for a browser is saved in that browser:** whether it is turned on, and how answers are read aloud.
+
+## In other plugins
+
+`@f1/speech-sdk` has two templates, so that another plugin can hear and speak without knowing this one. The view of an agent uses both.
+
+| Template | What it is |
+| --- | --- |
+| `TalkButton` | A button that is held while one speaks. The text comes when it is let go of, and the plugin puts it where the user can read it before it is sent |
+| `ReadAloud` | A button that turns on that what is said is read aloud in this browser. Code and the addresses of links are left out |
+
 ## Sharing
 
-- **The settings are configuration** of `speech/settings`: whether the models run here or on another computer, the address, the port and the key.
-- **The plugin that runs the models listens on a port of its own,** only when a key has been set. The key is secret.
-- **The voices belong to the one that runs the models,** and the other shows the same ones.
+- **The settings are configuration** of `speech/settings`, and are on the tab Models too: after how long a model is unloaded, the address of the other computer, the port for others, which is 4310, and the key. With an address, this one uses the other.
+- **The plugin that runs the models listens on a port of its own,** only when a key of at least 16 characters has been set. The key is secret.
+- **What is sent between them is not encrypted,** so it is only for a network that one trusts, and the port must not be forwarded from the internet.
+- **The voices belong to the one that runs the models,** and the other shows copies of them, which it cannot change.
 - **When it cannot be reached,** the other says so, and uses the models that it has installed itself, if any.

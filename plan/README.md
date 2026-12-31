@@ -6,6 +6,15 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 ## Next
 
+**[Speech](16.2-speech/spec.md) is built** 2026-12-31, for Agents 1 and Home 1, and is to be tried. It has been tested with made-up models, and the real ones have spoken, cloned and heard through the plugin, but nobody has listened to them or used a real microphone. Restart Agents 1 first:
+
+- **Models** on the page Speech: all six are installed on the owner's PC.
+- **A voice:** record 10 to 20 seconds, compare the two recordings, and hear it with VoxCPM2, OmniVoice and Pocket TTS, in Danish too. Then a snippet with a style, such as cheerful.
+- **Talking to an agent:** hold the button below the conversation, correct the text and send it, with Read aloud turned on. The voice is chosen under "This browser".
+- **Home 1** can use the models of the PC, with the same key on both computers and the address of the PC in Home 1. Windows then asks whether the port 4310 may be reached. This has only been tried on one computer.
+- **In flows** of Home 1: a browser that is turned on as a microphone and a speaker. It needs HTTPS.
+
+
 The owner has tried the [notifications](12.1-notifications/spec.md), as confirmed 2026-12-29. What the owner found is built, in the tickets 09, 11, 12 and 13, and so is the first half of the [API of scripts](../docs/design/script-api.md#f1-in-scripts): scripts read with `f1`. Ticket 10, scripts that modify objects, is put off. The block [Log](7.2-the-look-of-nodes/tickets/09-the-log.md) works, as the owner confirmed 2026-12-29. The [example that finds low batteries](../plugins/flow/examples/low-batteries.f1.json) and the block Button work, as the owner confirmed 2026-12-29. So does [one command for a lamp](4.4-controlling-devices/tickets/06-one-command-for-a-lamp.md), confirmed the same day.
 
 [The framework and apps](13.1-the-framework-and-apps/spec.md) was built 2026-12-29, and is to be tried too:
@@ -52,7 +61,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 | Step | Part | Status |
 | --- | --- | --- |
 | **16. Speech and streams** | [16.1 Streams](16.1-streams/spec.md): sound, and later video, goes from one object to another | Done |
-| | [16.2 Speech](16.2-speech/spec.md): a plugin that speaks and listens, with voices that are made on a page | Being built |
+| | [16.2 Speech](16.2-speech/spec.md): a plugin that speaks and listens, with voices that are made on a page | To be tried |
 | **15. A new UI** | [15.1 The new UI](15.1-the-new-ui/spec.md): more modern and unified, with themes, and without a UI library | To be tried |
 | **14. An orchestrator of agents** | [14.1 The orchestrator](14.1-the-orchestrator/spec.md): an app that shows and controls AI agents, alone or in teams | To be tried |
 | **13. A framework for any app** | [13.1 The framework and apps](13.1-the-framework-and-apps/spec.md): the framework knows nothing about homes, the home automation app Home 1 is built on top of it, and plugins are found and then added by an administrator. The design is agreed | Done |

@@ -4,6 +4,6 @@
 
 **Blocked by:** 05 and 16.1
 
-- [ ] They are made and removed on the page Speech
-- [ ] What is said while something else is said waits for its turn
-- [ ] A test goes from text to speech and back to text across links
+- [x] They are made and removed on the page Speech
+- [x] What is said while something else is said waits for its turn
+- [x] A test goes from text to speech and back to text across links

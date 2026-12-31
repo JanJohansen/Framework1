@@ -559,7 +559,8 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
     const owner = ownerRequests.ownerOf(id);
     if (!owner) throw new F1Error("offline", `"${ownerOf(id)}" is not connected`);
     const offered = formatsOf(port.valueType);
-    const format = chooseFormat(formats, offered);
+    // Whoever receives can leave out what makes no difference, and that is the object when somebody sends to it.
+    const format = part === "outputs" ? chooseFormat(formats, offered) : chooseFormat(offered, formats);
     if (!format) throw new F1Error("no-format", `"${address}" has none of the formats. It has ${JSON.stringify(offered)}`);
     requestLog.note(client, address);
     const opening = part === "outputs" ? streams.receive(socket, owner, address, format) : streams.send(socket, owner, address, format);

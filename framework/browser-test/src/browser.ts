@@ -13,6 +13,8 @@ const browserOptions = [
   "--disable-component-extensions-with-background-pages",
   "--disable-background-networking",
   "--disable-sync",
+  // The owner sits at the same computer.
+  "--mute-audio",
   // The browser chooses a free port, and writes it in a file. An earlier browser is then never in the way.
   "--remote-debugging-port=0",
 ];

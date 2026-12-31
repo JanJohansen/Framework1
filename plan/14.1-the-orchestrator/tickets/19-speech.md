@@ -8,4 +8,4 @@ It is built as [ticket 09 of Speech](../../16.2-speech/tickets/09-talking-to-an-
 
 - [x] It has been measured whether the models fit on the graphics card together with one for agents
 - [x] The owner has agreed to the packages that are added
-- [ ] Speech to text and text to speech are plugins, each with a shared type
+- [x] Speech to text and text to speech are in one plugin, as the owner decided 2026-12-31

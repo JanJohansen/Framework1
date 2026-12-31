@@ -603,6 +603,8 @@ plugins/            The generic ones, which use nothing in `apps/`
     sdk/            The Explorer SDK: what other plugins need to provide object UI
   history/          Browse what has been recorded, and choose what is
     sdk/            The history SDK: what other plugins need to lead to it
+  speech/           Turns speech into text and text into speech, with voices that are made on a page. `python` has the programs with the models
+    sdk/            The speech SDK: the buttons with which other plugins hear and speak
   plugin-template/  What a new plugin is made from, with made-up objects that show what a plugin can do. Only with `--template`
 apps/
   home/             The app in the home of the owner. `src/app.ts` says which plugins it runs

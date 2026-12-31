@@ -1,0 +1,118 @@
+import { F1Error, defineType, pluginConfiguration, type Client } from "@f1/sdk";
+import type { ModelDescription } from "../types/catalog.ts";
+import type { Engine } from "./engine.ts";
+import type { Runtime } from "./environments.ts";
+import { messageOf, missingModelText, startModels } from "./models.ts";
+import { startNodes } from "./nodes.ts";
+import { shareSpeech, useOtherComputer, type OtherComputer } from "./sharing.ts";
+import type { Clock } from "./speaking.ts";
+import { startStudio } from "./studio.ts";
+import { startVoices } from "./voices.ts";
+
+const minute = 60_000;
+
+export const settingsType = defineType({
+  name: "speech.settings@1",
+  isSystem: true,
+  description: "Where the models run, and who may use them",
+  config: {
+    unloadAfter: { valueType: { type: "number@1", min: 1, max: 1440, unit: "min" }, default: 10, name: "Unload after", description: "How long a model that nobody uses stays in the memory" },
+    otherAddress: { valueType: "string@1", name: "Address of the other computer", description: "Where the models run, such as 192.168.1.20:4310, when it is not here. Leave it empty to run them on this computer" },
+    sharePort: { valueType: { type: "number@1", min: 1, max: 65535 }, default: 4310, name: "Port for others", description: "Where other computers use the models of this one. It is only open when a key is set and no other computer is used" },
+    key: { valueType: "string@1", secret: true, name: "Key", description: "A long text that is the same on both computers. Whoever has it can use the models and the voices" },
+  },
+});
+
+/** A key that can be guessed is worse than none, since the port is open to everybody in the home network. */
+const shortestKey = 16;
+
+export interface SpeechOptions {
+  readonly f1: Client;
+  /** Where the recordings and the models are. */
+  readonly folder: string;
+  readonly runtime: Runtime;
+  readonly clock: Clock;
+  /** In milliseconds, for how long it waits before it asks the other computer again. */
+  readonly retryTimes: readonly number[];
+}
+
+/** Starts all of the plugin. Returns what ends it, also the programs with the models. */
+export async function startSpeech({ f1, folder, runtime, clock, retryTimes }: SpeechOptions): Promise<{ stop(): Promise<void>; sharedPort(): number | undefined }> {
+  const models = await startModels(f1, runtime, 10 * minute);
+  const voices = await startVoices(f1, folder);
+  let other: OtherComputer | undefined;
+  let shared: ReturnType<typeof shareSpeech> | undefined;
+  models.onChange(() => shared?.change());
+  voices.onChange(() => shared?.change());
+
+  /** The voices of the other computer have another ID here. */
+  const isTheirs = (voice: string) => voice.startsWith(`${f1.name}/elsewhere/`);
+  const theirId = (voice: string) => voice.slice(`${f1.name}/elsewhere/`.length);
+
+  const engine: Engine = {
+    async *speak(utterance, signal, recording) {
+      const { model, voice } = utterance;
+      if (!recording && other?.canUse(model) && (!voice || isTheirs(voice))) return yield* other.speak({ ...utterance, ...(voice && { voice: theirId(voice) }) }, signal);
+      if (!models.canUse(model)) throw new F1Error("not-found", missingModelText(model));
+      yield* models.speak(utterance, signal, recording ?? (voice ? voices.recordingOf(voice) : undefined));
+    },
+    async hear(model, sound) {
+      if (other?.canUse(model)) return other.hear(model, sound);
+      if (!models.canUse(model)) throw new F1Error("not-found", missingModelText(model));
+      return models.hear(model, sound);
+    },
+  };
+  /** The first that can be used, or else the first of all. */
+  const usualModel = (given: readonly ModelDescription[]) => (given.find(({ id }) => other?.canUse(id) || models.canUse(id)) ?? given[0]!).id;
+  const showProblem = (text: string | undefined) => f1.plugin.patch({ outputs: { error: { value: text === undefined ? [] : [text] } } });
+
+  const nodes = await startNodes(f1, engine, clock, usualModel);
+  await startStudio({
+    f1, folder, engine, models, voices, nodes, usualModel,
+    requireOwnVoices() {
+      if (other) throw new F1Error("not-allowed", "The voices belong to the computer with the models. Make them there, and they are here too");
+    },
+  });
+
+  async function apply({ unloadAfter, otherAddress, sharePort, key }: { unloadAfter: number; otherAddress?: string; sharePort: number; key?: string }) {
+    models.unloadAfter(unloadAfter * minute);
+    other?.stop();
+    await shared?.stop();
+    other = shared = undefined;
+    showProblem(undefined);
+    const address = otherAddress?.trim().replace(/^http:\/\//, "").replace(/\/+$/, "");
+    if (address) {
+      if (!key) throw new Error("The key is missing. It is the same as on the other computer");
+      other = useOtherComputer({ address, key, retryTimes, onModels: models.showElsewhere, onVoices: voices.mirror, onProblem: showProblem });
+      return;
+    }
+    await voices.forgetOthers();
+    if (!key) return;
+    if (key.length < shortestKey) throw new Error(`The key must have at least ${shortestKey} characters`);
+    try {
+      shared = shareSpeech({ port: sharePort, key, models, voices });
+    } catch (error) {
+      throw new Error(`The port ${sharePort} for others cannot be opened: ${messageOf(error)}`);
+    }
+  }
+  /** One after the other, so that the port is closed before it is opened again. */
+  let applying = Promise.resolve();
+  f1.announce("settings", {
+    type: [settingsType, pluginConfiguration],
+    name: "Speech",
+    onConfig(config) {
+      const applied = applying.then(() => apply(config));
+      applying = applied.catch(() => {});
+      return applied;
+    },
+  });
+
+  return {
+    sharedPort: () => shared?.port,
+    async stop() {
+      other?.stop();
+      await shared?.stop();
+      await models.stop();
+    },
+  };
+}

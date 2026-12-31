@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /** One agent: its conversation, what it asks, a field to write in, and its settings. Give it a `key`, since it is made for one agent. */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { tellEditing, useF1 } from "@f1/sdk/vue";
+import { tellEditing, useF1, useIsOffered } from "@f1/sdk/vue";
+import { ReadAloud, TalkButton } from "@f1/speech-sdk";
 import AgentSettings from "./AgentSettings.vue";
 import ConversationEntry from "./ConversationEntry.vue";
 import QuestionCard from "./QuestionCard.vue";
@@ -50,6 +51,15 @@ async function send() {
   if (!wanted.trim() || isBusy.value || !canSend.value) return;
   if (await run(() => f1.call(`${agent.id}:calls.send`, { text: wanted }))) text.value = "";
 }
+/** What was said into the microphone goes to the field, where it can be read and corrected before it is sent. */
+const canTalk = useIsOffered(TalkButton);
+const canReadAloud = useIsOffered(ReadAloud);
+const addHeard = (heard: string) => (text.value = [text.value.trim(), heard].filter(Boolean).join(" "));
+/** The latest that the agent has finished saying. */
+const said = computed(() => {
+  const latest = shown.value.findLast(({ type, from, end, text: words }) => type === "message" && from === "agent" && end !== undefined && words);
+  return latest && { id: String(latest.position), text: latest.text! };
+});
 const call = (name: string) => run(() => f1.call(`${agent.id}:calls.${name}`));
 
 /** It stays at the end, unless somebody has gone up to read. */
@@ -111,6 +121,9 @@ async function showEarlier() {
       <textarea v-model="text" rows="2" :placeholder="`Write to ${agent.name}`" :aria-label="`Write to ${agent.name}`" @keydown.enter.exact.prevent="send" />
       <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
       <div class="buttons">
+        <TalkButton v-if="canTalk" :is-disabled="!canSend" @heard="addHeard" />
+        <!-- What was said before it was opened is not read. -->
+        <ReadAloud v-if="canReadAloud && isLoaded" :said="said" />
         <button type="button" :disabled="!isWorking" title="It stops what it does, and keeps the conversation" @click="call('interrupt')">Interrupt</button>
         <button type="button" class="danger" :disabled="!agent.session" title="It stops, and its session is over" @click="call('stop')">Stop</button>
         <button class="primary" :disabled="!text.trim() || isBusy || !canSend">Send</button>
@@ -139,6 +152,6 @@ meter { vertical-align: middle; width: 5rem; }
 .writing { max-width: 92%; white-space: pre-wrap; }
 form { border-top: 1px solid var(--f1-line); padding: calc(var(--f1-step) * 2.5) calc(var(--f1-step) * 3.5); }
 textarea { resize: vertical; width: 100%; }
-.buttons { display: flex; gap: calc(var(--f1-step) * 1.5); margin-top: calc(var(--f1-step) * 1.5); }
+.buttons { align-items: center; display: flex; flex-wrap: wrap; gap: calc(var(--f1-step) * 1.5); margin-top: calc(var(--f1-step) * 1.5); }
 .primary { margin-left: auto; }
 </style>

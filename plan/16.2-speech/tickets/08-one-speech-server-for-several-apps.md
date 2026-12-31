@@ -4,6 +4,6 @@
 
 **Blocked by:** 06
 
-- [ ] The port is open only when a key has been set, and a wrong key is refused
-- [ ] The voices are the same in both
-- [ ] It is told when the other cannot be reached, and it connects again by itself
+- [x] The port is open only when a key has been set, and a wrong key is refused
+- [x] The voices are the same in both
+- [x] It is told when the other cannot be reached, and it connects again by itself

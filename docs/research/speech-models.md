@@ -35,6 +35,9 @@ On Windows 11 with an RTX 4090, 2026-12-31. "Real time" is how long it takes to 
 | Parakeet v3 | Hears 6 to 8 s of speech in 0.3 to 0.5 s |
 | DPDFNet | Cleans 7.4 s in 1.7 s, with its start. Silence became completely silent |
 
+- **The same through the plugin,** later the same day, with a voice that was cloned from 4 to 5 seconds. English was heard without a wrong word from all three. VoxCPM2 began after 0.15 to 0.9 s, and needs 32 s for the first sentence, with loading. OmniVoice took 2 s for 5 s of sound, and Pocket TTS 1.9 s for 4 s. In one Danish sentence, Parakeet v3 heard one or two words with another spelling. Nobody has listened to this either.
+- **A program that reads its input in a thread hangs on Windows** when SciPy is loaded, since that looks at the same input. OmniVoice did. The program therefore gives the libraries an empty one.
+- **Python can refuse GitHub on Windows,** when the computer still has an old certificate that has expired. The downloads use the list of `certifi`.
 - **Both models that speak fit on the graphics card together,** but not beside a model of 20 GB for agents.
 - **VoxCPM2 needs `triton-windows`,** in the version that belongs to that of PyTorch. It is not installed by itself, and without it the model is slow and says so only in a warning.
 - **OmniVoice does not start on Windows** unless `USE_HUB_KERNELS=NO` is set. `transformers` otherwise downloads code that needs Triton.

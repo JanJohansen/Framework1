@@ -2,6 +2,7 @@ import type { UpdateSource } from "@f1/core";
 import { saveConfiguration, startTestApp, type Page, type TestApp } from "@f1/browser-test";
 import type { Client } from "@f1/sdk";
 import { pluginsOf, type App, type PluginPackage } from "@f1/server";
+import { withMadeUpModels } from "@f1/speech/with-made-up-models";
 import type { FakeTeamSpeak } from "@home/teamspeak/fake-teamspeak";
 import { startFakeHomeAssistant, type FakeHomeAssistant } from "@home/home-assistant/fake-home-assistant";
 import home1 from "../src/app.ts";
@@ -24,6 +25,8 @@ export interface TestHomeOptions {
   teamSpeak?: FakeTeamSpeak;
   /** The port where agents connect. Without it, F1 does not have the plugin MCP, since each home needs a port of its own. */
   mcpPort?: number;
+  /** Whether F1 has the plugin Speech, with made-up models. */
+  withSpeech?: boolean;
   /** Serves the page with Vite, as `bun run dev` does, instead of the finished one. */
   isDevelopment?: boolean;
   /** What Home 1 has in this test, such as another look. */
@@ -32,7 +35,7 @@ export interface TestHomeOptions {
   updates?: () => UpdateSource;
 }
 
-export async function startTestHome({ teamSpeak, mcpPort, withTemplate = false, plugins = [], isDevelopment = false, app: changes, updates }: TestHomeOptions = {}): Promise<TestHome> {
+export async function startTestHome({ teamSpeak, mcpPort, withTemplate = false, withSpeech = false, plugins = [], isDevelopment = false, app: changes, updates }: TestHomeOptions = {}): Promise<TestHome> {
   const app: App = { ...home1, ...changes };
   const homeAssistant = startFakeHomeAssistant({
     areas: [{ area_id: "living_room", name: "Living room" }, { area_id: "kitchen", name: "Kitchen" }],
@@ -55,8 +58,8 @@ export async function startTestHome({ teamSpeak, mcpPort, withTemplate = false, 
       "sensor.hall_plug_power": { state: "12", attributes: { friendly_name: "Hall plug power", unit_of_measurement: "W", device_class: "power" }, changed: 1700000000 },
     },
   });
-  const isLeftOut: Record<string, boolean> = { teamspeak: !teamSpeak, mcp: mcpPort === undefined };
-  const all = [...pluginsOf(home1, { withTemplate }).filter(({ name }) => !isLeftOut[name]), ...plugins];
+  const isLeftOut: Record<string, boolean> = { teamspeak: !teamSpeak, mcp: mcpPort === undefined, speech: !withSpeech };
+  const all = [...pluginsOf(home1, { withTemplate }).filter(({ name }) => !isLeftOut[name]).map(withMadeUpModels), ...plugins];
   const started = await startTestApp({
     app,
     plugins: all,

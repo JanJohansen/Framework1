@@ -1,6 +1,8 @@
 import { mkdir } from "node:fs/promises";
 import { saveConfiguration, startTestApp, type TestApp } from "@f1/browser-test";
 import type { Client } from "@f1/sdk";
+import { pluginsOf } from "@f1/server";
+import { withMadeUpModels } from "@f1/speech/with-made-up-models";
 import { startMadeUpModel, type MadeUpModel } from "@orchestrator/sdk/testing";
 import orchestrator from "../src/app.ts";
 
@@ -11,9 +13,11 @@ export interface TestAgents extends TestApp {
   readonly folder: string;
 }
 
-export async function startTestAgents(): Promise<TestAgents> {
+/** `withSpeech` gives it the plugin Speech, with made-up models. */
+export async function startTestAgents({ withSpeech = false } = {}): Promise<TestAgents> {
+  const withoutSpeech = { ...orchestrator, approvedPlugins: orchestrator.approvedPlugins?.filter((name) => name !== "speech") };
   const model = startMadeUpModel();
-  const started = await startTestApp({ app: orchestrator, prepare: (dataFolder) => saveConfiguration(dataFolder, "simple-harness/models", { address: model.address }) }).catch(async (error) => {
+  const started = await startTestApp({ ...(withSpeech ? { app: orchestrator, plugins: pluginsOf(orchestrator).map(withMadeUpModels) } : { app: withoutSpeech }), prepare: (dataFolder) => saveConfiguration(dataFolder, "simple-harness/models", { address: model.address }) }).catch(async (error) => {
     await model.stop();
     throw error;
   });

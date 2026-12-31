@@ -1,0 +1,88 @@
+import { afterEach, expect, test } from "bun:test";
+import { soundOf, startTestSpeech, textIn, until, type RunningSpeech } from "./running-speech.ts";
+
+// One computer has the models and the voices, and another one uses them.
+let running: RunningSpeech[] = [];
+afterEach(async () => {
+  for (const each of running.splice(0)) await each.stop();
+});
+const key = "a long key that nobody can guess";
+async function startComputer(options?: Parameters<typeof startTestSpeech>[0]) {
+  const speech = await startTestSpeech(options);
+  running.push(speech);
+  return speech;
+}
+/** A port that nothing uses now. */
+function freePort() {
+  const server = Bun.serve({ port: 0, fetch: () => new Response() });
+  const { port } = server;
+  void server.stop(true);
+  return port!;
+}
+async function share(speech: RunningSpeech, port: number) {
+  await speech.hub.configure("speech/settings", { key, sharePort: port });
+  await until(() => speech.sharedPort() !== undefined);
+}
+const use = (speech: RunningSpeech, port: number, given = key) => speech.hub.configure("speech/settings", { key: given, otherAddress: `127.0.0.1:${port}` });
+async function makeVoice(speech: RunningSpeech, name: string) {
+  const recording = await speech.call("speech/studio:calls.record");
+  await speech.send(recording, soundOf("I speak like this. ", 4));
+  await speech.call("speech/studio:calls.prepare", { recording });
+  return speech.call("speech/studio:calls.saveVoice", { recording, name, text: `I am ${name}`, language: "en", usesCleaned: false });
+}
+const speak = async (speech: RunningSpeech, given: object) => textIn(await speech.receive(await speech.call("speech/studio:calls.speak", { model: "voxcpm", text: "Hi", ...given })));
+const failure = (promise: Promise<unknown>) => promise.then(() => "nothing", (error: Error) => error.message);
+
+test("another computer uses the models and the voices, and follows what changes", async () => {
+  const [pc, home] = [await startComputer(), await startComputer({ installed: [] })];
+  const port = freePort();
+  const voice = await makeVoice(pc, "Anna");
+  await share(pc, port);
+  await use(home, port);
+  await home.untilIs("speech/voxcpm", "state", "elsewhere");
+  expect(await home.value("speech/omnivoice", "state")).toBe("not-installed");
+  await until(async () => (await failure(home.object("speech/elsewhere/voice/anna"))) === "nothing");
+  expect(await home.object("speech/elsewhere/voice/anna")).toMatchObject({ name: "Anna", outputs: { isElsewhere: { value: true } } });
+  expect(await speak(home, { voice: "speech/elsewhere/voice/anna", style: "calm" })).toBe("(calm)<I am Anna>Hi");
+  const recording = await home.call("speech/studio:calls.listen");
+  await home.send(recording, soundOf("Turn off the lamp"));
+  expect(await home.call("speech/studio:calls.hear", { recording })).toBe("Turn off the lamp");
+  await pc.call(`${voice}:calls.change`, { name: "Anne" });
+  await until(async () => (await home.object("speech/elsewhere/voice/anna").catch(() => undefined))?.name === "Anne");
+  await pc.call(`${voice}:calls.remove`);
+  await until(async () => (await failure(home.object("speech/elsewhere/voice/anna"))) !== "nothing");
+  expect(await failure(home.call("speech/studio:calls.record"))).toContain("belong to the computer with the models");
+});
+
+test("when the other computer is off, what is installed here is used with its voices, and it is told", async () => {
+  const [pc, home] = [await startComputer(), await startComputer({ installed: ["pocket-tts"] })];
+  const port = freePort();
+  await makeVoice(pc, "Anna");
+  await share(pc, port);
+  await use(home, port);
+  await until(async () => (await failure(home.object("speech/elsewhere/voice/anna"))) === "nothing");
+  await pc.hub.configure("speech/settings", { key: null } as never);
+  await until(() => pc.sharedPort() === undefined);
+  const problem = async () => (((await home.value("plugin/speech", "error")) as string[] | undefined) ?? [])[0] ?? "";
+  await until(async () => (await problem()).includes("cannot be reached"));
+  expect(await home.value("speech/voxcpm", "state")).toBe("not-installed");
+  expect(await failure(speak(home, {}))).toContain("VoxCPM2 is not installed");
+  expect(await speak(home, { model: "pocket-tts", voice: "speech/elsewhere/voice/anna" })).toBe("<I am Anna>Hi");
+  await share(pc, port);
+  await home.untilIs("speech/voxcpm", "state", "elsewhere");
+  await until(async () => (await problem()) === "");
+});
+
+test("a wrong key is refused and told, and nothing is open without a good key", async () => {
+  const [pc, home] = [await startComputer(), await startComputer({ installed: [] })];
+  const port = freePort();
+  expect(pc.sharedPort()).toBeUndefined();
+  await pc.hub.configure("speech/settings", { key: "short", sharePort: port });
+  await until(async () => JSON.stringify(await pc.value("speech/settings", "error"))?.includes("at least 16 characters"));
+  expect(pc.sharedPort()).toBeUndefined();
+  await share(pc, port);
+  for (const path of ["/state", "/recording?voice=x", "/speak"]) expect((await fetch(`http://127.0.0.1:${port}${path}`, { headers: { authorization: "Bearer wrong" } })).status).toBe(401);
+  await use(home, port, "another key that is long enough");
+  await until(async () => JSON.stringify(await home.value("plugin/speech", "error"))?.includes("the key is wrong"));
+  expect(await home.value("speech/voxcpm", "state")).toBe("not-installed");
+});

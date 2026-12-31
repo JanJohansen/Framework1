@@ -4,6 +4,6 @@
 
 **Blocked by:** 02
 
-- [ ] Each has an environment of its own
-- [ ] The style of VoxCPM2 and the marks of OmniVoice can be used
-- [ ] Too little memory on the card is told in words
+- [x] Each has an environment of its own
+- [x] The style of VoxCPM2 and the marks of OmniVoice can be used
+- [x] Too little memory on the card is told in words

@@ -1,0 +1,10 @@
+{
+  "name": "speech",
+  "title": "Speech",
+  "description": "Turns speech into text and text into speech, with voices that are made from recordings",
+  "version": "1.0.0",
+  "icon": "icon.svg",
+  "f1": 1,
+  "server": "src/plugin-server/main.ts",
+  "ui": "src/ui/index.ts"
+}

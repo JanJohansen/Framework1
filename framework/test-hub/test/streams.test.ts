@@ -103,6 +103,15 @@ test("the source starts with the first receiver, is shared, and stops after the 
   await until(() => sending.length === 0);
 });
 
+test("an input that does not say everything about its format takes the sound of any sender, and gets the format of that one", async () => {
+  const got: unknown[] = [];
+  target.announce("recorder", { type: ["acme.recorder@1"], definition: { inputs: { sound: { portType: "stream", valueType: { type: "audio@1", formats: [{ audio: "pcm-s16" }] } } } }, onStreamInput: { sound: (stream: IncomingStream) => got.push(stream.format) } } as never);
+  await settle(target);
+  const stream = await other.sendStream("target/recorder:inputs.sound", [{ audio: "opus" }, low]);
+  expect([stream.format, ...got]).toEqual([low, low]);
+  stream.close();
+});
+
 test("a format that is not offered is refused, and the error lists those that are", async () => {
   announceMicrophone();
   await settle(source);

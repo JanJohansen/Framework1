@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@f1/sdk": "workspace:*",
+    "@f1/speech-sdk": "workspace:*",
     "@orchestrator/sdk": "workspace:*"
   },
   "peerDependencies": {

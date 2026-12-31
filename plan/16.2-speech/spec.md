@@ -24,11 +24,11 @@ Listening without a button, speakers and cameras in Home Assistant, training of 
 | Ticket | Status |
 | --- | --- |
 | [01 A trial of the models](tickets/01-a-trial-of-the-models.md) | Done |
-| [02 The plugin and the models on the processor](tickets/02-the-models-on-the-processor.md) | Not started |
-| [03 The models on the graphics card](tickets/03-the-models-on-the-graphics-card.md) | Not started |
-| [04 Voices](tickets/04-voices.md) | Not started |
-| [05 Snippets](tickets/05-snippets.md) | Not started |
-| [06 Speech in flows](tickets/06-speech-in-flows.md) | Not started |
-| [07 A browser as microphone and speaker](tickets/07-a-browser-as-microphone-and-speaker.md) | Not started |
-| [08 One speech server for several apps](tickets/08-one-speech-server-for-several-apps.md) | Not started |
-| [09 Talking to an agent](tickets/09-talking-to-an-agent.md) | Not started |
+| [02 The plugin and the models on the processor](tickets/02-the-models-on-the-processor.md) | To be tried |
+| [03 The models on the graphics card](tickets/03-the-models-on-the-graphics-card.md) | To be tried |
+| [04 Voices](tickets/04-voices.md) | To be tried |
+| [05 Snippets](tickets/05-snippets.md) | To be tried |
+| [06 Speech in flows](tickets/06-speech-in-flows.md) | To be tried |
+| [07 A browser as microphone and speaker](tickets/07-a-browser-as-microphone-and-speaker.md) | To be tried |
+| [08 One speech server for several apps](tickets/08-one-speech-server-for-several-apps.md) | To be tried |
+| [09 Talking to an agent](tickets/09-talking-to-an-agent.md) | To be tried |

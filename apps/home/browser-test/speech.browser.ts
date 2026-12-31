@@ -1,0 +1,164 @@
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import type { Client } from "@f1/sdk";
+import { findUnreadable, waitForEntries, type Page } from "@f1/browser-test";
+import { madeUpDevices, untilPlayed } from "@f1/speech/made-up-devices";
+import { startTestHome, type TestHome } from "./home.ts";
+
+// The page Speech, with made-up models that say the letters of a text as loudness, so that what is heard can be read. The tests build on each other, as a user does.
+let home: TestHome;
+let page: Page;
+let administrator: Client;
+const at = (path: string) => `${home.address}/#/speech/${path}`;
+const button = (text: string) => page.click("button", text);
+const value = async (id: string, output: string) => ((await administrator.get(id)) as any)?.outputs?.[output]?.value;
+const untilHeard = (text: string) => untilPlayed(page, text);
+/** Loudness as the made-up models use it, at the sample rate of the page. */
+const madeUpSound = (text: string) => [...text].flatMap((letter) => Array<number>(48).fill((letter.charCodeAt(0) * 16) / 32768));
+
+/** Chooses a sound file, as a user does in the window of the browser. */
+const chooseSoundFile = (text: string) =>
+  page.evaluate(`(() => {
+    const samples = Int16Array.from(${JSON.stringify(madeUpSound(text))}, (sample) => sample * 32768), header = new DataView(new ArrayBuffer(44));
+    [..."RIFF"].forEach((c, i) => header.setUint8(i, c.charCodeAt(0))); header.setUint32(4, 36 + samples.byteLength, true);
+    [..."WAVEfmt "].forEach((c, i) => header.setUint8(8 + i, c.charCodeAt(0))); header.setUint32(16, 16, true); header.setUint16(20, 1, true); header.setUint16(22, 1, true);
+    header.setUint32(24, 48000, true); header.setUint32(28, 96000, true); header.setUint16(32, 2, true); header.setUint16(34, 16, true);
+    [..."data"].forEach((c, i) => header.setUint8(36 + i, c.charCodeAt(0))); header.setUint32(40, samples.byteLength, true);
+    const files = new DataTransfer(); files.items.add(new File([header, samples], "anna.wav", { type: "audio/wav" }));
+    const field = document.querySelector("input[type=file]"); field.files = files.files; field.dispatchEvent(new Event("change"));
+  })()`);
+
+beforeAll(async () => {
+  home = await startTestHome({ withSpeech: true });
+  administrator = await home.connectAdministrator();
+  while ((await administrator.get("speech/studio:online" as string).catch(() => false)) !== true) await Bun.sleep(5);
+  page = await home.openAsAdministrator();
+  await waitForEntries(page, 7);
+  await page.prepare(madeUpDevices);
+  await page.goTo(at("models"));
+  await page.reload();
+});
+afterAll(() => home.stop());
+
+test("a model is installed after its size and licence have been seen", async () => {
+  await page.waitFor("article", "OmniVoice");
+  await page.click(`[aria-label="Install OmniVoice"]`);
+  await page.waitFor("dialog", "CC BY-NC 4.0: not for commercial use");
+  await page.waitFor("dialog", "6 GB");
+  await page.click("dialog button", "Install");
+  await page.waitFor(`[aria-label="Uninstall OmniVoice"]`);
+  expect(await value("speech/omnivoice", "state")).toBe("installed");
+});
+
+test("a voice is made from a file, corrected, tried and saved", async () => {
+  await page.click("[role=tab]", "Voices");
+  await button("New voice");
+  await page.waitFor("section", "Only make a voice of somebody else if they have said yes");
+  await chooseSoundFile("Hello from Anna. ".repeat(180));
+  await page.waitFor("button", "Save voice");
+  expect(await page.evaluate(`document.querySelector("textarea.said").value`)).toStartWith("Hello from Anna. Hello");
+  await page.type("textarea.said", "Hello from Anna");
+  await page.type("input.name", "Anna");
+  await button("Hear it");
+  await untilHeard("<Hello from Anna>Hello. This is how I sound");
+  await button("Save voice");
+  await page.waitFor("h2", "Anna");
+  expect(await page.evaluate("location.hash")).toBe("#/speech/voices:open=voice/anna");
+  expect(await value("speech/voice/anna", "text")).toBe("Hello from Anna");
+});
+
+test("a saved voice can be heard, changed and found again by its address", async () => {
+  await button("Play the original");
+  await untilHeard("Hello from Anna. Hello");
+  await page.type("input.name", "Anna, calm");
+  await button("Save changes");
+  await page.waitFor("ul button", "Anna, calm");
+  await page.reload();
+  await page.waitFor("h2", "Anna, calm");
+});
+
+test("a recording from the microphone that is too short says so, and lets go of the microphone", async () => {
+  await button("New voice");
+  await button("Record");
+  await page.waitFor("[role=status]", "Recording");
+  await button("Finish");
+  await page.waitFor("[role=alert]", "A voice needs from 3 to 30 seconds");
+  expect(await page.evaluate("window.microphones")).toBe(0);
+  await button("Record again");
+});
+
+test("a snippet is saved with its voice and style, and is heard", async () => {
+  await page.click("[role=tab]", "Snippets");
+  await button("New snippet");
+  await page.type("input.name", "Washing done");
+  await page.type("textarea.said", "The washing is done");
+  await page.choose("select.model", "VoxCPM2");
+  await page.choose("select.voice", "Anna, calm");
+  await page.type("input.style", "cheerful");
+  await button("Save snippet");
+  await page.waitFor("h2", "Washing done");
+  expect(await value("speech/snippet/washing-done", "style")).toBe("cheerful");
+  await button("Hear it");
+  await untilHeard("(cheerful)<Hello from Anna>The washing is done");
+});
+
+test("what flows use is made and set on the page", async () => {
+  await page.click("[role=tab]", "In flows");
+  await button("New text to speech");
+  await page.waitFor(`article[aria-label="Speaker"]`);
+  await page.choose(`article[aria-label="Speaker"] select.voice`, "Anna, calm");
+  await button("New speech to text");
+  await page.waitFor(`article[aria-label="Listener"]`);
+  while ((await value("speech/speaker/speaker", "voice")) !== "speech/voice/anna") await Bun.sleep(5);
+});
+
+test("a browser is a microphone and a speaker while it is turned on, and listens only while the button is held", async () => {
+  await page.click("[role=tab]", "This browser");
+  await page.click(`[aria-label="Use this browser as a microphone and a speaker"]`);
+  await page.waitFor("button.hold", "Hold to talk");
+  const [browser] = Object.keys(await administrator.get({ type: "speech.browser@1" }));
+  const connect = (from: string, to: string) => administrator.announce(to.replace(/\W/g, "-"), { type: ["link@1"], from, to });
+  const links = [connect("speech/speaker/speaker:outputs.audio", `${browser}:inputs.speaker`), connect(`${browser}:outputs.microphone`, "speech/listener/listener:inputs.audio")];
+  const heard: string[] = [];
+  administrator.subscribe("speech/listener/listener:outputs.heard").onEvent(({ data }) => heard.push(data as string));
+
+  await page.waitFor("section", "A flow is linked to the speaker here");
+  await administrator.call("speech/speaker/speaker:calls.say", { text: "Dinner is ready" });
+  await page.waitUntil("the sentence to be heard", "window.readHeard().length > 0");
+
+  expect(await page.evaluate("window.microphones ?? 0")).toBe(0);
+  await page.holdMouse("button.hold");
+  await page.waitFor("button.hold", "Listening");
+  while ((await value("speech/listener/listener", "isListening")) !== true) await Bun.sleep(5);
+  // What is shorter is taken for a click.
+  await page.waitUntil("half a second to be said", "window.microphoneClock.currentTime > 0.5");
+  await page.letGoOfMouse();
+  await page.waitFor("button.hold", "Hold to talk");
+  while (heard.length === 0) await Bun.sleep(5);
+  expect(heard[0]).toContain("aaaa");
+  await page.waitUntil("the microphone to be let go of", "window.microphones === 0");
+  for (const link of links) link.remove();
+});
+
+test("only one tab of a browser has the sound, and turning it off removes the object", async () => {
+  await page.waitFor(`button[aria-label="Talk to flows"]`);
+  // Another copy of the page is the same client, as another tab is.
+  await page.evaluate(`{ const other = document.createElement("iframe"); other.src = "/?other#/speech/browser"; other.style.width = "900px"; document.body.append(other); }`);
+  await page.waitUntil("the other copy to say where the sound is", `document.querySelector("iframe").contentDocument.body.innerText.includes("Another tab of this browser has the sound")`);
+  await page.waitFor("button.hold", "Hold to talk");
+  await page.evaluate(`document.querySelector("iframe").remove()`);
+  await page.click(`[aria-label="Use this browser as a microphone and a speaker"]`);
+  await page.waitUntilGone(`button[aria-label="Talk to flows"]`);
+  while (Object.keys(await administrator.get({ type: "speech.browser@1" })).length > 0) await Bun.sleep(5);
+});
+
+test("somebody who is no administrator sees the voices, and changes nothing", async () => {
+  const visitor = await home.openPage();
+  await visitor.waitFor("h1", "Waiting for approval");
+  await administrator.call(`client/${await visitor.evaluate(`localStorage.getItem("f1.name")`)}:calls.approve`, {});
+  await waitForEntries(visitor, 7);
+  await visitor.goTo(at("voices:open=voice/anna"));
+  await visitor.waitFor("h2", "Anna, calm");
+  await visitor.waitFor("button", "Hear it");
+  for (const text of ["New voice", "Save changes", "Remove"]) await visitor.waitUntilGone("button", text);
+  expect(await findUnreadable(visitor)).toEqual([]);
+});

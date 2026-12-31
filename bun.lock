@@ -21,12 +21,14 @@
         "@f1/history-sdk": "workspace:*",
         "@f1/sdk": "workspace:*",
         "@f1/server": "workspace:*",
+        "@f1/speech-sdk": "workspace:*",
         "@home/sdk": "workspace:*",
       },
       "devDependencies": {
         "@f1/browser-test": "workspace:*",
         "@f1/core": "workspace:*",
         "@f1/core-db": "workspace:*",
+        "@f1/speech": "workspace:*",
         "@f1/test-hub": "workspace:*",
         "@home/home-assistant": "workspace:*",
         "@home/mcp": "workspace:*",
@@ -92,10 +94,12 @@
         "@f1/history-sdk": "workspace:*",
         "@f1/sdk": "workspace:*",
         "@f1/server": "workspace:*",
+        "@f1/speech-sdk": "workspace:*",
         "@orchestrator/sdk": "workspace:*",
       },
       "devDependencies": {
         "@f1/browser-test": "workspace:*",
+        "@f1/speech": "workspace:*",
         "@f1/test-hub": "workspace:*",
       },
     },
@@ -104,6 +108,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@f1/sdk": "workspace:*",
+        "@f1/speech-sdk": "workspace:*",
         "@orchestrator/sdk": "workspace:*",
       },
       "devDependencies": {
@@ -451,6 +456,34 @@
         "vue": "^3.5.0",
       },
     },
+    "plugins/speech": {
+      "name": "@f1/speech",
+      "version": "0.0.0",
+      "dependencies": {
+        "@f1/sdk": "workspace:*",
+        "@f1/speech-sdk": "workspace:*",
+      },
+      "devDependencies": {
+        "@f1/test-hub": "workspace:*",
+        "vue": "3.5.48",
+      },
+      "peerDependencies": {
+        "vue": "^3.5.0",
+      },
+    },
+    "plugins/speech/sdk": {
+      "name": "@f1/speech-sdk",
+      "version": "0.0.0",
+      "dependencies": {
+        "@f1/sdk": "workspace:*",
+      },
+      "devDependencies": {
+        "vue": "3.5.48",
+      },
+      "peerDependencies": {
+        "vue": "^3.5.0",
+      },
+    },
   },
   "packages": {
     "@babel/helper-string-parser": ["@babel/helper-string-parser@7.29.20", "", {}, "sha512-sPRQqeKNPZPktD7DhGmytVyH0Ay2SSAMww5db18ElaHSYjeQAJU6sDteBQSNRK9lJyOMPReVD5AzsFDAE2vhew=="],
@@ -498,6 +531,10 @@
     "@f1/sdk": ["@f1/sdk@workspace:framework/sdk"],
 
     "@f1/server": ["@f1/server@workspace:framework/server"],
+
+    "@f1/speech": ["@f1/speech@workspace:plugins/speech"],
+
+    "@f1/speech-sdk": ["@f1/speech-sdk@workspace:plugins/speech/sdk"],
 
     "@f1/test-hub": ["@f1/test-hub@workspace:framework/test-hub"],
 

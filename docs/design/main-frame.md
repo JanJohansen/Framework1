@@ -29,7 +29,7 @@ The top bar has the logo, the title and toolbar of the open view, and the icons 
 
 - **The frame belongs to F1** and is not a plugin. It works even if every plugin fails.
 - **A navigation column** on the far left selects the view of a plugin, or the admin page, as in VS Code. A plugin gives its icon and title.
-- **A left and a right panel**, which a view fills when it needs them. The user can resize and collapse them. The button for the left one is on its edge, or at the left edge of the page when it is hidden, so that the title and the tabs never move. The owner asked for it, 2026-12-31.
+- **A left and a right panel**, which a view fills when it needs them. The user can resize and collapse them. The button for each is on its edge, or at that edge of the page when it is hidden, so that the title and the tabs never move. The right one is beside the scroll bar of the content. On a narrow screen, both are in the top bar. The owner asked for it, 2026-12-31 and 2027-01-01.
 - **What a panel shows is up to the view.** The right panel is not always the property editor.
 - **A footer** shows the connection and the status of different things. At its right is the bell of the [notifications](notifications.md#on-the-page), whose popups are in a corner of the page. Both belong to the frame, so they work also when a plugin fails. On a phone, the footer is only there while something is wrong, and the bell is in the top bar.
 - **The frame is a template with named slots**, which plugins fill, like the [nodes in a flow](../architecture.md#when-one-plugin-builds-on-another).

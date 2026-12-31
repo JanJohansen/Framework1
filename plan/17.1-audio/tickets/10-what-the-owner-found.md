@@ -1,12 +1,15 @@
 # 10: What the owner found
 
-**What to build:** what the owner finds while audio is tried, from 2027-01-01.
+**What to build:** what the owner found while audio was tried, 2027-01-01.
 
-**Blocked by:** the [open questions](../../questions.md#audio) about each point
+**Blocked by:** None
 
-- [ ] A player with a URL can be tried with Play on the page Audio, without only getting "Nobody receives the audio. Link it to something that plays it"
-- [ ] The volume of `audio` while an announcement is played is configurable. It is always 20 % now
+- [x] A player with a URL can be heard from the page Audio, without only getting "Nobody receives the audio. Link it to something that plays it"
+- [x] The volume of `audio` while an announcement is played is configurable, and is 10 % from the start
+- [x] The right panel has the same button as the left one, at its edge
 
-## What was found
+**As built:**
 
-`play` of a player that is not linked does what the [design](../../../docs/design/talking.md#the-player) says: with a URL it waits, and it begins when its `audio` is linked to a browser or a group. The page shows it as an error, and offers no way to hear a player that is not linked.
+- **"Listen in this browser"** plays a player once, only there. `play` would also be heard where the player is linked to, such as a siren in all browsers.
+- **A player that waits for a link says so,** in `isWaiting`, and it is no longer an error.
+- **The volume** is on the page Audio, under Speaker groups, and in Admin.

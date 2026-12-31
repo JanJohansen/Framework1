@@ -11,7 +11,7 @@ The principle, from the owner: everything is a live object, an instance of one o
 | `audio.browser@1` | Device: the microphone and speaker of one browser | `audio`, `announcement`, `alarm`: streams | `microphone`: stream, `isTalking`: state |
 | `audio.global-push-to-talk@1` | Router: the microphone of whichever browser is talking, and the reply back to the same browser | `reply`: stream. `start`, `stop`: calls | `microphone`: stream, `isActive`: state, `device`: state, the ID of the browser that talks or talked last, `isReplying`: state |
 | `audio.speaker-group@1` | Fan-out: one stream to several speakers | `audio`, `announcement`, `alarm`: streams. `change`, `remove`: calls | `isPlaying`: state |
-| `audio.player@1` | Source: plays an audio file or a URL, such as internet radio | `play`, `stop`: calls. `file`, `address`, `isRepeated`: states | `audio`: stream, `isPlaying`: state, `finished`: event |
+| `audio.player@1` | Source: plays an audio file or a URL, such as internet radio | `play`, `stop`: calls. `file`, `address`, `isRepeated`: states | `audio`: stream, `isPlaying` and `isWaiting`: states, `finished`: event |
 | `audio.file@1` | An uploaded audio file, which a player refers to | `rename`, `remove`: calls | `seconds`, `bytes`, `format`: states |
 | `speech.speech-to-text@1` | Speech to text | `audio`: stream, `model`: state | `heard`: event, `isListening`: state |
 | `speech.text-to-speech@1` | Text to speech | `say`, `stop`: calls. `model`, `voice`, `style`, `language`: states | `audio`: stream, `isSpeaking`: state, `finished`: event |
@@ -136,7 +136,7 @@ flowchart LR
 | Input | Priority | While it is active |
 | --- | --- | --- |
 | `audio` | Lowest | Plays at full volume, such as music |
-| `announcement` | Middle | The volume of `audio` is lowered |
+| `announcement` | Middle | The volume of `audio` is lowered to `announcementVolume` of `audio/settings`, which is 10 % from the start and the same in all browsers |
 | `alarm` | Highest | `audio` and `announcement` are muted completely |
 
 **The browser does the mixing,** with one gain for each input. The reasons:
@@ -181,7 +181,8 @@ An instance of `audio.player@1` plays the audio file in `file`, or the URL in `a
 - **ffmpeg decodes,** as a program that the plugin starts. The Docker image has it. Without it on the computer, WAV files still work, and the player and the page say what is missing. `hasDecoder` of `audio/manager` says whether it is there.
 - **Files** are WAV, MP3, FLAC, Ogg, Opus, M4A, AAC and WebM, up to 50 MB. An administrator uploads them on the page Audio. They are in [every backup](backup.md#files-of-plugins).
 - **Nothing is decoded while nobody receives it.** A radio station that is linked to a group is received by the group, also when no browser is connected.
-- **Without a receiver,** `play` of a file fails with a message. A file with `isRepeated` and a URL wait for one instead.
+- **Without a receiver,** `play` of a file fails with a message. A file with `isRepeated` and a URL wait for one instead, and `isWaiting` is true meanwhile.
+- **"Listen in this browser"** on the page Audio plays it once, only there, also when the player is linked to nothing. It has a stream of its own, `_preview`, and changes nothing about what the player does itself. "Play" on the page is the same call as in a flow.
 - **A URL that is interrupted** is opened again after 1, 2, 5, 15 and then every 60 seconds. One without a known length, such as a radio station, is regarded as endless, and never gives `finished`.
 - **A URL can be a playlist** (M3U, PLS) or HLS. Only `http` and `https` are allowed. Addresses in the home network are allowed too, since a player is made and configured in F1.
 - **A new file or URL while it plays** is played at once.

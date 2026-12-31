@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { IncomingStream } from "@f1/sdk";
-import { createMixer, longestWaiting, loweredVolume, type Priority } from "../sdk/src/mixer.ts";
+import { createMixer, longestWaiting, usualLoweredVolume, type Priority } from "../sdk/src/mixer.ts";
 
 // What is heard in a browser when several things are played at once.
 
@@ -62,13 +62,28 @@ test("an open stream alone changes nothing, and an announcement lowers the music
   music.say("music");
   expect([mixer.isActive("audio"), mixer.isActive("announcement"), volumes.audio]).toEqual([true, false, 1]);
   announcement.say("Dinner");
-  expect(volumes).toEqual({ audio: loweredVolume, announcement: 1, alarm: 1 });
+  expect(volumes).toEqual({ audio: usualLoweredVolume, announcement: 1, alarm: 1 });
   music.say(" goes on");
   announcement.end();
-  expect(volumes.audio).toBe(loweredVolume);
+  expect(volumes.audio).toBe(usualLoweredVolume);
   tracks[1]!.heard!();
   expect(volumes.audio).toBe(1);
   expect(tracks.map(({ text }) => text)).toEqual(["music goes on", "Dinner"]);
+});
+
+test("how much an announcement lowers the music can be changed, also while it is played", () => {
+  const { mixer, volumes, link } = startMixer();
+  const [music, announcement, alarm] = [link("audio"), link("announcement"), link("alarm")];
+  mixer.setLoweredVolume(0.4);
+  music.say("music");
+  expect(volumes.audio).toBe(1);
+  announcement.say("Dinner");
+  expect(volumes.audio).toBe(0.4);
+  mixer.setLoweredVolume(0);
+  expect(volumes).toEqual({ audio: 0, announcement: 1, alarm: 1 });
+  alarm.say("siren");
+  mixer.setLoweredVolume(0.4);
+  expect(volumes.audio).toBe(0);
 });
 
 test("an alarm mutes everything else, which goes on without being heard", () => {

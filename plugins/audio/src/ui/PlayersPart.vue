@@ -6,10 +6,12 @@ import { Icon, IconButton, ProgressText, SwitchControl } from "@f1/sdk/vue";
 import AudioFileControl from "./AudioFileControl.vue";
 import InstanceRow from "./InstanceRow.vue";
 import RemoveWindow from "./RemoveWindow.vue";
+import { useListening } from "./use-listening.ts";
 import { freeName, problemOf, type AudioOnPage, type Named } from "./use-audio.ts";
 
 const { audio, run } = defineProps<{ audio: AudioOnPage; /** Does something, and shows why when it fails. */ run: (what: () => Promise<unknown>) => void }>();
 const { players, files, canChange, hasDecoder } = audio;
+const { listeningTo, listen, stopListening } = useListening();
 const removing = ref<Named & { readonly effect: string }>();
 const uploading = ref<{ name: string; doing: string }>();
 const uploadProblem = ref<string>();
@@ -36,8 +38,8 @@ async function upload(event: Event) {
     <p v-if="!hasDecoder" class="notice">ffmpeg is not installed on the computer that Framework1 runs on. Without it, only WAV files are played, and no internet radio.</p>
     <section class="card" aria-label="Players">
       <h2 class="card-heading"><span>Players</span><button v-if="canChange" type="button" class="with-icon" @click="run(() => audio.makePlayer(freeName('Player', players)))"><Icon name="add" />New player</button></h2>
-      <p class="intro">A player plays a file, or the URL of a radio station. In a flow, link an event to “Play”, and “Audio” to a browser or a speaker group.</p>
-      <InstanceRow v-for="player in players" :key="player.id" :name="player.name" :can-change="canChange" :activity="player.isPlaying ? 'Playing' : undefined" :problems="player.problems" @rename="(name) => run(() => audio.call(player.id, 'rename', { name }))" @remove="removing = { ...player, effect: 'Flows that use it then play nothing at that place.' }">
+      <p class="intro">A player plays a file, or the URL of a radio station. In a flow, link an event to “Play”, and “Audio” to a browser or a speaker group. “Play” here does the same as in a flow, and is heard where the player is linked to.</p>
+      <InstanceRow v-for="player in players" :key="player.id" :name="player.name" :can-change="canChange" :activity="player.isPlaying ? 'Playing' : player.isWaiting ? 'Waiting for a link to something that plays it' : undefined" :problems="player.problems" @rename="(name) => run(() => audio.call(player.id, 'rename', { name }))" @remove="removing = { ...player, effect: 'Flows that use it then play nothing at that place.' }">
         <div class="fields">
           <label>File<AudioFileControl label="File" :model-value="player.file" @update:model-value="(file) => run(() => audio.set(player.id, 'file', file))" /></label>
           <label class="address">URL, instead of a file<input :value="player.address" type="url" placeholder="https://" @change="run(() => audio.set(player.id, 'address', ($event.target as HTMLInputElement).value))" /></label>
@@ -46,6 +48,8 @@ async function upload(event: Event) {
         <div class="buttons">
           <button type="button" class="with-icon" :disabled="!player.file && !player.address" @click="run(() => audio.call(player.id, 'play'))">Play</button>
           <button type="button" @click="run(() => audio.call(player.id, 'stop'))">Stop</button>
+          <button v-if="listeningTo === player.id" type="button" @click="stopListening">Stop listening</button>
+          <button v-else type="button" title="Plays it once, only here" :disabled="!player.file && !player.address" @click="run(() => listen(player.id))">Listen in this browser</button>
         </div>
       </InstanceRow>
       <p v-if="players.length === 0" class="empty">There are none yet.</p>

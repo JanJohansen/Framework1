@@ -10,9 +10,11 @@
 | Sees saved views of History | [Those on a dashboard](#history-for-guests) | Yes | Yes |
 | Has the page History, with Browse, and makes views | | Yes | Yes |
 | Uses what is [protected](#protected-objects), such as a freezer | | Yes | Yes |
-| Has Flows, the Explorer and Speech | | Yes | Yes |
+| Has Flows, the Explorer, Speech and Audio, also uploading audio files | | Yes | Yes |
+| Uses and configures Agents and Video, also agent definitions | | Yes | Yes |
+| Sees Admin, without secrets and the download of backups | | Read-only | Yes |
 | Changes flows, scripts, dashboards, voices, tags, and what is recorded | | Yes | Yes |
-| Approves clients and gives roles, adds plugins and sets them up, backups, new versions | | | Yes |
+| Approves clients and gives roles, adds plugins and sets them up, also keys and the addresses of model servers, backups, new versions | | | Yes |
 
 Each role may do all that the one before it may. A client has one role, and is a guest until it gets another.
 
@@ -71,3 +73,4 @@ The owner, 2026-12-31:
 - The three roles are guest, developer and administrator, and they come before people who log in.
 - Protected objects are a part of the first version.
 - Guests have neither the history browser nor the making of views. They see only the saved views that are on a dashboard.
+- Developers have all of the pages Audio, Agents and Video, and see Admin read-only, 2027-01-01. Guests use a global push to talk on a dashboard, and do not see the page Audio.

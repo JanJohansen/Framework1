@@ -1,4 +1,4 @@
-import { nameFrom, type Client, type LiveObject } from "@f1/sdk";
+import { F1Error, nameFrom, type Client, type LiveObject, type OutgoingStream } from "@f1/sdk";
 import { audioPlayer } from "../types/index.ts";
 import { checkedAddress, findAddress } from "./addresses.ts";
 import { noDecoder, type Decoder } from "./decoder.ts";
@@ -60,24 +60,53 @@ export function startPlayers({ f1, files, decoder, clock, retryTimes, makeId, sa
   function start(id: string, name: string, first: Choice) {
     let choice = first;
     const tell = (text: string | undefined): void => object.patch({ outputs: { error: { value: text === undefined ? [] : [text] } } });
+    /** Why it cannot be played now. Neither reason is different in a moment, so there is no use in trying again. */
+    const problemNow = () => (choice.address.trim() === "" ? undefined : decoder.isThere() ? problemWith(choice.address) : noDecoder);
     const playing = createPlaying({
       clock,
       retryTimes,
       isRepeated: () => choice.isRepeated,
       playing: (isPlaying) => object.patch({ outputs: { isPlaying: { value: isPlaying } } }),
+      waiting: (isWaiting) => object.patch({ outputs: { isWaiting: { value: isWaiting } } }),
       finished: () => object.emit("finished"),
       problem: tell,
     });
     function play(): void {
-      if (choice.address.trim() !== "") {
-        // Neither is different in a moment, so there is no use in trying again.
-        const problem = decoder.isThere() ? problemWith(choice.address) : noDecoder;
-        if (problem !== undefined) {
-          playing.stop();
-          return tell(problem);
-        }
+      const problem = problemNow();
+      if (problem !== undefined) {
+        playing.stop();
+        return tell(problem);
       }
       playing.play(sourceOf(choice));
+    }
+    const previews = new Set<OutgoingStream>();
+    /** Plays it once for one browser, from its beginning, whatever the player does itself. The stream is closed when it is over. */
+    function preview(stream: OutgoingStream): void {
+      const problem = problemNow();
+      // Whoever wants to listen is told why.
+      if (problem !== undefined) throw new F1Error("failed", problem);
+      const source = sourceOf(choice);
+      const alone = createPlaying({
+        clock,
+        retryTimes,
+        isRepeated: () => false,
+        playing: () => {},
+        finished: () => stream.close(),
+        problem(text) {
+          if (text === undefined) return;
+          tell(text);
+          stream.close();
+        },
+      });
+      previews.add(stream);
+      stream.onClosed(() => {
+        previews.delete(stream);
+        alone.stop();
+      });
+      alone.connect(stream);
+      tell(undefined);
+      // Whoever listens tries again, so an interrupted station is over.
+      alone.play({ canComeBack: false, open: async (signal) => ({ ...(await source.open(signal)), isEndless: false }) });
     }
     function change(changes: Partial<Choice>) {
       const before = choice;
@@ -88,15 +117,16 @@ export function startPlayers({ f1, files, decoder, clock, retryTimes, makeId, sa
     }
     const end = () => {
       playing.stop();
+      for (const stream of [...previews]) stream.close();
       all.delete(end);
     };
     const object = f1.announce(id, {
       type: [audioPlayer],
       name,
       persist: true,
-      outputs: { isPlaying: { value: false }, ...outputsOf(choice) },
+      outputs: { isPlaying: { value: false }, isWaiting: { value: false }, ...outputsOf(choice) },
       onInput: { file: (file) => change({ file }), address: (address) => change({ address }), isRepeated: (isRepeated) => change({ isRepeated }) },
-      onStreamOutput: { audio: playing.connect },
+      onStreamOutput: { audio: playing.connect, _preview: preview },
       onCall: {
         play,
         stop: () => playing.stop(),

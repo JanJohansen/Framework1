@@ -27,6 +27,8 @@ export interface ShownRouter extends Shown {
 }
 export interface ShownPlayer extends Shown {
   readonly isPlaying: boolean;
+  /** Whether it begins when it is linked to something that plays it. */
+  readonly isWaiting: boolean;
   readonly file: string;
   readonly address: string;
   readonly isRepeated: boolean;
@@ -62,7 +64,7 @@ export function useAudio() {
   const browsers = listed(audioBrowser);
   const groups = listed(speakerGroup, "isPlaying", "_hasAll", "_members");
   const routers = listed(globalPushToTalk, "isActive", "isReplying", "device");
-  const players = listed(audioPlayer, "isPlaying", "file", "address", "isRepeated");
+  const players = listed(audioPlayer, "isPlaying", "isWaiting", "file", "address", "isRepeated");
   const files = listed(audioFile, "format", "bytes", "seconds");
   const manager = listed(audioManager, "hasDecoder");
   const me = f1.subscribe(`client/${f1.name}`) as Subscription<LiveObject | undefined>;
@@ -82,7 +84,7 @@ export function useAudio() {
         .sort((first, second) => Number(second.hasAll) - Number(first.hasAll)),
     ),
     routers: computed<ShownRouter[]>(() => routers.objects.value.map(({ id, name, problems, value }) => ({ id, name, problems, isActive: value("isActive") === true, isReplying: value("isReplying") === true, device: value("device") ?? "" }))),
-    players: computed<ShownPlayer[]>(() => players.objects.value.map(({ id, name, problems, value }) => ({ id, name, problems, isPlaying: value("isPlaying") === true, file: value("file") ?? "", address: value("address") ?? "", isRepeated: value("isRepeated") === true }))),
+    players: computed<ShownPlayer[]>(() => players.objects.value.map(({ id, name, problems, value }) => ({ id, name, problems, isPlaying: value("isPlaying") === true, isWaiting: value("isWaiting") === true, file: value("file") ?? "", address: value("address") ?? "", isRepeated: value("isRepeated") === true }))),
     files: computed<ShownFile[]>(() => files.objects.value.map(({ id, name, problems, value }) => ({ id, name, problems, format: value("format") ?? "", bytes: value("bytes") ?? 0, seconds: value("seconds") }))),
     /** Each returns the ID of the new object. */
     makeSpeakerGroup: (name: string, members: readonly string[] = []) => ask("makeSpeakerGroup", { name, members }),

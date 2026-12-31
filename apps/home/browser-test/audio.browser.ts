@@ -68,12 +68,15 @@ test("music is played in stereo, an announcement lowers it, and an alarm mutes b
   await untilVolumes(100, 100, 100);
   const announcement = await send(`${browser}:inputs.announcement`, 1);
   for (let half = 0; half < 40; half++) announcement.send(steady(0.5, 8000));
-  await untilVolumes(20, 100, 100);
+  await untilVolumes(10, 100, 100);
+  // It can be changed for all browsers, also meanwhile.
+  await administrator.patch("audio/settings", { config: { announcementVolume: 40 } });
+  await untilVolumes(40, 100, 100);
   const alarm = await send(`${browser}:inputs.alarm`, 1);
   alarm.send(steady(0.1, 8000));
   await untilVolumes(0, 0, 100);
   alarm.send(new Uint8Array(), { isEnd: true });
-  await untilVolumes(20, 100, 100);
+  await untilVolumes(40, 100, 100);
   for (const stream of [alarm, announcement, music]) stream.close();
   await openAgain();
 });
@@ -112,6 +115,12 @@ test("a siren is uploaded and chosen, and a notification of the level alarm play
   await page.waitFor(`article[aria-label="Player"]`);
   await page.choose(`article[aria-label="Player"] select`, "Siren");
   await untilIs("audio/player/player", "file", "audio/file/siren");
+  // It is linked to nothing, and is heard here anyway.
+  await page.evaluate("window.heard = []");
+  await page.click("button", "Listen in this browser");
+  await page.waitUntil("the siren to be heard", "window.heard.some(({ samples }) => samples[0] > 0.2)");
+  await page.waitFor("button", "Listen in this browser");
+  expect(await value("audio/player/player", "isPlaying")).toBe(false);
 
   await deploy("Siren", [{ id: "told", type: "flow.notifications@1", settings: {} }, { id: "siren", object: "audio/player/player" }, { id: "all", object: "audio/all-browsers" }], [["told.outputs.alarmArrived", "siren.calls.play"], ["siren.outputs.audio", "all.inputs.alarm"]]);
   const gate = await deploy("Gate", [{ id: "button", type: "flow.button@2", settings: {} }, { id: "alarm", type: "flow.send-notification@1", settings: { title: "The gate is open", text: "", level: "alarm", to: "everybody" } }], [["button.outputs.clicked", "alarm.calls.send"]]);

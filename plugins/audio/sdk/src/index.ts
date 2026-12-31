@@ -4,7 +4,7 @@ import { defineTemplate } from "@f1/sdk/vue";
 import { formatOf, type Playing, type Priority } from "./mixer.ts";
 import { pageMixer } from "./speaker.ts";
 
-export { createMixer, longestWaiting, loweredVolume, priorities, type Mixer, type Playing, type Priority, type SampleFormat, type Speaker, type Track } from "./mixer.ts";
+export { createMixer, longestWaiting, priorities, usualLoweredVolume, type Mixer, type Playing, type Priority, type SampleFormat, type Speaker, type Track } from "./mixer.ts";
 export { loudnessOf, openMicrophone, readSoundFile, recordedRate, toSamples, type Microphone, type MicrophoneOptions, type RecordedSound } from "./recording.ts";
 export { joinedPieces, pageMixer } from "./speaker.ts";
 

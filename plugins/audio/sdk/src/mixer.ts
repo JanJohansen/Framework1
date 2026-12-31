@@ -38,8 +38,8 @@ export interface Playing {
 
 /** In seconds. How much is kept of what waits for its turn. */
 export const longestWaiting = 60;
-/** The volume of `audio` while an announcement is played. */
-export const loweredVolume = 0.2;
+/** The volume of `audio` while an announcement is played, until another one is set. */
+export const usualLoweredVolume = 0.1;
 
 /** What belongs together in a stream: from its first piece to the one with the mark *end*. */
 interface Section {
@@ -67,6 +67,8 @@ export interface Mixer {
   playLink(stream: IncomingStream, priority: Priority): void;
   /** Plays one sound, which is the whole stream. All of it is kept while it waits. */
   playSound(stream: IncomingStream, priority: Priority, format: SampleFormat): Playing;
+  /** The volume of `audio` while an announcement is played, from 0 to 1. It counts at once. */
+  setLoweredVolume(volume: number): void;
   /** Whether something is played with the priority now. */
   isActive(priority: Priority): boolean;
   /** Called each time that `isActive` has changed. */
@@ -77,6 +79,7 @@ export function createMixer(speaker: Speaker): Mixer {
   /** What is played with each priority, and what waits for it. */
   const queues: Record<Priority, Section[]> = { audio: [], announcement: [], alarm: [] };
   const volumes: Record<Priority, number> = { audio: 1, announcement: 1, alarm: 1 };
+  let loweredVolume = usualLoweredVolume;
   const listeners: (() => void)[] = [];
   const isActive = (priority: Priority) => queues[priority].length > 0;
 
@@ -179,6 +182,10 @@ export function createMixer(speaker: Speaker): Mixer {
           resolve();
         },
       };
+    },
+    setLoweredVolume(volume) {
+      loweredVolume = volume;
+      update();
     },
     isActive,
     onChange: (listener) => void listeners.push(listener),

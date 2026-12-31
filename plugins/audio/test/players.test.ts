@@ -124,9 +124,11 @@ test("a file that is played once needs somebody who receives it, and one that is
   await set(player, "isRepeated", true);
   await audio.untilIs(player, "isRepeated", true);
   await call(player, "play");
+  await audio.untilIs(player, "isWaiting", true);
+  await audio.untilIs(player, "error", []);
   const got = await listen(player);
   await until(() => got.bytes > 0);
-  await audio.untilIs(player, "error", []);
+  await audio.untilIs(player, "isWaiting", false);
   await call(player, "stop");
 });
 
@@ -204,18 +206,57 @@ test("nothing is decoded while nobody receives it, and a station goes on when so
   endings.push(() => (isWanted = false));
   const player = await makePlayer({ address });
   await call(player, "play");
-  await audio.untilIs(player, "error", ["Nobody receives the audio. Link it to something that plays it"]);
+  await audio.untilIs(player, "isWaiting", true);
+  await audio.untilIs(player, "error", []);
   expect(made.asked).toHaveLength(0);
   const first = await listen(player);
   await until(() => first.bytes > 0);
   expect(made.asked).toHaveLength(1);
   first.close();
   await audio.untilIs(player, "isPlaying", false);
-  await audio.untilIs(player, "error", ["Nobody receives the audio. Link it to something that plays it"]);
+  await audio.untilIs(player, "isWaiting", true);
   const second = await listen(player);
   await until(() => second.bytes > 0);
   expect(made.asked).toHaveLength(2);
+  second.close();
+  await audio.untilIs(player, "isWaiting", true);
   await call(player, "stop");
+  await audio.untilIs(player, "isWaiting", false);
+});
+
+test("a browser listens to a player for itself, which is not heard anywhere else, and ends when it is over", async () => {
+  const player = await makePlayer({ file: await upload("Bell.wav", steadyWav(0.2)), isRepeated: true });
+  const others = await listen(player);
+  const listenAlone = async () => {
+    const stream = await audio.administrator.receiveStream(`${player}:outputs._preview`);
+    const got = { bytes: 0, isClosed: false, close: () => stream.close() };
+    stream.onPiece(({ data }) => (got.bytes += data.length));
+    stream.onClosed(() => (got.isClosed = true));
+    return got;
+  };
+  // Once, also when it is repeated.
+  const alone = await listenAlone();
+  await until(() => alone.isClosed);
+  expect(alone.bytes).toBe(0.2 * 48000 * 4);
+  expect(others.bytes).toBe(0);
+  expect(await audio.value(player, "isPlaying")).toBe(false);
+
+  // A station stops being decoded when the browser leaves.
+  const address = serve(() => new Response(new ReadableStream({ start: (control) => control.enqueue(new Uint8Array(3)) })));
+  made.give = async function* (signal) {
+    yield tone(0.1);
+    await new Promise((resolve) => signal.addEventListener("abort", resolve));
+  };
+  await set(player, "address", address);
+  await audio.untilIs(player, "address", address);
+  const station = await listenAlone();
+  await until(() => station.bytes > 0);
+  station.close();
+  await until(() => made.stopped === 1);
+
+  made.isThere = false;
+  expect(await messageOf(listenAlone())).toStartWith("ffmpeg is not installed");
+  expect(others.bytes).toBe(0);
 });
 
 test("only addresses on the web are played, and one that answers with an error says so", async () => {

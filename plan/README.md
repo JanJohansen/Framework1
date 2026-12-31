@@ -16,9 +16,9 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 - **On a dashboard:** a card with a global push to talk, held in two browsers. The reply is played in the one that asked.
 - **The overview** shows all of it, and highlights what is played.
 - **How an agent sounds** is chosen in its definition, with a default on the page Speech, under Models.
-- **What the owner has found** is in [ticket 10](17.1-audio/tickets/10-what-the-owner-found.md), and waits for answers to the [questions](questions.md#audio).
+- **[What the owner found](17.1-audio/tickets/10-what-the-owner-found.md)** is built 2027-01-01: "Listen in this browser" at a player, the volume during announcements under Speaker groups, and the button for the right panel at its edge.
 - **Only the owner can try** a real microphone, real speakers and a real radio station. The tests use made-up ones.
-- **To be reviewed:** the choices of the assistant in the [spec](17.1-audio/spec.md#decisions), [the player](../docs/design/talking.md#the-player) and [files in every backup](../docs/design/backup.md#files-of-plugins).
+- **Not built:** [what a player plays](17.1-audio/tickets/11-what-a-player-plays.md), a file or a URL, and music outside the backups. It waits for answers to the [questions](questions.md#audio).
 
 **What the owner asked for after having tried flows** is built 2026-12-31 and is to be tried after an update:
 

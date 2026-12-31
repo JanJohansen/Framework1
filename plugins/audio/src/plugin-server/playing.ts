@@ -36,6 +36,8 @@ export interface PlayingOptions {
   /** Whether it begins again when it has ended. It is asked each time. */
   isRepeated(): boolean;
   playing(isPlaying: boolean): void;
+  /** Whether it has been started, and begins when somebody receives it. */
+  waiting?(isWaiting: boolean): void;
   /** It has been played to its end. */
   finished(): void;
   /** What is wrong, or nothing when it works again. */
@@ -53,7 +55,7 @@ export interface Playing {
   connect(stream: OutgoingStream): void;
 }
 
-export function createPlaying({ clock, retryTimes, isRepeated, playing, finished, problem }: PlayingOptions): Playing {
+export function createPlaying({ clock, retryTimes, isRepeated, playing, waiting = () => {}, finished, problem }: PlayingOptions): Playing {
   const streams = new Set<OutgoingStream>();
   let someone = Promise.withResolvers<void>();
   let control: AbortController | undefined;
@@ -83,10 +85,12 @@ export function createPlaying({ clock, retryTimes, isRepeated, playing, finished
     async function receiver(canWait: boolean) {
       if (streams.size > 0) return;
       mark();
-      problem(nobody);
+      if (canWait) waiting(true);
+      problem(canWait ? undefined : nobody);
       await Promise.race([someone.promise, stopped, ...(canWait ? [] : [clock.wait(waitForReceiver)])]);
       if (signal.aborted) return;
       if (streams.size === 0) throw new Error(nobody);
+      waiting(false);
       problem(undefined);
     }
 
@@ -151,6 +155,7 @@ export function createPlaying({ clock, retryTimes, isRepeated, playing, finished
     control?.abort(new Error("It was stopped"));
     control = undefined;
     mark();
+    waiting(false);
   }
 
   return {

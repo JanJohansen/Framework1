@@ -1,10 +1,10 @@
 <script setup lang="ts">
 /**
  * What the main frame provides around the slots of `f1.view@1`: the content with a panel on each side. The title, the toolbar, the buttons for the
- * panels and what the view shows in the footer are parts of the frame, and are moved there. Only the button for the left panel is at the edge of that panel instead, so that
- * the title and the tabs never move.
+ * panels and what the view shows in the footer are parts of the frame, and are moved there. Only the buttons for the panels are at the edges of those instead, so that
+ * the title and the tabs never move. On a narrow screen, they are in the top bar.
  */
-import { inject, nextTick, onScopeDispose, useTemplateRef, watchEffect } from "vue";
+import { inject, nextTick, onScopeDispose, ref, useTemplateRef, watchEffect } from "vue";
 import { isFilled, TemplateSlot, useTemplateUser } from "@f1/sdk/vue";
 import PanelButton from "./PanelButton.vue";
 import PanelEdge from "./PanelEdge.vue";
@@ -34,6 +34,17 @@ keepOneOnNarrow({ isOpen: isLeftOpen, size: leftSize }, { isOpen: isRightOpen, s
 
 const buttons = { left: useTemplateRef("left-button"), right: useTemplateRef("right-button") };
 
+/** In pixels. The button for the right panel is beside the scroll bar of the content, and not on it. The size inside changes when the bar comes or goes. */
+const scrollBar = ref(0);
+const content = useTemplateRef("content");
+watchEffect((onCleanup) => {
+  const element = content.value?.$el;
+  if (!(element instanceof HTMLElement)) return;
+  const observer = new ResizeObserver(() => (scrollBar.value = element.offsetWidth - element.clientWidth));
+  observer.observe(element);
+  onCleanup(() => observer.disconnect());
+});
+
 /** What the user has just used disappears with the panel, so the keyboard continues at the button that opens it again. */
 async function collapse(side: Side) {
   (side === "left" ? isLeftOpen : isRightOpen).value = false;
@@ -47,7 +58,7 @@ async function collapse(side: Side) {
     <!-- On a narrow screen, there is no edge that it can be on. The toolbar is on a line of its own there, so nothing moves. -->
     <PanelButton v-if="isNarrow && isFilled($slots.left)" ref="left-button" v-model="isLeftOpen" side="left" />
     <TemplateSlot v-if="$slots.toolbar" as="div" class="toolbar" :data-plugin="plugin" :content="$slots.toolbar" />
-    <PanelButton v-if="isFilled($slots.right)" ref="right-button" v-model="isRightOpen" side="right" />
+    <PanelButton v-if="isNarrow && isFilled($slots.right)" ref="right-button" v-model="isRightOpen" side="right" />
   </Teleport>
   <Teleport v-if="placeInFooter" :to="placeInFooter">
     <TemplateSlot v-if="$slots.footer" as="span" :data-plugin="plugin" :content="$slots.footer" />
@@ -65,7 +76,8 @@ async function collapse(side: Side) {
       <PanelEdge v-if="!isNarrow" v-model="leftSize" side="left" @collapse="collapse('left')" />
     </template>
     <div v-if="!isNarrow && !fullScreen && isFilled($slots.left)" class="at-edge"><PanelButton ref="left-button" v-model="isLeftOpen" side="left" is-at-edge /></div>
-    <TemplateSlot as="div" class="content" :class="{ 'edge-to-edge': edgeToEdge }" :data-plugin="plugin" :content="$slots.default" />
+    <TemplateSlot ref="content" as="div" class="content" :class="{ 'edge-to-edge': edgeToEdge }" :data-plugin="plugin" :content="$slots.default" />
+    <div v-if="!isNarrow && !fullScreen && isFilled($slots.right)" class="at-edge" :style="{ right: `${scrollBar}px` }"><PanelButton ref="right-button" v-model="isRightOpen" side="right" is-at-edge /></div>
     <template v-if="!fullScreen && isRightOpen && isFilled($slots.right)">
       <PanelEdge v-if="!isNarrow" v-model="rightSize" side="right" @collapse="collapse('right')" />
       <aside class="panel right" :aria-label="rightTitle ?? 'Right panel'" :style="{ width: `${rightSize}px` }">

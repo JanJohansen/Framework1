@@ -15,24 +15,10 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 ### Audio
 
-From trying [17.1 Audio](17.1-audio/spec.md), 2027-01-01.
-
 | Question | Before | Suggested answer |
 | --- | --- | --- |
-| Where is a player heard when Play is pressed on the page Audio? | [Ticket 10](17.1-audio/tickets/10-what-the-owner-found.md) | A button "Listen here" plays it in this browser, linked or not. Play keeps its meaning, and the page says "Waiting for a link" instead of an error for a URL |
-| Is the volume of `audio` during an announcement one setting for F1, or one for each browser? | [Ticket 10](17.1-audio/tickets/10-what-the-owner-found.md) | One setting on the page Audio, 0 to 100 %, with 20 % as the default. One for each browser when somebody needs it |
-| Are a buffer of 60 seconds for what waits, and a fade of 0.2 seconds, right? | Nothing | Keep both |
-| Is it right that a URL takes precedence over a file, and is tried again after 1, 2, 5, 15 and then every 60 seconds? | Nothing | Keep both |
-| Are audio files in every backup? 100 MB take 1.4 GB in 14 nightly ones | Nothing | Yes, since sirens and jingles are small |
-| May a siren that is repeated block other alarms in the same browser until it is stopped? | Nothing | Yes for now |
-
-### Roles
-
-| Question | Before | Suggested answer |
-| --- | --- | --- |
-| Which role has the page Audio, which came after the design? | [17.3](17.3-roles/spec.md) | Developers have all of it, also uploading. Guests do not see it, and use push to talk on a dashboard |
-| What may a developer do on the pages Agents and Video? | [17.3](17.3-roles/spec.md) | Use and configure both, also agent definitions. Keys, addresses of model servers and the configuration of plugins are for administrators |
-| Does a developer see Admin? | [17.3](17.3-roles/spec.md) | Yes, read-only, without secrets and the download of backups |
+| Are audio files objects, or files in folders that a player chooses from? | [Ticket 11](17.1-audio/tickets/11-what-a-player-plays.md) | Files in two folders: Sounds, which are uploaded and in the backups, and Music, a folder on the computer that is not |
+| Does a player get one input `source`, a file or a URL, and `play` an optional argument with another one? | [Ticket 11](17.1-audio/tickets/11-what-a-player-plays.md) | Yes. One player then plays different sounds in a flow |
 
 ## To investigate
 

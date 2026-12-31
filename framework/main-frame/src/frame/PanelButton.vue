@@ -10,8 +10,8 @@ const label = computed(() => `${isOpen.value ? "Hide" : "Show"} the ${side} pane
 </script>
 
 <template>
-  <button type="button" class="quiet" :class="isAtEdge ? 'handle' : 'panel-button'" :aria-label="label" :title="label" @click="isOpen = !isOpen">
-    <span v-if="isAtEdge" class="arrow"><Icon :name="isOpen ? 'back' : 'forward'" /></span>
+  <button type="button" class="quiet" :class="isAtEdge ? ['handle', side] : 'panel-button'" :aria-label="label" :title="label" @click="isOpen = !isOpen">
+    <span v-if="isAtEdge" class="arrow"><Icon :name="isOpen === (side === 'left') ? 'back' : 'forward'" /></span>
     <svg v-else viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" aria-hidden="true">
       <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" />
       <rect :x="side === 'left' ? 1.5 : 10" y="2.5" width="4.5" height="11" :fill="isOpen ? 'currentColor' : 'none'" />
@@ -38,12 +38,10 @@ const label = computed(() => `${isOpen.value ? "Hide" : "Show"} the ${side} pane
 .handle {
   align-items: center;
   background: var(--f1-raised);
-  border-radius: 0 var(--f1-radius) var(--f1-radius) 0;
   color: var(--f1-quiet);
   display: flex;
   height: calc(var(--f1-step) * 14);
   justify-content: center;
-  left: 0;
   /* What it is in has no width of its own. */
   max-width: none;
   min-width: 0;
@@ -51,6 +49,16 @@ const label = computed(() => `${isOpen.value ? "Hide" : "Show"} the ${side} pane
   position: absolute;
   translate: 0 -50%;
   width: calc(var(--f1-step) * 4);
+}
+
+.handle.left {
+  border-radius: 0 var(--f1-radius) var(--f1-radius) 0;
+  left: 0;
+}
+
+.handle.right {
+  border-radius: var(--f1-radius) 0 0 var(--f1-radius);
+  right: 0;
 }
 
 .handle:hover:enabled {

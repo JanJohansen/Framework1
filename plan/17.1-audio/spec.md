@@ -21,10 +21,16 @@ By the owner, 2026-12-31:
 - Announcements wait for each other, and so do alarms. The latest `audio` replaces the one before it.
 - MP3 and internet radio are decoded by ffmpeg.
 
-Chosen by the assistant, to be reviewed when it is tried:
+By the owner, 2027-01-01, after having tried it:
+
+- An announcement lowers `audio` to 10 %, and it can be changed for all of F1.
+- A buffer of 60 seconds, a fade of 0.2 seconds, and the times between new attempts are right.
+- A repeated siren may block other alarms in the same browser until it is stopped.
+- A player plays either a file or a URL, and large files are not in the backups. How is in [ticket 11](tickets/11-what-a-player-plays.md).
+
+Chosen by the assistant:
 
 - A waiting stream is buffered for up to 60 seconds. See [streams with the same priority](../../docs/design/talking.md#streams-with-the-same-priority).
-- An announcement lowers `audio` to 20 %, and volume changes fade over 0.2 seconds.
 - Existing links to the input `speaker` of a browser become links to `announcement`, since only speech could be linked to it.
 
 ## What was found in the code
@@ -54,4 +60,5 @@ Groups by tag, speakers in Home Assistant, voice activation, recording to a file
 | [07 The player](tickets/07-the-player.md) | Done |
 | [08 MP3 and internet radio](tickets/08-mp3-and-internet-radio.md) | Done |
 | [09 Text to speech independent of browsers](tickets/09-text-to-speech-independent-of-browsers.md) | Done |
-| [10 What the owner found](tickets/10-what-the-owner-found.md) | Not started |
+| [10 What the owner found](tickets/10-what-the-owner-found.md) | Done |
+| [11 What a player plays](tickets/11-what-a-player-plays.md) | Not started |

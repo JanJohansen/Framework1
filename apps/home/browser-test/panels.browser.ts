@@ -81,7 +81,7 @@ test("a panel and its button exist while the slot is filled, and the view can op
   await page.click("main button", "Norway");
   await page.waitFor(right, "About Norway");
   expect(await panelButtons()).toEqual(["Hide the left panel", "Hide the right panel"]);
-  await page.click("header button", "Hide the right panel");
+  await page.click("main button", "Hide the right panel");
   await page.waitUntilGone(right);
   expect(await panelButtons()).toEqual(["Hide the left panel", "Show the right panel"]);
   // Also if the user has collapsed it.
@@ -104,6 +104,23 @@ test("the title and the toolbar stay where they are when a panel is hidden or sh
   await page.click("button", "Show the left panel");
   await page.waitFor(left);
   expect(await places()).toEqual(before);
+});
+
+test("the button for the right panel is at its edge too, and beside the scroll bar of the content", async () => {
+  await page.click("main button", "Norway");
+  await page.waitFor(right);
+  const [button, panel] = [await boxOf("button[aria-label='Hide the right panel']"), await boxOf(right)];
+  expect(Math.abs(button.x + button.width - panel.x)).toBeLessThanOrEqual(1);
+  await page.click("button", "Hide the right panel");
+  await page.waitUntilGone(right);
+  const main = await boxOf("main");
+  const place = () => boxOf("button[aria-label='Show the right panel']").then(({ x, width }) => x + width);
+  expect(await place()).toBe(main.x + main.width);
+  expect(await page.evaluate("document.activeElement.ariaLabel")).toBe("Show the right panel");
+  await page.evaluate(`document.querySelector("main .content").insertAdjacentHTML("beforeend", '<div id="high" style="height: 3000px"></div>')`);
+  await page.waitUntil("room for the scroll bar", `(() => { const content = document.querySelector("main .content"), bar = content.offsetWidth - content.clientWidth; return Math.abs(content.getBoundingClientRect().right - bar - document.querySelector("button[aria-label='Show the right panel']").getBoundingClientRect().right) < 1; })()`);
+  await page.evaluate(`document.querySelector("#high").remove()`);
+  await page.click("header button", "Forget");
 });
 
 test("the user resizes a panel with the mouse, within limits, and gets the usual size with a double click", async () => {
@@ -165,7 +182,7 @@ test("the browser remembers the size of each panel and whether it is open, for e
   await page.click(".corner");
   await page.waitFor(right, "Some details");
   const usual = await widthOf(right);
-  await page.click("header button", "Hide the right panel");
+  await page.click("main button", "Hide the right panel");
   await page.click("nav a", "atlas");
   await page.waitFor(left);
   const [leftWidth, others] = [await widthOf(left), 60];
@@ -181,7 +198,7 @@ test("the browser remembers the size of each panel and whether it is open, for e
   expect(await widthOf(left)).toBe(leftWidth);
   await page.click("nav a", "bare");
   await page.click(".corner");
-  await page.waitFor("header button", "Show the right panel");
+  await page.waitFor("main button", "Show the right panel");
 });
 
 test("on a narrow screen, a panel covers the view, and the toolbar has a line of its own", async () => {

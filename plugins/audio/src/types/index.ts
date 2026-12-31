@@ -84,6 +84,8 @@ export const audioPlayer = defineType({
   outputs: {
     audio: { portType: "stream", valueType: played, name: "Audio", description: "What is played. Link it to a browser or a speaker group" },
     isPlaying: { portType: "state", valueType: "boolean@1", name: "Playing", description: "Whether it is playing" },
+    isWaiting: { portType: "state", valueType: "boolean@1", name: "Waiting", description: "Whether it has been started, and begins when its audio is linked to something that plays it" },
+    _preview: { portType: "stream", valueType: played, name: "Preview", description: "The same, played once from its beginning for the browser that listens to it, and for nobody else" },
     finished: { portType: "event", name: "Finished", description: "It has been played to its end" },
     ...whatPlays,
   },
@@ -106,6 +108,18 @@ export const audioFile = defineType({
   },
   calls: { rename: { name: "Rename", arguments: { name: nameArgument }, forAdministrators: true }, remove: { name: "Remove", forAdministrators: true } },
 });
+
+/** In percent. The volume of `audio` during announcements, until an administrator sets another one. */
+export const usualAnnouncementVolume = 10;
+export const audioSettings = defineType({
+  name: "audio.settings@1",
+  isSystem: true,
+  description: "How audio is played in all browsers",
+  config: {
+    announcementVolume: { valueType: { type: "number@1", min: 0, max: 100, unit: "%" }, default: usualAnnouncementVolume, name: "Volume during announcements", description: "The volume of what is played on Audio, such as music, while an announcement is played" },
+  },
+});
+export const settingsId = "audio/settings";
 
 /** What the page asks for, which belongs to no single object. */
 export const audioManager = defineType({

@@ -1,5 +1,5 @@
-import type { Client } from "@f1/sdk";
-import { allBrowsersId, audioFile, audioManager, audioPlayer, globalPushToTalk, managerId, speakerGroup } from "../types/index.ts";
+import { pluginConfiguration, type Client } from "@f1/sdk";
+import { allBrowsersId, audioFile, audioManager, audioPlayer, audioSettings, globalPushToTalk, managerId, settingsId, speakerGroup } from "../types/index.ts";
 import { followBrowsers } from "./browsers.ts";
 import type { Decoder } from "./decoder.ts";
 import { startFiles } from "./files.ts";
@@ -47,6 +47,8 @@ export async function startAudio({ f1, folder, decoder, clock, retryTimes }: Aud
       saveFile: ({ upload }) => files.save(upload),
     },
   });
+  // The pages read it themselves, since the browsers mix.
+  f1.announce(settingsId.slice(settingsId.indexOf("/") + 1), { type: [audioSettings, pluginConfiguration], name: "Audio" });
   return {
     stop() {
       players.stop();

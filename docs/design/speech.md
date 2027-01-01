@@ -29,8 +29,22 @@ How F1 hears and speaks: the plugin `speech`, its models, its voices and its nod
 
 - **Each model is an object,** such as `speech/voxcpm`, of the type `speech.model@1`. It says whether it is installed, loading, ready or has failed, and has the calls `install`, `load` and `unload`.
 - **Nothing is installed by itself.** An administrator presses Install, and sees the size and the licence first.
-- **The language decides which model hears,** when none is chosen: Edda for Danish, if it is installed, and otherwise Parakeet. English is by far the most important, so a model for another language never hears it by itself. The button for talking uses the language that answers are read aloud in, and a new voice uses its own.
-- **A model is loaded when it is first used,** and is unloaded when nobody has used it for a while, since the graphics card also has the models of the agents. How long is a setting. VoxCPM2 takes 7 GB of the card and OmniVoice 4 GB, so they do not fit beside a model of 20 GB for agents. When there is too little room, the plugin says so, and Pocket TTS on the processor can be used instead.
+- **The language decides which model hears,** when none is chosen: the first in the [list](#when-a-model-cannot-be-used) that knows the language. That is Edda for Danish, if it is installed, and otherwise Parakeet. English is by far the most important, so a model for another language never hears it by itself. The button for talking uses the language that answers are read aloud in, and a new voice uses its own.
+- **A model is loaded when it is first used,** and is unloaded when nobody has used it for a while, since the graphics card also has the models of the agents. How long is a setting. VoxCPM2 takes 7 GB of the card and OmniVoice 4 GB, so they do not fit beside a model of 20 GB for agents. When there is too little room, [the next model in the list](#when-a-model-cannot-be-used) is used.
+
+### When a model cannot be used
+
+The owner decided it 2027-01-01, after VoxCPM2 needed 7.5 GB and 3.2 GB were free.
+
+- **The settings have two ordered lists,** `speakingModels` and `hearingModels` of `speech/settings`. The defaults are VoxCPM2, OmniVoice and Pocket TTS, and Edda, Parakeet v3 and Parakeet v2. Pocket TTS is last, since it needs no graphics card. No model for Danish speech runs without one yet.
+- **The chosen model is tried first,** and then those of the list that are installed and know the language, until one works. Without a chosen model, the list decides alone. A model that is not in the list is only used where it is chosen.
+- **The next model is tried for any failure before the first sound,** such as a model that is not installed, cannot be loaded, or runs out of memory. After the first sound, the failure is shown as before. A language that the chosen model does not know is an error.
+- **The chosen model is tried again each time,** so it is used as soon as there is room. An answer that is read aloud in parts can therefore change its voice.
+- **The voice stays** when one is chosen, and the style is left out by a model that does not follow one. Without a voice, the next model uses its own.
+- **`usedModel` and `fallbackReason`** of a text to speech, a speech to text and a snippet say which model was used the last time, and why it was not the chosen one. `fallbackReason` is empty when it was. It is no `error`, since the text was said. The page shows the same where something is played, read aloud or written.
+- **When all of them fail,** `error` has the reason of each.
+- **The lists of the F1 that has the object count,** also when the models are on another computer. Programs that use the [interface of OpenAI](speech-interface.md) get the model that they ask for, or an error.
+- **The code is `choosing.ts`** of the plugin server. Nodes and the page use models only through it.
 
 ## The Python servers
 
@@ -86,11 +100,11 @@ What is used in a flow is an object, and a flow only refers to it, as it does to
 
 | Object | Inputs and calls | Outputs |
 | --- | --- | --- |
-| **Speech to text,** `speech.speech-to-text@1` | `audio`, a stream, the input `model` and the call `loadModel` | `heard`, an event with the text, `isListening` and `modelState` |
-| **Text to speech,** `speech.text-to-speech@1` | `say` with a text, `stop`, `loadModel`, and the inputs `voice`, `model`, `style` and `language` | `audio`, a stream, `isSpeaking`, `modelState`, and the event `finished` |
+| **Speech to text,** `speech.speech-to-text@1` | `audio`, a stream, the input `model` and the call `loadModel` | `heard`, an event with the text, `isListening`, `modelState`, `usedModel` and `fallbackReason` |
+| **Text to speech,** `speech.text-to-speech@1` | `say` with a text, `stop`, `loadModel`, and the inputs `voice`, `model`, `style` and `language` | `audio`, a stream, `isSpeaking`, `modelState`, `usedModel`, `fallbackReason`, and the event `finished` |
 
 - **What is said while something else is being said** waits for its turn.
-- **`modelState` is the state of the model that is used:** `not-installed`, `installing`, `installed`, which is shown as "Not loaded", `loading` or `ready`, which is shown as "Loaded". The model has the state, and the plugin passes each change on. When the model is on another computer, it is the state there, and is empty when that computer has an F1 from before 2027-01-01.
+- **`modelState` is the state of the chosen model:** `not-installed`, `installing`, `installed`, which is shown as "Not loaded", `loading` or `ready`, which is shown as "Loaded". The model has the state, and the plugin passes each change on. When the model is on another computer, it is the state there, and is empty when that computer has an F1 from before 2027-01-01.
 - **`loadModel` loads the model before it is needed,** such as from a flow. It is otherwise loaded when it is first used, and is unloaded after the time in the settings in both cases. `isSpeaking` is true while it is loaded. Why it failed is in `error`.
 
 ### Browsers
@@ -111,13 +125,13 @@ The microphone and the speaker of a browser belong to the plugin [`audio`](talki
 | Template | What it is |
 | --- | --- |
 | `TalkButton` | A button that is held while one speaks, and that glows with the volume of the microphone. The text comes when it is let go of, and the plugin puts it where the user can read it before it is sent |
-| `ReadAloud` | A button that turns on that what is said is read aloud in this browser, as an announcement. `textToSpeech` is the ID of the instance that says how it sounds. Code and the addresses of links are left out |
+| `ReadAloud` | A switch for whether what is said is read aloud in this browser, as an announcement. `textToSpeech` is the ID of the instance that says how it sounds. Code and the addresses of links are left out |
 
 ## Sharing
 
 F1 serves and uses the [interface of OpenAI](speech-interface.md) for this.
 
-- **The settings are configuration** of `speech/settings`, and are on the tab Models too: after how long a model is unloaded, the address of the other computer, the port for others, which is 4310, and the key. With an address, this one uses the other.
+- **The settings are configuration** of `speech/settings`, and are on the tab Models too: the two lists of models, after how long a model is unloaded, the address of the other computer, the port for others, which is 4310, and the key. With an address, this one uses the other.
 - **The plugin that runs the models listens on a port of its own,** only when a key has been set. The key can be any text, as the owner decided 2026-12-31, and is secret. A short one can be guessed by somebody in the home network.
 - **What is sent between them is not encrypted,** so it is only for a network that one trusts, and the port must not be forwarded from the internet.
 - **The voices belong to the one that runs the models,** and the other shows copies of them, which it cannot change.

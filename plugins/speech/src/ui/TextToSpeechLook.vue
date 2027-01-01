@@ -4,6 +4,7 @@ import { ref } from "vue";
 import { Card, ObjectTemplate, PortTable } from "@f1/explorer-sdk";
 import { useF1 } from "@f1/sdk/vue";
 import type { Manner } from "../types/index.ts";
+import FallbackLine from "./FallbackLine.vue";
 import MannerFields from "./MannerFields.vue";
 import { useSpeech } from "./use-speech.ts";
 import { problemOf } from "./use-studio.ts";
@@ -29,10 +30,11 @@ async function choose(changes: Partial<Manner>) {
       <Card title="How it speaks" spaced>
         <template v-for="node in speaking.filter((each) => each.id === id)" :key="node.id">
           <MannerFields :manner="node" :models="models" :voices="voices" :disabled="!canChange" @change="choose" />
+          <FallbackLine :used="node.used" />
         </template>
         <p v-if="problem" role="alert">{{ problem }}</p>
       </Card>
-      <PortTable :ports="['say', 'stop', 'loadModel', 'modelState', 'isSpeaking', 'audio', 'finished']" />
+      <PortTable :ports="['say', 'stop', 'loadModel', 'modelState', 'usedModel', 'fallbackReason', 'isSpeaking', 'audio', 'finished']" />
     </template>
   </ObjectTemplate>
 </template>

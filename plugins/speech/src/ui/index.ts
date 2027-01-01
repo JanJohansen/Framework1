@@ -3,7 +3,9 @@ import { ObjectTemplate } from "@f1/explorer-sdk";
 import { NewNodeTemplate } from "@f1/flow-sdk";
 import { definePluginUi, defineValueLook, fillTemplate, offerTemplate } from "@f1/sdk/vue";
 import { ReadAloud, TalkButton } from "@f1/speech-sdk";
-import { textToSpeech, textToSpeechId, voiceId } from "../types/index.ts";
+import { describedModel } from "../types/catalog.ts";
+import { hearingModels, speakingModels, textToSpeech, textToSpeechId, voiceId } from "../types/index.ts";
+import ModelOrderControl from "./ModelOrderControl.vue";
 import ReadAloudButton from "./ReadAloudButton.vue";
 import SpeechBlocks from "./SpeechBlocks.vue";
 import SpeechNavigation from "./SpeechNavigation.vue";
@@ -15,6 +17,9 @@ import TextToSpeechControl from "./TextToSpeechControl.vue";
 import VoiceControl from "./VoiceControl.vue";
 import { textToSpeechText, voiceText } from "./voice-names.ts";
 
+/** A list of models as text, in its order. */
+const modelsText = (models: readonly string[]) => models.map((model) => describedModel(model)?.title ?? model).join(", ") || "None";
+
 export default definePluginUi({
   navigation: SpeechNavigation,
   view: SpeechView,
@@ -23,6 +28,6 @@ export default definePluginUi({
     fillTemplate(NewNodeTemplate, { type: textToSpeech, title: "Speech", component: SpeechBlocks }),
     fillTemplate(ObjectTemplate, { type: textToSpeech, title: "Text to speech", component: TextToSpeechLook }),
   ],
-  valueLooks: [defineValueLook(voiceId, { control: VoiceControl, text: voiceText }), defineValueLook(textToSpeechId, { control: TextToSpeechControl, text: textToSpeechText })],
+  valueLooks: [defineValueLook(voiceId, { control: VoiceControl, text: voiceText }), defineValueLook(textToSpeechId, { control: TextToSpeechControl, text: textToSpeechText }), ...[speakingModels, hearingModels].map((type) => defineValueLook(type, { control: ModelOrderControl, text: modelsText }))],
   offers: [offerTemplate(TalkButton, Talk), offerTemplate(ReadAloud, ReadAloudButton)],
 });

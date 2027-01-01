@@ -42,4 +42,4 @@ Listening without a button, speakers and cameras in Home Assistant, training of 
 | [17 The sound of a browser, without asking](tickets/17-the-sound-of-a-browser-by-itself.md) | To be tried |
 | [18 The voice is chosen from a list](tickets/18-the-voice-is-chosen-from-a-list.md) | Done |
 | [19 The state of the model at text to speech](tickets/19-the-state-of-the-model.md) | Done |
-| [20 What the owner found when an agent read aloud](tickets/20-what-the-owner-found-with-agents.md) | Not started |
+| [20 What the owner found when an agent read aloud](tickets/20-what-the-owner-found-with-agents.md) | To be tried |

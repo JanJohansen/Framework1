@@ -1,6 +1,7 @@
 import type { OutgoingStream } from "@f1/sdk";
-import { spokenFormat } from "../types/index.ts";
-import type { Engine, Utterance } from "./engine.ts";
+import { spokenFormat, type UsedModel } from "../types/index.ts";
+import type { ChoosingEngine } from "./choosing.ts";
+import type { Utterance } from "./engine.ts";
 import { messageOf } from "./models.ts";
 import { createResampler, secondsOf } from "./sound.ts";
 
@@ -16,9 +17,11 @@ export const usualClock: Clock = { now: () => performance.now(), wait: (time) =>
 const ahead = 500;
 
 export interface SpeakingOptions {
-  readonly engine: Engine;
+  readonly engine: ChoosingEngine;
   readonly clock: Clock;
   speaking(isSpeaking: boolean): void;
+  /** Which model says it, before the first sound. */
+  used(model: UsedModel): void;
   /** Something has been said to its end. */
   finished(): void;
   /** What went wrong, or nothing when it works again. */
@@ -36,7 +39,7 @@ export interface Speaking {
   connect(stream: OutgoingStream): void;
 }
 
-export function createSpeaking({ engine, clock, speaking, finished, problem }: SpeakingOptions): Speaking {
+export function createSpeaking({ engine, clock, speaking, used, finished, problem }: SpeakingOptions): Speaking {
   const streams = new Set<OutgoingStream>();
   let waiting: Utterance[] = [];
   let current: AbortController | undefined;
@@ -50,7 +53,7 @@ export function createSpeaking({ engine, clock, speaking, finished, problem }: S
     let resample: ((piece: Uint8Array) => Uint8Array) | undefined;
     let startedAt: number | undefined;
     let sent = 0;
-    for await (const { data, sampleRate } of engine.speak(utterance, signal)) {
+    for await (const { data, sampleRate } of engine.speak(utterance, signal, used)) {
       resample ??= createResampler(sampleRate, spokenFormat.sampleRate);
       const sound = { data: resample(data), sampleRate: spokenFormat.sampleRate };
       // In parts, since all of it can come at once, and must still be possible to stop.

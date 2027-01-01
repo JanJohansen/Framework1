@@ -69,6 +69,18 @@ export const currentModel = (id: string): string => (Object.hasOwn(replacedModel
 export const describedModel = (id: string): ModelDescription | undefined => catalog.find((model) => model.id === id);
 export const modelsFor = (task: ModelTask): ModelDescription[] => catalog.filter((model) => model.task === task);
 
+/** Whether a model knows a language, such as `da`. */
+export const knowsLanguage = (model: string, language: string): boolean => describedModel(model)?.onlyLanguages?.includes(language) ?? true;
+
+/** The order in which the models are tried, until somebody changes it in the settings. Those that are made for one other language than English are first, and those that need no graphics card are last. */
+export const defaultOrder: { readonly speak: readonly ModelId[]; readonly hear: readonly ModelId[] } = { speak: ["voxcpm", "omnivoice", "pocket-tts-int8"], hear: ["edda", "parakeet-v3", "parakeet-v2"] };
+
+/** The first model of a list that can be used and knows the language. Without one, it is any that can be used, or else the first that there is, so that somebody is told what is missing. */
+export function firstModel(task: "speak" | "hear", order: readonly string[], canUse: (model: string) => boolean, language = "en"): string {
+  const all = [...order, ...modelsFor(task).map(({ id }) => id)];
+  return all.find((model) => canUse(model) && knowsLanguage(model, language)) ?? all.find((model) => knowsLanguage(model, language))!;
+}
+
 /** Whether a text can be said in several parts, one after the other, and still sound like one. */
 export const canDivide = ({ model, voice }: { readonly model: string; readonly voice?: string }): boolean => Boolean(voice) || describedModel(model)?.hasOwnVoice === true;
 

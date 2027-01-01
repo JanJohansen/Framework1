@@ -128,7 +128,7 @@ test("what the page has heard is written and then forgotten", async () => {
   speech = await startTestSpeech();
   const recording = await speech.call("speech/studio:calls.listen");
   await speech.send(recording, soundOf("What time is it"));
-  expect(await speech.call("speech/studio:calls.hear", { recording })).toBe("What time is it");
+  expect(await speech.call("speech/studio:calls.hear", { recording })).toEqual({ text: "What time is it", model: "parakeet-v3" });
   expect(await failure(speech.call("speech/studio:calls.hear", { recording }))).toContain("not there any more");
   expect(await failure(speech.send("made-up", soundOf("x")))).toContain("must be asked for first");
 });

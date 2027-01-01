@@ -3,6 +3,7 @@
 import { ref } from "vue";
 import { Icon, IconButton, useF1 } from "@f1/sdk/vue";
 import AskFirst from "./AskFirst.vue";
+import FallbackLine from "./FallbackLine.vue";
 import LabelledField from "./LabelledField.vue";
 import MannerFields from "./MannerFields.vue";
 import ModelStateLine from "./ModelStateLine.vue";
@@ -48,6 +49,7 @@ const rename = (id: string, event: Event) => run(() => f1.call(`${id}:calls.rena
         </header>
         <MannerFields :manner="node" :models="models" :voices="voices" :disabled="!canChange" @change="(changes) => choose(node.id, changes)" />
         <ModelStateLine :id="node.id" :name="node.name" :state="node.modelState" />
+        <FallbackLine :used="node.used" />
         <p v-if="node.problem" role="alert">{{ node.problem }}</p>
         <div><PlayButton label="Hear it" :model="node.model" :make="() => hear(node)" @problem="(now) => (problem = now)" /></div>
       </article>
@@ -70,6 +72,7 @@ const rename = (id: string, event: Event) => run(() => f1.call(`${id}:calls.rena
           <IconButton v-if="canChange" icon="remove" :label="`Remove ${node.name}`" title="Remove" is-danger @click="removing = node" />
         </header>
         <ModelStateLine :id="node.id" :name="node.name" :state="node.modelState" />
+        <FallbackLine :used="node.used" />
         <p v-if="node.problem" role="alert">{{ node.problem }}</p>
       </article>
     </section>

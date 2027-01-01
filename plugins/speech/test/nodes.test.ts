@@ -184,7 +184,8 @@ test("the model of a text to speech and a speech to text is loaded before it is 
   expect(await speech.value("speech/parakeet-v3", "state")).toBe("ready");
 });
 
-test("a model that cannot be loaded is told on the object that asked for it", async () => {
+test("a model that cannot be loaded, without another in the list, is told on the object that asked for it", async () => {
+  await browser.patch("speech/settings", { config: { speakingModels: [] } });
   const voice = await studio("makeTextToSpeech", { name: "Kitchen" });
   await browser.patch(voice, { inputs: { model: { value: "omnivoice" } } });
   await speech.untilIs(voice, "modelState", "not-installed");

@@ -1,6 +1,7 @@
 import { F1Error, defineType, pluginConfiguration, type Client } from "@f1/sdk";
-import type { ModelDescription } from "../types/catalog.ts";
-import { textToSpeechId } from "../types/index.ts";
+import { defaultOrder } from "../types/catalog.ts";
+import { hearingModels, speakingModels, textToSpeechId } from "../types/index.ts";
+import { createChoosingEngine, type ListedTask } from "./choosing.ts";
 import type { Engine } from "./engine.ts";
 import type { Runtime } from "./environments.ts";
 import { messageOf, missingModelText, startModels } from "./models.ts";
@@ -17,7 +18,9 @@ export const settingsType = defineType({
   isSystem: true,
   description: "Where the models run, and who may use them",
   config: {
-    textToSpeech: { valueType: textToSpeechId, name: "Read aloud with", description: "The text to speech that is used for agents that have none of their own. Without one, the first model that can be used speaks English" },
+    textToSpeech: { valueType: textToSpeechId, name: "Read aloud with", description: "The text to speech that is used for agents that have none of their own. Without one, the first model in the list that can be used speaks English" },
+    speakingModels: { valueType: speakingModels, default: [...defaultOrder.speak], name: "Models that speak", description: "When the chosen model cannot be loaded, such as when the graphics card is full, the first of these that can be used and knows the language is used" },
+    hearingModels: { valueType: hearingModels, default: [...defaultOrder.hear], name: "Models that hear", description: "When the chosen model cannot be loaded, or none is chosen, the first of these that can be used and knows the language is used" },
     unloadAfter: { valueType: { type: "number@1", min: 1, max: 1440, unit: "min" }, default: 10, name: "Unload after", description: "How long a model that nobody uses stays in the memory" },
     otherAddress: { valueType: "string@1", name: "Address of the other computer", description: "Where the models run, such as 192.168.1.20:4310, when it is not here. Leave it empty to run them on this computer" },
     sharePort: { valueType: { type: "number@1", min: 1, max: 65535 }, default: usualPort, name: "Port for others", description: "Where other computers use the models of this one. Other programs do so at the address of this computer with this port and /v1, as they do with OpenAI. It is only open when a key is set and no other computer is used" },
@@ -63,24 +66,21 @@ export async function startSpeech({ f1, folder, runtime, clock, retryTimes }: Sp
     stateOf: (model) => (other?.canUse(model) ? other : models).stateOf(model),
     load: (model) => (other?.canUse(model) ? other : models).load(model),
   };
-  /** The first that can be used and knows the language, or else the first of all. One that is made for another language than English is better at it than those that know many. */
-  function usualModel(given: readonly ModelDescription[], language = "en"): string {
-    const usable = given.filter(({ id, onlyLanguages }) => (other?.canUse(id) || models.canUse(id)) && (onlyLanguages?.includes(language) ?? true));
-    const own = language === "en" ? undefined : usable.find(({ onlyLanguages }) => onlyLanguages);
-    return (own ?? usable[0] ?? given[0]!).id;
-  }
+  let order: Readonly<Record<ListedTask, readonly string[]>> = defaultOrder;
+  const choosing = createChoosingEngine({ engine, canUse: (model) => other?.canUse(model) === true || models.canUse(model), order: (task) => order[task] });
   const showProblem = (text: string | undefined) => f1.plugin.patch({ outputs: { error: { value: text === undefined ? [] : [text] } } });
 
-  const nodes = await startNodes(f1, engine, clock, usualModel);
+  const nodes = await startNodes(f1, choosing, clock);
   models.onChange(nodes.showModelStates);
   await startStudio({
-    f1, folder, engine, models, voices, nodes, usualModel,
+    f1, folder, engine: choosing, models, voices, nodes,
     requireOwnVoices() {
       if (other) throw new F1Error("not-allowed", "The voices belong to the computer with the models. Make them there, and they are here too");
     },
   });
 
-  async function apply({ unloadAfter, otherAddress, sharePort, key: givenKey }: { unloadAfter: number; otherAddress?: string; sharePort: number; key?: string }) {
+  async function apply({ speakingModels: speak, hearingModels: hear, unloadAfter, otherAddress, sharePort, key: givenKey }: { speakingModels: readonly string[]; hearingModels: readonly string[]; unloadAfter: number; otherAddress?: string; sharePort: number; key?: string }) {
+    order = { speak, hear };
     const key = givenKey?.trim();
     models.unloadAfter(unloadAfter * minute);
     other?.stop();

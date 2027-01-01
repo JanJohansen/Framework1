@@ -1,6 +1,6 @@
 import { playSound, type Playing, type RecordedSound } from "@f1/audio-sdk";
 import { useF1 } from "@f1/sdk/vue";
-import type { Manner, PreparedRecording, PreparedSound } from "../types/index.ts";
+import type { HeardText, Manner, PreparedRecording, PreparedSound } from "../types/index.ts";
 
 /** In bytes. A long sound is sent in pieces, so that no message is too large. */
 const pieceSize = 96_000;
@@ -34,10 +34,10 @@ export function useStudio() {
     },
     prepare: (recording: string, language: string) => ask("prepare", { recording, language }) as Promise<PreparedRecording>,
     /** Writes what is said. The sound is not kept. */
-    async hear(sound: RecordedSound, language = "en"): Promise<string> {
+    async hear(sound: RecordedSound, language = "en"): Promise<HeardText> {
       const recording = (await ask("listen")) as string;
       await send(recording, sound);
-      return (await ask("hear", { recording, language })) as string;
+      return (await ask("hear", { recording, language })) as HeardText;
     },
     soundOf: (source: RecordingSource, choice: { cleaned: boolean; normalized: boolean }) => ask("play", { ...source, ...choice }) as Promise<PreparedSound>,
     speak: (given: Manner & { text: string; recording?: string; recordingText?: string; cleaned?: boolean; normalized?: boolean }) => ask("speak", withoutEmpty(given)) as Promise<PreparedSound>,

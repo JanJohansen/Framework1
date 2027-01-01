@@ -1,9 +1,10 @@
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import { F1Error, type Client, type IncomingStream, type OutgoingStream } from "@f1/sdk";
-import { modelsFor, type ModelDescription } from "../types/catalog.ts";
-import { studio, type PreparedRecording, type PreparedSound } from "../types/index.ts";
-import type { Engine, VoiceRecording } from "./engine.ts";
+import { describedModel } from "../types/catalog.ts";
+import { studio, type HeardText, type PreparedRecording, type PreparedSound, type UsedModel } from "../types/index.ts";
+import type { ChoosingEngine } from "./choosing.ts";
+import type { VoiceRecording } from "./engine.ts";
 import { messageOf, type Models } from "./models.ts";
 import type { Nodes } from "./nodes.ts";
 import { recordingFile, writeRecordings } from "./recording-files.ts";
@@ -29,20 +30,19 @@ interface Recording {
 export interface StudioOptions {
   readonly f1: Client;
   readonly folder: string;
-  readonly engine: Engine;
+  readonly engine: ChoosingEngine;
   readonly models: Models;
   readonly voices: Voices;
   readonly nodes: Nodes;
   /** Fails when this computer keeps no voices of its own. */
   requireOwnVoices(): void;
-  readonly usualModel: (models: readonly ModelDescription[], language?: string) => string;
 }
 
 /**
  * Answers the page Speech, with the object `speech/studio`. A recording is first given an ID, then sent on a stream with the ID in its format, and is forgotten
  * after a while when no voice was made of it. What is to be heard goes the other way in the same manner.
  */
-export async function startStudio({ f1, folder, engine, models, voices, nodes, requireOwnVoices, usualModel }: StudioOptions): Promise<void> {
+export async function startStudio({ f1, folder, engine, models, voices, nodes, requireOwnVoices }: StudioOptions): Promise<void> {
   const place = join(folder, "recordings");
   // What was not saved the last time.
   await rm(place, { recursive: true, force: true });
@@ -152,7 +152,7 @@ export async function startStudio({ f1, folder, engine, models, voices, nodes, r
     yield sound;
   }
 
-  async function prepare(id: string, model: string): Promise<PreparedRecording> {
+  async function prepare(id: string, model: string, language?: string): Promise<PreparedRecording> {
     const recording = requiredRecording(id);
     const original = await recording.arrived.promise;
     const problems: string[] = [];
@@ -165,10 +165,11 @@ export async function startStudio({ f1, folder, engine, models, voices, nodes, r
     }
     await writeRecordings(recording.folder, original, recording.cleaned);
     // From the original, since a word can be changed when the noise is removed.
-    const text = await engine.hear(model, original).catch((error: unknown) => {
+    const { text, ...used } = await engine.hear(model, original, language).catch((error: unknown): HeardText => {
       problems.push(`Write the text yourself. ${messageOf(error)}`);
-      return "";
+      return { text: "", model };
     });
+    if (used.fallbackReason !== undefined) problems.push(`The text is written by ${describedModel(used.model)?.title}. ${used.fallbackReason}`);
     return { text, seconds, isCleaned: recording.cleaned !== undefined, problems };
   }
 
@@ -183,13 +184,13 @@ export async function startStudio({ f1, folder, engine, models, voices, nodes, r
         return newRecording();
       },
       listen: () => newRecording(),
-      async prepare({ recording, language, model = usualModel(modelsFor("hear"), language) }) {
-        return prepare(recording, model);
+      async prepare({ recording, language, model = engine.usualModel("hear", language) }) {
+        return prepare(recording, model, language);
       },
-      async hear({ recording, language, model = usualModel(modelsFor("hear"), language) }) {
+      async hear({ recording, language, model = engine.usualModel("hear", language) }) {
         const sound = await requiredRecording(recording).arrived.promise;
         await forget(recording);
-        return engine.hear(model, sound);
+        return engine.hear(model, sound, language);
       },
       async play({ recording, voice, cleaned, normalized = false }) {
         if (voice !== undefined) return offer(only(await voices.soundOf(voice, { cleaned, normalized })));
@@ -204,7 +205,9 @@ export async function startStudio({ f1, folder, engine, models, voices, nodes, r
           given = { recording: recordingFile(recording.folder, { cleaned: cleaned && recording.cleaned !== undefined, normalized }), recordingText };
         }
         const control = new AbortController();
-        return offer(engine.speak(utterance, control.signal, given), control);
+        let used: UsedModel | undefined;
+        const prepared = await offer(engine.speak(utterance, control.signal, (now) => (used = now), given), control);
+        return { ...prepared, ...used };
       },
       async saveVoice({ recording: id, isNormalized = false, ...facts }) {
         const recording = requiredRecording(id);

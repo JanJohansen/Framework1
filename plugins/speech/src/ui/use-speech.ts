@@ -2,7 +2,7 @@ import { computed } from "vue";
 import type { LiveObject, Subscription, TypeReference } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
 import { catalog, describedModel, type ModelDescription } from "../types/catalog.ts";
-import { snippet, speechModel, speechToText, speechVoice, textToSpeech, type Manner, type ModelState, type RealModelState } from "../types/index.ts";
+import { snippet, speechModel, speechToText, speechVoice, textToSpeech, type Manner, type ModelState, type RealModelState, type UsedModel } from "../types/index.ts";
 
 export interface ShownModel extends ModelDescription {
   readonly state: ModelState;
@@ -28,6 +28,8 @@ export interface ShownNode extends Required<Manner> {
   readonly problem?: string;
   /** The state of its model. A snippet has none, and that of an older F1 on another computer is not known. */
   readonly modelState?: RealModelState;
+  /** Which model was used the last time, and why it was not the chosen one. */
+  readonly used: Partial<UsedModel>;
 }
 export interface ShownSnippet extends ShownNode {
   readonly text: string;
@@ -60,16 +62,16 @@ export function useSpeech() {
   const manner = ["model", "voice", "style", "language"];
   const models = listed(speechModel, "state", "progress");
   const voices = listed(speechVoice, "text", "language", "usesCleaned", "hasCleaned", "isNormalized", "seconds", "isElsewhere");
-  const snippets = listed(snippet, "text", "isSpeaking", ...manner);
-  const speaking = listed(textToSpeech, "isSpeaking", "modelState", ...manner);
-  const hearing = listed(speechToText, "isListening", "modelState", "model");
+  const snippets = listed(snippet, "text", "isSpeaking", "usedModel", "fallbackReason", ...manner);
+  const speaking = listed(textToSpeech, "isSpeaking", "modelState", "usedModel", "fallbackReason", ...manner);
+  const hearing = listed(speechToText, "isListening", "modelState", "usedModel", "fallbackReason", "model");
   const me = f1.subscribe(`client/${f1.name}`) as Subscription<LiveObject | undefined>;
   const lists = [models, voices, snippets, speaking, hearing];
   const isLoaded = computed(() => models.objects.value.length > 0);
 
   type Listed = (typeof models.objects.value)[number];
   const nodeOf = ({ id, name, value }: Listed, active: string): ShownNode => ({
-    id, name, isActive: value(active) === true, problem: value("error")?.[0], modelState: value("modelState") ?? undefined, model: value("model") ?? "", voice: value("voice") ?? "", style: value("style") ?? "", language: value("language") ?? "en",
+    id, name, isActive: value(active) === true, problem: value("error")?.[0], modelState: value("modelState") ?? undefined, used: { model: value("usedModel") ?? undefined, fallbackReason: value("fallbackReason") ?? undefined }, model: value("model") ?? "", voice: value("voice") ?? "", style: value("style") ?? "", language: value("language") ?? "en",
   });
 
   return {

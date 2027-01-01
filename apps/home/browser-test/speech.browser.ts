@@ -49,6 +49,20 @@ test("a model is installed after its size and licence have been seen", async () 
   expect(await value("speech/omnivoice", "state")).toBe("installed");
 });
 
+test("the order in which the models are tried is set, and the model that is tried first is used", async () => {
+  const list = `[role=group][aria-label="Models that speak"]`;
+  await page.waitFor(`${list} li`, "1. VoxCPM2");
+  await page.click(`[aria-label="Try Pocket TTS earlier"]`);
+  await page.click(`[aria-label="Do not try OmniVoice"]`);
+  await page.waitFor(`${list} li:last-of-type`, "2. Pocket TTS");
+  await page.choose(`${list} select`, "OmniVoice");
+  await page.waitFor(`${list} li:last-of-type`, "3. OmniVoice");
+  await button("Save configuration");
+  while (JSON.stringify(((await administrator.get("speech/settings")) as any).config?.speakingModels) !== '["voxcpm","pocket-tts-int8","omnivoice"]') await Bun.sleep(5);
+  await page.reload();
+  await page.waitFor(`${list} li:last-of-type`, "3. OmniVoice");
+});
+
 test("a voice is made from a file, corrected, tried and saved", async () => {
   await page.click("[role=tab]", "Voices");
   await button("New voice");

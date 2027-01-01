@@ -1,4 +1,6 @@
 import { madeUpDevices } from "../../plugins/audio/test/made-up-devices.ts";
+import { writeFile } from "node:fs/promises";
+import { fullCardFile } from "../../plugins/speech/test/with-made-up-models.ts";
 import { waitForEntries } from "../../framework/browser-test/src/index.ts";
 import { startTestHome } from "../../apps/home/browser-test/home.ts";
 import type { PictureTools } from "../pictures.ts";
@@ -23,6 +25,10 @@ export default async function followSteps({ page, home, owner, takePicture }: Pi
   await call("studio:calls.makeSnippet", { name: "Vaskemaskinen", text: "Vaskemaskinen er færdig.", model: "omnivoice", language: "da" });
   const speaking = await call("studio:calls.makeTextToSpeech", { name: "Kitchen voice" });
   await owner.call(`${speaking}:calls.say`, { text: "Nobody hears this" });
+  // The graphics card is full for this one, so that another model is used.
+  const fallback = await call("studio:calls.makeTextToSpeech", { name: "Hall voice" });
+  await writeFile(`${home.dataFolder}/plugin-files/speech/${fullCardFile}`, "");
+  await owner.call(`${fallback}:calls.loadModel`);
   await call("studio:calls.makeSpeechToText", { name: "Kitchen hears" });
 
   const address = (path: string) => `${home.address}/#/speech/${path}`;
@@ -41,6 +47,11 @@ export default async function followSteps({ page, home, owner, takePicture }: Pi
   };
   await page.resize(1400, 900);
   await takeAll("");
+  await page.goTo(address("models"));
+  await page.waitFor('[aria-label="Models that hear"] li');
+  await page.evaluate(`document.querySelector('[aria-label="Settings"]').scrollIntoView()`);
+  await page.standStill();
+  await takePicture("speech-settings");
   const [browser] = Object.keys(await owner.get({ type: "audio.browser@1" }));
   owner.announce("microphone-to-text", { type: ["link@1"], from: `${browser}:outputs.microphone`, to: "speech/speech-to-text/kitchen-hears:inputs.audio" });
   await page.click(`button[aria-label="Push to talk"]`);

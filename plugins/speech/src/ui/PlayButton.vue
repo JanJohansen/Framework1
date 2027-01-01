@@ -4,6 +4,7 @@ import { onBeforeUnmount, ref, shallowRef } from "vue";
 import type { Playing } from "@f1/audio-sdk";
 import { Icon, ProgressText } from "@f1/sdk/vue";
 import type { PreparedSound } from "../types/index.ts";
+import FallbackLine from "./FallbackLine.vue";
 import { useLoading } from "./use-loading.ts";
 import { problemOf, useStudio } from "./use-studio.ts";
 
@@ -14,16 +15,20 @@ const studio = useStudio();
 const loading = useLoading();
 const isMaking = ref(false);
 const playing = shallowRef<Playing>();
+/** What was heard the last time, with the model that made it. */
+const made = shallowRef<PreparedSound>();
 /** Another each time, so that what was asked for before is not played after it has been stopped. */
 let latest = 0;
 
 async function play() {
   const mine = ++latest;
   emit("problem", undefined);
+  made.value = undefined;
   isMaking.value = true;
   try {
     const sound = await make();
     if (mine !== latest) return;
+    made.value = sound;
     const begun = await studio.play(sound);
     if (mine !== latest) return begun.stop();
     isMaking.value = false;
@@ -50,6 +55,7 @@ onBeforeUnmount(stop);
     <ProgressText v-if="isMaking" :text="model === undefined ? 'Loading' : loading({ model, task: 'speak' }, 'Generating')" />
     <button v-if="isMaking || playing" type="button" class="with-icon" @click="stop"><Icon name="close" />{{ isMaking ? "Cancel" : "Stop" }}</button>
     <button v-else type="button" class="with-icon" :disabled="disabled" @click="play"><Icon name="start" />{{ label }}</button>
+    <FallbackLine :used="made" />
   </span>
 </template>
 

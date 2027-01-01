@@ -47,7 +47,7 @@ test("another computer uses the models and the voices, and follows what changes"
   expect(await speak(home, { voice: "speech/elsewhere/voice/anna", style: "calm" })).toBe("(calm)<I am Anna>Hi");
   const recording = await home.call("speech/studio:calls.listen");
   await home.send(recording, soundOf("Turn off the lamp"));
-  expect(await home.call("speech/studio:calls.hear", { recording })).toBe("Turn off the lamp");
+  expect(await home.call("speech/studio:calls.hear", { recording })).toMatchObject({ text: "Turn off the lamp" });
   await pc.call(`${voice}:calls.change`, { name: "Anne" });
   await until(async () => (await home.object("speech/elsewhere/voice/anna").catch(() => undefined))?.name === "Anne");
   await pc.call(`${voice}:calls.remove`);
@@ -86,7 +86,7 @@ test("when the other computer is off, what is installed here is used with its vo
   const problem = async () => (((await home.value("plugin/speech", "error")) as string[] | undefined) ?? [])[0] ?? "";
   await until(async () => (await problem()).includes("cannot be reached"));
   expect(await home.value("speech/voxcpm", "state")).toBe("not-installed");
-  expect(await failure(speak(home, {}))).toContain("VoxCPM2 is not installed");
+  expect(await home.call("speech/studio:calls.speak", { model: "voxcpm", text: "Hi" })).toMatchObject({ model: "pocket-tts-int8", fallbackReason: expect.stringContaining("VoxCPM2 is not installed") });
   expect(await speak(home, { model: "pocket-tts-int8", voice: "speech/elsewhere/voice/anna" })).toBe("<I am Anna>Hi");
   await share(pc, port);
   await home.untilIs("speech/voxcpm", "state", "elsewhere");

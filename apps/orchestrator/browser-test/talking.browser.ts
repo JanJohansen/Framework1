@@ -1,4 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
+import { writeFile } from "node:fs/promises";
+import { fullCardFile } from "@f1/speech/with-made-up-models";
 import { waitForEntries, type Page } from "@f1/browser-test";
 import type { Client, LiveObject } from "@f1/sdk";
 import { madeUpDevices, untilPlayed } from "@f1/audio/made-up-devices";
@@ -9,6 +11,7 @@ let app: TestAgents;
 let page: Page;
 let client: Client;
 const field = "main .agent form textarea";
+const readAloud = `[role=switch][aria-label="Read aloud"]`;
 const send = async (text: string) => {
   await page.type(field, text);
   await page.click("main .agent form button", "Send");
@@ -49,10 +52,11 @@ test("a click is no speech, and says what to do", async () => {
 
 test("answers are read aloud when it is turned on, without those from before, and not after it is turned off", async () => {
   await send("before");
-  await page.click("button", "Read aloud");
+  await page.click(readAloud);
+  await page.waitFor(`${readAloud}[aria-checked=true]`);
   await send("dinner");
   await untilPlayed(page, "I heard: dinner");
-  await page.click("button", "Read aloud");
+  await page.click(readAloud);
   await send("after");
   await page.waitFor("main .agent .status", "Free");
   expect(await page.evaluate("window.readHeard()")).toBe("");
@@ -66,7 +70,7 @@ test("an answer is read aloud while it is still written, and each part once", as
   await page.evaluate(`localStorage.setItem("f1.speech.reading-aloud", JSON.stringify({ isOn: true, model: "omnivoice", language: "da" }))`);
   await page.reload();
   await page.waitFor("main .message.agent", "I heard: after");
-  await page.waitFor("button[aria-pressed=true]", "Read aloud");
+  await page.waitFor(`${readAloud}[aria-checked=true]`);
   expect(await page.evaluate(`localStorage.getItem("f1.speech.reading-aloud")`)).toBe('{"isOn":true}');
   // A page is silent until somebody has clicked on it.
   await page.click(field);
@@ -97,4 +101,12 @@ test("an agent has a text to speech of its own, which is chosen in its definitio
   await page.goTo(`${app.address}/${agentPage}`);
   await send("supper");
   await untilPlayed(page, "(cheerful)I heard: supper");
+});
+
+test("when the graphics card is full, another model reads the answer, and the page says which and why", async () => {
+  await client.call("speech/voxcpm:calls.unload");
+  await writeFile(`${app.folder}/../plugin-files/speech/${fullCardFile}`, "");
+  await send("dessert");
+  await untilPlayed(page, "I heard: dessert");
+  await page.waitFor("main .fallback", "Pocket TTS was used instead. VoxCPM2 needs about 7.5 GB");
 });

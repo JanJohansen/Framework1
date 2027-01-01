@@ -14,8 +14,6 @@ In this order:
 4. [Model providers](14.1-the-orchestrator/tickets/28-model-providers.md), when the [question](questions.md) about them is answered.
 5. [Progress and words everywhere](15.1-the-new-ui/tickets/20-progress-and-words-everywhere.md), which is agreed.
 
-What the owner found 2027-01-01 is small, and can be built between these: [reading aloud when the graphics card is full](16.2-speech/tickets/20-what-the-owner-found-with-agents.md), [the output error](5.2-explorer/tickets/20-the-output-error-is-shown.md), [the audio overview](17.2-audio-overview/tickets/03-only-audio-objects-are-prominent.md) and ["Stop all teams"](14.1-the-orchestrator/tickets/29-what-the-owner-found-on-the-overview.md).
-
 [A full disk](8.3-docker/tickets/08-a-full-disk.md), which F1 is to say plainly, is not built either, and has no place in the order yet.
 
 ## To be tried
@@ -25,13 +23,14 @@ What is built and waits for the owner. A line is removed when the owner has conf
 | # | Where | What to try | Tickets |
 | --- | --- | --- | --- |
 | 1 | Server | The new `docker-compose.yml` is in use, 2027-01-01. The lines of the updater are only written during an update: install the next version from the page, and then choose the source of the update in the tab Log | [9.1: 07](9.1-updating/tickets/07-the-updater-in-the-log.md) |
-| 2 | Agents 1 | Hold the button for talking at an agent, and hear a long answer. In Danish, with Edda installed on the page Speech. Reading aloud is best tried after [ticket 20](16.2-speech/tickets/20-what-the-owner-found-with-agents.md) | [16.2](16.2-speech/spec.md): 07, 09, 14, 15, 17 |
+| 2 | Agents 1 | Hold the button for talking at an agent, and hear a long answer. In Danish, with Edda installed on the page Speech. | [16.2](16.2-speech/spec.md): 07, 09, 14, 15, 17 |
 | 3 | Home 1 | A browser is a camera. Open the page Video, turn the camera on, and allow it in the browser. It is then an object of its own, `video.browser@1`, and not an output of the browser under Audio. It needs HTTPS, or the computer that F1 runs on. Show it with the node Video, and on a dashboard | [16.3](16.3-video/spec.md): 01, 02, 03, 05 |
 | 4 | Agents 1 | A walk through all of it with the assistant, which the owner asked for, 2027-01-01, to get the big picture. Then a team is edited in the graph | [14.1: 18](14.1-the-orchestrator/tickets/18-the-graph-as-an-editor.md) |
 | 5 | Agents 1 | In the same walk: the limit of agents, and a command that F1 runs in the new folder of a task before the agent begins, such as `bun install` | [14.1](14.1-the-orchestrator/spec.md): 25, 26, 27 |
 | 6 | Agents 1 | “Stop all teams” is in the card Agents on the page Overview, beside the link to the agents | [14.1: 29](14.1-the-orchestrator/tickets/29-what-the-owner-found-on-the-overview.md) |
 | 7 | Home 1 | The output Error is in the Explorer on every object. In a flow, tick Error under “Shown on the node” in the tab Node, and link it to the new input Errors of Send notification | [5.2: 20](5.2-explorer/tickets/20-the-output-error-is-shown.md) |
 | 8 | Home 1 | The page Audio, tab Overview: only audio objects have boxes, and what sends events to them is a line of text in the box, which opens the flow | [17.2: 03](17.2-audio-overview/tickets/03-only-audio-objects-are-prominent.md) |
+| 9 | Agents 1 | Read aloud at an agent is a switch. Turn it on while the graphics card is full: Pocket TTS speaks, and the page says why. The order of the models is in the settings on the page Speech, tab Models | [16.2: 20](16.2-speech/tickets/20-what-the-owner-found-with-agents.md) |
 
 Nothing is to be done about these, which are seen by themselves: F1 starts when the server is restarted, stops in time, and only offers a version that can be downloaded, and the certificate is renewed ([8.3](8.3-docker/spec.md#tickets): 02, 03, 09, 10). The computer has not [frozen](13.1-the-framework-and-apps/tickets/18-the-computer-freezes.md) again while tests run.
 

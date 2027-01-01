@@ -5,7 +5,7 @@ import { startSpeech } from "../src/plugin-server/speech.ts";
 import { createMadeUpRuntime } from "./made-up-runtime.ts";
 
 const f1 = await connect();
-const speech = await startSpeech({ f1, folder: process.env.F1_FILES_FOLDER!, runtime: createMadeUpRuntime(["parakeet-v3", "voxcpm", "pocket-tts-int8", "dpdfnet"]), clock: usualClock, retryTimes: [1000] });
+const speech = await startSpeech({ f1, folder: process.env.F1_FILES_FOLDER!, runtime: createMadeUpRuntime(["parakeet-v3", "voxcpm", "pocket-tts-int8", "dpdfnet"], process.env.F1_FILES_FOLDER!), clock: usualClock, retryTimes: [1000] });
 f1.onError(() => {
   if (f1.connection === "closed") void speech.stop().then(() => process.exit(1));
 });

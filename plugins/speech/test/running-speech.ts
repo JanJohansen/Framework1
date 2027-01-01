@@ -65,7 +65,7 @@ export async function startTestSpeech({ installed = ["parakeet-v3", "voxcpm", "d
       await running.whileWaiting(time);
     },
   };
-  const runtime = createMadeUpRuntime(installed);
+  const runtime = createMadeUpRuntime(installed, folder);
 
   async function start() {
     const f1 = await hub.connect(name, { secret: "made-up" });

@@ -12,8 +12,8 @@ The principle, from the owner: everything is a live object, an instance of one o
 | `audio.global-push-to-talk@1` | Router: the microphone of whichever browser is talking, and the reply back to the same browser | `reply`: stream. `start`, `stop`: calls | `microphone`: stream, `isActive`: state, `device`: state, the ID of the browser that talks or talked last, `isReplying`: state |
 | `audio.speaker-group@1` | Fan-out: one stream to several speakers | `audio`, `announcement`, `alarm`: streams. `change`, `remove`: calls | `isPlaying`: state |
 | `audio.player@1` | Source: plays an audio file or a URL, such as internet radio | `play`, `next`, `previous`, `playSource`, `stop`: calls. `folder`, `source`, `isRepeated`, `isShuffled`, `hasAutoplay`: states | `audio`: stream, `playedSource`, `isPlaying` and `isWaiting`: states, `finished`: event |
-| `speech.speech-to-text@1` | Speech to text | `audio`: stream, `model`: state, `loadModel`: call | `heard`: event, `isListening` and `modelState`: states |
-| `speech.text-to-speech@1` | Text to speech | `say`, `stop`, `loadModel`: calls. `model`, `voice`, `style`, `language`: states | `audio`: stream, `isSpeaking` and `modelState`: states, `finished`: event |
+| `speech.speech-to-text@1` | Speech to text | `audio`: stream, `model`: state, `loadModel`: call | `heard`: event, `isListening`, `modelState`, `usedModel` and `fallbackReason`: states |
+| `speech.text-to-speech@1` | Text to speech | `say`, `stop`, `loadModel`: calls. `model`, `voice`, `style`, `language`: states | `audio`: stream, `isSpeaking`, `usedModel`, `fallbackReason` and `modelState`: states, `finished`: event |
 | `speech.snippet@1` | Predefined text to speech | `say`, `stop`: calls | `audio`: stream, `isSpeaking`: state, `finished`: event |
 | `orchestrator.member@1` | Agent | `send`, `interrupt`, `stop` and more: calls | `definition`, `mode` and more: states. [Changes](#agents-in-flows) |
 

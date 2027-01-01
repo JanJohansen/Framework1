@@ -1,9 +1,10 @@
 import { existsSync } from "node:fs";
+import { describedModel } from "../src/types/catalog.ts";
 
 /**
  * Talks as `python/server.py` does, with models that are made up. What is said is the text itself, with each letter as some samples, so that what hears it can
  * give the text back. A voice and a style are said too. Some texts do something special: "fail" fails, "crash" ends the program, and "wait" makes a sound and then
- * nothing more until it is cancelled.
+ * nothing more until it is cancelled. While the file that the first argument names is there, the graphics card is full.
  */
 const samplesPerLetter = 24;
 const rate = 24000;
@@ -31,7 +32,10 @@ const loaded = new Set<string>();
 function carryOut(message: Record<string, any>, data: Uint8Array) {
   const { request, do: what, model, text, style, recordingText, sampleRate } = message;
   if (what === "cancel") return answer(message.cancels, { last: true });
-  if (what === "load") loaded.add(model);
+  if (what === "load") {
+    if (describedModel(model)?.needsGraphicsCard && existsSync(process.argv[2]!)) return answer(request, { error: `${describedModel(model)!.title} needs about 7.5 GB on the graphics card, and only 3.2 GB are free` });
+    loaded.add(model);
+  }
   if (what === "unload") loaded.delete(model);
   if (what === "hear") return answer(request, { text: hear(data, sampleRate), last: true });
   // Without noise is with every other sample gone, so that it is seen which one is used.

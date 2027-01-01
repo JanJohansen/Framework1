@@ -23,7 +23,7 @@ export interface Said {
 }
 
 /**
- * A button that turns on and off that what is said is also read aloud in this browser, which is all that the browser remembers. It is said by `textToSpeech`, the
+ * A switch for whether what is said is also read aloud in this browser, which is all that the browser remembers. It is said by `textToSpeech`, the
  * ID of an instance of `textToSpeechType`, and without one by the default in the settings of the plugin Speech. Only what is new after it was shown is read. It becomes quiet when it is removed, or gets another `key`:
  *
  *     <ReadAloud v-if="canRead" :said="latest" />

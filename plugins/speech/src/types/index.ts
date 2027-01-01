@@ -1,6 +1,6 @@
 /** The types of the objects of the plugin. The plugin server announces them, and the UI reads them. */
 import { defineType, defineValueType } from "@f1/sdk";
-import { languages, modelsFor } from "./catalog.ts";
+import { languages, modelsFor, type ModelDescription } from "./catalog.ts";
 
 /** What all sound that the plugin makes is sent as, whatever the model gives, so that a link always fits. */
 export const spokenFormat = { audio: "pcm-s16", sampleRate: 48000, channels: 1 } as const;
@@ -14,8 +14,13 @@ const text = "string@1";
 export const voiceId = defineValueType({ name: "speech.voice-id@1", valueType: "string@1", description: "The ID of a voice, which the page shows as a list of the voices" });
 /** The ID of a text to speech. The page shows it as a list with the names. */
 export const textToSpeechId = defineValueType({ name: "speech.text-to-speech-id@1", valueType: "string@1", description: "The ID of a text to speech, which the page shows as a list of them" });
-const speakingModel = { type: "enum@1", choices: modelsFor("speak").map(({ id, title }) => ({ value: id, name: title })) } as const;
-const hearingModel = { type: "enum@1", choices: modelsFor("hear").map(({ id, title }) => ({ value: id, name: title })) } as const;
+/** Written here with their choices, since the lists in the settings have them too. */
+const choicesOf = (models: readonly ModelDescription[]) => models.map(({ id, title }) => ({ value: id, name: title }));
+const speakingModel = { type: "enum@1", choices: choicesOf(modelsFor("speak")) } as const;
+const hearingModel = { type: "enum@1", choices: choicesOf(modelsFor("hear")) } as const;
+/** Models in the order in which they are tried. The page shows them as a list whose order can be changed. */
+export const speakingModels = defineValueType({ name: "speech.speaking-models@1", valueType: { type: "list@1", items: speakingModel }, description: "Models that speak, in the order in which they are tried" });
+export const hearingModels = defineValueType({ name: "speech.hearing-models@1", valueType: { type: "list@1", items: hearingModel }, description: "Models that hear, in the order in which they are tried" });
 const language = { type: "enum@1", choices: languages } as const;
 const nameArgument = { valueType: { type: "string@1", maxLength: 80 }, name: "Name" } as const;
 
@@ -88,6 +93,12 @@ const speaking = {
 const stateOfModel = {
   modelState: { portType: "state", valueType: { type: "enum@1", choices: realModelStates }, name: "Model state", description: "Whether the model is installed and loaded, also when it is on another computer. Empty when that computer does not tell" },
 } as const;
+/** Which model was used the last time, which is another than the chosen one when that could not be used. */
+const usedModel = (valueType: typeof speakingModel | typeof hearingModel) =>
+  ({
+    usedModel: { portType: "state", valueType, name: "Model used", description: "Which model was used the last time. It is another than the chosen one when that could not be loaded" },
+    fallbackReason: { portType: "state", valueType: text, name: "Why another model", description: "Why the chosen model was not used the last time. Empty when it was" },
+  }) as const;
 const loadingModel = {
   loadModel: { name: "Load model", description: "Loads the model, so that the first use of it is fast. Otherwise it is loaded when it is first used" },
 } as const;
@@ -97,7 +108,7 @@ export const textToSpeech = defineType({
   names: { one: "Text to speech", several: "Text to speech" },
   description: "Says the texts that it is given. What comes while something is said waits for its turn",
   inputs: manner,
-  outputs: { ...speaking, ...manner, ...stateOfModel },
+  outputs: { ...speaking, ...manner, ...stateOfModel, ...usedModel(speakingModel) },
   calls: {
     say: { name: "Say", description: "Says a text", arguments: { text: { valueType: text, name: "Text" } } },
     stop: { name: "Stop", description: "Stops what is said, and forgets what waits" },
@@ -111,7 +122,7 @@ export const snippet = defineType({
   name: "speech.snippet@1",
   names: { one: "Snippet", several: "Snippets" },
   description: "A text that is saved together with how it is said",
-  outputs: { ...speaking, text: { portType: "state", valueType: text, name: "Text", description: "What is said" }, ...manner },
+  outputs: { ...speaking, text: { portType: "state", valueType: text, name: "Text", description: "What is said" }, ...manner, ...usedModel(speakingModel) },
   calls: {
     say: { name: "Say it", description: "Says the text" },
     stop: { name: "Stop", description: "Stops what is said, and forgets what waits" },
@@ -138,6 +149,7 @@ export const speechToText = defineType({
     isListening: { portType: "state", valueType: "boolean@1", name: "Listening", description: "Whether somebody speaks right now" },
     model: { portType: "state", valueType: hearingModel, name: "Model", description: "Which model hears" },
     ...stateOfModel,
+    ...usedModel(hearingModel),
   },
   calls: { ...loadingModel, rename: { name: "Rename", arguments: { name: nameArgument }, forAdministrators: true }, remove: { name: "Remove", forAdministrators: true } },
 });
@@ -166,7 +178,7 @@ export const studio = defineType({
       },
       result: "json@1",
     },
-    hear: { name: "Hear", description: "Writes what is said in a sound that is sent with the ID", arguments: { recording: { valueType: text }, model: { valueType: hearingModel, optional: true }, language: { valueType: language, optional: true, description: "Decides which model is used when none is given" } }, result: text },
+    hear: { name: "Hear", description: "Writes what is said in a sound that is sent with the ID", arguments: { recording: { valueType: text }, model: { valueType: hearingModel, optional: true }, language: { valueType: language, optional: true, description: "Decides which model is used when none is given" } }, result: "json@1" },
     listen: { name: "Listen", description: "Gives the ID for a sound that is to be heard and then forgotten", result: text },
     saveVoice: { name: "Save a voice", arguments: { recording: { valueType: text }, name: nameArgument, text: { valueType: text }, language: { valueType: language }, usesCleaned: { valueType: "boolean@1" }, isNormalized: { valueType: "boolean@1", optional: true } }, result: text, forAdministrators: true },
     makeSnippet: {
@@ -177,10 +189,21 @@ export const studio = defineType({
   },
 });
 
-/** What `play` and `speak` return: what to put in the format, and what the sound is. */
-export interface PreparedSound {
+/** Which model was used, and why it is not the one that was chosen, when it is not. */
+export interface UsedModel {
+  readonly model: string;
+  readonly fallbackReason?: string;
+}
+
+/** What `play` and `speak` return, the first without a model: what to put in the format, and what the sound is. */
+export interface PreparedSound extends Partial<UsedModel> {
   readonly sound: string;
   readonly sampleRate: number;
+}
+
+/** What `hear` returns. */
+export interface HeardText extends UsedModel {
+  readonly text: string;
 }
 
 /** What `prepare` returns. */

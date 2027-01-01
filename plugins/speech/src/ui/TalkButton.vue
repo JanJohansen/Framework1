@@ -3,6 +3,8 @@
 import { onBeforeUnmount, ref } from "vue";
 import { joinedPieces, loudnessOf, openMicrophone, PushToTalkButton, recordedRate, type Microphone } from "@f1/audio-sdk";
 import { ProgressText, useIsOffered } from "@f1/sdk/vue";
+import type { UsedModel } from "../types/index.ts";
+import FallbackLine from "./FallbackLine.vue";
 import { useLoading } from "./use-loading.ts";
 import { useManner } from "./use-manner.ts";
 import { problemOf, useStudio } from "./use-studio.ts";
@@ -14,6 +16,8 @@ const manner = useManner(() => textToSpeech);
 const hasButton = useIsOffered(PushToTalkButton);
 const state = ref<"ready" | "opening" | "talking" | "writing">("ready");
 const problem = ref<string>();
+/** What heard it the last time. */
+const used = ref<UsedModel>();
 const loudness = ref(0);
 const loading = useLoading();
 /** In seconds. What is shorter is a click and not speech. */
@@ -50,7 +54,9 @@ async function end() {
     const data = joinedPieces(mine);
     if (data.length / 2 / recordedRate < shortest) problem.value = "Hold the button while you speak, and let go when you have finished";
     else {
-      const text = (await studio.hear({ data, sampleRate: recordedRate }, manner.value.language)).trim();
+      const heard = await studio.hear({ data, sampleRate: recordedRate }, manner.value.language);
+      used.value = heard;
+      const text = heard.text.trim();
       if (text) emit("heard", text);
       else problem.value = "Nothing was understood";
     }
@@ -67,6 +73,7 @@ onBeforeUnmount(() => void microphone?.then((opened) => opened.stop(), () => {})
     <ProgressText v-if="state === 'writing'" :text="loading({ task: 'hear' }, 'Transcribing')" />
     <small v-else-if="!hasButton">The plugin Audio has the microphone, and does not run</small>
     <PushToTalkButton v-else :is-opening="state === 'opening'" :is-talking="state === 'talking'" :loudness="loudness" :is-disabled="isDisabled" title="What you say is written, and you can read it before it is sent" @begin="begin" @end="end" />
+    <FallbackLine :used="used" />
     <small v-if="problem" role="alert">{{ problem }}</small>
   </span>
 </template>
@@ -79,7 +86,7 @@ onBeforeUnmount(() => void microphone?.then((opened) => opened.stop(), () => {})
   gap: calc(var(--f1-step) * 2);
 }
 
-small {
+small[role="alert"] {
   color: var(--f1-bad);
 }
 </style>

@@ -1,7 +1,7 @@
 import { F1Error, nameFrom, type Client, type IncomingStream, type LiveObject } from "@f1/sdk";
-import { currentModel, modelsFor, type ModelDescription } from "../types/catalog.ts";
-import { earlierNames, snippet, speechToText, textToSpeech, type Manner } from "../types/index.ts";
-import type { Engine } from "./engine.ts";
+import { currentModel } from "../types/catalog.ts";
+import { earlierNames, snippet, speechToText, textToSpeech, type Manner, type UsedModel } from "../types/index.ts";
+import type { ChoosingEngine, ListedTask } from "./choosing.ts";
 import { idFrom, savedObjects } from "./ids.ts";
 import { messageOf } from "./models.ts";
 import { joined, secondsOf, withOneChannel } from "./sound.ts";
@@ -42,8 +42,10 @@ function mannerIn({ outputs }: LiveObject): Named {
   return { model: model && currentModel(model), voice: value("voice"), style: value("style"), language: value("language") };
 }
 
-/** `usualModel` gives the model that a new object uses, which is one that is installed. */
-export async function startNodes(f1: Client, engine: Engine, clock: Clock, usualModel: (models: readonly ModelDescription[]) => string): Promise<Nodes> {
+/** Shows which model was used. The reason is removed when it is the one that was chosen. */
+const outputsOfUsed = ({ model, fallbackReason }: UsedModel) => ({ usedModel: { value: model }, fallbackReason: fallbackReason === undefined ? null : { value: fallbackReason } });
+
+export async function startNodes(f1: Client, engine: ChoosingEngine, clock: Clock): Promise<Nodes> {
   const taken = new Set<string>();
   const newId = (what: string, name: string) => {
     const id = idFrom(what, name, (each) => taken.has(each));
@@ -63,10 +65,9 @@ export async function startNodes(f1: Client, engine: Engine, clock: Clock, usual
     return modelState ? { modelState } : {};
   }
   /** Tells whoever asked when it fails, and also shows it on the object, since a flow is not told. */
-  async function loadModel(model: string, patch: (outputs: object) => void) {
+  async function loadModel(task: ListedTask, { model, language }: Named & { model: string }, patch: (outputs: object) => void) {
     try {
-      await engine.load(model);
-      patch({ error: { value: [] } });
+      patch({ ...outputsOfUsed(await engine.load(task, model, language)), error: { value: [] } });
     } catch (error) {
       patch({ error: { value: [messageOf(error)] } });
       throw error;
@@ -77,13 +78,14 @@ export async function startNodes(f1: Client, engine: Engine, clock: Clock, usual
     engine,
     clock,
     speaking: (isSpeaking: boolean) => patch({ isSpeaking: { value: isSpeaking } }),
+    used: (model: UsedModel) => patch(outputsOfUsed(model)),
     finished,
     problem: (text: string | undefined) => patch({ error: { value: text === undefined ? [] : [text] } }),
   });
 
   function startTextToSpeech(id: string, name: string, first: Named) {
     taken.add(id);
-    let manner = { ...first, model: first.model ?? usualModel(modelsFor("speak")) };
+    let manner = { ...first, model: first.model ?? engine.usualModel("speak") };
     const speaking = createSpeaking(showing((outputs) => object.patch({ outputs }), () => object.emit("finished")));
     const change = (changes: Named) => {
       manner = { ...manner, ...changes } as typeof manner;
@@ -101,7 +103,7 @@ export async function startNodes(f1: Client, engine: Engine, clock: Clock, usual
           if (text.trim() !== "") speaking.say({ ...chosen(manner), text });
         },
         stop: speaking.stop,
-        loadModel: () => loadModel(manner.model, (outputs) => object.patch({ outputs })),
+        loadModel: () => loadModel("speak", manner, (outputs) => object.patch({ outputs })),
         rename({ name: given }) {
           object.patch({ name: nameFrom(given, "It") });
         },
@@ -144,7 +146,7 @@ export async function startNodes(f1: Client, engine: Engine, clock: Clock, usual
 
   function startSpeechToText(id: string, name: string, first?: string) {
     taken.add(id);
-    let model = first ?? usualModel(modelsFor("hear"));
+    let model = first ?? engine.usualModel("hear");
     /** What was said first is told first. */
     let telling = Promise.resolve();
     const object = f1.announce(id, {
@@ -160,7 +162,7 @@ export async function startNodes(f1: Client, engine: Engine, clock: Clock, usual
       },
       onStreamInput: { audio: hear },
       onCall: {
-        loadModel: () => loadModel(model, (outputs) => object.patch({ outputs })),
+        loadModel: () => loadModel("hear", { model }, (outputs) => object.patch({ outputs })),
         rename({ name: given }) {
           object.patch({ name: nameFrom(given, "It") });
         },
@@ -188,8 +190,8 @@ export async function startNodes(f1: Client, engine: Engine, clock: Clock, usual
         if (length < shortestHeard) return;
         telling = telling.then(async () => {
           try {
-            const text = await engine.hear(model, sound);
-            object.patch({ outputs: { error: { value: [] } } });
+            const { text, ...used } = await engine.hear(model, sound);
+            object.patch({ outputs: { ...outputsOfUsed(used), error: { value: [] } } as object });
             if (text.trim() !== "") object.emit("heard", text.trim());
           } catch (error) {
             object.patch({ outputs: { error: { value: [messageOf(error)] } } });

@@ -112,11 +112,17 @@ test("a client that stops reading delays nobody, gets the latest values, and is 
   const { events, lost, level: last, changes } = await slow.resume();
   expect(last).toBe(total);
   expect(changes).toBeLessThan(total);
-  // It has what was on its way when it stopped, then a hole, and then the 1,000 latest.
-  expect(lost).toHaveLength(1);
-  const [{ after, count }] = lost as [Report["lost"][0]];
-  expect(events).toEqual([...numbersFrom(1, after), ...numbersFrom(total - 999, total)]);
-  expect(count).toBe(total - 1000 - after);
+  // It has what was on its way when it stopped, then a hole, and at last the 1,000 latest. There are more holes when the system made room for more meanwhile.
+  expect(lost).not.toBeEmpty();
+  expect(events.slice(-1000)).toEqual(numbersFrom(total - 999, total));
+  // Each event has either come, in order, or is counted in the hole where it is missing.
+  const expected: number[] = [];
+  let next = 1;
+  for (const [index, { after, count }] of lost.entries()) {
+    expected.push(...numbersFrom(next, next + after - (lost[index - 1]?.after ?? 0) - 1));
+    next += after - (lost[index - 1]?.after ?? 0) + count;
+  }
+  expect(events).toEqual([...expected, ...numbersFrom(next, total)]);
 });
 
 test("a client that catches up has exactly what the others have, whatever has happened to the objects", async () => {

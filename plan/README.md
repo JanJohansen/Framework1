@@ -31,7 +31,7 @@ What is built and waits for the owner. A line is removed when the owner has conf
 | 7 | Home 1 | The output Error is in the Explorer on every object. In a flow, tick Error under “Shown on the node” in the tab Node, and link it to the new input Errors of Send notification | [5.2: 20](5.2-explorer/tickets/20-the-output-error-is-shown.md) |
 | 8 | Home 1 | The page Audio, tab Overview: only audio objects have boxes, and what sends events to them is a line of text in the box, which opens the flow | [17.2: 03](17.2-audio-overview/tickets/03-only-audio-objects-are-prominent.md) |
 | 9 | Agents 1 | Read aloud at an agent is a switch. Turn it on while the graphics card is full: Pocket TTS speaks, and the page says why. The order of the models is in the settings on the page Speech, tab Models | [16.2: 20](16.2-speech/tickets/20-what-the-owner-found-with-agents.md) |
-| 10 | Home 1 | Install the version and look at TeamSpeak. If the server shuts F1 out again, the log has “has shut F1 out for a while” once, and F1 connects by itself when the time has passed | [8.6: 06](8.6-teamspeak/tickets/06-the-server-shuts-f1-out.md) |
+| 10 | Home 1 | TeamSpeak is connected on the PC and on the server with the new version, 2027-01-01. What is left is seen by itself: if the server shuts F1 out again, the log has “has shut F1 out for a while” once, and F1 connects by itself when the time has passed | [8.6: 06](8.6-teamspeak/tickets/06-the-server-shuts-f1-out.md) |
 
 Nothing is to be done about these, which are seen by themselves: F1 starts when the server is restarted, stops in time, and only offers a version that can be downloaded, and the certificate is renewed ([8.3](8.3-docker/spec.md#tickets): 02, 03, 09, 10). The computer has not [frozen](13.1-the-framework-and-apps/tickets/18-the-computer-freezes.md) again while tests run.
 
@@ -129,6 +129,7 @@ The owner wants these later. Their order is not decided. Everything that is put 
 | 27 | [A fence](../docs/research/fencing-agents.md) held by the operating system around the commands of agents. The design is prepared for it, as the owner decided 2026-12-29 | Agents are to run commands without asking |
 | 38 | A generic access control: who may read, change and call what, for every port and object, and not only calls for administrators. Today, every approved client can read all states and events, also the [log of F1](9.1-updating/tickets/06-the-log.md). The owner asked for it, 2027-01-01 | A design discussion, which builds on the [roles](../docs/design/roles.md) |
 | 39 | [TinyASR](https://www.marktechpost.com/2026/12/29/telegram-tinyasr-apache-2-on-device-speech-recognition/) of Telegram as a model that hears: about 35 MB, without a graphics card, in 75 languages. It turns speech into text, and cannot read aloud. The owner wants to try it, 2027-01-01 | Research: whether it knows Danish, how it compares with Parakeet and Edda, its licence, which the sources disagree about, and how it runs on Windows |
+| 40 | The log of an update on a PC marks the line of Bun about `.env` as `stderr`, although it is no error. The owner leaves it for now, 2027-01-01 | The owner wants it |
 
 Small things that can be done at any time:
 

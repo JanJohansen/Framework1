@@ -8,6 +8,9 @@ import { versionsIn } from "./versions.ts";
 /** How much of what went wrong is shown on the page. The rest is in the window of F1. */
 const longestProblem = 1000;
 
+/** Such as `[0.26ms] ".env"`. `bun install` tells in this way which files with settings it has read, as if it were an error, and has no option against it. */
+const readSettingsFiles = /^\[[\d.]+m?s\] "\.env[^"]*"(, "\.env[^"]*")*$/;
+
 /**
  * What F1 needs in order to be restarted with a new version from the folder that has `appFile`. `programArguments` are those that F1 was started with.
  * `write` gets what is written while a version is prepared, for the log. `undefined` where there are no versions, such as in a copy without its history.
@@ -50,6 +53,7 @@ export async function installPackages(folder: string, write: Supervisor["write"]
   const installing = Bun.spawn([process.execPath, "install", "--frozen-lockfile"], { cwd: folder, stdin: "ignore", stdout: "pipe", stderr: "pipe", windowsHide: true });
   const problems: string[] = [];
   const line = (isError: boolean) => (text: string) => {
+    if (isError && readSettingsFiles.test(Bun.stripANSI(text).trim())) return;
     if (isError) problems.push(text);
     write({ source: "f1/update", isError, text });
   };

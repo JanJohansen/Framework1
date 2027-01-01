@@ -22,16 +22,12 @@ What is built and waits for the owner. A line is removed when the owner has conf
 
 | # | Where | What to try | Tickets |
 | --- | --- | --- | --- |
-| 1 | Server | The new `docker-compose.yml` is in use, 2027-01-01. The lines of the updater are only written during an update: install the next version from the page, and then choose the source of the update in the tab Log | [9.1: 07](9.1-updating/tickets/07-the-updater-in-the-log.md) |
 | 2 | Agents 1 | Hold the button for talking at an agent, and hear a long answer. In Danish, with Edda installed on the page Speech. | [16.2](16.2-speech/spec.md): 07, 09, 14, 15, 17 |
-| 3 | Home 1 | A browser is a camera. Open the page Video, turn the camera on, and allow it in the browser. It is then an object of its own, `video.browser@1`, and not an output of the browser under Audio. It needs HTTPS, or the computer that F1 runs on. Show it with the node Video, and on a dashboard | [16.3](16.3-video/spec.md): 01, 02, 03, 05 |
 | 4 | Agents 1 | A walk through all of it with the assistant, which the owner asked for, 2027-01-01, to get the big picture. Then a team is edited in the graph | [14.1: 18](14.1-the-orchestrator/tickets/18-the-graph-as-an-editor.md) |
 | 5 | Agents 1 | In the same walk: the limit of agents, and a command that F1 runs in the new folder of a task before the agent begins, such as `bun install` | [14.1](14.1-the-orchestrator/spec.md): 25, 26, 27 |
-| 6 | Agents 1 | “Stop all teams” is in the card Agents on the page Overview, beside the link to the agents | [14.1: 29](14.1-the-orchestrator/tickets/29-what-the-owner-found-on-the-overview.md) |
-| 7 | Home 1 | The output Error is in the Explorer on every object. In a flow, tick Error under “Shown on the node” in the tab Node, and link it to the new input Errors of Send notification | [5.2: 20](5.2-explorer/tickets/20-the-output-error-is-shown.md) |
-| 8 | Home 1 | The page Audio, tab Overview: only audio objects have boxes, and what sends events to them is a line of text in the box, which opens the flow | [17.2: 03](17.2-audio-overview/tickets/03-only-audio-objects-are-prominent.md) |
-| 9 | Agents 1 | Read aloud at an agent is a switch. Turn it on while the graphics card is full: Pocket TTS speaks, and the page says why. The order of the models is in the settings on the page Speech, tab Models | [16.2: 20](16.2-speech/tickets/20-what-the-owner-found-with-agents.md) |
+| 9 | Agents 1 | The switch Read aloud is fine, 2027-01-01. What is left is the order of the models: on the page Speech, tab Models, below the models under Settings, are the lists “Models that speak” and “Models that hear”. Change them, and then read aloud while the graphics card is full: the next model in the list speaks, and the page says why | [16.2: 20](16.2-speech/tickets/20-what-the-owner-found-with-agents.md) |
 | 10 | Home 1 | TeamSpeak is connected on the PC and on the server with the new version, 2027-01-01. What is left is seen by itself: if the server shuts F1 out again, the log has “has shut F1 out for a while” once, and F1 connects by itself when the time has passed | [8.6: 06](8.6-teamspeak/tickets/06-the-server-shuts-f1-out.md) |
+| 11 | PC | Update F1 on the PC twice, since the first update is still carried out by the old version. In the second, the tab Log has no line about `.env` | [9.1: 09](9.1-updating/tickets/09-no-error-that-is-none.md) |
 
 Nothing is to be done about these, which are seen by themselves: F1 starts when the server is restarted, stops in time, and only offers a version that can be downloaded, and the certificate is renewed ([8.3](8.3-docker/spec.md#tickets): 02, 03, 09, 10). The computer has not [frozen](13.1-the-framework-and-apps/tickets/18-the-computer-freezes.md) again while tests run.
 
@@ -43,12 +39,12 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 | --- | --- | --- |
 | **18. Development** | [18.1 Faster tests](18.1-faster-tests/spec.md): only the tests that a change can affect run before a commit, and everything on GitHub | Being built |
 | **17. Audio, roles and agents in flows** | [17.1 Audio](17.1-audio/spec.md): devices, speaker groups, priorities, push to talk and playback | Done |
-| | [17.2 Audio overview](17.2-audio-overview/spec.md): a drawing of all audio objects and where they run | Being built |
+| | [17.2 Audio overview](17.2-audio-overview/spec.md): a drawing of all audio objects and where they run | Done |
 | | [17.3 Roles](17.3-roles/spec.md): guest, developer and administrator, and protected objects | Not started |
 | | [17.4 Agents in flows](17.4-agents-in-flows/spec.md): agents in Home 1, linked in flows, with configured tools | Not started |
 | **16. Speech and streams** | [16.1 Streams](16.1-streams/spec.md): sound, and later video, goes from one object to another | Done |
 | | [16.2 Speech](16.2-speech/spec.md): a plugin that speaks and listens, with voices that are made on a page | To be tried |
-| | [16.3 Video](16.3-video/spec.md): cameras on dashboards, in flows and in the Explorer | To be tried |
+| | [16.3 Video](16.3-video/spec.md): cameras on dashboards, in flows and in the Explorer | Done |
 | **15. A new UI** | [15.1 The new UI](15.1-the-new-ui/spec.md): more modern and unified, with themes, and without a UI library | Being built |
 | **14. An orchestrator of agents** | [14.1 The orchestrator](14.1-the-orchestrator/spec.md): an app that shows and controls AI agents, alone or in teams | To be tried |
 | **13. A framework for any app** | [13.1 The framework and apps](13.1-the-framework-and-apps/spec.md): the framework knows nothing about homes, the home automation app Home 1 is built on top of it, and plugins are found and then added by an administrator. The design is agreed | Done |
@@ -129,7 +125,6 @@ The owner wants these later. Their order is not decided. Everything that is put 
 | 27 | [A fence](../docs/research/fencing-agents.md) held by the operating system around the commands of agents. The design is prepared for it, as the owner decided 2026-12-29 | Agents are to run commands without asking |
 | 38 | A generic access control: who may read, change and call what, for every port and object, and not only calls for administrators. Today, every approved client can read all states and events, also the [log of F1](9.1-updating/tickets/06-the-log.md). The owner asked for it, 2027-01-01 | A design discussion, which builds on the [roles](../docs/design/roles.md) |
 | 39 | [TinyASR](https://www.marktechpost.com/2026/12/29/telegram-tinyasr-apache-2-on-device-speech-recognition/) of Telegram as a model that hears: about 35 MB, without a graphics card, in 75 languages. It turns speech into text, and cannot read aloud. The owner wants to try it, 2027-01-01 | Research: whether it knows Danish, how it compares with Parakeet and Edda, its licence, which the sources disagree about, and how it runs on Windows |
-| 40 | The log of an update on a PC marks the line of Bun about `.env` as `stderr`, although it is no error. The owner leaves it for now, 2027-01-01 | The owner wants it |
 
 Small things that can be done at any time:
 

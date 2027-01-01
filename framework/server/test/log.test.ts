@@ -147,3 +147,15 @@ test("what the packages of a new version say is written in the log", async () =>
   expect(written.length).toBeGreaterThan(0);
   expect(written.every(({ source }) => source === "f1/update")).toBe(true);
 });
+
+test("the files with settings that Bun has read are not an error in the log, and what went wrong still is", async () => {
+  await Bun.write(`${folder}/.env`, "MADE_UP=1");
+  await Bun.write(`${folder}/.env.local`, "MADE_UP=2");
+  await Bun.write(`${folder}/package.json`, `{ "name": "made-up", "dependencies": { "nowhere": "file:./nowhere" } }`);
+  const written: Omit<LogLine, "ts">[] = [];
+  const problem: Error = await installPackages(folder, (line) => written.push(line)).then(() => new Error("It was installed"), (error) => error);
+  expect(written.filter(({ text }) => text.includes(".env"))).toEqual([]);
+  expect(problem.message).not.toContain(".env");
+  expect(problem.message).toContain("nowhere");
+  expect(written.some(({ isError, text }) => isError && text.includes("nowhere"))).toBe(true);
+});

@@ -10,5 +10,5 @@ test("the object says which backups there are, and what is wrong", () => {
 });
 
 test("what a backup is and why it is there are in words", () => {
-  expect([partText(backup), reasonText(backup), reasonText({ reason: "something-new" })]).toEqual(["History", "Made at night", "something-new"]);
+  expect([partText(backup), reasonText(backup), reasonText({ reason: "something-new" })]).toEqual(["History", "Nightly", "something-new"]);
 });

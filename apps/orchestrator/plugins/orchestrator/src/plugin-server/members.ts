@@ -42,10 +42,10 @@ const makerType = defineType({
   names: { one: "Maker of members" },
   isSystem: true,
   description: "Makes agents from their definitions",
-  outputs: { made: { portType: "state", valueType: "number@1", name: "Made", description: "How many have ever been made. The number of one that is removed is not used again" } },
+  outputs: { made: { portType: "state", valueType: "number@1", name: "Created", description: "How many have been created in total. The number of a removed one is not reused" } },
   calls: {
     create: {
-      name: "Make an agent",
+      name: "Create an agent",
       description: "Returns its ID",
       forAdministrators: true,
       arguments: { name: { valueType: name }, definition: { valueType: "string@1", description: "The ID of the agent definition" }, folder: { valueType: "string@1", description: "The whole path of a folder on the computer of F1, where it works" } },

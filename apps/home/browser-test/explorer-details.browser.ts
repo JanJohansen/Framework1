@@ -118,5 +118,5 @@ test("an offline object keeps its last values, dimmed, and says that it does not
   await page.waitFor(".objects li.offline", "Kiln lamp");
   await choose("Kiln lamp");
   await page.waitFor(".object h2", "Kiln lamp");
-  await page.waitFor(".object [role=alert]", "It does not answer");
+  await page.waitFor(".object [role=alert]", "Offline");
 });

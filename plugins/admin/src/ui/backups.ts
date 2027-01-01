@@ -33,7 +33,7 @@ export function readBackups({ outputs }: Pick<LiveObject, "outputs">): BackupSta
 }
 
 const partTexts = { framework1: "Everything but history", history: "History" };
-const reasonTexts: Readonly<Record<string, string>> = { nightly: "Made at night", "before-restoring": "Made before another was put back", uploaded: "Uploaded" };
+const reasonTexts: Readonly<Record<string, string>> = { nightly: "Nightly", "before-restoring": "Before a restore", uploaded: "Uploaded" };
 
 export const partText = ({ part }: Pick<ShownBackup, "part">): string => partTexts[part];
 /** Why it is there. */

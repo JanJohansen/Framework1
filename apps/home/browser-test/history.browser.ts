@@ -103,7 +103,7 @@ test("pointing at a moment says what each of them was then, also with the keys",
 test("dragging zooms to a part, the buttons move and zoom, and Now follows again", async () => {
   await openAll();
   await page.drag(".drawn svg", 200);
-  await page.waitUntil("no usual length", `document.querySelector('[aria-label="How much"] [aria-pressed=true]') === null`);
+  await page.waitUntil("no usual length", `document.querySelector('[aria-label="Range"] [aria-pressed=true]') === null`);
   const marked = await hash();
   await page.click('.controls [aria-label="Zoom out"]');
   await page.waitUntil("another period", `decodeURIComponent(location.hash) !== ${JSON.stringify(marked)}`);
@@ -186,10 +186,10 @@ test("an output is removed again, and the history of an object that is gone can 
 
 test("the policies have a part of their own, with how much room it takes and what is fetched", async () => {
   await goTo("/browse:list=build");
-  await page.click("[aria-label=Part] button", "Policies");
-  await page.waitFor("dl", "Takes now");
-  await page.waitFor('[aria-label="Policies"]', "Every entry is kept for 30 days");
-  for (const card of ["Who decides", "Whole types", "Earlier history"]) await page.waitFor(`[aria-label="${card}"]`);
+  await page.click("[aria-label=Part] button", "Retention");
+  await page.waitFor("dl", "Current size");
+  await page.waitFor('[aria-label="Retention policies"]', "Every entry is kept for 30 days");
+  for (const card of ["Precedence", "Whole types", "Backfill"]) await page.waitFor(`[aria-label="${card}"]`);
   expect(await hash()).toBe("#/history/policies");
   await page.goBack();
   await page.waitFor("main", "Choose what to look at");
@@ -224,7 +224,7 @@ test("an administrator chooses for one output, for the whole object and for a wh
   // The policy follows from the type.
   await page.waitFor('[data-output="free"]', "Kept as Numbers");
   // Nobody can tell yet how much room it takes, so nothing is said about it.
-  expect(await page.evaluate(`document.querySelector('[data-output="free"]').textContent`)).not.toContain("In the end");
+  expect(await page.evaluate(`document.querySelector('[data-output="free"]').textContent`)).not.toContain("Expected");
   await page.waitFor('[data-output="running"]', "Kept as Booleans and choices");
   expect(await recordingOf("test-administrator/pump")).toEqual({ "outputs.free": true });
   await page.choose('[aria-label="Recording of Humidity"]', "As the plugin suggests");
@@ -262,7 +262,7 @@ test("the ages of a policy are changed there", async () => {
   await page.evaluate(`document.querySelector("[data-field=everyEntry] input").select()`);
   await page.type("[data-field=everyEntry] input", "10");
   await page.click("button", "Save configuration");
-  await page.waitFor('[aria-label="Policies"]', "Every entry is kept for 10 days");
+  await page.waitFor('[aria-label="Retention policies"]', "Every entry is kept for 10 days");
 });
 
 test("the history of an object that is gone is deleted after a question", async () => {
@@ -291,14 +291,14 @@ test("it says what a plugin could not give of its earlier history, and an admini
     },
   } as never);
   await goTo("/policies");
-  await page.click('[aria-label="Earlier history"] button', "Fetch again");
+  await page.click('[aria-label="Backfill"] button', "Fetch again");
   await page.waitFor('[aria-label="Not fetched"]', "Water meter, Water used");
   await page.waitFor('[aria-label="Not fetched"]', "The meter does not answer");
   expect(await findUnreadable(page)).toEqual([]);
   isWorking = true;
-  await page.waitFor('[aria-label="Earlier history"] [role=status]', "Finished, except for what could not be fetched");
-  await page.click('[aria-label="Earlier history"] button', "Fetch again");
-  await page.waitFor('[aria-label="Earlier history"] [role=status]', "Everything is fetched. Last done 20");
+  await page.waitFor('[aria-label="Backfill"] [role=status]', "Finished, except for what could not be fetched");
+  await page.click('[aria-label="Backfill"] button', "Fetch again");
+  await page.waitFor('[aria-label="Backfill"] [role=status]', "Everything is fetched. Last done 20");
   const { entries } = await other.get("test-administrator/meter:outputs.level", { history: {} });
   expect(entries).toContainEqual({ ts: early, value: 7 });
   meter.remove();
@@ -314,8 +314,8 @@ test("a browser that is no administrator sees it all, and can change nothing", a
   await visitor.waitFor('[data-output="temperature"]', "As the plugin suggests: Recorded");
   expect(await visitor.evaluate(`document.querySelectorAll(".opened select, .delete").length`)).toBe(0);
   await visitor.goTo(`${home.address}/#/history/policies`);
-  await visitor.waitFor('[aria-label="Who decides"]', "An administrator can choose");
-  expect(await visitor.evaluate(`document.querySelectorAll("[aria-label=Policies] button, [aria-label='Whole types'] select, [aria-label='Earlier history'] button").length`)).toBe(0);
+  await visitor.waitFor('[aria-label="Precedence"]', "An administrator can choose");
+  expect(await visitor.evaluate(`document.querySelectorAll("[aria-label='Retention policies'] button, [aria-label='Whole types'] select, [aria-label=Backfill] button").length`)).toBe(0);
 });
 
 test("on a phone nothing sticks out, and everything can be read and hit", async () => {
@@ -332,7 +332,7 @@ test("on a phone nothing sticks out, and everything can be read and hit", async 
   expect(await findTooSmall(page)).toEqual([]);
   expect(await findUnreadable(page)).toEqual([]);
   await goTo("/policies");
-  await page.waitFor("dl", "Takes now");
+  await page.waitFor("dl", "Current size");
   expect(await sideways()).toBe(0);
   expect(await findTooSmall(page)).toEqual([]);
   expect(await findUnreadable(page)).toEqual([]);

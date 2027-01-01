@@ -224,7 +224,7 @@ test("the browser offers to install F1 as an app, with its name and icon", async
 
 test("the footer tells whether the page is connected", async () => {
   await page.waitFor("footer [role=status]", "Connected");
-  await home.restart(() => page.waitFor("footer [role=status]", "No connection. Trying again"));
+  await home.restart(() => page.waitFor("footer [role=status]", "Reconnecting"));
   await page.waitFor("footer [role=status]", "Connected");
 });
 

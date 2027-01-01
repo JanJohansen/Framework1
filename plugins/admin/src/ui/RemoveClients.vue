@@ -43,7 +43,7 @@ async function remove() {
   <dialog ref="window" class="card" aria-label="Remove clients" @close="emit('close')" @click.self="window!.close()">
     <h2>{{ only ? `Remove ${only.title}?` : "Remove clients that are not used" }}</h2>
     <p v-if="only && only.connections > 0" class="warning">It is connected now.</p>
-    <p>{{ only ? "It is" : "They are" }} forgotten, and must be approved again to use F1. This cannot be undone.</p>
+    <p>{{ only ? "It is" : "They are" }} removed, and must be approved again to use F1. This cannot be undone.</p>
     <template v-if="!only">
       <fieldset v-for="group in groups" :key="group.title">
         <legend>

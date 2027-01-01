@@ -60,7 +60,7 @@ By the owner, 2026-12-31, about the [evaluation](tickets/11-the-pages-as-a-user-
 | [17 Refusing a client](tickets/17-refusing-a-client.md) | Done |
 | [18 Calls and readings in the Explorer](tickets/18-calls-and-readings.md) | Done |
 | [19 Progress, tabs and words](tickets/19-progress-tabs-and-words.md) | Done |
-| [20 Progress and words everywhere](tickets/20-progress-and-words-everywhere.md) | Not started |
+| [20 Progress and words everywhere](tickets/20-progress-and-words-everywhere.md) | To be tried |
 | [21 A collapsed panel tells of new content](tickets/21-a-collapsed-panel-tells-of-new-content.md) | Done |
 | [22 Save only what has changed](tickets/22-save-only-what-has-changed.md) | Done |
 | [23 A number typed at a slider](tickets/23-a-number-typed-at-a-slider.md) | Done |

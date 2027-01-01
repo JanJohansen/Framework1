@@ -2,7 +2,7 @@
 /** The plugins that were found and are not used, which an administrator can add. */
 import { computed, ref, watch } from "vue";
 import { clockText } from "@f1/sdk";
-import { useF1 } from "@f1/sdk/vue";
+import { ProgressText, useF1 } from "@f1/sdk/vue";
 import AskFirst from "./AskFirst.vue";
 import { lookedAgainText, type AvailablePlugin, type LookedAgain } from "./clients.ts";
 import PluginIcon from "./PluginIcon.vue";
@@ -41,11 +41,12 @@ async function add({ name }: AvailablePlugin) {
   <div class="available">
     <header>
       <h3>Available</h3>
-      <small v-if="answer && !answer.isProblem" class="answer" role="status">{{ answer.text }}</small>
-      <button type="button" :disabled="!canChange || isLooking" title="Looks in the folders again" @click="lookAgain">Look again</button>
+      <ProgressText v-if="isLooking" text="Scanning" />
+      <small v-else-if="answer && !answer.isProblem" class="answer" role="status">{{ answer.text }}</small>
+      <button type="button" :disabled="!canChange || isLooking" title="Scans the plugin folders again" @click="lookAgain">Scan again</button>
     </header>
     <p v-if="answer?.isProblem" class="problem" role="alert">{{ answer.text }}</p>
-    <p v-if="plugins.length === 0" class="quiet">There are no others. To add one, put its folder in <code>plugins</code> in the folder where {{ appTitle }} saves its data, and look again.</p>
+    <p v-if="plugins.length === 0" class="quiet">There are no others. To add one, put its folder in <code>plugins</code> in the folder where {{ appTitle }} saves its data, and scan again.</p>
     <ul v-else>
       <li v-for="plugin in plugins" :key="plugin.folder">
         <PluginIcon :icon="plugin.icon" />
@@ -55,10 +56,11 @@ async function add({ name }: AvailablePlugin) {
           <small class="line">{{ plugin.folder }}</small>
           <span v-if="plugin.problem" class="problem line">{{ plugin.problem }}</span>
         </div>
-        <button v-if="!plugin.problem" type="button" :disabled="!canChange || adding.includes(plugin.name)" :aria-label="`Add ${plugin.title}`" @click="asked = plugin">{{ adding.includes(plugin.name) ? "Adding …" : "Add …" }}</button>
+        <ProgressText v-if="adding.includes(plugin.name)" text="Adding" />
+        <button v-else-if="!plugin.problem" type="button" :disabled="!canChange" :aria-label="`Add ${plugin.title}`" @click="asked = plugin">Add …</button>
       </li>
     </ul>
-    <AskFirst v-if="asked" :title="`Add ${asked.title}?`" action="Add" :carry-out="() => add(asked!)" @close="asked = undefined">
+    <AskFirst v-if="asked" :title="`Add ${asked.title}?`" action="Add" doing="Adding" :carry-out="() => add(asked!)" @close="asked = undefined">
       <p class="warning">A plugin can do whatever {{ appTitle }} itself can do on the computer that it runs on, such as read files and use the network.</p>
       <p>Add it only if you trust whoever made it. Until then, none of its code runs.</p>
     </AskFirst>

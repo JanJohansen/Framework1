@@ -20,7 +20,7 @@ const problems = computed(() => [
     return problem === undefined ? [] : [{ id: link.id, title: `Link to ${editor.views.value.get(link.to.node)?.title ?? link.to.node}`, text: problem, isMistake: false }];
   }),
 ]);
-const status = computed(() => (!editor.isConnected.value ? "There is no contact with it" : !editor.isDeployed.value ? "It does not run, since it has not been deployed" : editor.isDisabled.value ? "It is disabled, so it does nothing until it is enabled again" : editor.isRunning.value ? "It runs" : "It has stopped"));
+const status = computed(() => (!editor.isConnected.value ? "Offline" : !editor.isDeployed.value ? "Not deployed" : editor.isDisabled.value ? "Disabled" : editor.isRunning.value ? "Running" : "Stopped"));
 const keys = [
   ["Drag the background", "Move the view"],
   ["Wheel", "Zoom"],
@@ -56,7 +56,7 @@ function rename(name: string) {
     </template>
     <template v-else>
       <button v-if="editor.isDisabled.value" type="button" :disabled="!editor.canEdit.value || editor.isBusy.value" @click="editor.enable()">Enable</button>
-      <button v-else-if="editor.isDeployed.value" type="button" :disabled="!editor.canEdit.value || editor.isBusy.value" title="Starts the nodes again, such as after a script has stopped the flow" @click="editor.restart()">Start again</button>
+      <button v-else-if="editor.isDeployed.value" type="button" :disabled="!editor.canEdit.value || editor.isBusy.value" title="Restarts the nodes, such as after a script has stopped the flow" @click="editor.restart()">Restart</button>
       <button type="button" class="danger" :disabled="!editor.canEdit.value" @click="isAsking = true">Remove …</button>
     </template>
   </footer>

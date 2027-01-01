@@ -43,4 +43,4 @@ Listening without a button, speakers and cameras in Home Assistant, training of 
 | [18 The voice is chosen from a list](tickets/18-the-voice-is-chosen-from-a-list.md) | Done |
 | [19 The state of the model at text to speech](tickets/19-the-state-of-the-model.md) | Done |
 | [20 What the owner found when an agent read aloud](tickets/20-what-the-owner-found-with-agents.md) | To be tried |
-| [21 No error that is none in the log](tickets/21-no-error-that-is-none-in-the-log.md) | To be tried |
+| [21 No error that is none in the log](tickets/21-no-error-that-is-none-in-the-log.md) | Done |

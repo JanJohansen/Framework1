@@ -32,7 +32,7 @@ Messages are JSON over WebSocket. Each one is an object with the operation in `o
 | `patch` | Both | `address`, `data`, `from` | If asked for |
 | `emit` | Both | `address`, `data`, `ts` or `age`, `from` | If asked for |
 | `call` | Client, and hub to owner | `address`, `data`, `from` | The result |
-| `history` | Hub to owner | `address`, `from`, `to` | What the owner knows of the output in that time. See [earlier history](#earlier-history) |
+| `history` | Hub to owner | `address`, `from`, `to` | What the owner knows of the output in that time. See [backfill](#backfill) |
 | `open` | Client, and hub to owner | `address`, `formats`, `stream` | The format, and where to connect. See [streams](#streams) |
 | `ping` | Client | | Nothing, only that the hub is there |
 | `reply` | Both | `request`, and `data` or `error` | |
@@ -65,9 +65,9 @@ Messages are JSON over WebSocket. Each one is an object with the operation in `o
 - **Everything the hub has handled before the question is in the answer.** The answer can come after messages that were sent later, since reading does not hold up others.
 - **A client that wants history and then live entries** sends `subscribe` first, and then `get`. What arrives between the two can also be in the answer. The client library sorts that out, by comparing the time and the value.
 
-### Earlier history
+### Backfill
 
-The hub asks the owner of an output about a time that F1 [knows nothing of](core-db.md#earlier-history). It asks only about objects that have `"givesHistory": true`, which the owner sends together with the rest of the object.
+The hub asks the owner of an output about a time that F1 [knows nothing of](core-db.md#backfill). It asks only about objects that have `"givesHistory": true`, which the owner sends together with the rest of the object.
 
 ```json
 { "op": "history", "request": 7, "address": "hue/lamp-3:outputs.on", "from": 1798034701000, "to": 1798121101000 }
@@ -123,7 +123,7 @@ Every client must be approved by a user before it can do anything, from the firs
 1. The first time, a client makes a long random secret and saves it. It connects with its name, a description, the secret and a short code, such as `482 913`. The hub answers `waiting`, and the connection stays open. Anything else it sends is answered with `not-allowed`, except `ping`.
 2. It is shown as waiting in the admin plugin. The code is also shown in the browser or in the log of the device, so that the user can see that it is the right one.
 3. The user approves it, and the hub sends `welcome`. Or the user [refuses it](#refusing-a-client). From then on, the name works only with that secret.
-4. The user can [disable the client or withdraw its approval](#disabling-and-withdrawing-a-client) at any time, for example for a lost phone.
+4. The user can [disable the client or withdraw its approval](#disabling-a-client-and-revoking-its-approval) at any time, for example for a lost phone.
 
 - **A plugin that is installed in F1 needs no approval**, because installing it is the approval. A plugin that runs somewhere else asks like any other client.
 - **Only an administrator can approve others**, and only while it is not disabled itself. Otherwise a small approved sensor could let in new clients.
@@ -193,16 +193,16 @@ An administrator can refuse a client that waits, as the owner decided 2026-12-31
 - **An administrator code still lets it in,** so that nobody can be locked out of F1 by mistake.
 - **What is refused is the name,** whatever the secret is. A client can therefore ask again under another name, as a browser does when its saved data has been deleted. Refusing ends the asking of a device that means no harm, and what protects F1 is that nobody gets in without an approval.
 
-### Disabling and withdrawing a client
+### Disabling a client and revoking its approval
 
-Disabling shuts a client out for a while, and withdrawing forgets it. Withdrawing is one step, as the owner decided 2026-12-27. Since it cannot be undone, a page asks first. F1 never withdraws a client by itself.
+Disabling shuts a client out for a while, and revoking its approval removes it. Revoking is one step, as the owner decided 2026-12-27. Since it cannot be undone, a page asks first. F1 never revokes an approval by itself.
 
 - **Both end the connections of the client** without the message `close`, so its SDK connects again by itself, and then waits. An administrator that does it to itself gets the answer first.
-- **A withdrawn client is new**, and waits for approval with its code when it connects again.
+- **A client whose approval was revoked is new**, and waits for approval with its code when it connects again.
 - **`waiting` has the field `disabled: true`** when that is the reason. The hub sends `welcome` on the same connection as soon as the client is enabled, so nothing has to be done on the device.
 - **A disabled client is not among those that wait for approval**, and `waiting` on its object stays `false`.
 - **The administrator code also enables a disabled client**, since it is the way back in.
-- **The objects of a disabled client** go offline and are removed as after a [lost connection](#when-a-client-fails). Those of a withdrawn client are removed at once, and its secret is forgotten.
+- **The objects of a disabled client** go offline and are removed as after a [lost connection](#when-a-client-fails). Those of a client whose approval was revoked are removed at once, and its secret is forgotten.
 
 ### Several connections with one name
 

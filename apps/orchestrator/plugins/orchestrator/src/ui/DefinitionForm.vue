@@ -62,16 +62,16 @@ const remove = () => run(async () => {
     <form @submit.prevent="save">
       <label>Name<input v-model="given.name" required maxlength="200" placeholder="Developer" /></label>
       <label>Role<input v-model="given.role" maxlength="200" placeholder="a careful software developer" /><small>It is told “You are Developer 1, …”</small></label>
-      <label>What it can do<textarea v-model="given.canDo" rows="2" maxlength="1000" placeholder="Writes and changes TypeScript. Give me one task at a time, with what it must fulfil." /><small>Its colleagues are told this</small></label>
+      <label>Capabilities<textarea v-model="given.canDo" rows="2" maxlength="1000" placeholder="Writes and changes TypeScript. Give me one task at a time, with what it must fulfil." /><small>Its colleagues are told this</small></label>
       <label>Instructions<textarea v-model="given.instructions" rows="8" maxlength="20000" /><small>It is always told this, before its task</small></label>
       <label>Harness<select v-model="given.harness"><option v-for="(each, id) in harnesses.data" :key="id" :value="String(id).split('/')[0]">{{ each.name }}</option></select></label>
       <ModelsField :models="given.models" :harness="given.harness" @change="(models) => (given.models = models)" />
       <label>Permission mode<select v-model="given.mode"><option v-for="{ value } in modes" :key="value">{{ value }}</option></select><small>{{ modes.find(({ value }) => value === given.mode)?.description }}</small></label>
-      <label>Text to speech<select v-model="given.textToSpeech" class="text-to-speech"><option value="">The default</option><option v-if="isVoiceGone" :value="given.textToSpeech">One that is gone</option><option v-for="(each, id) in speaking.data" :key="id" :value="String(id)">{{ each.name ?? id }}</option></select><small>It reads the answers aloud, in every browser where that is turned on. New ones and the default are on the page Speech</small></label>
+      <label>Text to speech<select v-model="given.textToSpeech" class="text-to-speech"><option value="">The default</option><option v-if="isVoiceGone" :value="given.textToSpeech">Missing voice</option><option v-for="(each, id) in speaking.data" :key="id" :value="String(id)">{{ each.name ?? id }}</option></select><small>It reads the answers aloud, in every browser where that is turned on. New ones and the default are on the page Speech</small></label>
       <p v-if="users.length" class="note">Used by {{ users.join(", ") }}. New instructions hold from their next session.</p>
       <p v-if="problem" role="alert">{{ problem }}</p>
       <div class="buttons">
-        <button class="primary" :disabled="isBusy || !isChanged">{{ definition ? "Save" : "Make the definition" }}</button>
+        <button class="primary" :disabled="isBusy || !isChanged">{{ definition ? "Save" : "Create definition" }}</button>
         <button v-if="definition" type="button" class="danger" :disabled="isBusy || users.length > 0" :title="users.length ? 'Remove the agents that use it first' : ''" @click="remove">Remove</button>
       </div>
     </form>

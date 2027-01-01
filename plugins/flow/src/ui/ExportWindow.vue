@@ -2,6 +2,7 @@
 /** Saves a flow, a folder, a script type or everything as a file, in a window over the page that says what the file gets. */
 import { computed, onScopeDispose, ref } from "vue";
 import { tagsOf, tagsThatLead, type LiveObject, type Scope, type Subscription } from "@f1/sdk";
+import { ProgressText } from "@f1/sdk/vue";
 import { exportedParts, linkedObjects, usedVersions, type ExportChoice, type ExportedObject, type ExportFile } from "../types/export-file.ts";
 import { flowTree, type FlowTree } from "../types/flow-tree.ts";
 import { engineId } from "../types/flow-types.ts";
@@ -77,7 +78,8 @@ async function save() {
       {{ choice.what === "everything" ? "All flows, folders and script types. Approved clients, configuration, tags and history are not in it." : "What has not been deployed yet is included." }}
       Current values are not saved. The names, types and tags of the objects that are used are, so think about who gets the file.
     </p>
-    <button type="button" class="primary" :disabled="isBusy || content === 'Nothing'" @click="save">Save the file</button>
+    <ProgressText v-if="isBusy" text="Exporting" />
+    <button v-else type="button" class="primary" :disabled="content === 'Nothing'" @click="save">Save the file</button>
   </FlowWindow>
 </template>
 

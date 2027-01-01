@@ -83,7 +83,7 @@ const leave = () => editor.changeType(node.id, scriptName, settingsOfOwnScript(c
       <div v-else-if="asking === 'newer'" class="asking" role="group" aria-label="There is a newer version">
         <p>There is a version {{ latest }}, and this node was made from version {{ version?.number }}. What is new in the other one is not here, and nothing is merged.</p>
         <button type="button" :disabled="!canEdit" @click="update(true)">Make version {{ (latest ?? 0) + 1 }} from this node</button>
-        <button type="button" :disabled="!canEdit" @click="asking = 'name'">Make a new type of it …</button>
+        <button type="button" :disabled="!canEdit" @click="asking = 'name'">Save as a new type …</button>
         <button type="button" :disabled="!canEdit" @click="discard">Discard changes</button>
         <button type="button" class="quiet" @click="asking = undefined">Cancel</button>
       </div>
@@ -92,10 +92,10 @@ const leave = () => editor.changeType(node.id, scriptName, settingsOfOwnScript(c
         <div class="choices">
           <button v-if="isChanged || takesValues" type="button" class="primary" :disabled="!canEdit" title="Makes a new version of the type from this node. You then choose which other nodes get it" @click="update()">Update type</button>
           <button v-if="isChanged" type="button" :disabled="!canEdit" title="Goes back to the version of this node" @click="discard">Discard changes</button>
-          <button type="button" :disabled="!canEdit" title="The node keeps its ports and code, and no longer belongs to the type" @click="leave">Make it a script of its own</button>
+          <button type="button" :disabled="!canEdit" title="The node keeps its ports and code, and no longer belongs to the type" @click="leave">Detach from the type</button>
         </div>
       </template>
-      <button v-else-if="!version" type="button" class="make" :disabled="!canEdit" title="The script can then be put in every flow, and be changed in all those places from one of them" @click="asking = 'name'">Make it a type …</button>
+      <button v-else-if="!version" type="button" class="make" :disabled="!canEdit" title="The script can then be put in every flow, and be changed in all those places from one of them" @click="asking = 'name'">Convert to a type …</button>
     </template>
   </PanelSection>
 </template>

@@ -4,6 +4,7 @@
  * after a new version, when other nodes have an earlier one.
  */
 import { computed, ref, useId } from "vue";
+import { ProgressText } from "@f1/sdk/vue";
 import { latestOf, type ScriptType } from "../types/script-types.ts";
 import type { TypeUse } from "../types/type-uses.ts";
 import FlowWindow from "./FlowWindow.vue";
@@ -29,6 +30,8 @@ function versionText({ deployed, draft }: TypeUse): string {
 }
 
 const isBusy = ref(false);
+/** Whether nodes are being updated, which restarts their flows. */
+const isUpdating = ref(false);
 const problem = ref("");
 /** The flows that could not be changed, with the reasons. */
 const refused = ref<Record<string, string>>({});
@@ -47,13 +50,14 @@ async function run(what: () => Promise<unknown>) {
 const update = () =>
   run(async () => {
     refused.value = {};
+    isUpdating.value = true;
     const nodes = chosen.value.map(({ flow, node }) => ({ flow, node }));
     const give = () => types.updateNodes(slug, nodes);
     // The flow that is open can be among them, and what it has not saved yet must not get in the way.
     const results = editor ? await editor.whileChangedByMe(give) : await give();
     if (!results) throw new Error("No node was changed, since the draft of the flow that is open could not be saved");
     refused.value = Object.fromEntries(results.map(({ flow, problem: reason }) => [flow, reason]));
-  });
+  }).finally(() => (isUpdating.value = false));
 function change(what: "name" | "category" | "description", event: Event) {
   const box = event.target as HTMLInputElement;
   void run(() => types.change(slug, { [what]: box.value })).then(() => problem.value !== "" && (box.value = type[what]));
@@ -84,8 +88,8 @@ const remove = () =>
 
     <section aria-label="Where it is used">
       <h3>Where it is used</h3>
-      <p v-if="uses.length === 0">No flow has it</p>
-      <p v-else-if="behind.length > 0 && mayEdit">Choose the nodes that get version {{ latest }}. The others go on as they are, and can get it later</p>
+      <p v-if="uses.length === 0">Not used in any flow</p>
+      <p v-else-if="behind.length > 0 && mayEdit">Choose the nodes to update to version {{ latest }}. The others keep their version, and can be updated later</p>
       <ul v-if="uses.length > 0">
         <li v-for="use in uses" :key="keyOf(use)">
           <label>
@@ -103,8 +107,9 @@ const remove = () =>
         </li>
       </ul>
       <template v-if="behind.length > 0 && mayEdit">
-        <p>The flows start again, so the script-local values of all their scripts are reinitialized. Other changes in a draft stay undeployed</p>
-        <button type="button" class="primary" :disabled="isBusy || chosen.length === 0" @click="update">Give {{ chosen.length }} {{ chosen.length === 1 ? "node" : "nodes" }} version {{ latest }}</button>
+        <p>The flows restart, so the script-local values of all their scripts are reinitialized. Other changes in a draft stay undeployed</p>
+        <button type="button" class="primary" :disabled="isBusy || chosen.length === 0" @click="update">Update {{ chosen.length }} {{ chosen.length === 1 ? "node" : "nodes" }} to version {{ latest }}</button>
+        <ProgressText v-if="isUpdating" text="Updating" />
       </template>
     </section>
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
@@ -117,7 +122,7 @@ const remove = () =>
       </template>
       <template v-else>
         <button type="button" class="danger" :disabled="uses.length > 0" @click="isRemoving = true">Remove the type …</button>
-        <small v-if="uses.length > 0">Only when no flow has it</small>
+        <small v-if="uses.length > 0">Only when no flow uses it</small>
         <button type="button" class="export" title="Saves its latest version as a file" @click="emit('export')">Export …</button>
       </template>
     </footer>

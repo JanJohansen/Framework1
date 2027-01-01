@@ -23,11 +23,11 @@ const makerType = defineType({
   names: { one: "Maker of team definitions" },
   isSystem: true,
   description: "Makes team definitions",
-  outputs: { made: { portType: "state", valueType: "number@1", name: "Made", description: "How many have ever been made. The number of one that is removed is not used again" } },
+  outputs: { made: { portType: "state", valueType: "number@1", name: "Created", description: "How many have been created in total. The number of a removed one is not reused" } },
   calls: {
-    create: { name: "Make a team definition", description: "Returns its ID", forAdministrators: true, arguments: { name, plan }, result: "string@1" },
+    create: { name: "Create a team definition", description: "Returns its ID", forAdministrators: true, arguments: { name, plan }, result: "string@1" },
     makeUsual: {
-      name: "Make the usual ones",
+      name: "Create the default definitions",
       description: "Makes a project manager, a developer and a tester, and two team definitions: all of them together, and a single developer. Returns the IDs of the team definitions",
       forAdministrators: true,
       arguments: { harness: { valueType: "string@1", description: "The plugin of the harness type, such as simple-harness" }, models: { valueType: { type: "list@1", items: "string@1" }, description: "In the order in which they are tried" } },

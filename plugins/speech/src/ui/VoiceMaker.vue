@@ -138,7 +138,7 @@ async function save() {
           <meter :value="loudness" min="0" max="1" aria-label="How loud it is" />
         </div>
         <div v-else class="buttons">
-          <button type="button" class="primary with-icon" :disabled="isOpening" @click="begin"><Icon :path="microphonePath" />{{ isOpening ? "Opening …" : "Record" }}</button>
+          <button type="button" class="primary with-icon" :disabled="isOpening" @click="begin"><Icon :path="microphonePath" /><ProgressText v-if="isOpening" text="Opening" /><template v-else>Record</template></button>
           <label class="file"><input type="file" accept="audio/*,video/*" @change="chooseFile" /><span>Choose a file …</span></label>
         </div>
       </template>

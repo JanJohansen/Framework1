@@ -2,7 +2,7 @@
 /** What is new in F1, for an administrator, with `showsVersion` also which version runs and the button that restarts F1 with it. The open page has the version that runs, since it loads itself again when there is another, or says that it has to be. */
 import { computed, ref } from "vue";
 import { appFrom, type LiveObject, type Subscription } from "@f1/sdk";
-import { useF1, useViewPath } from "@f1/sdk/vue";
+import { ProgressText, useF1, useViewPath } from "@f1/sdk/vue";
 
 defineProps<{ canChange: boolean; showsVersion?: boolean }>();
 const f1 = useF1();
@@ -42,7 +42,7 @@ async function restart() {
       </ul>
       <p v-for="problem in problems" :key="problem" class="problem" role="alert">{{ problem }}</p>
       <p v-if="refusal" class="problem" role="alert">{{ refusal }}</p>
-      <p v-if="valueOf('isUpdating') === true" role="status">The new version is being prepared. {{ app.title }} restarts by itself when it is ready.</p>
+      <p v-if="valueOf('isUpdating') === true"><ProgressText text="Preparing the new version" /> {{ app.title }} restarts by itself when it is ready.</p>
       <template v-else-if="canChange || obstacle">
         <p v-if="obstacle" class="obstacle">{{ obstacle }}</p>
         <p v-else>Flows and plugins stop for a few seconds. Open pages load themselves again.</p>
@@ -55,7 +55,7 @@ async function restart() {
     <h2 class="card-heading">Version</h2>
     <div class="inside">
       <!-- There is none during development. -->
-      <p v-if="!commit">{{ app.title }} runs straight from files that are being worked on, so it has no version.</p>
+      <p v-if="!commit">{{ app.title }} runs directly from source files, so it has no version.</p>
       <template v-else>
         <p>{{ app.title }} runs version <strong>{{ valueOf("release") ?? "without a name" }}</strong> <small>{{ commit }}</small></p>
         <p v-if="news.length === 0">It is the newest that is on this computer.</p>

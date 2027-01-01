@@ -1,6 +1,6 @@
 /** What the page knows about the app from its first moment, also without a connection. The server has put it in the head of the page. */
 export interface AppOfPage {
-  /** What people call the app, such as "Home 1". */
+  /** Display name of the app, such as "Home 1". */
   readonly title: string;
   /** The same where there is little room, such as "H1". */
   readonly shortTitle: string;

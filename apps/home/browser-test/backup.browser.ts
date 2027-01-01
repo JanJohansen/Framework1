@@ -69,7 +69,7 @@ test("a file that is not a backup is refused with a reason", async () => {
 });
 
 test("putting one back is asked about first, and can be left with the keyboard", async () => {
-  await page.click(`${rows} button`, "Put back");
+  await page.click(`${rows} button`, "Restore");
   await page.waitFor("dialog[open]", `from ${made}?`);
   await page.waitFor("dialog[open]", "must be approved again");
   expect(await findUnreadable(page)).toEqual([]);
@@ -81,10 +81,10 @@ test("a backup is put back, F1 restarts, and the page goes on by itself", async 
   const administrator = await home.connectAdministrator();
   await administrator.patch("policy/numbers", { userTags: { tried: ["later"] } });
   administrator.close();
-  await page.click(`${rows} button`, "Put back");
-  await page.click("dialog button", "Put back and restart");
-  await page.waitFor(card, `Everything but history was put back from ${made}`);
-  await page.waitFor(rows, "Made before another was put back");
+  await page.click(`${rows} button`, "Restore");
+  await page.click("dialog button", "Restore and restart");
+  await page.waitFor(card, `Everything but history was restored from ${made}`);
+  await page.waitFor(rows, "Before a restore");
   // It has been approved after the backup was made, so it is new again.
   const again = await home.connectAdministrator();
   expect(((await again.get("policy/numbers")) as { userTags?: object }).userTags).toBeUndefined();

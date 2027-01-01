@@ -26,7 +26,7 @@ async function letAskAgain({ id }: ShownClient) {
     <ul aria-label="Refused clients">
       <li v-for="client in clients" :key="client.id">
         <span class="who"><span class="name">{{ client.title }}</span><small>{{ [aboutClient(client), client.lastConnected !== undefined && `Last tried ${momentText(client.lastConnected, "minutes")}`].filter(Boolean).join(", ") }}</small></span>
-        <button type="button" :disabled="!canChange" :title="client.connections > 0 ? 'It then waits for approval again' : 'It is forgotten, and can ask when it comes back'" @click="letAskAgain(client)">Let it ask again</button>
+        <button type="button" :disabled="!canChange" :title="client.connections > 0 ? 'It then waits for approval again' : 'It is removed, and requests approval when it connects again'" @click="letAskAgain(client)">Let it ask again</button>
       </li>
     </ul>
     <p v-if="problem" role="alert">{{ problem }}</p>

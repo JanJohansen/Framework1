@@ -81,7 +81,7 @@ test("a new agent is offered a column, whose name and place can be changed", asy
   // It covers none of the others.
   const overlaps = `(() => { const boxes = [...document.querySelectorAll("main [data-node]")].map((node) => node.getBoundingClientRect()); const added = document.querySelector('${node("tester-2")}').getBoundingClientRect(); return boxes.filter((box) => box.left < added.right && added.left < box.right && box.top < added.bottom && added.top < box.bottom).length; })()`;
   expect(await page.evaluate(overlaps)).toBe(1);
-  await page.click("main .editor aside button", "Give it a column of its own");
+  await page.click("main .editor aside button", "Add a column for it");
   await page.waitFor("main .columns [role=group][aria-label=Tester]");
   await page.type("main .columns [role=group][aria-label=Tester] input", "Review");
   await page.click("main .columns [role=group][aria-label=Review] button[aria-label='Move to the left']");
@@ -124,7 +124,7 @@ test("a team is made from nothing", async () => {
     document.querySelector("main .canvas").dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: data, clientX: left + 620, clientY: top + 200 }));
   })()`);
   await page.waitFor(node("developer"));
-  await page.click("main .editor aside button", "Give it a column of its own");
+  await page.click("main .editor aside button", "Add a column for it");
   // With the keyboard, one end after the other.
   await page.evaluate(`document.querySelector('${node("person")} .out').focus()`);
   await page.press("Enter");

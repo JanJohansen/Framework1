@@ -41,7 +41,7 @@ async function add() {
   <dialog ref="window" class="card" aria-label="Add an agent" @close="emit('close')">
     <form v-if="!key" @submit.prevent="add">
       <h2>Add an agent</h2>
-      <p>Give each computer or program its own, so that one can be shut out alone.</p>
+      <p>Give each computer or program its own, so that each can be disabled separately.</p>
       <label>Name <input v-model="name" autofocus required maxlength="60" placeholder="Claude on the laptop" /></label>
       <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
       <footer>

@@ -108,7 +108,7 @@ Every list is filtered in the same way, as the owner decided 2026-12-31: with `F
 - **One that is used is filled,** says what is chosen, as "Room: Kitchen", and has a cross. "Clear all" is there when several are used.
 - **One with only one value is left out,** and so is a value that gives nothing with what else is chosen, unless it is chosen itself.
 - **On a phone, they are in one row** that is moved sideways, so that the list has the height.
-- **The objects that only F1 needs are left out** of the Explorer and of what can be added to a dashboard, until the user chooses "Show also those of F1". A search looks in all of them. They are the [system objects](core-db.md#system-objects).
+- **The objects that only F1 needs are left out** of the Explorer and of what can be added to a dashboard, until the user chooses "Show system objects". A search looks in all of them. They are the [system objects](core-db.md#system-objects).
 
 ## Buttons
 
@@ -121,4 +121,4 @@ Every list is filtered in the same way, as the owner decided 2026-12-31: with `F
 - **What is on but is not a lamp** has the accent instead. So has a lamp that can only be turned on and off, since the plugin for dashboards knows no types of a home.
 - **A value fills its card,** with `FittingText`. The name is small above it.
 - **The heading of a group** can show values, such as the temperature and the humidity of the room. They are chosen in the details of the group.
-- **An object that is offline** has the large triangle, "Does not answer" and when it was last seen, instead of its controls.
+- **An object that is offline** has the large triangle, "Offline" and when it was last seen, instead of its controls.

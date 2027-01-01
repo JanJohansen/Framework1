@@ -128,7 +128,7 @@ async function showEarlier() {
     <div ref="list" class="list" @scroll="scrolled">
       <p v-if="readingProblem" class="problem" role="alert">{{ readingProblem }}</p>
       <button v-if="hasEarlier" type="button" class="quiet" @click="showEarlier">Show earlier</button>
-      <p v-if="isLoaded && !shown.length && !questions.length" class="quiet-text">It has not been given anything yet. Write below what it is to do.</p>
+      <p v-if="isLoaded && !shown.length && !questions.length" class="quiet-text">No messages yet. Write a task below.</p>
       <template v-for="(entry, index) in shown" :key="entry.position">
         <div v-if="index > 0 && entry.session !== shown[index - 1]!.session" class="new-session">New session</div>
         <ConversationEntry :entry="entry" :class="{ selected: entry.position === selected }" @show-in-debugger="emit('showInDebugger', entry.position)" />

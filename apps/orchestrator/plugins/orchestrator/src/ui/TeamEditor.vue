@@ -98,7 +98,7 @@ const remove = () => run(async () => {
             <legend>Works in</legend>
             <label v-for="column in workColumns" :key="column.key"><input type="checkbox" :checked="column.places?.includes(agent.key)" @change="(event) => change(setWorker(plan, column.key, agent!.key, (event.target as HTMLInputElement).checked))" />{{ column.name }}</label>
             <p v-if="!hasWork" class="quiet-text">It has no column, so it gets no tasks from the board. Its colleagues can ask it.</p>
-            <button v-if="!hasWork" type="button" @click="change(giveColumn(plan, agent.key, agentDefinition?.name ?? 'Work'))">Give it a column of its own</button>
+            <button v-if="!hasWork" type="button" @click="change(giveColumn(plan, agent.key, agentDefinition?.name ?? 'Work'))">Add a column for it</button>
           </fieldset>
         </template>
         <template v-else-if="line">
@@ -112,7 +112,7 @@ const remove = () => run(async () => {
           <button type="button" class="danger" @click="actions.removeSelected()">Remove {{ line ? "the line" : selection.size > 1 ? "them" : "the agent" }}</button>
         </div>
         <div v-if="problems.length" class="problems" role="status">
-          <h3>Before it can be saved</h3>
+          <h3>Required before saving</h3>
           <ul><li v-for="each in problems" :key="each">{{ each }}</li></ul>
         </div>
       </aside>

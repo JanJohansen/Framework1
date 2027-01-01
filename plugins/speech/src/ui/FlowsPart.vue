@@ -35,7 +35,7 @@ const rename = (id: string, event: Event) => run(() => f1.call(`${id}:calls.rena
 
 <template>
   <div class="flows">
-    <p class="intro">In the flow editor, new ones are under Blocks, in Audio, and those that are here are among the objects. Link an event to “Say” of a text to speech, and its audio to a browser or a speaker group. Link the microphone of a browser to a speech to text, and “Heard” to what is to happen. An agent can have one that reads its answers aloud, and the default for the others is in the settings under Models.</p>
+    <p class="intro">In the flow editor, new ones are under Blocks, in Audio, and those that are here are among the objects. Link an event to “Say” of a text to speech, and its audio to a browser or a speaker group. Link the microphone of a browser to a speech to text, and “Transcript” to what is to happen. An agent can have one that reads its answers aloud, and the default for the others is in the settings under Models.</p>
     <p v-if="problem" role="alert">{{ problem }}</p>
     <section class="card" aria-label="Text to speech">
       <h2 class="card-heading"><span>Text to speech</span><button v-if="canChange" type="button" class="with-icon" @click="run(() => studio.makeTextToSpeech(freeName('Text to speech', speaking)))"><Icon name="add" />New text to speech</button></h2>
@@ -51,7 +51,7 @@ const rename = (id: string, event: Event) => run(() => f1.call(`${id}:calls.rena
         <ModelStateLine :id="node.id" :name="node.name" :state="node.modelState" />
         <FallbackLine :used="node.used" />
         <p v-if="node.problem" role="alert">{{ node.problem }}</p>
-        <div><PlayButton label="Hear it" :model="node.model" :make="() => hear(node)" @problem="(now) => (problem = now)" /></div>
+        <div><PlayButton label="Play" :model="node.model" :make="() => hear(node)" @problem="(now) => (problem = now)" /></div>
       </article>
     </section>
     <section class="card" aria-label="Speech to text">

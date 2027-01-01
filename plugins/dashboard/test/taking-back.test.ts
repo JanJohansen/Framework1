@@ -48,7 +48,7 @@ test("what was there before an agent began is brought back, however many times i
   expect(await textsOf(board)).toEqual(["Mine"]);
   expect(await outputsOf(board)).toMatchObject({ version: { value: 4 } });
   expect((await outputsOf(board)).changedByAgent).toBeUndefined();
-  expect(await problemOf(user.call(`${board}:calls.bringBack`))).toContain("nothing to bring back");
+  expect(await problemOf(user.call(`${board}:calls.bringBack`))).toContain("no previous version to restore");
 });
 
 test("the change of an agent stays when the user keeps it, or saves the dashboard", async () => {
@@ -67,7 +67,7 @@ test("a dashboard that an agent has made has nothing before it, also when the ag
   const board = boards.createForAgent("Garden", layoutWith("First"));
   boards.saveForAgent(board, layoutWith("Second"));
   expect(((await outputsOf(board)).changedByAgent!.value as object)).not.toHaveProperty("before");
-  expect(await problemOf(user.call(`${board}:calls.bringBack`))).toContain("nothing to bring back");
+  expect(await problemOf(user.call(`${board}:calls.bringBack`))).toContain("no previous version to restore");
   expect(() => boards.saveForAgent(board, layoutWith("Third"), 1)).toThrow("has been changed since");
   // The user has had it since yesterday.
   const { now } = Date;

@@ -5,7 +5,7 @@
  */
 import { computed, ref } from "vue";
 import { addressOfOutput, decisionText, recordingDecision, typeNamesFrom, type LiveObject, type RecordingChoices, type Subscription } from "@f1/sdk";
-import { useF1 } from "@f1/sdk/vue";
+import { ProgressText, useF1 } from "@f1/sdk/vue";
 import { keptText, notRecorded } from "./history.ts";
 import { messageOf, type PortLine } from "./object-details.ts";
 import { usePolicies } from "./use-policies.ts";
@@ -95,12 +95,13 @@ async function remove() {
         <span v-else class="asking" role="group" aria-label="Delete history">
           Delete everything that is recorded of {{ port.label }}? It cannot be brought back.
           <button type="button" class="yes" :disabled="isBusy" @click="remove">Delete it</button>
+          <ProgressText v-if="isBusy" text="Deleting" />
           <button type="button" @click="isAsking = false">Keep it</button>
         </span>
       </template>
     </div>
     <p v-if="failure" class="failure" role="alert">{{ failure }}</p>
-    <p v-if="ages" class="kept"><template v-if="canChange">Kept as {{ titleOf(recording) }}. </template>{{ keptText(ages) }}. <button v-if="canChange" type="button" class="link" @click="emit('showPolicy', `policy/${recording}`)">Change it for everything with this type of value</button></p>
+    <p v-if="ages" class="kept"><template v-if="canChange">Kept as {{ titleOf(recording) }}. </template>{{ keptText(ages) }}. <button v-if="canChange" type="button" class="link" @click="emit('showPolicy', `policy/${recording}`)">Change the retention policy</button></p>
   </footer>
 </template>
 

@@ -24,7 +24,7 @@ const teamType = defineType({
     request: { name: "Give a user request", description: "It is refined into tasks. Returns its ID", forAdministrators: true, arguments: { text }, result: "string@1" },
     addTask: { name: "Add a task", description: "Returns its ID", forAdministrators: true, arguments: { title: { valueType: { type: "string@1", maxLength: 200 } }, description: text, ready: { valueType: "boolean@1", description: "Its description is finished, so that somebody can begin" } }, result: "string@1" },
     stop: { name: "Stop all", description: "Every agent in it is interrupted, and nobody begins with anything", forAdministrators: true },
-    goOn: { name: "Go on", description: "Everybody goes on where they were", forAdministrators: true },
+    goOn: { name: "Resume", description: "Everybody goes on where they were", forAdministrators: true },
     update: { name: "Update", description: "It gets the plan that its definition has now. Agents whose places are still there stay, and the others end. Only when no task is left that is not done", forAdministrators: true },
     rename: { name: "Rename", description: "Gives the team another name", forAdministrators: true, arguments: { name } },
     remove: { name: "Remove", description: "Its agents end, and what has been done stays in the log. Only when no task is left that is not done", forAdministrators: true },
@@ -36,10 +36,10 @@ const makerType = defineType({
   names: { one: "Maker of teams" },
   isSystem: true,
   description: "Makes teams from their definitions",
-  outputs: { made: { portType: "state", valueType: "number@1", name: "Made", description: "How many have ever been made. The number of one that is removed is not used again" } },
+  outputs: { made: { portType: "state", valueType: "number@1", name: "Created", description: "How many have been created in total. The number of a removed one is not reused" } },
   calls: {
     create: {
-      name: "Make a team",
+      name: "Create a team",
       description: "Makes its agents too. Returns its ID",
       forAdministrators: true,
       arguments: { name, definition: { valueType: "string@1", description: "The ID of the team definition" }, project: { valueType: "string@1", description: "The ID of the project" } },

@@ -12,8 +12,8 @@ const roomFor = (policy: string) => roomOf(outputs.filter((output) => output.pol
 </script>
 
 <template>
-  <section class="card" aria-label="Policies">
-    <h2 class="card-heading">Policies</h2>
+  <section class="card" aria-label="Retention policies">
+    <h2 class="card-heading">Retention policies</h2>
     <ul>
       <li v-for="{ id, name, title, description, ages } in policies.all.value" :key="id">
         <div class="policy">
@@ -21,7 +21,7 @@ const roomFor = (policy: string) => roomOf(outputs.filter((output) => output.pol
             <strong>{{ title }}</strong> <span>{{ description }}</span>
             <small v-if="ages">{{ keptText(ages) }}.</small>
           </div>
-          <span class="size">{{ roomFor(name).recorded }} {{ roomFor(name).recorded === 1 ? "output" : "outputs" }}<small>{{ sizeText(roomFor(name).bytes) }}, in the end about {{ sizeText(roomFor(name).expectedBytes) }}</small></span>
+          <span class="size">{{ roomFor(name).recorded }} {{ roomFor(name).recorded === 1 ? "output" : "outputs" }}<small>{{ sizeText(roomFor(name).bytes) }}, expected {{ sizeText(roomFor(name).expectedBytes) }}</small></span>
           <button v-if="canChange" type="button" :aria-expanded="changed === id" :aria-label="`${changed === id ? 'Close' : 'Change'} ${title}`" @click="changed = changed === id ? undefined : id">{{ changed === id ? "Close" : "Change" }}</button>
         </div>
         <ConfigurationEditor v-if="changed === id" :object="id" />

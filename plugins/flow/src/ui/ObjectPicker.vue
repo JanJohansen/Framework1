@@ -5,6 +5,7 @@
  */
 import { computed, reactive, ref, shallowRef, watch } from "vue";
 import type { Scope } from "@f1/sdk";
+import { ProgressText } from "@f1/sdk/vue";
 import { sortedCandidates, type WantedObject } from "./candidates.ts";
 import type { Replacement, Ports } from "./replace-object.ts";
 import type { useObjectList } from "./use-object-list.ts";
@@ -59,7 +60,7 @@ const followingText = (following: number) => (links === 0 ? "" : following === l
 <template>
   <div class="picker">
     <input v-model="search" type="search" placeholder="Search objects" aria-label="Search objects" />
-    <p v-if="!ready">Loading …</p>
+    <p v-if="!ready"><ProgressText text="Loading" /></p>
     <p v-else-if="shown.length === 0">None found</p>
     <div v-else class="found">
       <section v-for="{ title, entries } in shown" :key="title" :aria-label="title">

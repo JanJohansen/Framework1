@@ -294,7 +294,7 @@ test("unavailable keeps the last value and is explained in error, until contact 
   const on = "on";
   const brightness = "brightness";
   const lamp = await running.followPorts("light.reading_lamp");
-  const noContact = ["Home Assistant has no contact with it"];
+  const noContact = ["Home Assistant cannot reach it"];
   const unplugged = await running.readPorts("light.unplugged");
   expect(unplugged.outputs.error?.value).toEqual(noContact);
   expect(unplugged.type).toContain("dimmable-light@1");
@@ -305,7 +305,7 @@ test("unavailable keeps the last value and is explained in error, until contact 
   expect(lamp.data?.outputs).toMatchObject({
     [on]: { value: true, ts: 1700000000000 },
     [brightness]: { value: 20, ts: 1700000000000 },
-    error: { value: ["Home Assistant has no contact with it"] },
+    error: { value: ["Home Assistant cannot reach it"] },
   });
 
   home.change("light.reading_lamp", { state: "on", attributes: { ...dimmable, brightness: 51 }, changed: 1700000020 });

@@ -2,7 +2,7 @@
 /** An object that is open in the list: whether each of its outputs is recorded and who has decided it, how much room it takes, and what an administrator can do about it. */
 import { computed, ref, watch } from "vue";
 import { decisionText, notRecorded, recordingDecision, sizeText, typeNamesFrom, type LiveObject, type RecordedOutput, type RecordingChoices, type Subscription } from "@f1/sdk";
-import { useF1, useCanOpenView, useOpenView } from "@f1/sdk/vue";
+import { ProgressText, useF1, useCanOpenView, useOpenView } from "@f1/sdk/vue";
 import type { OutputPlace } from "./address.ts";
 import { roomOf, type HistoryObject } from "./overview.ts";
 import RecordingChoice from "./RecordingChoice.vue";
@@ -57,7 +57,7 @@ async function removeAll() {
       <label v-else>Everything on this object <RecordingChoice :label="`Everything on ${object.name}`" :chosen="choices.all" otherwise="Each output by itself" :can-change="canChange" :is-busy="isBusy" @choose="(isRecorded) => choose(object.id, 'all', isRecorded)" /></label>
       <button v-if="!object.isGone && canOpenExplorer" type="button" class="quiet" @click="openView('explorer', object.id)">Show in the Explorer</button>
     </div>
-    <p v-if="!live.data && !object.isGone">Loading …</p>
+    <p v-if="!live.data && !object.isGone"><ProgressText text="Loading" /></p>
     <ul v-else :aria-label="`Outputs of ${object.name}`">
       <li v-for="{ name, label, description, line, policy } in lines" :key="name" :data-output="name">
         <span class="what" :title="description">{{ label }}</span>
@@ -66,7 +66,7 @@ async function removeAll() {
           <RecordingChoice v-else :label="`Recording of ${label}`" :chosen="choices[`outputs.${name}`]" :otherwise="otherwiseFor(name)" :can-change="canChange" :is-busy="isBusy" @choose="(chosen) => choose(object.id, `outputs.${name}`, chosen)" />
           <small v-if="policy !== notRecorded">Kept as {{ policies.titleOf(policy) }}</small>
         </span>
-        <span class="size" :title="line && `${line.entries} ${line.entries === 1 ? 'entry' : 'entries'}`">{{ line ? sizeText(line.bytes) : "" }}<small v-if="line && inTheEnd(line)">In the end: {{ inTheEnd(line) }}</small></span>
+        <span class="size" :title="line && `${line.entries} ${line.entries === 1 ? 'entry' : 'entries'}`">{{ line ? sizeText(line.bytes) : "" }}<small v-if="line && inTheEnd(line)">Expected: {{ inTheEnd(line) }}</small></span>
         <button v-if="line" type="button" :aria-label="`Browse ${label}`" @click="emit('browse', { object: object.id, output: name })">Browse</button>
         <span v-else />
       </li>
@@ -77,6 +77,7 @@ async function removeAll() {
       <template v-else>
         Delete everything that is recorded of {{ object.name }}? It cannot be brought back.
         <button type="button" class="danger" :disabled="isBusy" @click="removeAll">Delete it</button>
+        <ProgressText v-if="isBusy" text="Deleting" />
         <button type="button" @click="isAsking = false">Keep it</button>
       </template>
     </div>

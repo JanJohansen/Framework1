@@ -85,13 +85,13 @@ _Avoid_: Sample, data point, record
 A period in the history of a port in which F1 could not know the value.
 _Avoid_: Hole, missing data
 
-**Earlier history**:
+**Backfill**:
 What the owner of an output knows of it from a time that F1 has not recorded. F1 asks for it and fills its own history with it.
-_Avoid_: Import, backfill
+_Avoid_: Import, earlier history
 
-**Recording policy**:
+**Retention policy**:
 How recorded entries of one type of value, such as numbers, are compacted and deleted as they get older.
-_Avoid_: Retention rule, profile
+_Avoid_: Recording policy, retention rule, profile
 
 **Saved view**:
 A selection of outputs and a period in the history, saved under a name so that it can be opened again. Always with the word "saved", since a [view](#clients-and-plugins) alone is something else. Only the page of History itself calls them "Views".
@@ -257,11 +257,11 @@ _Avoid_: Emotion, prompt
 
 **Text to speech**:
 An object that says the texts that it is given, one after the other. An agent refers to one, which says how it sounds.
-_Avoid_: TTS on the page, synthesizer, speaker
+_Avoid_: Synthesizer, speaker
 
 **Speech to text**:
 An object that receives audio and emits what was said in it.
-_Avoid_: STT on the page, transcriber, recognizer, listener
+_Avoid_: Transcriber, recognizer, listener
 
 ## Audio
 
@@ -316,19 +316,19 @@ A user's permission for a client to use Framework1 under a certain name. Without
 _Avoid_: Registration, pairing, login
 
 **Refused**:
-What an administrator has done to a client that waited for approval. It cannot ask again until an administrator lets it. A client that has been approved is disabled or withdrawn instead.
+What an administrator has done to a client that waited for approval. It cannot ask again until an administrator lets it. A client that has been approved is disabled, or its approval is revoked, instead.
 _Avoid_: Blocked, denied, rejected, banned
 
 **Disabled**:
 Kept from doing anything by an administrator until it is enabled again. A disabled client keeps its approval, a disabled plugin stays installed, and a disabled flow keeps its drawing.
 _Avoid_: Blocked, banned, paused, inactive
 
-**Withdraw**:
+**Revoke**:
 To take back an approval for good. The client is forgotten, and must ask again like a new one. The page calls it "Remove", which users understand.
-_Avoid_: Revoke, delete
+_Avoid_: Withdraw, delete
 
 **Administrator**:
-A client that may approve, disable and withdraw other clients, and disable plugins.
+A client that may approve, disable and revoke other clients, and disable plugins.
 _Avoid_: Superuser, root
 
 **Administrator code**:
@@ -336,7 +336,7 @@ A code that approves a waiting client and makes it an administrator. It is made 
 _Avoid_: Password, PIN, token
 
 **Backup**:
-A file with what Framework1 has saved at a certain time, either everything but history, or the history. It can be put back.
+A file with what Framework1 has saved at a certain time, either everything but history, or the history. It can be restored.
 _Avoid_: Snapshot, dump, export
 
 **New version**:
@@ -372,7 +372,7 @@ The plugin that shows the current notifications, the notification log and the so
 _Avoid_: Inbox
 
 **Admin plugin**:
-The plugin in which an administrator approves, disables and withdraws clients, disables plugins, and handles backups.
+The plugin in which an administrator approves, disables and revokes clients, disables plugins, and handles backups.
 _Avoid_: Management view
 
 **Plugin**:
@@ -407,9 +407,9 @@ _Avoid_: Server, program, backend
 A named component with slots that one plugin provides and other plugins can fill, such as `flow.node@1`. In full: a template with slots. The `<template>` in Vue code is always called a Vue template, and what a new plugin is made from is a plugin template.
 _Avoid_: Frame, layout, skeleton
 
-**Description file**:
+**Manifest**:
 `f1-plugin.json` in the folder of a plugin, which says what the plugin is called, what it does and where its parts are. F1 reads it without running any of the plugin.
-_Avoid_: Manifest, plugin manifest
+_Avoid_: Description file, descriptor
 
 **Available plugin**:
 A plugin that F1 has found and does not use. None of its code has run. It is used from when an administrator adds it, or because the app has approved it, until it is removed.
@@ -526,5 +526,7 @@ Only these are used. Everything else is written in full, also in code.
 | **ID** | Identifier: the text that a live object is found by. `id` in code |
 | **JSON** | JavaScript Object Notation. "Plain data" on the page |
 | **SDK** | Software development kit: what a plugin is built with |
+| **STT** | [Speech to text](#speech) |
+| **TTS** | [Text to speech](#speech) |
 | **`ts`** | [Timestamp](#objects), only in code and in the protocol |
 | **UI** | User interface |

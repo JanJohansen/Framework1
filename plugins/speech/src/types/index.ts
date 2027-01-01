@@ -19,8 +19,8 @@ const choicesOf = (models: readonly ModelDescription[]) => models.map(({ id, tit
 const speakingModel = { type: "enum@1", choices: choicesOf(modelsFor("speak")) } as const;
 const hearingModel = { type: "enum@1", choices: choicesOf(modelsFor("hear")) } as const;
 /** Models in the order in which they are tried. The page shows them as a list whose order can be changed. */
-export const speakingModels = defineValueType({ name: "speech.speaking-models@1", valueType: { type: "list@1", items: speakingModel }, description: "Models that speak, in the order in which they are tried" });
-export const hearingModels = defineValueType({ name: "speech.hearing-models@1", valueType: { type: "list@1", items: hearingModel }, description: "Models that hear, in the order in which they are tried" });
+export const speakingModels = defineValueType({ name: "speech.speaking-models@1", valueType: { type: "list@1", items: speakingModel }, description: "Text to speech models, in the order in which they are tried" });
+export const hearingModels = defineValueType({ name: "speech.hearing-models@1", valueType: { type: "list@1", items: hearingModel }, description: "Speech to text models, in the order in which they are tried" });
 const language = { type: "enum@1", choices: languages } as const;
 const nameArgument = { valueType: { type: "string@1", maxLength: 80 }, name: "Name" } as const;
 
@@ -41,14 +41,14 @@ export const speechModel = defineType({
   names: { one: "Speech model", several: "Speech models" },
   description: "A model that speaks, hears or removes noise",
   outputs: {
-    state: { portType: "state", valueType: modelState, name: "State", description: "Whether it is installed, and whether it is in the memory" },
+    state: { portType: "state", valueType: modelState, name: "State", description: "Whether it is installed and loaded" },
     progress: { portType: "state", valueType: text, name: "Progress", description: "What is done while it is installed" },
   },
   calls: {
     install: { name: "Install", description: "Downloads the model and what it needs, and installs it on the computer that F1 runs on", forAdministrators: true },
     uninstall: { name: "Uninstall", description: "Removes the files of the model", forAdministrators: true },
-    load: { name: "Load", description: "Puts it in the memory, so that the first use of it is fast" },
-    unload: { name: "Unload", description: "Gives its memory back to other programs" },
+    load: { name: "Load", description: "Loads the model into memory, so that the first use is fast" },
+    unload: { name: "Unload", description: "Releases its memory" },
   },
 });
 
@@ -97,7 +97,7 @@ const stateOfModel = {
 const usedModel = (valueType: typeof speakingModel | typeof hearingModel) =>
   ({
     usedModel: { portType: "state", valueType, name: "Model used", description: "Which model was used the last time. It is another than the chosen one when that could not be loaded" },
-    fallbackReason: { portType: "state", valueType: text, name: "Why another model", description: "Why the chosen model was not used the last time. Empty when it was" },
+    fallbackReason: { portType: "state", valueType: text, name: "Fallback reason", description: "Why another model than the chosen one was used the last time. Empty when the chosen one was used" },
   }) as const;
 const loadingModel = {
   loadModel: { name: "Load model", description: "Loads the model, so that the first use of it is fast. Otherwise it is loaded when it is first used" },
@@ -139,13 +139,13 @@ export const snippet = defineType({
 export const speechToText = defineType({
   name: "speech.speech-to-text@1",
   names: { one: "Speech to text", several: "Speech to text" },
-  description: "Hears what is said, and tells it as text",
+  description: "Transcribes speech to text",
   inputs: {
     audio: { portType: "stream", valueType: heard, name: "Audio", description: "What is heard. The text comes when somebody has finished speaking" },
     model: { portType: "state", valueType: hearingModel, name: "Model", description: "Which model hears" },
   },
   outputs: {
-    heard: { portType: "event", valueType: text, name: "Heard", description: "What was said" },
+    heard: { portType: "event", valueType: text, name: "Transcript", description: "What was said" },
     isListening: { portType: "state", valueType: "boolean@1", name: "Listening", description: "Whether somebody speaks right now" },
     model: { portType: "state", valueType: hearingModel, name: "Model", description: "Which model hears" },
     ...stateOfModel,
@@ -182,10 +182,10 @@ export const studio = defineType({
     listen: { name: "Listen", description: "Gives the ID for a sound that is to be heard and then forgotten", result: text },
     saveVoice: { name: "Save a voice", arguments: { recording: { valueType: text }, name: nameArgument, text: { valueType: text }, language: { valueType: language }, usesCleaned: { valueType: "boolean@1" }, isNormalized: { valueType: "boolean@1", optional: true } }, result: text, forAdministrators: true },
     makeSnippet: {
-      name: "Make a snippet", arguments: { name: nameArgument, text: { valueType: text }, model: { valueType: speakingModel }, voice: { valueType: voiceId, optional: true }, style: { valueType: text, optional: true }, language: { valueType: language, optional: true } }, result: text, forAdministrators: true,
+      name: "Create a snippet", arguments: { name: nameArgument, text: { valueType: text }, model: { valueType: speakingModel }, voice: { valueType: voiceId, optional: true }, style: { valueType: text, optional: true }, language: { valueType: language, optional: true } }, result: text, forAdministrators: true,
     },
-    makeTextToSpeech: { name: "Make text to speech", arguments: { name: nameArgument }, result: text, forAdministrators: true },
-    makeSpeechToText: { name: "Make speech to text", arguments: { name: nameArgument }, result: text, forAdministrators: true },
+    makeTextToSpeech: { name: "Create text to speech", arguments: { name: nameArgument }, result: text, forAdministrators: true },
+    makeSpeechToText: { name: "Create speech to text", arguments: { name: nameArgument }, result: text, forAdministrators: true },
   },
 });
 

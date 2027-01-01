@@ -93,7 +93,7 @@ test("an agent makes a dashboard, which is seen at once, and its change of one c
   await page.waitFor("[data-card]", "Another idea");
   await page.waitFor(".by-agent", "An agent changed this dashboard");
   expect(await findUnreadable(page)).toEqual([]);
-  await page.click(".by-agent button", "Bring back the one before");
+  await page.click(".by-agent button", "Restore the previous version");
   await page.waitFor("[data-card]", "From the user");
   await page.waitUntilGone(".by-agent");
 });
@@ -150,7 +150,7 @@ test("an agent that may run deploys a change, and the user brings back what ran 
   // Something that goes wrong is taken back from a phone too.
   await page.resize(390, 800);
   await page.waitUntilGone(".toolbar button", "Undo");
-  await page.click(".by-agent button", "Bring back the one before");
+  await page.click(".by-agent button", "Restore the previous version");
   await page.waitUntilGone(".by-agent");
   await page.waitUntilGone("[data-node]", "Extra");
   await page.resize(1440, 860);

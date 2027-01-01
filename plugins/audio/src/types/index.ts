@@ -151,9 +151,9 @@ export const audioManager = defineType({
     _musicFolder: { portType: "state", valueType: text, name: "Music folder", description: "The music folder that is used now, so that pages read the list again when it is another" },
   },
   calls: {
-    makeSpeakerGroup: { name: "Make a speaker group", arguments: { name: nameArgument, members: { valueType: ids, optional: true } }, result: text, forAdministrators: true },
-    makeGlobalPushToTalk: { name: "Make a global push to talk", arguments: { name: nameArgument }, result: text, forAdministrators: true },
-    makePlayer: { name: "Make a player", arguments: { name: nameArgument }, result: text, forAdministrators: true },
+    makeSpeakerGroup: { name: "Create a speaker group", arguments: { name: nameArgument, members: { valueType: ids, optional: true } }, result: text, forAdministrators: true },
+    makeGlobalPushToTalk: { name: "Create a global push to talk", arguments: { name: nameArgument }, result: text, forAdministrators: true },
+    makePlayer: { name: "Create a player", arguments: { name: nameArgument }, result: text, forAdministrators: true },
     upload: { name: "Upload", description: "Gives the ID for a file that is to be sent", arguments: { fileName: { valueType: text }, bytes: { valueType: "number@1" } }, result: text, forAdministrators: true },
     saveFile: { name: "Save a file", description: "Waits for the file that is sent with the ID, and saves it. Gives its source", arguments: { upload: { valueType: text } }, result: text, forAdministrators: true },
     renameFile: { name: "Rename a file", description: "Also in the players that have it. Gives its new source", arguments: { source: { valueType: text }, name: nameArgument }, result: text, forAdministrators: true },

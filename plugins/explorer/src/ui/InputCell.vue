@@ -74,7 +74,7 @@ watch(
       <button v-if="!sendsAtOnce" type="button" :aria-label="`Set ${input.label}`" :disabled="!input.isPresent || draft === undefined || isSending" @click="send">Set</button>
     </span>
     <small v-if="!input.isPresent">not there right now</small>
-    <small v-else-if="input.asked !== undefined" class="asked">asked for {{ askedText }}</small>
+    <small v-else-if="input.asked !== undefined" class="asked">requested: {{ askedText }}</small>
   </div>
   <div v-if="problems.length > 0" class="below"><p v-for="problem in problems" :key="problem" class="problem" role="alert">{{ problem }}</p></div>
 </template>

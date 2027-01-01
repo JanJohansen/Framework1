@@ -14,17 +14,17 @@ onBeforeUnmount(() => window.value?.close());
 </script>
 
 <template>
-  <dialog ref="window" class="card" aria-label="Put back a backup" @close="emit('close')" @click.self="window!.close()">
-    <h2>Put back {{ backup.part === "history" ? "the history" : "everything but history" }} from {{ momentText(backup.ts, "minutes") }}?</h2>
+  <dialog ref="window" class="card" aria-label="Restore a backup" @close="emit('close')" @click.self="window!.close()">
+    <h2>Restore {{ backup.part === "history" ? "the history" : "everything but history" }} from {{ momentText(backup.ts, "minutes") }}?</h2>
     <template v-if="backup.part === 'framework1'">
       <p>Flows, script types, configuration, tags and approved clients become as they were then. What has changed since is lost.</p>
       <p>Browsers and devices that were approved later must be approved again. That can also be this browser, and then you need an administrator code from the computer where F1 runs.</p>
     </template>
     <p v-else>What has been recorded since is lost, except for what plugins can tell F1 again. Nothing else is changed.</p>
-    <p>F1 first saves how it is now as a backup, and then restarts. Flows do not run meanwhile.</p>
+    <p>F1 first makes a backup of the current data, and then restarts. Flows do not run during the restart.</p>
     <footer>
       <button type="button" autofocus @click="window!.close()">Cancel</button>
-      <button type="button" class="primary" @click="emit('restore')">Put back and restart</button>
+      <button type="button" class="primary" @click="emit('restore')">Restore and restart</button>
     </footer>
   </dialog>
 </template>

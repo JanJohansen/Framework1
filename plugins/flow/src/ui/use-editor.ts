@@ -150,9 +150,12 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
   });
 
   const isBusy = ref(false);
+  /** A flow with scripts can take some seconds. */
+  const isDeploying = ref(false);
   /** Asks the flow for something, after the draft has been saved, and tells what went wrong. */
   async function ask(call: string, given: Record<string, unknown> = {}): Promise<boolean> {
     isBusy.value = true;
+    isDeploying.value = call === "deploy";
     notice.value = "";
     try {
       if (!(await save())) return false;
@@ -162,7 +165,7 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
       notice.value = (error as Error).message;
       return false;
     } finally {
-      isBusy.value = false;
+      isBusy.value = isDeploying.value = false;
     }
   }
 
@@ -399,6 +402,7 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
       return isDisabled ? [text, "disabled"].filter(Boolean).join(", ") : text;
     }),
     isBusy,
+    isDeploying,
     notice,
     steps,
     drawing: shown,

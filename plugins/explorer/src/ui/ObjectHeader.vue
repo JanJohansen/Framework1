@@ -15,7 +15,7 @@ const shown = useShownObject();
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="1" /><rect x="15" y="3" width="6" height="6" rx="1" /><rect x="9" y="15" width="6" height="6" rx="1" /><path d="M6 9v3h12V9M12 12v3" /></svg>
       </button>
     </div>
-    <p>{{ [shown.summary, shown.object.online ? "Online" : "Does not answer"].filter(Boolean).join(" · ") }}</p>
+    <p>{{ [shown.summary, shown.object.online ? "Online" : "Offline"].filter(Boolean).join(" · ") }}</p>
     <p v-if="shown.description" class="description">{{ shown.description }}</p>
   </header>
 </template>

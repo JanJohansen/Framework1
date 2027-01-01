@@ -5,7 +5,7 @@
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { momentText } from "@f1/sdk";
-import { Icon, IconButton, useF1, useViewPath, ViewTemplate } from "@f1/sdk/vue";
+import { Icon, IconButton, ProgressText, useF1, useViewPath, ViewTemplate } from "@f1/sdk/vue";
 import type { Card, CardContent } from "../types/layout.ts";
 import { boardOfTarget } from "../types/page-link.ts";
 import { pathOf, placeIn } from "./address.ts";
@@ -254,7 +254,7 @@ onBeforeUnmount(() => {
     </template>
     <div class="board">
       <template v-if="isFull">
-        <span v-if="f1.connection !== 'connected'" class="lost" role="status">No connection to F1. Trying again …</span>
+        <span v-if="f1.connection !== 'connected'" class="lost" role="status">No connection to F1. <ProgressText text="Reconnecting" /></span>
         <button type="button" class="icon back" :class="{ hidden: !showsBack }" aria-label="Show everything again" title="Show everything again (F11)" @click="setFull(false)">
           <Icon name="collapse" />
         </button>
@@ -264,9 +264,9 @@ onBeforeUnmount(() => {
       <div v-if="board?.changedByAgent !== undefined && mayChange && !isEditing && !isFull" class="notice by-agent" role="status">
         <span>An agent changed this dashboard {{ momentText(board.changedByAgent, "minutes") }}.</span>
         <button type="button" @click="decide('keepChange')">Keep it</button>
-        <button type="button" @click="decide('bringBack')">Bring back the one before</button>
+        <button type="button" @click="decide('bringBack')">Restore the previous version</button>
       </div>
-      <p v-if="!isLoaded">Loading …</p>
+      <p v-if="!isLoaded"><ProgressText text="Loading" /></p>
       <p v-else-if="id !== undefined && !board">There is no such dashboard. It may have been removed.</p>
       <template v-else-if="!board">
         <p>{{ boards.first.value === undefined ? (mayEdit ? "There are no dashboards yet. Make the first with “New dashboard” in the list at the left." : "There are no dashboards yet. An administrator can make them.") : "Choose a dashboard in the list." }}</p>

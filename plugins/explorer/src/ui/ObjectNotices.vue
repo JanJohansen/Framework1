@@ -7,6 +7,6 @@ const shown = useShownObject();
 </script>
 
 <template>
-  <ProblemText v-if="!shown.object.online" title="It does not answer">What is seen here is how it was before, and it cannot be controlled.</ProblemText>
+  <ProblemText v-if="!shown.object.online" title="Offline">These are the last known values, and it cannot be controlled.</ProblemText>
   <section v-if="shown.errors.length > 0" aria-label="Errors"><ProblemText :text="shown.errors" /></section>
 </template>

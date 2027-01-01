@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** A question that waits for a person, with its choices. */
 import { ref } from "vue";
-import { tellEditing, useF1 } from "@f1/sdk/vue";
+import { ProgressText, tellEditing, useF1 } from "@f1/sdk/vue";
 import type { AnswerChoice } from "../types/own-types.ts";
 import DetailText from "./DetailText.vue";
 import { useAction } from "./use-action.ts";
@@ -32,6 +32,7 @@ function choose(choice: AnswerChoice) {
     </label>
     <div class="choices">
       <button v-for="(choice, index) in question.choices" :key="choice.value" type="button" :disabled="isBusy" :class="{ primary: commenting ? commenting.value === choice.value : index === 0 }" @click="choose(choice)">{{ commenting?.value === choice.value ? `Send “${choice.name}”` : choice.name }}</button>
+      <ProgressText v-if="isBusy" text="Sending" />
       <button v-if="commenting" type="button" class="quiet" @click="commenting = undefined">Back</button>
     </div>
     <p v-if="problem" role="alert">{{ problem }}</p>

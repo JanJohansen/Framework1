@@ -226,7 +226,7 @@ test("a lamp that is missing after a restart of Home Assistant cannot be switche
   const lamp = await running.followPorts("light.reading_lamp");
   home.goDown();
   home.comeBack({});
-  await lamp.until((object) => (object?.outputs.error?.value as string[])[0] === "Home Assistant has no contact with it");
+  await lamp.until((object) => (object?.outputs.error?.value as string[])[0] === "Home Assistant cannot reach it");
   expect(lamp.data?.inputs).toEqual({});
   home.add("light.reading_lamp", simple);
   await lamp.until(hasInputs(on));

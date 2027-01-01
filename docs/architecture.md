@@ -31,7 +31,7 @@ Three goals drive the design:
 - The Core DB normally runs inside the server process, but can be moved to its own process without changing its interface.
 - The Core DB can record the history of selected states and events. Configurable policies decide how recordings are compacted and deleted as they age.
 - A subscription can ask for history, by time or by number of entries.
-- A plugin can tell what its outputs were before F1 recorded them, and F1 [asks for it](design/core-db.md#earlier-history) by itself.
+- A plugin can tell what its outputs were before F1 recorded them, and F1 [asks for it](design/core-db.md#backfill) by itself.
 - Type names contain a version, and a plugin's own types start with its name: `hue.lamp@1`.
 - A client can be anything that implements the protocol: a browser, a background program, or a device such as an ESP32.
 - As much as possible is a plugin, including the flow editor and the Explorer. A plugin can be developed and tested completely on its own.
@@ -251,7 +251,7 @@ F1 itself defines these types, because it needs them to work:
 | `value-type@1` | A value type |
 | `index@1` | An index object |
 | `link@1` | A [link](design/protocol.md#links) from an output to an input |
-| `client@1` | A connected program or device, with its version and computer. F1 itself is one of them. An administrator [approves, disables and withdraws it](design/protocol.md#who-may-connect) with calls |
+| `client@1` | A connected program or device, with its version and computer. F1 itself is one of them. An administrator [approves, disables and revokes it](design/protocol.md#who-may-connect) with calls |
 | `plugin@1` | A plugin that is used: its version and icon, what is wrong with it, where its UI is, and whether it is [disabled](#disabling-a-plugin) or [missing](design/framework-and-apps.md#states-and-events) |
 | `plugins@1` | The [plugins](design/framework-and-apps.md#plugins-that-are-found) that F1 has found and that are not used, and the calls that look for them and add one. There is one, `f1/plugins` |
 | `app@1` | What the [app](design/framework-and-apps.md#an-app) is called, its icon, and the tag that lists are grouped by. There is one, `f1/app` |
@@ -600,7 +600,7 @@ plugins/            The generic ones, which use nothing in `apps/`
     sdk/            The audio SDK: what other plugins need to record and play in a page
   flow/             Flow engine and flow editor
     sdk/            The flow SDK: what other plugins need to provide nodes
-  admin/            Approve, disable and withdraw clients, and disable plugins
+  admin/            Approve, disable and revoke clients, and disable plugins
   explorer/         Browse all objects, and configure them in the property editor
     sdk/            The Explorer SDK: what other plugins need to provide object UI
   history/          Browse what has been recorded, and choose what is

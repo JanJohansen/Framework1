@@ -82,7 +82,7 @@ export async function startServer(options: ServerOptions): Promise<Server> {
       try {
         replaceSaved(savedFile(options.dataFolder, backup.part), copy);
       } catch (error) {
-        outcome = { problem: `The backup could not be put back, and nothing has been changed. ${error instanceof Error ? error.message : error}` };
+        outcome = { problem: `The backup could not be restored, and nothing has been changed. ${error instanceof Error ? error.message : error}` };
       }
       running = await startParts(options, port, restartWith, outcome);
     });

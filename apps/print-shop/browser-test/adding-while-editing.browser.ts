@@ -21,7 +21,7 @@ test("a plugin that is added while the page is being edited gets the SDKs, and s
   const write = (text: string) => writePlugin(`${shop.dataFolder}/plugins`, "stock", { "f1-plugin.json": JSON.stringify({ name: "stock", title: "Stock", version: "1.0.0", f1: 1, ui: "index.ts" }), "View.vue": view(text) });
   await write("Sheets");
   await page.click("nav a", "Admin");
-  await page.click("button", "Look again");
+  await page.click("button", "Scan again");
   await page.click('[aria-label="Add Stock"]');
   await page.click("dialog button.primary", "Add");
   await page.click("nav a", "Stock");

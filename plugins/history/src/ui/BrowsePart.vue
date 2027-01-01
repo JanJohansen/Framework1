@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** The browser: which time is seen, the outputs with what they were, the drawing, and the log. The period and the outputs come from the web address. */
-import { Icon } from "@f1/sdk/vue";
+import { Icon, ProgressText } from "@f1/sdk/vue";
 import { computed, ref, watch } from "vue";
 import { addressOfOutput, momentText, periodText } from "@f1/sdk";
 import { type BrowsePlace, type OutputPlace } from "./address.ts";
@@ -59,10 +59,10 @@ const names = Object.entries(namedLengths).map(([name, length]) => ({ name: name
   <div class="browse">
     <!-- Without a drawing there is no time to choose. -->
     <div v-if="place.shown.length > 0" class="controls">
-      <div role="group" aria-label="How much">
+      <div role="group" aria-label="Range">
         <button v-for="{ name, length } in names" :key="name" type="button" :aria-pressed="place.period.length === length" @click="setLength(length)">{{ name }}</button>
       </div>
-      <div role="group" aria-label="When">
+      <div role="group" aria-label="Navigate in time">
         <button type="button" aria-label="Back" title="Back" @click="setPeriod(moved(place.period, -1, now))"><Icon name="back" /></button>
         <button type="button" aria-label="Forward" title="Forward" :disabled="place.period.to === undefined" @click="setPeriod(moved(place.period, 1, now))"><Icon name="forward" /></button>
         <button type="button" :aria-pressed="place.period.to === undefined" @click="setPeriod({ length: place.period.length })">Now</button>
@@ -92,6 +92,7 @@ const names = Object.entries(namedLengths).map(([name, length]) => ({ name: name
         </li>
       </ul>
       <div class="card drawn" :aria-busy="isLoading">
+        <ProgressText v-if="isLoading" class="loading" text="Loading" />
         <HistoryDrawing
           v-model:pointed="pointed"
           :lanes="lanes"

@@ -45,7 +45,7 @@ function save() {
       </select>
     </label>
     <fieldset>
-      <legend>It always shows</legend>
+      <legend>Period</legend>
       <label><input v-model="period" type="radio" name="period" value="last" /> {{ last.charAt(0).toUpperCase() + last.slice(1) }}</label>
       <label><input v-model="period" type="radio" name="period" value="exact" /> {{ periodText(end - seen.period.length, end) }}</label>
     </fieldset>

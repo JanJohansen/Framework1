@@ -104,7 +104,7 @@ test("all of its options can be seen and used in the width of a tablet", async (
 });
 
 test("a program can be opened to show what is inside it, and an object inside can be selected", async () => {
-  await page.click("button", "Show what is inside");
+  await page.click("button", "Expand all");
   await page.waitFor("main svg", "test-administrator/desk");
   await page.waitFor("main svg", "test-administrator/hub");
   expect(await page.evaluate(`[...document.querySelectorAll("main svg .item text")].map((item) => [item.textContent, Number(item.getAttribute("x"))]).filter(([id]) => id.startsWith("test-administrator/")).map(([id], index, all) => id + (all[index][1] > all[0][1] ? " inside" : ""))`)).toEqual([

@@ -27,7 +27,7 @@ export async function* readAhead<Item>(make: (signal: AbortSignal) => AsyncItera
       await new Promise<void>((resolve) => (wake = resolve));
     }
   } finally {
-    left.abort(new Error("Nobody listens"));
+    left.abort(new Error("Nothing receives the audio"));
     await reading;
   }
 }

@@ -77,7 +77,7 @@ function outputLine(name: string, given: unknown, output: LiveObject["outputs"][
   const type = valueTypeText(port?.valueType);
   if (port?.portType === "stream") return lineOf(name, port, `stream of ${type}`);
   if (port?.portType === "event") return lineOf(name, port, port.valueType === undefined ? "event" : `event with ${type}`);
-  if (output?.value === undefined || output.value === null) return lineOf(output?.onDemand ? `${name} is worked out only while somebody follows it` : `${name} is not known`, port, type);
+  if (output?.value === undefined || output.value === null) return lineOf(output?.onDemand ? `${name} is computed only while somebody subscribes to it` : `${name} is not known`, port, type);
   return lineOf(`${name} = ${valueForAgent(output.value, port?.valueType)}${output.ts === undefined ? "" : `, since ${momentText(output.ts)}`}`, port, type);
 }
 

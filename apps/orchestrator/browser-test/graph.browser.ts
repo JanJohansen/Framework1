@@ -42,7 +42,7 @@ test("the graph has the person and every agent, with what they do", async () => 
   await page.waitFor("main .node", "Free");
   expect(await page.evaluate("document.querySelectorAll('main .graph line').length")).toBe(5);
   await page.type("main .ask textarea", "Say hello");
-  await page.click("main .ask button", "Ask the team");
+  await page.click("main .ask button", "Send request");
   await page.waitFor("main .node.waiting", "Task 1 Say hello");
   await page.waitFor("main .node.waiting", "1 thing waits");
 });
@@ -104,7 +104,7 @@ test("one button in the overview stops all teams, and says which one is stopped"
   await page.waitFor("main .agents button:disabled", "Stop all teams");
   await page.click("main .agents [role='status'] .link", "Open it");
   await page.waitFor("main .notice", "The team is stopped");
-  await page.click("main h2 button", "Go on");
+  await page.click("main h2 button", "Resume");
   await page.waitFor("main h2 button", "Stop all");
 });
 
@@ -121,12 +121,12 @@ test("a task that a person lets go on says that it waits for its turn", async ()
   const add = (title: string) => administrator.call("orchestrator/team-1:calls.addTask", { title, description: "It", ready: true });
   await add("Count words");
   await page.goTo(`${app.address}/#/orchestrator/teams/team-1/task-2`);
-  await page.waitFor("main .job .question button", "Go on");
+  await page.waitFor("main .job .question button", "Resume");
   await add("Count lines");
   await page.waitFor("main section[aria-label='In development'] .task", "3 Count lines");
-  await page.click("main .job .question button", "Go on");
-  await page.click("main .job .question button", "Send “Go on”");
-  await page.waitFor("main .job [role='status']", "It waits for its turn");
-  await page.waitFor("main .task.selected", "waits for its turn");
+  await page.click("main .job .question button", "Resume");
+  await page.click("main .job .question button", "Send “Resume”");
+  await page.waitFor("main .job [role='status']", "Queued");
+  await page.waitFor("main .task.selected", ", queued");
   finish();
 });

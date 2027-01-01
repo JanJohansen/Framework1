@@ -6,10 +6,9 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 ## Next
 
-The owner chose these two to be built next, 2027-01-01, in this order:
+The owner chose this to be built next, 2027-01-01. Before it, the owner is asked whether the [guide to agents and teams](14.1-the-orchestrator/tickets/30-a-guide-to-agents-and-teams.md) is written first, which is suggested, since the walk through Agents 1 needs it.
 
-1. [Progress and words everywhere](15.1-the-new-ui/tickets/20-progress-and-words-everywhere.md), which is agreed.
-2. [A full disk](8.3-docker/tickets/08-a-full-disk.md), which F1 is to say plainly.
+1. [A full disk](8.3-docker/tickets/08-a-full-disk.md), which F1 is to say plainly.
 
 The owner wants to prioritize before anything else is built. These have no order until then, and what is under [Later](#later) can be chosen too:
 
@@ -23,13 +22,12 @@ What is built and waits for the owner. A line is removed when the owner has conf
 
 | # | Where | What to try | Tickets |
 | --- | --- | --- | --- |
-| 2 | Agents 1 | Hold the button for talking at an agent, and hear a long answer. In Danish, with Edda installed on the page Speech. | [16.2](16.2-speech/spec.md): 07, 09, 14, 15, 17 |
-| 4 | Agents 1 | A walk through all of it with the assistant, which the owner asked for, 2027-01-01, to get the big picture. Then a team is edited in the graph | [14.1: 18](14.1-the-orchestrator/tickets/18-the-graph-as-an-editor.md) |
+| 2 | Agents 1 | Hold the button for talking at an agent, and hear a long answer. In Danish, with Edda installed on the page Speech. The owner does it later, 2027-01-01. | [16.2](16.2-speech/spec.md): 07, 09, 14, 15, 17 |
+| 4 | Agents 1 | A walk through all of it with the assistant, which the owner asked for, 2027-01-01, to get the big picture. The [guide](14.1-the-orchestrator/tickets/30-a-guide-to-agents-and-teams.md) is made for it. Then a team is edited in the graph | [14.1: 18](14.1-the-orchestrator/tickets/18-the-graph-as-an-editor.md) |
 | 5 | Agents 1 | In the same walk: the limit of agents, and a command that F1 runs in the new folder of a task before the agent begins, such as `bun install` | [14.1](14.1-the-orchestrator/spec.md): 25, 26, 27 |
-| 9 | Agents 1 | The switch Read aloud is fine, 2027-01-01. What is left is the order of the models: on the page Speech, tab Models, below the models under Settings, are the lists “Models that speak” and “Models that hear”. Change them, and then read aloud while the graphics card is full: the next model in the list speaks, and the page says why | [16.2: 20](16.2-speech/tickets/20-what-the-owner-found-with-agents.md) |
-| 10 | Home 1 | TeamSpeak is connected on the PC and on the server with the new version, 2027-01-01. What is left is seen by itself: if the server shuts F1 out again, the log has “has shut F1 out for a while” once, and F1 connects by itself when the time has passed | [8.6: 06](8.6-teamspeak/tickets/06-the-server-shuts-f1-out.md) |
-| 11 | PC | Update F1 on the PC twice, since the first update is still carried out by the old version. In the second, the tab Log has no line about `.env` | [9.1: 09](9.1-updating/tickets/09-no-error-that-is-none.md) |
-| 12 | Agents 1 | Use speech after a restart, so that a model is loaded. The tab Log in Admin has no lines “Loading weights”, and only what has failed is marked `stderr` | [16.2: 21](16.2-speech/tickets/21-no-error-that-is-none-in-the-log.md) |
+| 9 | Agents 1 | The order of the models can be changed, as the owner confirmed 2027-01-01. What is left is which one is used: read aloud while the graphics card is full. The next model in the list “Text to speech models” then speaks, and the page says why. The owner does it later | [16.2: 20](16.2-speech/tickets/20-what-the-owner-found-with-agents.md) |
+| 10 | Home 1 | TeamSpeak is connected on the PC and on the server with the new version, 2027-01-01. What is left is seen by itself: if the server bans F1 again, the log has “has banned F1 for a while” once, which was “has shut F1 out for a while” before version 2027-01-02, and F1 connects by itself when the time has passed | [8.6: 06](8.6-teamspeak/tickets/06-the-server-shuts-f1-out.md) |
+| 13 | Home 1 and Agents 1 | The new wording on all pages: History has the tab Retention, an object without contact is “Offline”, and a task shows Description, Changes and Comments. Say which terms are still unclear | [15.1: 20](15.1-the-new-ui/tickets/20-progress-and-words-everywhere.md) |
 
 Nothing is to be done about these, which are seen by themselves: F1 starts when the server is restarted, stops in time, and only offers a version that can be downloaded, and the certificate is renewed ([8.3](8.3-docker/spec.md#tickets): 02, 03, 09, 10). The computer has not [frozen](13.1-the-framework-and-apps/tickets/18-the-computer-freezes.md) again while tests run.
 
@@ -100,7 +98,7 @@ The owner wants these later. Their order is not decided. Everything that is put 
 | 5 | [Card types from plugins](../docs/design/card-types.md), part 10.4. The design is agreed, 2026-12-30. Put off by the owner, 2026-12-27 | The owner wants it |
 | 6 | Scripts that decide what a [page that fills itself](10.2-pages-that-fill-themselves/spec.md) shows | It is seen what its choices cannot do |
 | 7 | More types of cards for dashboards, such as pictures, and a gauge as a block in flows | The owner chooses which |
-| 8 | [Plugins from outside this repo](../docs/architecture.md#developing-and-deploying-plugins-separately): updating them, and the fallback with the plugin's own Vue. Agreed in the architecture, and put off by the specs of 4.1 and 5.1. The description file and finding plugins in a folder are in [part 13.1](13.1-the-framework-and-apps/spec.md) | Somebody makes a plugin outside this repo |
+| 8 | [Plugins from outside this repo](../docs/architecture.md#developing-and-deploying-plugins-separately): updating them, and the fallback with the plugin's own Vue. Agreed in the architecture, and put off by the specs of 4.1 and 5.1. The manifest and finding plugins in a folder are in [part 13.1](13.1-the-framework-and-apps/spec.md) | Somebody makes a plugin outside this repo |
 | 10 | Subflows: a flow that is used as a node in other flows, also as a type that is made once and reused in many places, as [script types](../docs/design/script-types.md) are. The owner asked for it, 2026-12-27 | A design discussion |
 | 11 | Choosing what [agents](../docs/design/mcp.md#what-leaves-the-home) do not see, such as a plugin with names of people. It is a list that an administrator chooses, empty from the start, as the owner agreed 2026-12-30 | The owner wants to hold something back |
 | 12 | Notifications on a phone where F1 is not open, through web push or the app of Home Assistant. The owner finds it interesting, 2026-12-28 | Notifications |
@@ -127,6 +125,7 @@ The owner wants these later. Their order is not decided. Everything that is put 
 | 27 | [A fence](../docs/research/fencing-agents.md) held by the operating system around the commands of agents. The design is prepared for it, as the owner decided 2026-12-29 | Agents are to run commands without asking |
 | 38 | A generic access control: who may read, change and call what, for every port and object, and not only calls for administrators. Today, every approved client can read all states and events, also the [log of F1](9.1-updating/tickets/06-the-log.md). The owner asked for it, 2027-01-01 | A design discussion, which builds on the [roles](../docs/design/roles.md) |
 | 39 | [TinyASR](https://www.marktechpost.com/2026/12/29/telegram-tinyasr-apache-2-on-device-speech-recognition/) of Telegram as a model that hears: about 35 MB, without a graphics card, in 75 languages. It turns speech into text, and cannot read aloud. The owner wants to try it, 2027-01-01 | Research: whether it knows Danish, how it compares with Parakeet and Edda, its licence, which the sources disagree about, and how it runs on Windows |
+| 40 | User documentation for every part of F1, such as flows, dashboards, history and speech: how it is set up and used, step by step. The owner asked for it, 2027-01-01. The [guide to agents and teams](14.1-the-orchestrator/tickets/30-a-guide-to-agents-and-teams.md) is the first, and the others follow its form | The owner has tried the first |
 
 Small things that can be done at any time:
 
@@ -145,7 +144,7 @@ Small things that can be done at any time:
 - The log of a script from before it was selected
 - Compressing the files of the page on their way to the browser. The code editor is 12 MB, and would be 2.8 MB. It matters only on a slow network, since the browser keeps them
 - A way for a type to say that a text cannot be empty, such as an address in the configuration. The Explorer then refuses it
-- Recording policies that users add themselves, such as one that keeps everything for ever. Each is made for a type of value, and can only be chosen where it fits, as the owner agreed 2026-12-26. Until then, the ages of the three can be changed. It needs a call that makes the object, and a place in the Explorer
+- Retention policies that users add themselves, such as one that keeps everything for ever. Each is made for a type of value, and can only be chosen where it fits, as the owner agreed 2026-12-26. Until then, the ages of the three can be changed. It needs a call that makes the object, and a place in the Explorer
 
 ## Open questions
 

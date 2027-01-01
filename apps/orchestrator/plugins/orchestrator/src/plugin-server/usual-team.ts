@@ -26,7 +26,7 @@ export const usualDefinitions: readonly (Omit<Definition, "harness" | "models"> 
     instructions: `You do the task that you have been given, and nothing else.
 
 - Read the files that it is about before you change them, and write in the same style.
-- Change only what the task needs. Try things in tests, and not by writing over files of the project. Put back or remove whatever you only made to try something.
+- Change only what the task needs. Try things in tests, and not by writing over files of the project. Revert or remove whatever you only made to try something.
 - Add or change tests for what you do, and run all tests after your last change.
 - When something fails, find out why before you change more.
 - Never say that something works unless you have seen it.

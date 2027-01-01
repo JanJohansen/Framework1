@@ -32,15 +32,15 @@ export const boardType = defineType({
 export const boardsType = defineType({
   name: "dashboard.dashboards@1",
   isSystem: true,
-  description: "Makes dashboards, and keeps the tree in which the user has organised them",
+  description: "Creates dashboards, and keeps the tree that the user has organised them in",
   outputs: {
     tree: { portType: "state", valueType: "json@1", name: "Tree of dashboards", description: "The folders with the dashboards in them" },
     made: { portType: "state", valueType: "number@1", name: "Dashboards made", description: "How many have ever been made. The number of one that is removed is not used again" },
   },
   calls: {
     create: {
-      name: "Make a dashboard",
-      description: "Makes a dashboard, and returns its ID. It is empty without a layout",
+      name: "Create a dashboard",
+      description: "Creates a dashboard, and returns its ID. It is empty without a layout",
       arguments: { name: nameArgument, layout: { valueType: "json@1", description: layoutDescription, optional: true }, inside: insideFolder },
       result: "string@1",
       forAdministrators: true,
@@ -91,7 +91,7 @@ export async function startBoards(f1: Client): Promise<Boards> {
       onCall: {
         save: ({ layout: given, basedOn }) => save(readLayout(given), { basedOn }),
         bringBack() {
-          if (!byAgent?.before) throw new F1Error("conflict", "There is nothing to bring back");
+          if (!byAgent?.before) throw new F1Error("conflict", "There is no previous version to restore");
           save(byAgent.before, {});
         },
         keepChange() {

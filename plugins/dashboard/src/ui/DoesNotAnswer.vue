@@ -12,7 +12,7 @@ const emit = defineEmits<{ open: [] }>();
     <span class="triangle"><Icon name="warning" /></span>
     <span class="about">
       <strong class="name">{{ name }}</strong>
-      <span class="problem">Does not answer</span>
+      <span class="problem">Offline</span>
       <small v-if="lastSeen !== undefined">Last seen {{ momentText(lastSeen, "minutes") }}</small>
     </span>
   </component>

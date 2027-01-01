@@ -87,7 +87,7 @@ test("what was asked for is said for as long as the object has not done it", asy
   await page.waitFor(".object .port .out", "20");
   expect(await page.evaluate(`document.querySelector(".object .asked")`)).toBeNull();
   await owner.patch("test-administrator/fan", { inputs: { speed: { value: 70 } } });
-  await page.waitFor(".object .asked", "asked for 70 %");
+  await page.waitFor(".object .asked", "requested: 70 %");
   await page.waitFor(".object .port .out", "20");
   fan.patch({ outputs: { speed: { value: 70 } } } as never);
   await page.waitUntilGone(".object .asked");

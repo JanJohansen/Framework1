@@ -2,7 +2,7 @@
 /** Where the owner lets in new devices, and decides what the others and the plugins may do, and handles backups. Everyone else can only read it. */
 import { computed, ref } from "vue";
 import { AdminPartTemplate } from "@f1/admin-sdk";
-import { provideTemplateInside, TabsControl, useFills, useViewPath, ViewTemplate } from "@f1/sdk/vue";
+import { ProgressText, provideTemplateInside, TabsControl, useFills, useViewPath, ViewTemplate } from "@f1/sdk/vue";
 import AdminPart from "./AdminPart.vue";
 import AvailablePlugins from "./AvailablePlugins.vue";
 import BackupPart from "./BackupPart.vue";
@@ -39,7 +39,7 @@ const open = computed(() => tabs.value.find(({ value }) => value === path)?.valu
     <template #toolbar>
       <TabsControl :model-value="open" label="Parts of Admin" :tabs="tabs" @update:model-value="(value) => changePath(value)" />
     </template>
-    <p v-if="!isLoaded">Loading …</p>
+    <p v-if="!isLoaded"><ProgressText text="Loading" /></p>
     <template v-else>
       <p v-if="!isAdministrator && open !== 'log'" class="notice">This browser is not an administrator, so nothing can be changed here. An administrator can make it one, in the list of clients.</p>
       <RunningVersion v-if="open === 'version'" shows-version :can-change="canChange" />

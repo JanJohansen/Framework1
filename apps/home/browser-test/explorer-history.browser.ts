@@ -223,7 +223,7 @@ test("the history is deleted after a question, and what holds now is kept", asyn
 
 test("the window leads to the policy, whose ages are changed as any other configuration", async () => {
   await open("Temperature");
-  await page.click("dialog button", "Change it for everything");
+  await page.click("dialog button", "Change the retention policy");
   await page.waitFor(".object h2", "Numbers");
   await page.waitUntilGone("dialog");
   await openTab(page, "Configuration");
@@ -243,7 +243,7 @@ test("a link opens the output in the History plugin with the same period, and th
   await page.waitUntil("the address", `decodeURIComponent(location.hash).endsWith(":history:temperature:hour")`);
   await page.click("dialog button", "Open in History");
   await page.waitFor(".outputs .reading", "°C");
-  expect(await page.evaluate(`document.querySelector('[aria-label="How much"] [aria-pressed=true]').textContent`)).toBe("Hour");
+  expect(await page.evaluate(`document.querySelector('[aria-label="Range"] [aria-pressed=true]').textContent`)).toBe("Hour");
   await page.goBack();
   await page.waitFor("dialog h2", "Temperature");
 });

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** The form of a project, or of a new one. */
 import { computed, ref, watch } from "vue";
-import { tellEditing, useF1, useViewPath } from "@f1/sdk/vue";
+import { ProgressText, tellEditing, useF1, useViewPath } from "@f1/sdk/vue";
 import { useAction } from "./use-action.ts";
 import { keyOf } from "./use-agents.ts";
 import type { ShownProject } from "./use-projects.ts";
@@ -72,12 +72,13 @@ const remove = () => run(async () => {
         <label v-if="given.ownFolders">Command for each new folder<input v-model="given.newFolderCommand" class="commands" maxlength="1000" spellcheck="false" placeholder="bun install" /><small>F1 runs it before the agent begins, for what is not in Git, such as packages. What it makes must be in <code>.gitignore</code>, since everything else in the folder is put in Git with the work of the agent.</small></label>
       </template>
       <div v-if="notInGit" class="not-in-git">
-        <p>{{ notInGit.count === 1 ? "This file is" : `These ${notInGit.count} files are` }} not in Git yet. Agents only get what is in Git. Look for what must not be there, such as passwords, or folders with packages. Name those in a file <code>.gitignore</code>, or remove them.</p>
+        <p>{{ notInGit.count === 1 ? "This file is" : `These ${notInGit.count} files are` }} not in Git yet. Agents only get what is in Git. Check for files that must not be committed, such as passwords, or folders with packages. List those in <code>.gitignore</code>, or remove them.</p>
         <ul class="files"><li v-for="file of notInGit.files" :key="file"><code>{{ file }}</code></li><li v-if="notInGit.count > notInGit.files.length">and {{ notInGit.count - notInGit.files.length }} more</li></ul>
       </div>
       <p v-if="problem" role="alert">{{ problem }}</p>
       <div class="buttons">
-        <button class="primary" :disabled="isBusy || !isChanged">{{ project ? "Save" : notInGit ? "Put them in Git, and make the project" : "Make the project" }}</button>
+        <ProgressText v-if="isBusy" :text="project ? 'Saving' : 'Creating'" />
+        <button class="primary" :disabled="isBusy || !isChanged">{{ project ? "Save" : notInGit ? "Add them to Git, and create the project" : "Create project" }}</button>
         <button v-if="project" type="button" class="danger" title="The folder stays as it is" :disabled="isBusy" @click="remove">Remove</button>
       </div>
     </form>

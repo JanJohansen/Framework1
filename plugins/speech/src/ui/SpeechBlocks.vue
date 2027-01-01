@@ -23,5 +23,5 @@ async function makeSpeechToText() {
 
 <template>
   <NewNodeTemplate title="Text to speech" description="Says the texts that it is given, with the voice that you choose" category="Audio" :picture="speechPath" :make="makeTextToSpeech" />
-  <NewNodeTemplate title="Speech to text" description="Writes what is said in the sound that it is given" category="Audio" :picture="microphonePath" :make="makeSpeechToText" />
+  <NewNodeTemplate title="Speech to text" description="Transcribes the audio that it receives" category="Audio" :picture="microphonePath" :make="makeSpeechToText" />
 </template>

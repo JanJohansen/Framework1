@@ -2,7 +2,7 @@
 /** The main frame of F1: the top bar, the navigation, the view that is open, and the footer. It works also if every plugin fails. An app can have another one, so this one also knows only what `usePage` gives. */
 import { computed, provide, ref, shallowReactive, useTemplateRef, watch, watchEffect, watchPostEffect, type Component } from "vue";
 import { appFrom } from "@f1/sdk";
-import { Icon, LevelSign, NavigationTemplate, PluginPart, provideTemplateInside, StatusTemplate, ToolTemplate, useF1, usePage, ViewTemplate, type PluginOnPage, type PluginPartName } from "@f1/sdk/vue";
+import { Icon, LevelSign, NavigationTemplate, PluginPart, ProgressText, provideTemplateInside, StatusTemplate, ToolTemplate, useF1, usePage, ViewTemplate, type PluginOnPage, type PluginPartName } from "@f1/sdk/vue";
 import { useRemembered } from "../remembered.ts";
 import AppLogo from "./AppLogo.vue";
 import BrowserHider from "./BrowserHider.vue";
@@ -101,12 +101,12 @@ watchEffect(() => (document.title = shownTitle.value === undefined ? app.title :
     </nav>
     <main>
       <p v-if="page.problem" class="notice" role="alert">{{ app.title }} does not look as it should. {{ page.problem }}</p>
-      <p v-if="page.needsReload" class="notice" role="status">There is a new version of {{ app.title }}. Save what you are editing, and then load the page again. <button type="button" class="primary" @click="page.reload">Load it again</button></p>
+      <p v-if="page.needsReload" class="notice" role="status">There is a new version of {{ app.title }}. Save what you are editing, and then reload the page. <button type="button" class="primary" @click="page.reload">Reload</button></p>
       <p v-else-if="outdated.length > 0" class="notice" role="status">There is a new version of {{ outdated.join(" and ") }}. Reload the page to use it.</p>
       <div v-if="shown" class="shown">
         <PluginPart :key="shown.name" :plugin="shown.name" part="view" />
       </div>
-      <p v-else-if="!page.isLoaded" class="nothing">Loading …</p>
+      <p v-else-if="!page.isLoaded" class="nothing"><ProgressText text="Loading" /></p>
       <p v-else-if="sorted.length === 0" class="nothing">No installed plugin has anything to show.</p>
       <p v-else-if="refused" class="nothing">{{ refused.title }} is only for administrators. Another administrator can make this browser one, under Admin.</p>
       <p v-else class="nothing">There is no view called “{{ current }}” right now. Its plugin may be disabled. Choose another one in the navigation.</p>

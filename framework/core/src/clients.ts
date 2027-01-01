@@ -100,9 +100,9 @@ const clientType = {
   definition: {
     outputs: {
       waiting: { portType: "state", valueType: "boolean@1", description: "Whether the client waits for a user to approve it" },
-      refused: { portType: "state", valueType: "boolean@1", description: "Whether an administrator has refused to let the client in. It still waits then, and nobody is asked about it. It is missing for all others" },
+      refused: { portType: "state", valueType: "boolean@1", description: "Whether an administrator has refused the client. It then keeps waiting, and no approval is requested. Missing for all others" },
       administrator: { portType: "state", valueType: "boolean@1", description: "Whether the client may approve others and decide what they may do" },
-      disabled: { portType: "state", valueType: "boolean@1", description: "Whether an administrator has shut the client out for now" },
+      disabled: { portType: "state", valueType: "boolean@1", description: "Whether an administrator has disabled the client" },
       connections: { portType: "state", valueType: "number@1", description: "How many connections the client has now" },
       lastConnected: { portType: "state", valueType: "date-time@1", description: "When the client last connected or disconnected" },
       networkAddress: { portType: "state", valueType: "string@1", description: "The address on the network that the client last connected from" },
@@ -115,7 +115,7 @@ const clientType = {
       _subscriptions: {
         portType: "state",
         valueType: { type: "list@1", items: "string@1" },
-        description: "The addresses that the client subscribes to, queries included. F1 computes it only while somebody follows it",
+        description: "The addresses that the client subscribes to, queries included. F1 computes it only while somebody subscribes to it",
       },
       _requests: {
         portType: "state",
@@ -131,7 +131,7 @@ const clientType = {
             to: { type: "record@1", fields: { messages: "number@1", bytes: "number@1" } },
           },
         },
-        description: "Messages and bytes per second, from the client and to it. Counted only while somebody follows it",
+        description: "Messages and bytes per second, from the client and to it. Counted only while somebody subscribes to it",
       },
     },
   },
@@ -277,10 +277,10 @@ export function createClients<Connection>(options: ClientsOptions<Connection>): 
   const calls: OwnCalls = {
     approve: {
       definition: {
-        description: "Lets in a client that waits",
+        description: "Approves a client that waits for approval",
         arguments: {
           administrator: { valueType: "boolean@1", optional: true, description: "Whether it also becomes an administrator" },
-          name: { valueType: nameType, optional: true, description: "What people call it, such as Tablet by the door" },
+          name: { valueType: nameType, optional: true, description: "Display name, such as Tablet by the door" },
         },
       },
       async carryOut(name, { administrator = false, name: givenName }) {
@@ -292,7 +292,7 @@ export function createClients<Connection>(options: ClientsOptions<Connection>): 
     },
     setRefused: {
       definition: {
-        description: "Refuses a client that waits, also each time it comes back. With \"false\", it may ask again",
+        description: "Refuses a client that waits, also each time it connects again. With \"false\", it may ask again",
         arguments: { value: { valueType: "boolean@1" } },
       },
       async carryOut(name, { value }) {
@@ -314,7 +314,7 @@ export function createClients<Connection>(options: ClientsOptions<Connection>): 
     },
     rename: {
       definition: {
-        description: "Gives the client another name for people. Its ID stays, and so does its approval. An empty name takes the name away",
+        description: "Changes the display name of the client. Its ID and its approval stay. An empty name removes the display name",
         arguments: { name: { valueType: nameType, description: "Such as Tablet by the door" } },
       },
       async carryOut(name, { name: givenName }) {
@@ -335,7 +335,7 @@ export function createClients<Connection>(options: ClientsOptions<Connection>): 
     },
     setDisabled: {
       definition: {
-        description: "Shuts the client out until it is enabled again. It keeps its approval",
+        description: "Disables the client until it is enabled again. It keeps its approval",
         arguments: { value: { valueType: "boolean@1" } },
       },
       async carryOut(name, { value }) {
@@ -352,7 +352,7 @@ export function createClients<Connection>(options: ClientsOptions<Connection>): 
       },
     },
     withdraw: {
-      definition: { description: "Disconnects the client and forgets it, so that it must ask for approval as a new one" },
+      definition: { description: "Revokes the approval: disconnects and removes the client, which must then be approved as a new one" },
       async carryOut(name) {
         await requireApproved(name);
         await requireAnotherAdministrator(name);

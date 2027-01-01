@@ -48,7 +48,7 @@ export default async function followSteps({ page, home, owner, takePicture }: Pi
   await page.resize(1400, 900);
   await takeAll("");
   await page.goTo(address("models"));
-  await page.waitFor('[aria-label="Models that hear"] li');
+  await page.waitFor('[aria-label="Speech to text models"] li');
   await page.evaluate(`document.querySelector('[aria-label="Settings"]').scrollIntoView()`);
   await page.standStill();
   await takePicture("speech-settings");

@@ -23,6 +23,12 @@ F1 is a technical tool, and its users are developers and administrators first. T
 | Removing noise | The noise is being removed |
 | Failed | It did not work |
 | Sending, saving, connecting, installing | Any longer form of them |
+| Create, restore, restart, resume | Make, put back, start again, go on |
+| Deploy the draft | Let what is drawn run |
+| Current size, expected size | Takes now, in the end |
+| Subscribes to it, receives the audio | Follows it, listens |
+| Offline | Does not answer |
+| Description, changes, comments, assigned to | What is wanted, what it changes, what has been said about it, has it |
 
 ## How it is written
 
@@ -33,6 +39,6 @@ F1 is a technical tool, and its users are developers and administrators first. T
 - **An error says what went wrong and what to do about it,** and keeps the text of the other program when it helps.
 - **Help is one short sentence,** and only where the label is not enough.
 
-## What is left
+## What checks it
 
-The words of speech and of the view of an agent follow this. The rest of F1 has not been gone through.
+`tools/test/ui-texts.test.ts` fails when a component writes "Loading …" or the like by itself instead of with `ProgressText`, or when a text uses a term that has been replaced. Add a term to its list when one is replaced. All pages have been gone through, 2027-01-01.

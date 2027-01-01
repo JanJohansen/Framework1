@@ -36,7 +36,7 @@ export interface ApprovalScreen {
   isRefused: boolean;
   /** Tries an administrator code, and fails with a text for the user when it is wrong. When it is right, the page goes on by itself. */
   enterAdministratorCode: EnterAdministratorCode;
-  /** What people call the app. */
+  /** Display name of the app. */
   title: string;
 }
 

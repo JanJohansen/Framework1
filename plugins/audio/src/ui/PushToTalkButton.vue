@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** What `PushToTalkButton` of the SDK shows: a button that does something for as long as it is held, with the mouse, a finger, or the space bar. */
 import { computed, onBeforeUnmount } from "vue";
-import { Icon } from "@f1/sdk/vue";
+import { Icon, ProgressText } from "@f1/sdk/vue";
 import { microphonePath } from "./drawings.ts";
 
 const { isOpening = false, isTalking = false, loudness = 0, isDisabled = false } = defineProps<{ isOpening?: boolean; isTalking?: boolean; loudness?: number; isDisabled?: boolean }>();
@@ -41,7 +41,7 @@ onBeforeUnmount(end);
     @pointerdown="press" @pointerup="end" @pointercancel="end" @lostpointercapture="end" @contextmenu.prevent
     @keydown.space.prevent="pressKey" @keyup.space.prevent="end" @blur="isByKey && end()"
   >
-    <Icon :path="microphonePath" />{{ isTalking ? "Talking" : isOpening ? "Opening …" : "Push to talk" }}
+    <Icon :path="microphonePath" /><ProgressText v-if="isOpening && !isTalking" text="Opening" /><template v-else>{{ isTalking ? "Talking" : "Push to talk" }}</template>
   </button>
 </template>
 

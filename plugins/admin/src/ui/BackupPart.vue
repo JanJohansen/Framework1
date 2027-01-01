@@ -2,7 +2,7 @@
 /** The backups of what F1 has saved: which there are, how many are kept, and for an administrator, downloading, uploading and putting one back. */
 import { computed, ref, shallowRef } from "vue";
 import { momentText, sizeText } from "@f1/sdk";
-import { ConfigurationEditor, IconButton } from "@f1/sdk/vue";
+import { ConfigurationEditor, IconButton, ProgressText } from "@f1/sdk/vue";
 import { partText, reasonText, type ShownBackup } from "./backups.ts";
 import RestoreDialog from "./RestoreDialog.vue";
 import { useBackups } from "./use-backups.ts";
@@ -39,16 +39,16 @@ function putBack() {
         Each night at 03:00, by the clock of the computer where F1 runs, F1 copies everything but history: flows, script types, approved clients, configuration and tags. The
         settings of the plugins are in it too, such as passwords and access tokens.
       </p>
-      <p>The backups are in <code>{{ status.folder }}</code> on that computer. Keep them where others cannot read them, since they have your secrets in them.</p>
+      <p>The backups are in <code>{{ status.folder }}</code> on that computer. Keep them where others cannot read them, since they contain your secrets.</p>
       <p v-for="problem in status.problems" :key="problem" class="problem" role="alert">{{ problem }}</p>
       <p v-if="failure" class="problem" role="alert">{{ failure }}</p>
-      <p v-if="status.isRestoring" role="status">A backup is being put back. F1 restarts in a moment.</p>
-      <p v-else-if="status.restored" role="status">{{ partText(status.restored) }} was put back from {{ momentText(status.restored.ts, "minutes") }}.</p>
+      <p v-if="status.isRestoring"><ProgressText text="Restoring" /> F1 restarts when it is done.</p>
+      <p v-else-if="status.restored" role="status">{{ partText(status.restored) }} was restored from {{ momentText(status.restored.ts, "minutes") }}.</p>
       <div class="actions">
-        <button type="button" :disabled="!canChange" title="Downloads a copy of how it is now" @click="downloadCopy('framework1')">Download now</button>
+        <button type="button" :disabled="!canChange" title="Downloads a copy of the current data" @click="downloadCopy('framework1')">Download now</button>
         <button type="button" :disabled="!canChange" title="Downloads a copy of what has been recorded until now. It can be large" @click="downloadCopy('history')">Download history now</button>
         <label class="upload" :class="{ disabled: !canChange || isUploading }">
-          {{ isUploading ? "Uploading …" : "Upload a backup" }}
+          <ProgressText v-if="isUploading" text="Uploading" /><template v-else>Upload a backup</template>
           <input type="file" accept=".sqlite" aria-label="Upload a backup" :disabled="!canChange || isUploading" @change="choose" />
         </label>
       </div>
@@ -59,7 +59,7 @@ function putBack() {
           <span>{{ partText(backup) }}<small>{{ sizeText(backup.bytes) }}</small></span>
           <span class="buttons">
             <IconButton icon="download" title="Download" :disabled="!canChange" :label="`Download the backup from ${momentText(backup.ts)}`" @click="download(backup)" />
-            <button type="button" :disabled="!canChange || status.isRestoring" :aria-label="`Put back the backup from ${momentText(backup.ts)}`" @click="asked = backup">Put back</button>
+            <button type="button" :disabled="!canChange || status.isRestoring" :aria-label="`Restore the backup from ${momentText(backup.ts)}`" @click="asked = backup">Restore</button>
           </span>
         </li>
       </ul>

@@ -24,7 +24,7 @@ const approve = () => call("approve", { administrator: isAdministrator.value, ..
     <div class="choices">
       <input v-model="name" :aria-label="`Name of ${client.name}`" placeholder="Name, such as Tablet on the wall" autocomplete="off" :maxlength="longestName" :disabled="!canChange" />
       <label title="It can then approve others and change everything here"><input v-model="isAdministrator" type="checkbox" :disabled="!canChange" /> Is an administrator</label>
-      <button type="button" title="It is not let in, and nobody is asked about it again" :disabled="!canChange" @click="call('setRefused', { value: true })">Refuse</button>
+      <button type="button" title="Refuses the browser or device. It does not request approval again" :disabled="!canChange" @click="call('setRefused', { value: true })">Refuse</button>
       <button type="button" class="primary" :disabled="!canChange" @click="approve">Approve</button>
     </div>
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>

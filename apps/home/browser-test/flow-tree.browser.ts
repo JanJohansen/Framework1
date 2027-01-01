@@ -110,11 +110,11 @@ test("a flow is disabled and enabled with a button in the tree, and both the tre
   expect(((await wall.get("flow/lights:outputs.disabled")) as { value: boolean }).value).toBe(true);
   expect(((await wall.get("flow/lights:outputs.running")) as { value: boolean }).value).toBe(false);
   await page.press("Escape");
-  await page.waitFor(".details .status", "It is disabled");
+  await page.waitFor(".details .status", "Disabled");
   await page.click(".tree .icon", "Enable Lights");
   await page.waitFor(".tree .dot.runs");
   await page.waitUntilGone(".tree .row.disabled");
-  await page.waitFor(".details .status", "It runs");
+  await page.waitFor(".details .status", "Running");
 });
 
 test("a flow and a folder are renamed, and removing a folder leaves what is in it", async () => {

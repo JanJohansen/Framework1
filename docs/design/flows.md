@@ -99,7 +99,7 @@ An [AI agent](mcp.md#flows-and-scripts) reads flows and saves drafts with the to
 
 When an agent has deployed a flow, or has given its nodes a new version of a script type, the flow says so above the drawing until an administrator has decided about it, also on a phone.
 
-- **"Bring back the one before" lets the earlier drawing run again.** It is what ran before the agent began, however many times it has deployed since. It is in the output `deployedByAgent`, and the versions of script types that it needs are kept.
+- **"Restore the previous version" lets the earlier drawing run again.** It is what ran before the agent began, however many times it has deployed since. It is in the output `deployedByAgent`, and the versions of script types that it needs are kept.
 - **"Make it a draft again" is there instead when nothing had run before.** The flow stops, and its drawing is the draft.
 - **"Keep it" forgets the earlier one,** and so does deploying the flow.
 - **A draft that the user has begun meanwhile stays.**

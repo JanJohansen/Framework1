@@ -126,7 +126,7 @@ export type ValueOf<Type> = Type extends keyof NamedValues
 export interface StateDefinition {
   readonly portType: "state";
   readonly valueType: ValueTypeReference;
-  /** What people call it, such as `Power-on level`. Without it, the Explorer makes a name from the ID of the port. */
+  /** Display name, such as `Power-on level`. Without it, the Explorer makes a name from the ID of the port. */
   readonly name?: string;
   readonly description?: string;
   /** `setting` for a port that is a setting, such as a brightness after a power cut, and `connection` for how well the object is reached, such as the strength of its signal. Such ports are listed under headings of their own. Left out for what the object is for. */
@@ -139,7 +139,7 @@ export interface EventDefinition {
   readonly portType: "event";
   /** Left out when the event carries no data. */
   readonly valueType?: ValueTypeReference;
-  /** What people call it, such as `Power-on level`. Without it, the Explorer makes a name from the ID of the port. */
+  /** Display name, such as `Power-on level`. Without it, the Explorer makes a name from the ID of the port. */
   readonly name?: string;
   readonly description?: string;
   /** `setting` for a port that is a setting, such as a brightness after a power cut, and `connection` for how well the object is reached, such as the strength of its signal. Such ports are listed under headings of their own. Left out for what the object is for. */
@@ -151,7 +151,7 @@ export interface EventDefinition {
 export interface StreamDefinition {
   readonly portType: "stream";
   readonly valueType: ValueTypeReference;
-  /** What people call it, such as `Power-on level`. Without it, the Explorer makes a name from the ID of the port. */
+  /** Display name, such as `Power-on level`. Without it, the Explorer makes a name from the ID of the port. */
   readonly name?: string;
   readonly description?: string;
   /** `setting` for a port that is a setting, such as a brightness after a power cut, and `connection` for how well the object is reached, such as the strength of its signal. Such ports are listed under headings of their own. Left out for what the object is for. */
@@ -180,7 +180,7 @@ export interface ArgumentDefinition {
 
 /** Something that others can ask an object to do. */
 export interface CallDefinition {
-  /** What people call it, such as `Power-on level`. Without it, the Explorer makes a name from the ID of the port. */
+  /** Display name, such as `Power-on level`. Without it, the Explorer makes a name from the ID of the port. */
   readonly name?: string;
   readonly description?: string;
   /** `setting` for a port that is a setting, such as a brightness after a power cut, and `connection` for how well the object is reached, such as the strength of its signal. Such ports are listed under headings of their own. Left out for what the object is for. */
@@ -219,7 +219,7 @@ export interface ObjectDefinition {
 
 export interface TypeDefinition extends ObjectDefinition {
   readonly name: TypeName;
-  /** What people call it, such as `{ one: "Lamp", several: "Lamps" }`. It can be changed without a new version. Without it, pages make a name from the ID. */
+  /** Display name, such as `{ one: "Lamp", several: "Lamps" }`. It can be changed without a new version. Without it, pages make a name from the ID. */
   readonly names?: { readonly one: string; readonly several?: string };
   /**
    * `true` when the objects are only there for F1 or the plugin to work, such as one that makes dashboards or holds the address of a server, and not something that the app is about. Lists leave them

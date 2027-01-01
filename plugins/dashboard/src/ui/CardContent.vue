@@ -26,7 +26,7 @@ const name = computed(() => frame.card.name ?? object.value?.name ?? frame.card.
 const canOpen = computed(() => !shown.isGone.value && (onOpen !== undefined || hasExplorer.value));
 const open = () => (onOpen ? onOpen() : openView("explorer", frame.card.object));
 const isOffline = computed(() => object.value !== undefined && !object.value.online);
-const status = computed(() => (shown.isGone.value ? "Gone" : isOffline.value ? "Does not answer" : ""));
+const status = computed(() => (shown.isGone.value ? "Gone" : isOffline.value ? "Offline" : ""));
 /** What a plugin has made is shown also without contact, since it knows best what it is worth then. */
 const isGeneric = computed(() => !["heading", "ports", "body", "card"].some((name) => slots[name] !== undefined));
 /** Whether it is on, for the heading, and for the colour of the card. */

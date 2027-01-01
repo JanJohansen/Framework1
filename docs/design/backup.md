@@ -1,6 +1,6 @@
 # Backup design
 
-How everything that F1 has saved is copied to files, and put back. The owner decided [the main lines](../../plan/8.2-backup/spec.md#decisions), 2026-12-26. How far it is built is in the [plan](../../plan/README.md). What is saved, and where, is in the [Core DB](core-db.md#what-is-held-and-saved).
+How everything that F1 has saved is copied to files, and restored. The owner decided [the main lines](../../plan/8.2-backup/spec.md#decisions), 2026-12-26. How far it is built is in the [plan](../../plan/README.md). What is saved, and where, is in the [Core DB](core-db.md#what-is-held-and-saved).
 
 ## What a backup is
 
@@ -23,7 +23,7 @@ What a plugin puts in the folder `backed-up` in its own folder is in every backu
 - **In a backup they are in the table `plugin_files`,** with their path and content. It is only in backups, and not in the database that F1 runs from.
 - **Each backup has all of them.** With the last 14 nightly ones, 100 MB of files take 1.4 GB, so only what cannot be made again belongs there.
 - **Putting one back replaces them.** Files that are not in the backup are gone afterwards, and are in the one with the reason `before-restoring`. A backup from before there was such a table leaves the files alone.
-- **The paths are checked** when a backup is uploaded and when it is put back, so that nothing is written outside these folders.
+- **The paths are checked** when a backup is uploaded and when it is restored, so that nothing is written outside these folders.
 
 ## The folder
 
@@ -54,7 +54,7 @@ F1 owns `f1/backup`, with the type `backup@1`.
 
 | | |
 | --- | --- |
-| Outputs | `backups`, a list with the name, part, reason, time and size of each. `folder`. `isRestoring`. `restored`, which backup F1 was last put back to, until it is started again |
+| Outputs | `backups`, a list with the name, part, reason, time and size of each. `folder`. `isRestoring`. `restored`, which backup F1 was last restored to, until it is started again |
 | Configuration | `kept` and `historyKept` |
 | Calls, for administrators | `prepareDownload`, `prepareCopy`, `prepareUpload` and `restore` |
 
@@ -79,6 +79,6 @@ An administrator chooses a backup from the list. One from somewhere else is uplo
 3. It stops everything, replaces the file in one step, and starts again in the same process at the same address. Open pages connect again by themselves.
 
 - **When something is wrong in 1 or 2, nothing is changed,** and `error` says why.
-- **Only the part in the backup is put back.** The other one stays as it is.
+- **Only the part in the backup is restored.** The other one stays as it is.
 - **Clients that were approved after the backup was made have to be approved again.** That can also be the browser that asked for it. The [administrator code](protocol.md#who-may-connect) is the way back in.
-- **After an older history is put back,** F1 [asks the plugins](core-db.md#earlier-history) for the time since then, as when it has not been running.
+- **After an older history is restored,** F1 [asks the plugins](core-db.md#backfill) for the time since then, as when it has not been running.

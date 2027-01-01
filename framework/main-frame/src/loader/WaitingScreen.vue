@@ -40,7 +40,7 @@ async function send() {
     </template>
     <template v-else-if="isRefused">
       <h1>This browser has been refused</h1>
-      <p>An administrator of {{ appOfPage.title }} has refused it, and is not asked again. If that was a mistake, an administrator can let it ask again under Admin.</p>
+      <p>An administrator of {{ appOfPage.title }} has refused it. An administrator can let it request approval again under Admin.</p>
     </template>
     <template v-else>
       <h1>Waiting for approval</h1>
@@ -50,7 +50,7 @@ async function send() {
     </template>
     <button v-if="!asksForCode" type="button" @click="asksForCode = true">Use an administrator code</button>
     <template v-else>
-      <p>{{ isDisabled ? "To enable it" : isRefused ? "To let it in anyway" : "If there is no such browser" }}, run this command on the computer where {{ appOfPage.title }} runs, in its folder:</p>
+      <p>{{ isDisabled ? "To enable it" : isRefused ? "To approve it anyway" : "If there is no such browser" }}, run this command on the computer where {{ appOfPage.title }} runs, in its folder:</p>
       <p><code>{{ appOfPage.administratorCodeCommand }}</code></p>
       <form @submit.prevent="send">
         <label for="administrator-code">Enter the administrator code</label>

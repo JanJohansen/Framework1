@@ -42,10 +42,10 @@ A plugin has a plugin server, UI or both, and leaves out the folders that it doe
 
 1. **`package.json`** has the name `@f1/<plugin>` and the entry points in `exports`: `./plugin-server` for `main.ts` and `./ui` for `index.ts`. Leave out the one that the plugin does not have.
 2. **It depends only on SDKs:** `@f1/sdk`, and the SDK of another plugin when it puts something in the UI of that one: `@f1/explorer-sdk`, `@f1/flow-sdk`, `@f1/dashboard-sdk`, `@f1/history-sdk`, `@f1/audio-sdk`, `@f1/speech-sdk` or `@f1/admin-sdk`. A plugin of an app can also depend on the SDK of that app, such as `@home/sdk`. Never on the core or on another plugin. `@f1/test-hub` is a development dependency. A dependency from outside needs a yes from the owner.
-3. **[`f1-plugin.json`](#the-description-file)** is how F1 finds it.
+3. **[`f1-plugin.json`](#the-manifest)** is how F1 finds it.
 4. **Install it** with its name in `approvedPlugins` of `apps/home/src/app.ts`, if it is to run without anybody adding it, and run `bun install`. Nothing else in F1 knows its name. A plugin that is only for one app is in the `plugins` folder of that app, and its package begins with the name of the app, such as `@home/teamspeak`.
 
-### The description file
+### The manifest
 
 ```json
 {
@@ -63,7 +63,7 @@ A plugin has a plugin server, UI or both, and leaves out the folders that it doe
 | Field | Meaning |
 | --- | --- |
 | `name` | Small letters, digits and `-`. The same as the folder. It never changes |
-| `title` | What people call it |
+| `title` | Display name |
 | `description` | What it does, in a sentence. Optional |
 | `version` | That of the plugin, as a text |
 | `icon` | An SVG, PNG or WebP file in the folder, of 50 kB at most. It is shown in any theme, so it has a background of its own. Optional |
@@ -84,11 +84,11 @@ A mistake in the file is told in words in Admin, and the other plugins are not d
 
 ### A plugin that is not in this repo
 
-It is put in `plugins` in the data folder of the app, which is `data/plugins` here and `/data/plugins` in the container. An administrator then chooses **Look again** under Plugins in Admin, and adds it. Nothing has to be restarted.
+It is put in `plugins` in the data folder of the app, which is `data/plugins` here and `/data/plugins` in the container. An administrator then chooses **Scan again** under Plugins in Admin, and adds it. Nothing has to be restarted.
 
 - **Its server is one file with all that it needs,** made with `bun build src/plugin-server/main.ts --target bun --outfile server.js`, since F1 installs nothing for it.
 - **Its UI is source code,** which F1 compiles. It gets Vue, `@f1/sdk` and the SDKs that are among the dependencies of the app. A type from one of these cannot be used in `defineProps`, since the Vue compiler looks for it only in the folder of the plugin.
-- **A new version has another `version`** in its description file. F1 starts the plugin again with it when somebody looks again, and otherwise the next time that F1 is started.
+- **A new version has another `version`** in its manifest. F1 starts the plugin again with it when somebody looks again, and otherwise the next time that F1 is started.
 
 ## Objects
 

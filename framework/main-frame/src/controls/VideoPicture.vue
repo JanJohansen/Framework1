@@ -102,7 +102,7 @@ async function begin() {
 
 function wordsFor(error: unknown): string {
   const code = error instanceof F1Error ? error.code : undefined;
-  if (code === "offline") return "It does not answer";
+  if (code === "offline") return "Offline";
   if (code === "not-found") return "There is no video here";
   if (code === "no-format") return "This browser cannot show the video";
   return error instanceof Error ? error.message : String(error);

@@ -8,7 +8,7 @@
 import { computed, ref } from "vue";
 import { ObjectTemplate } from "@f1/explorer-sdk";
 import { labelOf } from "@f1/sdk";
-import { looksFor, useFills } from "@f1/sdk/vue";
+import { ProgressText, looksFor, useFills } from "@f1/sdk/vue";
 import { provideBuildingBlocks } from "./building-blocks/index.ts";
 import type { HistoryPlace } from "./history.ts";
 import HistoryWindow from "./HistoryWindow.vue";
@@ -62,7 +62,7 @@ const historyPort = computed(() => {
 <template>
   <article class="object">
     <button v-if="!isInside" type="button" class="quiet back" @click="emit('back')">← Objects</button>
-    <p v-if="!shown.isLoaded || (shown.object && !shown.isDescribed)">Loading …</p>
+    <p v-if="!shown.isLoaded || (shown.object && !shown.isDescribed)"><ProgressText text="Loading" /></p>
     <p v-else-if="shown.object === undefined">There is no object with the ID “{{ id }}” right now. It is filled in by itself when it appears.</p>
     <template v-else>
       <LookChoice v-if="uis.length > 0" :uis="uis" :chosen="chosen" :problem="problem" @choose="choose" />

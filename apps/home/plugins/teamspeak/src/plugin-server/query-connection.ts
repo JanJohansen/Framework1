@@ -20,7 +20,7 @@ const readCommands: ReadonlySet<string> = new Set<ReadCommand>(["serverinfo", "c
 /** The user must change something first, so it makes no sense to try again. */
 export class WrongSettingsError extends Error {}
 
-/** The server has shut F1 out for a while. Connecting before `waitFor` milliseconds have passed can make it longer. */
+/** The server has banned F1 for a while. Connecting before `waitFor` milliseconds have passed can make it longer. */
 export class ShutOutError extends Error {
   readonly waitFor: number;
 
@@ -120,7 +120,7 @@ export async function connectToQuery({ address, queryPort, serverPort, login, ti
     if (id === wrongLogin) return new WrongSettingsError("The TeamSpeak server did not accept the query name and the query password. They must be a login for ServerQuery");
     if (id === unknownServer) return new WrongSettingsError("There is no TeamSpeak server at the server port");
     if (id === noRights) return new Error(login ? "The login may not read the TeamSpeak server" : "A guest may not read the TeamSpeak server. Give its guests the right, or make a login and set its query name and query password");
-    if (id === flooding || id === banned) return new ShutOutError(`The TeamSpeak server has shut F1 out for a while: ${said}`, waitToldIn(said));
+    if (id === flooding || id === banned) return new ShutOutError(`The TeamSpeak server has banned F1 for a while: ${said}`, waitToldIn(said));
     return new Error(`The TeamSpeak server refused a command: ${said}`);
   }
 

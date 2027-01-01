@@ -100,7 +100,7 @@ export function createHistoryObject({ coreDb, set, patchLater, listIsReady, askF
   const calls: OwnCalls = {
     fetchAgain: {
       definition: {
-        description: "Asks plugins once more for the history from before F1 recorded their outputs, and from when it was not running. Only what F1 does not know is filled, also what has been deleted",
+        description: "Runs the backfill again: asks plugins for the history from before F1 recorded their outputs, and from when it was not running. Only gaps are filled, also those of deleted history",
       },
       carryOut: () => fetcher.again(),
     },
@@ -128,7 +128,7 @@ export function createHistoryObject({ coreDb, set, patchLater, listIsReady, askF
     startList: () => void readList(++round),
     stopList,
     async prepare() {
-      await set("type/recording-policy@1", { type: ["type@1"], description: "How entries in the history are compacted and deleted as they get older" });
+      await set("type/recording-policy@1", { type: ["type@1"], description: "Retention policy: how entries in the history are compacted and deleted as they get older" });
       for (const [name, { name: title, description, ages }] of Object.entries(policies)) {
         const config = Object.fromEntries(Object.entries(ages).map(([field, age]) => [field, { valueType: day, default: age, description: ageTexts[field as keyof typeof ageTexts] }]));
         await set(`policy/${name}`, { type: ["recording-policy@1"], name: title, description, definition: { config } });
@@ -140,7 +140,7 @@ export function createHistoryObject({ coreDb, set, patchLater, listIsReady, askF
           outputs: {
             size: { portType: "state", valueType: { type: "number@1", unit: "MB" }, name: "Size", description: "How much space the history takes" },
             ports: { portType: "state", valueType: "number@1", name: "Outputs with history", description: "How many outputs there is history of" },
-            toFetch: { portType: "state", valueType: "number@1", name: "Outputs to fetch", description: "How many outputs a plugin is still to be asked about the earlier history of" },
+            toFetch: { portType: "state", valueType: "number@1", name: "Outputs to fetch", description: "How many outputs are left to backfill" },
             fetched: { portType: "state", valueType: "number@1", name: "Outputs fetched", description: "How many outputs have been asked about since the fetching began that goes on now, or that was the last" },
             waiting: { portType: "state", valueType: "number@1", name: "Outputs that wait", description: "How many outputs could not be asked about, since the plugin did not answer. F1 tries again each minute" },
             fetchedAt: { portType: "state", valueType: "date-time@1", name: "Fetched at", description: "When everything had been asked about the last time. It has no value until that has happened since F1 started" },
@@ -148,7 +148,7 @@ export function createHistoryObject({ coreDb, set, patchLater, listIsReady, askF
               portType: "state",
               valueType: { type: "list@1", items: { type: "record@1", fields: { address: "string@1", reason: "string@1" } } },
               name: "Not fetched",
-              description: "The outputs whose earlier history could not be fetched, and why. F1 tries again each minute",
+              description: "The outputs whose backfill failed, and why. F1 tries again each minute",
             },
             _recorded: {
               portType: "state",

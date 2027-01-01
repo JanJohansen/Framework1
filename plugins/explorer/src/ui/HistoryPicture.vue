@@ -2,6 +2,7 @@
 /** What is known of an output in a period: a graph, a band or a table, or a text when there is nothing to show. */
 import { computed } from "vue";
 import { ownValueText } from "@f1/sdk";
+import { ProgressText } from "@f1/sdk/vue";
 import HistoryBand from "./HistoryBand.vue";
 import HistoryGraph from "./HistoryGraph.vue";
 import HistoryTable from "./HistoryTable.vue";
@@ -27,7 +28,7 @@ const valueText = (value: unknown) => (picture.isEvent && value === null ? "Happ
 
 <template>
   <p v-if="failure" class="failure" role="alert">{{ failure }}</p>
-  <p v-else-if="!shown">Loading …</p>
+  <p v-else-if="!shown"><ProgressText text="Loading" /></p>
   <p v-else-if="!picture.hasContent">{{ shown.history.recording === notRecorded ? "Nothing has been recorded in this time." : picture.isEvent ? "It has not happened in this time, as far as F1 knows." : "Nothing is known of this time." }}</p>
   <HistoryTable v-else-if="picture.look === 'list' || asTable" :rows="picture.rows" :look="picture.look" :is-event="picture.isEvent" :unit="port.unit" :text-of="valueText" />
   <HistoryGraph v-else-if="picture.look === 'graph'" :spans="picture.spans" :from="shown.from" :to="shown.to" :unit="port.unit" :label="`Graph of ${port.label}`" />

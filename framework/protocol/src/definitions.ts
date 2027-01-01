@@ -16,7 +16,7 @@ export interface OutputDefinition {
   readonly portType: "state" | "event" | "stream";
   /** Only an event can be without one, when it carries no data. */
   readonly valueType?: ValueType;
-  /** What people call it, such as `Power-on level`. Without it, the Explorer makes a name from the ID of the port. */
+  /** Display name, such as `Power-on level`. Without it, the Explorer makes a name from the ID of the port. */
   readonly name?: string;
   readonly description?: string;
   /** `setting` for a port that is a setting, such as a brightness after a power cut, and `connection` for how well the object is reached, such as the strength of its signal. Such ports are listed under headings of their own. Left out for what the object is for. */
@@ -32,7 +32,7 @@ export const errorOutput = { portType: "state", valueType: { type: "list@1", ite
 export interface InputDefinition {
   readonly portType: "state" | "stream";
   readonly valueType: ValueType;
-  /** What people call it, such as `Power-on level`. Without it, the Explorer makes a name from the ID of the port. */
+  /** Display name, such as `Power-on level`. Without it, the Explorer makes a name from the ID of the port. */
   readonly name?: string;
   readonly description?: string;
   /** `setting` for a port that is a setting, such as a brightness after a power cut, and `connection` for how well the object is reached, such as the strength of its signal. Such ports are listed under headings of their own. Left out for what the object is for. */
@@ -51,7 +51,7 @@ export interface ArgumentDefinition {
 
 /** Something that others can ask an object to do. */
 export interface CallDefinition {
-  /** What people call it, such as `Power-on level`. Without it, the Explorer makes a name from the ID of the port. */
+  /** Display name, such as `Power-on level`. Without it, the Explorer makes a name from the ID of the port. */
   readonly name?: string;
   readonly description?: string;
   /** `setting` for a port that is a setting, such as a brightness after a power cut, and `connection` for how well the object is reached, such as the strength of its signal. Such ports are listed under headings of their own. Left out for what the object is for. */

@@ -4,7 +4,7 @@
  * above the list. Choosing one opens it in the Explorer and closes the window. The objects are followed only while this is shown.
  */
 import { computed, onMounted, ref, useTemplateRef } from "vue";
-import { useOpenView } from "@f1/sdk/vue";
+import { ProgressText, useOpenView } from "@f1/sdk/vue";
 import { filterRows, searchHint } from "./filters.ts";
 import { useObjects } from "./use-objects.ts";
 
@@ -29,7 +29,7 @@ function choose(id: string) {
 <template>
   <div class="search">
     <input ref="field" v-model="search" type="search" aria-label="Search objects" placeholder="Search by name, ID, type, tag or owner" :title="searchHint" />
-    <p v-if="!isLoaded">Loading …</p>
+    <p v-if="!isLoaded"><ProgressText text="Loading" /></p>
     <p v-else-if="found.length === 0">No object matches.</p>
     <ul v-else>
       <li v-for="row in shown" :key="row.id">

@@ -2,7 +2,7 @@
 /** The list at the left of the browser: every object that there is history of, and inside each the outputs that can be shown. */
 import { computed, reactive, ref, watch } from "vue";
 import { appFrom, tagFilters, tagValues, type ValueGroup } from "@f1/sdk";
-import { FilterChips, useF1, type ChosenFilters } from "@f1/sdk/vue";
+import { FilterChips, ProgressText, useF1, type ChosenFilters } from "@f1/sdk/vue";
 import { mostShown, textOfOutput, type OutputPlace } from "./address.ts";
 import { filtersOfTags, hasTags, matches, ofValueGroup, tagsFrom, valueGroupsIn, type HistoryObject } from "./overview.ts";
 import type { Descriptions } from "./use-descriptions.ts";
@@ -44,7 +44,7 @@ const chosenIn = (id: string) => shown.filter(({ object }) => object === id).len
   <div class="picker">
     <input v-model="search" type="search" aria-label="Search what has been recorded" placeholder="Search" />
     <FilterChips v-model:chosen="chosenFilters" :filters="filters" />
-    <p v-if="!isLoaded">Loading …</p>
+    <p v-if="!isLoaded"><ProgressText text="Loading" /></p>
     <p v-else-if="withHistory.length === 0">Nothing is recorded yet. An administrator chooses it under “Recording”.</p>
     <p v-else-if="found.length === 0">Nothing matches.</p>
     <p v-if="shown.length >= mostShown">{{ mostShown }} can be shown at a time. Remove one to choose another.</p>

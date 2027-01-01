@@ -6,7 +6,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
 import { addressOfOutput, periodText, type RecordingChoices } from "@f1/sdk";
 import { HistoryLink } from "@f1/history-sdk";
-import { Icon, useF1, useIsOffered } from "@f1/sdk/vue";
+import { Icon, ProgressText, useF1, useIsOffered } from "@f1/sdk/vue";
 import HistoryPicture from "./HistoryPicture.vue";
 import HistoryRecording from "./HistoryRecording.vue";
 import { earlierThan, laterThan, periodOf, pictureOf, rangeLengths, type HistoryPlace, type HistoryPort, type HistoryRange } from "./history.ts";
@@ -56,10 +56,10 @@ onBeforeUnmount(() => window.value?.close());
         </button>
       </header>
       <div class="controls">
-        <div class="ranges" role="group" aria-label="How much">
+        <div class="ranges" role="group" aria-label="Range">
           <button v-for="range in ranges" :key="range" type="button" :aria-pressed="place.range === range" @click="emit('change', { ...place, range })">{{ nameOfRange(range) }}</button>
         </div>
-        <div class="moving" role="group" aria-label="When">
+        <div class="moving" role="group" aria-label="Navigate in time">
           <button type="button" :aria-label="`One ${place.range} back`" :title="`One ${place.range} back`" @click="emit('change', earlierThan(place, now()))">
             <Icon name="back" />
           </button>
@@ -71,7 +71,7 @@ onBeforeUnmount(() => window.value?.close());
         <button v-if="picture.look !== 'list'" type="button" class="as-table" :aria-pressed="showsTable" @click="showsTable = !showsTable">Table</button>
         <div v-if="hasBrowser" class="to-browser"><HistoryLink :object="id" :output="port.name" :length="rangeLengths[place.range]" :to="place.to" /></div>
       </div>
-      <p class="period">{{ periodText(period.from, period.to) }}</p>
+      <p class="period">{{ periodText(period.from, period.to) }} <ProgressText v-if="isLoading && shown" text="Loading" /></p>
 
       <div class="shown" :class="{ waiting: isLoading && shown, low: !picture.hasContent || (picture.look === 'band' && !showsTable) }" :aria-busy="isLoading">
         <HistoryPicture :port="port" :shown="shown" :picture="picture" :failure="failure" :as-table="showsTable" />

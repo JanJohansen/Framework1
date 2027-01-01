@@ -2,7 +2,7 @@
 /** The objects with what is recorded of each and how much room it takes, where an administrator chooses. The search, the filters and the object that is open are in the web address. */
 import { computed, ref, watch } from "vue";
 import { appFrom, sizeText, tagValues, typeNamesFrom } from "@f1/sdk";
-import { FilterChips, useF1, type ChosenFilters, type Filter } from "@f1/sdk/vue";
+import { FilterChips, ProgressText, useF1, type ChosenFilters, type Filter } from "@f1/sdk/vue";
 import type { Order, OutputPlace, RecordingPlace, Which } from "./address.ts";
 import ObjectRecording from "./ObjectRecording.vue";
 import { choicesIn, chosenOfTags, filtersOfTags, inTheEnd, listedFor, roomOf, tagsFrom, type HistoryObject } from "./overview.ts";
@@ -55,7 +55,7 @@ const toggle = (id: string) => set({ open: place.open === id ? undefined : id })
 
 <template>
   <div class="recording">
-    <p v-if="!isLoaded">Loading …</p>
+    <p v-if="!isLoaded"><ProgressText text="Loading" /></p>
     <template v-else>
       <section class="card" aria-label="Objects">
         <h2 class="card-heading">Objects</h2>
@@ -63,12 +63,12 @@ const toggle = (id: string) => set({ open: place.open === id ? undefined : id })
           <input type="search" aria-label="Find an object" placeholder="Search" :value="place.search" @input="set({ search: valueOf($event) })" />
           <select aria-label="Order" :value="place.order" @change="set({ order: valueOf($event) as Order })">
             <option value="name">By name</option>
-            <option value="now">What takes the most now</option>
-            <option value="end">What takes the most in the end</option>
+            <option value="now">Current size</option>
+            <option value="end">Expected size</option>
           </select>
           <FilterChips class="chips" :filters="filters" :chosen="chosen" @update:chosen="choose" />
         </div>
-        <p class="whole">Everything takes {{ sizeText(whole.bytes) }} now<template v-if="inTheEnd(whole)">, and {{ inTheEnd(whole) }} in the end</template>.</p>
+        <p class="whole">Total size: {{ sizeText(whole.bytes) }}<template v-if="inTheEnd(whole)">, expected {{ inTheEnd(whole) }}</template>.</p>
         <p v-if="listed.length === 0" class="none">No object fits.</p>
         <ul v-else>
           <li v-for="object in listed" :key="object.id" :data-object="object.id">
@@ -76,7 +76,7 @@ const toggle = (id: string) => set({ open: place.open === id ? undefined : id })
               <span aria-hidden="true">{{ place.open === object.id ? "▾" : "▸" }}</span>
               <span class="name">{{ object.name }}<small>{{ object.isGone ? "Is gone" : tagValues(object, app.groupBy).join(", ") }}</small></span>
               <span class="count">{{ roomOf(object.outputs).recorded || "No" }} <small>{{ roomOf(object.outputs).recorded === 1 ? "output" : "outputs" }}</small></span>
-              <span class="size">{{ sizeText(roomOf(object.outputs).bytes) }}<small v-if="inTheEnd(roomOf(object.outputs))">In the end: {{ inTheEnd(roomOf(object.outputs)) }}</small></span>
+              <span class="size">{{ sizeText(roomOf(object.outputs).bytes) }}<small v-if="inTheEnd(roomOf(object.outputs))">Expected: {{ inTheEnd(roomOf(object.outputs)) }}</small></span>
             </button>
             <ObjectRecording v-if="place.open === object.id" :object="object" :policies="policies" :descriptions="descriptions" :can-change="canChange" @browse="(output) => emit('browse', output)" />
           </li>

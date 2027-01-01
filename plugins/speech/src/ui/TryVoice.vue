@@ -35,7 +35,7 @@ const text = computed({ get: () => written.value ?? texts[manner.value.language!
     </LabelledField>
     <MannerFields :manner="manner" :models="models" :voices="[]" hides-voice @change="(changes) => (chosen = { ...chosen, ...changes })" />
     <p v-if="problem" role="alert">{{ problem }}</p>
-    <div><PlayButton label="Hear it" :model="manner.model" :disabled="!text.trim()" :make="() => studio.speak({ ...manner, ...given, text })" @problem="(now) => (problem = now)" /></div>
+    <div><PlayButton label="Play" :model="manner.model" :disabled="!text.trim()" :make="() => studio.speak({ ...manner, ...given, text })" @problem="(now) => (problem = now)" /></div>
   </section>
 </template>
 

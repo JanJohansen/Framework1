@@ -112,7 +112,7 @@ function rename(name: string) {
         <!-- The keys of the drawing would otherwise remove or move the node while something in here is used. -->
         <div v-else-if="!isBlock(node) && (tab === 'control' || tab === 'about')" class="part" role="tabpanel" :aria-label="tabNames[tab]" data-own-keys>
           <ObjectProperties :id="node.object" :part="tab" :open-object="openObject" />
-          <p class="hint">What you do here happens at once, and is not a part of the drawing.</p>
+          <p class="hint">Changes here take effect at once, and are not part of the drawing.</p>
         </div>
       </template>
       <LinkDetails v-else-if="link" :link="link" :editor="editor" />

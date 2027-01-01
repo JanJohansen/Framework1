@@ -6,7 +6,7 @@ const longText = { type: "string@1", maxLength: 20_000 } as const;
 const shortText = { type: "string@1", maxLength: 200 } as const;
 const fields = {
   role: { valueType: shortText, name: "Role", description: "What it is, in a few words, such as developer" },
-  canDo: { valueType: { type: "string@1", maxLength: 1000 }, name: "What it can do", description: "What others can give it, which its colleagues are told" },
+  canDo: { valueType: { type: "string@1", maxLength: 1000 }, name: "Capabilities", description: "What others can give it, which its colleagues are told" },
   instructions: { valueType: longText, name: "Instructions", description: "What it is always told, before its task" },
   harness: { valueType: shortText, name: "Harness", description: "The plugin of the harness type, such as simple-harness" },
   models: { valueType: { type: "list@1", items: "string@1" }, name: "Models", description: "The first that can be used is used. Without any, it is the one that is loaded" },
@@ -35,8 +35,8 @@ const makerType = defineType({
   names: { one: "Maker of agent definitions" },
   isSystem: true,
   description: "Makes agent definitions",
-  outputs: { made: { portType: "state", valueType: "number@1", name: "Made", description: "How many have ever been made. The number of one that is removed is not used again" } },
-  calls: { create: { name: "Make an agent definition", description: "Returns its ID", forAdministrators: true, arguments: { name: { valueType: shortText }, ...fields }, result: "string@1" } },
+  outputs: { made: { portType: "state", valueType: "number@1", name: "Created", description: "How many have been created in total. The number of a removed one is not reused" } },
+  calls: { create: { name: "Create an agent definition", description: "Returns its ID", forAdministrators: true, arguments: { name: { valueType: shortText }, ...fields }, result: "string@1" } },
 });
 
 export interface NamedDefinition extends Definition {

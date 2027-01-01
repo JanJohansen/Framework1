@@ -36,7 +36,7 @@ const makerType = defineType({
   names: { one: "Maker of projects" },
   isSystem: true,
   description: "Makes a folder into a project, and gives it a Git repo if it has none",
-  outputs: { made: { portType: "state", valueType: "number@1", name: "Made", description: "How many have ever been made. The number of one that is removed is not used again" } },
+  outputs: { made: { portType: "state", valueType: "number@1", name: "Created", description: "How many have been created in total. The number of a removed one is not reused" } },
   calls: {
     look: {
       name: "Look at a folder",
@@ -46,7 +46,7 @@ const makerType = defineType({
       result: "json@1",
     },
     create: {
-      name: "Make a project",
+      name: "Create a project",
       description: "Returns its ID",
       forAdministrators: true,
       arguments: { name: { valueType: name, description: "That of the folder when it is empty" }, folder: { valueType: "string@1", description: "The whole path of a folder on the computer of F1. Either a Git repo that has the main branch checked out, or any other, also one that is not there yet" }, files: { valueType: "string@1", optional: true, description: "What look gave as `agreed`, when the files that are not in Git yet are to be put there" } },

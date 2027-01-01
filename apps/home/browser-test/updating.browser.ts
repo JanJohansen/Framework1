@@ -101,7 +101,7 @@ test("F1 restarts with the new version, and every open page loads itself again a
   let finish = () => {};
   prepare = () => new Promise((done) => (finish = done));
   await page.click(button);
-  await page.waitFor(`${place} [role=status]`, "is being prepared");
+  await page.waitFor(`${place} [role=status]`, "Preparing the new version");
   finish();
   await Promise.all([waitUntilLoaded(page), waitUntilLoaded(tablet)]);
   expect(await tablet.evaluate("location.href")).toBe(address);

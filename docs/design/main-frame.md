@@ -44,7 +44,7 @@ The top bar has the logo, the title and toolbar of the open view, and the icons 
 - **A button at the far right of the top bar hides the menus of the browser,** so that F1 fills the whole screen, and brings them back. The owner asked for it, 2026-12-27. It has nothing to do with the [full screen of a dashboard](dashboards.md#full-screen), which hides the menus of F1, and both can be used at once. The browser ends it when the page is loaded again, and only allows it when somebody presses something, so F1 cannot bring it back by itself. It is not there in a browser that cannot do it, such as on an iPhone.
 - **The navigation is in alphabetical order**, with Admin and the Explorer at the bottom. A new browser opens the first entry, and the Explorer would otherwise come before the lamps. The user can change the order later, when there are enough plugins to need it.
 - **Each browser remembers** the last view and the size of the panels for each view. What is selected is a part of the web address, so that a link can open a certain lamp. An address that leads to a plugin that is not installed is replaced by the last view.
-- **Withdrawing an approval** disconnects the client at once and forgets it. It has to ask again like a new one. An installed plugin cannot be withdrawn.
+- **Revoking an approval** disconnects the client at once and forgets it. It has to ask again like a new one. An installed plugin cannot be revoked.
 - **An administrator can make another client an administrator**, when approving it or later, and can take it away again. The last administrator cannot be removed from the page. The administrator code remains the way back in.
 
 ### The address shows the same view
@@ -66,15 +66,15 @@ The owner decided it for all of F1, 2026-12-26. It does not depend on the langua
 - **A time is written in a text field,** since the browser's own field for it has AM and PM when its language does. `8:05` and `0805` are understood too.
 - **Units are metric.** F1 shows the unit that the owner of an object gives, so it is the plugin that must give a metric one.
 
-## Disabling and withdrawing
+## Disabling and revoking
 
-Agreed with the owner, 2026-12-23, and changed 2026-12-27: a client is withdrawn in one step after a question. It had to be disabled first before that, and the owner did not find how. The page says "Remove".
+Agreed with the owner, 2026-12-23, and changed 2026-12-27: an approval is revoked in one step after a question. It had to be disabled first before that, and the owner did not find how. The page says "Remove".
 
 - **The list says when each client was last connected,** what it calls itself, and its address on the network.
 - **Several can be removed together.** Those that are not connected are listed with the ones that were used longest ago first. The browsers are grouped by address, so that old ones on the same computer can be chosen with one click. An address can go to another computer over time, so the name and the time are there too.
 - **One's own browser and the last administrator** have no button for it.
 
-| | Disable | Withdraw |
+| | Disable | Revoke |
 | --- | --- | --- |
 | Can be undone | Yes, with one click | No, the client must ask again |
 | An approved client | Is disconnected and keeps its approval. When it connects again, it waits as a new client does, and is let in at once when it is enabled | Is disconnected and forgotten |

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** What can be added to a dashboard while it is edited: a heading, a page link, a group, an object, or one value of an object, which are listed below it when "Values" is opened. */
-import { Icon } from "@f1/sdk/vue";
+import { Icon, ProgressText } from "@f1/sdk/vue";
 import { computed, ref } from "vue";
 import { inWords, tagValues } from "@f1/sdk";
 import type { CardContent, GroupFind } from "../types/layout.ts";
@@ -50,9 +50,9 @@ const found = computed(() =>
     <ObjectFilters v-model="find" :objects="objects" :among="among" />
     <label v-if="systemCount > 0" class="system" :title="mustShowSystem ? 'A search looks in all of them' : 'What F1 and its plugins need to work, such as settings'">
       <input type="checkbox" :checked="showsSystem || mustShowSystem" :disabled="mustShowSystem" @change="showsSystem = ($event.target as HTMLInputElement).checked" />
-      Show also those of F1 ({{ systemCount }})
+      Show system objects ({{ systemCount }})
     </label>
-    <p v-if="!objects.isLoaded.value">Loading …</p>
+    <p v-if="!objects.isLoaded.value"><ProgressText text="Loading" /></p>
     <p v-else-if="found.length === 0">{{ words.length > 0 || isFiltered ? "Nothing here fits the search and the filters." : "There is nothing to add yet." }}</p>
     <ul v-else aria-label="What can be added">
       <li v-for="{ id, name, note, look } in found" :key="id">

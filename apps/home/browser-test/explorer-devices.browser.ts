@@ -79,11 +79,11 @@ test("a command that Home Assistant refuses is said next to the switch, until on
 test("while the plugin does not run, its devices are offline and cannot be used, and they return with it", async () => {
   const administrator = await home.connectAdministrator();
   await administrator.call("plugin/home-assistant:calls.setDisabled", { value: true });
-  await page.waitFor(".object", "It does not answer");
+  await page.waitFor(".object [role=alert]", "Offline");
   await page.click('.object .port [role=switch]');
   await page.waitFor('.object .port [role=alert]', "not connected");
   await administrator.call("plugin/home-assistant:calls.setDisabled", { value: false });
-  await page.waitUntilGone(".object", "It does not answer");
+  await page.waitUntilGone(".object [role=alert]", "Offline");
   await page.click('.object .port [role=switch]');
   await page.waitUntilGone('.object .port [role=alert]');
 });

@@ -82,7 +82,7 @@ Everything comes along: flows, dashboards, history, tags, agents, and the settin
    docker compose exec f1 bun run administrator-code
    ```
 
-6. Upload and put back `framework1-history-….sqlite` in the same way. F1 asks Home Assistant for the time between the download and now.
+6. Upload and restore `framework1-history-….sqlite` in the same way. F1 asks Home Assistant for the time between the download and now.
 7. See in Admin that each plugin has a green dot. An address with `localhost` must be changed to the IP address of the server.
 8. Approve the other browsers and the tablet in Admin.
 9. In the settings of each agent, change the address to `http://f1.home.johansenweb.dk:4101/mcp`. It keeps its key from the old F1. One that was added on the server before the move is gone, and is added again.

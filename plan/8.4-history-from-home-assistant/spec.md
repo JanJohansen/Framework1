@@ -2,7 +2,7 @@
 
 Home Assistant has recorded the home since before F1 did. This part fetches that history, so that F1 also has the time before it was installed, and the time when it was not running.
 
-[How F1 fetches earlier history](../../docs/design/core-db.md#earlier-history) · [The messages](../../docs/design/protocol.md#earlier-history) · [What the Home Assistant plugin gives](../../docs/design/home-assistant.md#earlier-history) · [The facts behind it](../../docs/research/home-assistant.md#history)
+[How F1 fetches earlier history](../../docs/design/core-db.md#backfill) · [The messages](../../docs/design/protocol.md#backfill) · [What the Home Assistant plugin gives](../../docs/design/home-assistant.md#backfill) · [The facts behind it](../../docs/research/home-assistant.md#history)
 
 ## What it does
 

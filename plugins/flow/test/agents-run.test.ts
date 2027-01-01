@@ -62,7 +62,7 @@ test("the user brings back what ran before the agent began, also after a restart
   expect(await nodesOf("draft")).toBeUndefined();
   expect(await byAgent()).toBeUndefined();
   expect(await flows.read(`${hall}/second`)).toBeUndefined();
-  expect(await problemOf(ask("bringBack"))).toContain("nothing to bring back");
+  expect(await problemOf(ask("bringBack"))).toContain("no previous version to restore");
   flows.home.switch.patch({ outputs: { on: { value: true } } });
   await flows.untilIs("home/lamp:outputs.on.value", true);
 });

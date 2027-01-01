@@ -7,7 +7,7 @@
  */
 import { computed, onScopeDispose, ref, watch } from "vue";
 import { appFrom } from "@f1/sdk";
-import { TabsControl, useF1, useViewPath, ViewTemplate } from "@f1/sdk/vue";
+import { ProgressText, TabsControl, useF1, useViewPath, ViewTemplate } from "@f1/sdk/vue";
 import ArchitectureView from "./ArchitectureView.vue";
 import LineDetails from "./LineDetails.vue";
 import ObjectDetails from "./ObjectDetails.vue";
@@ -176,10 +176,10 @@ const rightTitle = computed(() => {
         <label><input v-model="architecture.showsF1" type="checkbox" /> Show F1 itself</label>
         <label><input v-model="architecture.showsRequests" type="checkbox" /> Show requests</label>
         <label><input v-model="showsDisconnected" type="checkbox" /> Show those that are not connected</label>
-        <button type="button" @click="architecture.openAll">Show what is inside</button>
+        <button type="button" @click="architecture.openAll">Expand all</button>
         <button type="button" :disabled="!architecture.hasOpen" @click="architecture.closeAll">Close all</button>
       </div>
-      <p v-if="!areProgramsLoaded" class="note">Loading …</p>
+      <p v-if="!areProgramsLoaded" class="note"><ProgressText text="Loading" /></p>
       <p v-else-if="architecture.nodes.length === 0 && architecture.apart.length === 0" class="note">Nothing is running.</p>
       <ArchitectureView
         v-else

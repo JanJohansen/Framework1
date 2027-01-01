@@ -94,7 +94,7 @@ const showAgent = (entry: LoggedEntry) => changePath(agentPath(keyOf(entry.agent
       <TimeLine :agents="agents" :entries="entries" :selected="position" :selected-agent="selectedAgent" :period="period" :follows="follows" :now="now" @move="move" @follow="follow" @select="selectEntry" @select-agent="(id) => (selectedAgent = id)" />
     </div>
     <EntryInspector v-if="position !== undefined" class="right" :position="position" :agent-name="nameOf" @select="select" @show-agent="showAgent" />
-    <p v-else class="right note">Nothing has happened yet.</p>
+    <p v-else class="right note">No activity yet.</p>
   </div>
 </template>
 

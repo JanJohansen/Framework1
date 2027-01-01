@@ -27,16 +27,16 @@ watch(notFetched, (all) => all.slice(0, mostListed).forEach(({ address }) => des
 </script>
 
 <template>
-  <section class="card" aria-label="Earlier history">
-    <h2 class="card-heading">Earlier history</h2>
+  <section class="card" aria-label="Backfill">
+    <h2 class="card-heading">Backfill</h2>
     <div class="inside">
-      <p class="about">Some plugins know what happened before F1 recorded it, and while F1 was not running. F1 asks them for it by itself, and fills only what it does not know.</p>
+      <p class="about">Fetches history from plugins for the time before F1 recorded an output, and while F1 was not running. It runs automatically, and fills only gaps.</p>
       <div class="now">
         <p role="status">{{ fetching.text }}</p>
         <button v-if="canChange" type="button" :disabled="isBusy || fetching.bar !== undefined" @click="fetchAgain">Fetch again</button>
       </div>
       <progress v-if="fetching.bar" :value="fetching.bar.done" :max="fetching.bar.all" aria-label="Outputs that are done" />
-      <p v-if="canChange" class="about">You do not have to press “Fetch again” to keep it complete. It asks once more about everything that is still unknown, which brings back history that has been deleted, and helps when a plugin has more to give than the last time.</p>
+      <p v-if="canChange" class="about">“Fetch again” is not needed in normal operation. It requests all remaining gaps again, which also restores deleted history, and helps when a plugin has more history than the last time.</p>
       <p v-if="failure" class="failure" role="alert">{{ failure }}</p>
       <template v-if="notFetched.length > 0">
         <p>{{ notFetched.length }} {{ notFetched.length === 1 ? "output" : "outputs" }} could not be fetched. F1 tries again each minute.</p>

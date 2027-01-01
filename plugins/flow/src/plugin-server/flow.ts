@@ -22,8 +22,8 @@ export const flowType = defineType({
   name: flowTypes.flow,
   description: "A flow that a user has drawn, which runs on the server",
   outputs: {
-    deployed: { portType: "state", valueType: "json@1", description: "The drawing that runs" },
-    draft: { portType: "state", valueType: "json@1", description: "The drawing that is being edited. It is missing when it is the one that runs" },
+    deployed: { portType: "state", valueType: "json@1", description: "The deployed drawing" },
+    draft: { portType: "state", valueType: "json@1", description: "The draft. Missing when it is the same as the deployed drawing" },
     draftVersion: { portType: "state", valueType: "number@1", name: "Version of the draft", description: "It goes up each time the draft is changed" },
     running: { portType: "state", valueType: "boolean@1", description: "Whether the flow runs" },
     deployedByAgent: { portType: "state", valueType: "json@1", name: "Deployed by an agent", description: "When an AI agent changed what runs, and the drawing before that. It is there until a user keeps it, deploys the flow or brings the drawing back" },
@@ -37,9 +37,9 @@ export const flowType = defineType({
       result: "number@1",
       forAdministrators: true,
     },
-    deploy: { description: "Lets the draft run", forAdministrators: true },
-    discardDraft: { name: "Discard the draft", description: "Goes back to the drawing that runs", forAdministrators: true },
-    restart: { description: "Starts the flow again, such as after a script has stopped it", forAdministrators: true },
+    deploy: { description: "Deploys the draft", forAdministrators: true },
+    discardDraft: { name: "Discard the draft", description: "Discards the draft, and returns to the deployed drawing", forAdministrators: true },
+    restart: { description: "Restarts the flow, such as after a script has stopped it", forAdministrators: true },
     setDisabled: {
       name: "Disable or enable",
       description: "Stops the flow until it is enabled again, also when F1 is started again meanwhile",
@@ -200,7 +200,7 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
       deploy: () => deploy(),
       bringBack: () =>
         inTurn(async () => {
-          if (!byAgent) throw new F1Error("conflict", "There is nothing to bring back");
+          if (!byAgent) throw new F1Error("conflict", "There is no previous version to restore");
           const { before } = byAgent;
           const forget = () => {
             byAgent = undefined;

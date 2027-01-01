@@ -34,7 +34,7 @@ export function replaceSaved(file: string, copy: string): void {
 export async function restorePluginFiles(file: string, folder: string): Promise<void> {
   if (!hasPluginFiles(file)) return;
   const answer = await ask({ op: "write-files", file, folder });
-  if ("error" in answer) throw new F1Error("failed", `The files of the plugins could not be put back: ${answer.error}`);
+  if ("error" in answer) throw new F1Error("failed", `The files of the plugins could not be restored: ${answer.error}`);
 }
 
 /** On a thread that is made for it, since it takes seconds with a large file. */

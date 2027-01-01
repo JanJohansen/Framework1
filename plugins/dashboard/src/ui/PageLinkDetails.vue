@@ -19,7 +19,7 @@ const choices = computed(() => [
   ...(chosen.value === nothing ? [{ value: nothing, name: "Choose …" }] : []),
   ...boards.map(({ id, name }) => ({ value: id, name })),
   // The dashboard that it leads to can have been removed.
-  ...(chosen.value !== nothing && chosen.value !== another && !boards.some(({ id }) => id === chosen.value) ? [{ value: chosen.value, name: "A dashboard that is gone" }] : []),
+  ...(chosen.value !== nothing && chosen.value !== another && !boards.some(({ id }) => id === chosen.value) ? [{ value: chosen.value, name: "Missing dashboard" }] : []),
   { value: another, name: "Another page …" },
 ]);
 const written = ref(writes.value ? card.to! : "");

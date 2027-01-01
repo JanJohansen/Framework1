@@ -19,7 +19,7 @@ onMounted(() => field.value!.select());
     <input :id="`${id}-category`" v-model="category" type="text" maxlength="40" :list="`${id}-categories`" />
     <datalist :id="`${id}-categories`"><option v-for="each in categories" :key="each" :value="each"></option></datalist>
     <div class="choices">
-      <button type="submit" class="primary" :disabled="isBusy || !name.trim() || !category.trim()">Make the type</button>
+      <button type="submit" class="primary" :disabled="isBusy || !name.trim() || !category.trim()">Create type</button>
       <button type="button" @click="emit('cancel')">Cancel</button>
     </div>
   </form>

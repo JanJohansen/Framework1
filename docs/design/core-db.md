@@ -234,7 +234,7 @@ What users have set on a single object, such as a lamp, is saved by the Core DB 
 
 The Core DB can record states and events. What inputs are asked for is not recorded, and neither are [debug ports](../architecture.md#debug-ports). Recording calls and streams may be added later.
 
-### Policies
+### Retention policies
 
 A policy says how long entries are kept as they are, and how long as compacted ones. Which policy applies follows from the type of value, and cannot be chosen for an output. [ADR 0016](../decisions/0016-a-policy-follows-from-the-type-of-value.md) says why.
 
@@ -289,7 +289,7 @@ f1.patch("heating/pump", { recording: { all: true, "outputs.log": false } });
 - **If the clock of the server is set back,** changes get the time of the latest entry until the clock has passed it, so that they stay in their order.
 - F1 writes once a minute that it is running, so after a power failure the gap begins up to a minute early.
 
-### Earlier history
+### Backfill
 
 Some owners know what an output was before F1 recorded it, or while F1 was not running. Home Assistant does, since it has recorded the home for years. F1 asks them for it, and puts it in where it knows nothing itself.
 
@@ -343,7 +343,7 @@ f1.get("hue/sensor-1:outputs.temperature",
 
 ### Deleting it
 
-The object `f1/history` tells how much space history takes and what is wrong with it, such as a full disk. It also tells how far the fetching of [earlier history](#earlier-history) is. Its call `delete` removes the history of a port, or of everything on an object, and is for administrators. What is recorded goes on being recorded.
+The object `f1/history` tells how much space history takes and what is wrong with it, such as a full disk. It also tells how far the [backfill](#backfill) is. Its call `delete` removes the history of a port, or of everything on an object, and is for administrators. What is recorded goes on being recorded.
 
 What cannot be saved is kept in memory and tried again. After 100,000 changes, only the latest value of each port is left, with a gap before it.
 

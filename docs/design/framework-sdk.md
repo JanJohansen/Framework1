@@ -25,7 +25,7 @@ const f1 = await connect();
 - **`f1.name`** is what F1 knows the client as. The object that F1 has for it is `client/<name>`.
 - **A page needs none either.** The address is where the page came from. The first time, it makes a name such as `browser-7f3a` and a secret, and the browser keeps both. If the browser refuses to save them, the page works, but is a new client each time it is loaded. They belong to the address, so a browser that opens the page as both `localhost` and `192.168.1.20` is two clients.
 - Any other program gives `{ url, name, description, secret }`. What is left out is filled in as above, if possible.
-- `connect` is finished when F1 has approved the client. Until then, `onWaiting: (code, enterAdministratorCode) => ...` gives the code to show to the user. A page calls the second argument with the [administrator code](protocol.md#who-may-connect) when the user has entered it. It returns a promise that fails with `not-allowed` if the code is not valid, and the user can then try another. Without `onWaiting`, the code is written to the console. A client that has been [disabled](protocol.md#disabling-and-withdrawing-a-client) waits too, and `onWaiting` then gets `true` as its third argument, `isDisabled`. One that has been [refused](protocol.md#refusing-a-client) gets `true` as the fourth, `isRefused`. It is called each time the reason has changed.
+- `connect` is finished when F1 has approved the client. Until then, `onWaiting: (code, enterAdministratorCode) => ...` gives the code to show to the user. A page calls the second argument with the [administrator code](protocol.md#who-may-connect) when the user has entered it. It returns a promise that fails with `not-allowed` if the code is not valid, and the user can then try another. Without `onWaiting`, the code is written to the console. A client that has been [disabled](protocol.md#disabling-a-client-and-revoking-its-approval) waits too, and `onWaiting` then gets `true` as its third argument, `isDisabled`. One that has been [refused](protocol.md#refusing-a-client) gets `true` as the fourth, `isRefused`. It is called each time the reason has changed.
 - **If the connection is lost or [goes silent](protocol.md#when-a-client-fails), the SDK connects again**, announces the objects and renews the subscriptions. The author does nothing. It tries at once, then after 1, 2 and 4 seconds, and then every 5 seconds.
   - **In the meantime**, subscriptions keep their data, and new ones wait. `get` and `patch` fail with `offline`. What is changed with the handle of an object is sent when the connection is back, also that it has been removed. Up to 1,000 values and events are [kept with their time](protocol.md#when-a-connection-is-lost), and are in the [history](core-db.md#history) afterwards.
   - **`f1.connection`** is `connecting`, `waiting`, `connected` or `closed`, and `f1.onConnection` tells about changes. `useF1` makes it reactive.
@@ -163,10 +163,10 @@ f1.announce("meter", {
 });
 ```
 
-- **F1 calls it by itself,** only for outputs that are recorded, about one output and one time after another. It uses [only what it does not know](core-db.md#earlier-history).
+- **F1 calls it by itself,** only for outputs that are recorded, about one output and one time after another. It uses [only what it does not know](core-db.md#backfill).
 - **The answer can stop before `to`** and say so with a `to` of its own. F1 then asks about the rest. That is how an owner takes a little at a time.
-- **What an entry is,** and how to say that something is not known, is in [the message](protocol.md#earlier-history).
-- **If there is nothing to know of the output,** throw an `F1Error` with the code `not-found`. After any other error, F1 asks again a minute later, and its text is seen under Policies in the History plugin.
+- **What an entry is,** and how to say that something is not known, is in [the message](protocol.md#backfill).
+- **If there is nothing to know of the output,** throw an `F1Error` with the code `not-found`. After any other error, F1 asks again a minute later, and its text is seen under Retention in the History plugin.
 
 ### Events and on-demand values
 

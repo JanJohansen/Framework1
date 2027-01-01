@@ -45,7 +45,7 @@ async function call({ id }: ShownModel, what: string) {
           <span v-else :class="model.state" role="status">{{ states[model.state] }}</span>
           <button v-if="canChange && model.state === 'not-installed'" type="button" :aria-label="`Install ${model.title}`" @click="asked = { model, what: 'install' }">Install …</button>
           <button v-if="model.state === 'installed'" type="button" title="The first use is then fast. It is unloaded again when nobody uses it" :aria-label="`Load ${model.title}`" @click="call(model, 'load')">Load</button>
-          <button v-if="model.state === 'ready'" type="button" title="Gives its memory back to other programs" :aria-label="`Unload ${model.title}`" @click="call(model, 'unload')">Unload</button>
+          <button v-if="model.state === 'ready'" type="button" title="Releases its memory" :aria-label="`Unload ${model.title}`" @click="call(model, 'unload')">Unload</button>
           <button v-if="canChange && (model.state === 'installed' || model.state === 'ready')" type="button" class="quiet" :aria-label="`Uninstall ${model.title}`" @click="asked = { model, what: 'uninstall' }">Uninstall …</button>
         </div>
       </article>
@@ -60,7 +60,7 @@ async function call({ id }: ShownModel, what: string) {
       <p>Its licence is <a :href="asked.model.licenceLink" target="_blank" rel="noopener">{{ asked.model.licence }}</a>.</p>
       <p v-if="asked.model.needsGraphicsCard">It needs a graphics card from NVIDIA.</p>
     </AskFirst>
-    <AskFirst v-if="asked?.what === 'uninstall'" :title="`Uninstall ${asked.model.title}?`" action="Uninstall" is-danger :carry-out="() => f1.call(`speech/${asked!.model.id}:calls.uninstall`)" @close="asked = undefined">
+    <AskFirst v-if="asked?.what === 'uninstall'" :title="`Uninstall ${asked.model.title}?`" action="Uninstall" doing="Uninstalling" is-danger :carry-out="() => f1.call(`speech/${asked!.model.id}:calls.uninstall`)" @close="asked = undefined">
       <p>Its files are removed. Voices and snippets stay, but what uses this model does not speak or hear until it is installed again.</p>
     </AskFirst>
   </div>

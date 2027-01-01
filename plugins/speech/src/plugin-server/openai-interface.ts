@@ -77,11 +77,11 @@ async function speak(request: Request, { models, voices }: OpenAiInterfaceOption
   const model = requiredModel(models, given.model, "speak");
 
   const control = new AbortController();
-  request.signal.addEventListener("abort", () => control.abort(new Error("Nobody listens")), { once: true });
+  request.signal.addEventListener("abort", () => control.abort(new Error("Nothing receives the audio")), { once: true });
   const pieces = models.speak({ text: input, model, ...(instructions && { style: instructions }), ...(language && { language }) }, control.signal, recordingOf(voices, voice));
   // What is wrong with the model is known when the first sound should come, and can still be told then.
   const first = await pieces.next();
-  if (first.done) throw new Error("The model made no sound");
+  if (first.done) throw new Error("The model returned no audio");
   const headers = { "content-type": contentTypes[format as SoundFormat] };
   if (format === "mp3" || format === "flac") {
     const all = [first.value.data];
@@ -101,7 +101,7 @@ async function speak(request: Request, { models, voices }: OpenAiInterfaceOption
       if (next?.done) out.close();
       else if (next) out.enqueue(change(next.value.data));
     },
-    cancel: () => control.abort(new Error("Nobody listens")),
+    cancel: () => control.abort(new Error("Nothing receives the audio")),
   });
   return new Response(body, { headers });
 }
@@ -122,7 +122,7 @@ async function transcribe(request: Request, { models }: OpenAiInterfaceOptions):
     throw new Refusal(400, "The request is not a form with a file");
   });
   const file = form.get("file") as unknown;
-  if (!(file instanceof Blob)) throw new Refusal(400, "The sound is missing. It is given as file");
+  if (!(file instanceof Blob)) throw new Refusal(400, "The audio is missing. Send it as file");
   const format = form.get("response_format") ?? "json";
   if (format !== "json" && format !== "text") throw new Refusal(400, `The response_format can be json and text, and not ${String(format)}`);
   if (form.get("stream") === "true") throw new Refusal(400, "The text comes when all has been heard, so stream cannot be true");

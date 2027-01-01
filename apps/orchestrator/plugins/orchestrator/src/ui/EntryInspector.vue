@@ -86,7 +86,7 @@ const lasted = computed(() => (entry.value?.end === undefined ? undefined : (ent
         <p class="message">{{ entry.text ?? entry.title }}</p>
       </template>
       <details>
-        <summary>All that is saved</summary>
+        <summary>Raw entry</summary>
         <DetailText :text="JSON.stringify(entry, null, 2)" />
       </details>
     </div>

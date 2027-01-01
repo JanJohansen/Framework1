@@ -129,10 +129,10 @@ test("the heading of a group shows the values that are chosen, and a lamp that i
   // In the time of the page, which can be another than that of the test.
   const lastSeen: string = await page.evaluate(`"Last seen " + new Date(${measured}).toLocaleString("sv-SE", { dateStyle: "short", timeStyle: "short" })`);
   for (const key of ["c2", "c3"]) {
-    await page.waitFor(card(key, ".offline"), "Does not answer");
+    await page.waitFor(card(key, ".offline"), "Offline");
     await page.waitFor(card(key, ".offline"), lastSeen);
   }
-  await page.waitFor(card("c1", "h2 .heading-value"), "Does not answer");
+  await page.waitFor(card("c1", "h2 .heading-value"), "Offline");
   expect(await findUnreadable(page)).toEqual([]);
 });
 

@@ -5,7 +5,7 @@ import type { EntityState } from "./entity-states.ts";
 import { createLampCommands } from "./lamp-commands.ts";
 
 /** What Home Assistant says about the object's ports when it has no contact with the entity. */
-export const noContact = "Home Assistant has no contact with it";
+export const noContact = "Home Assistant cannot reach it";
 
 /** Everything that decides what the ports of an entity look like. */
 export interface KnownAboutEntity {

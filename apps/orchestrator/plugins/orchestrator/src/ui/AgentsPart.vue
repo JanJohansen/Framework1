@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** All agents, and the one that is selected. */
 import { computed, ref } from "vue";
-import { Icon, tellEditing, useF1, useViewPath } from "@f1/sdk/vue";
+import { Icon, ProgressText, tellEditing, useF1, useViewPath } from "@f1/sdk/vue";
 import AgentView from "./AgentView.vue";
 import { agentPath, agentPlaceIn, debuggerPath, entryTypes } from "./address.ts";
 import { useAction } from "./use-action.ts";
@@ -37,7 +37,7 @@ async function make() {
       <button v-for="each in agents" :key="each.id" type="button" class="quiet entry" :class="{ selected: each.key === place.key }" @click="changePath(agentPath(each.key))">
         <span class="name">{{ each.name }}</span>
         <span class="status" :class="each.status">{{ statusNames[each.status] }}</span>
-        <span class="doing">{{ each.problem ?? each.doing ?? "It has not done anything yet" }}</span>
+        <span class="doing">{{ each.problem ?? each.doing ?? "No activity yet" }}</span>
       </button>
     </section>
     <AgentView v-if="agent" :key="agent.id" :agent="agent" :questions="questionsOf(agent.id)" :selected="place.entry" @show-in-debugger="showInDebugger">
@@ -45,16 +45,16 @@ async function make() {
     </AgentView>
     <section v-else-if="selected === 'new'" class="card new" aria-label="New agent">
       <h2 class="card-heading"><button type="button" class="quiet back" aria-label="All agents" @click="changePath('agents')">‹</button>New agent</h2>
-      <p v-if="!definitions.length">An agent is made from a definition, and there is none yet. <button type="button" @click="changePath('configuration/new')">Make a definition</button></p>
+      <p v-if="!definitions.length">An agent is made from a definition, and there is none yet. <button type="button" @click="changePath('configuration/new')">Create a definition</button></p>
       <form v-else @submit.prevent="make">
-        <label>Definition<select v-model="given.definition" required><option value="" disabled>Choose what it is to be</option><option v-for="{ id, name } in definitions" :key="id" :value="id">{{ name }}</option></select></label>
+        <label>Definition<select v-model="given.definition" required><option value="" disabled>Choose a definition</option><option v-for="{ id, name } in definitions" :key="id" :value="id">{{ name }}</option></select></label>
         <label>Name<input v-model="given.name" required maxlength="80" placeholder="Developer 1" /></label>
         <label>Folder<input v-model="given.folder" required spellcheck="false" placeholder="C:\Projects\word-counter" /><small>On the computer of F1. The agent can read all of it, and nothing outside it.</small></label>
         <p v-if="problem" role="alert">{{ problem }}</p>
-        <button class="primary" :disabled="isBusy">Make the agent</button>
+        <button class="primary" :disabled="isBusy">Create agent</button><ProgressText v-if="isBusy" text="Creating" />
       </form>
     </section>
-    <section v-else class="card new nothing"><p>{{ selected ? "This agent is not there any more. What it did is in the debugger." : agents.length ? "Choose an agent." : "Make an agent, and give it something to do." }}</p></section>
+    <section v-else class="card new nothing"><p>{{ selected ? "This agent is not there any more. What it did is in the debugger." : agents.length ? "Choose an agent." : "Create an agent, and give it a task." }}</p></section>
   </div>
 </template>
 

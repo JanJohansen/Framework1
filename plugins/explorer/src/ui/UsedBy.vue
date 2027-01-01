@@ -6,7 +6,7 @@
  * is made when its part is opened, and ends when it is closed. Nothing here can be changed.
  */
 import { computed, ref } from "vue";
-import { useF1 } from "@f1/sdk/vue";
+import { ProgressText, useF1 } from "@f1/sdk/vue";
 import PortRow from "./PortRow.vue";
 import { activityByClient, usersOf } from "./used-by.ts";
 
@@ -21,7 +21,7 @@ const users = computed(() => usersOf(id, activityByClient(clients.data), `client
 
 <template>
   <div class="used-by">
-    <p v-if="!isLoaded">Loading …</p>
+    <p v-if="!isLoaded"><ProgressText text="Loading" /></p>
     <p v-else-if="users.length === 0">Nobody subscribes to it right now</p>
     <PortRow v-for="user in users" v-else :key="user.clientId" :name="nameOf(user.clientId)">
       <span class="ports">{{ user.isThisBrowser ? "This browser" : `subscribes to ${user.ports.join(", ")}` }}</span>

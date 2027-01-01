@@ -18,11 +18,11 @@ export default async function followSteps({ page, home, owner, takePicture }: Pi
   });
   await page.resize(1400, 900);
   await page.goTo(`${address}/#/orchestrator/teams/new`);
-  await page.waitFor("main form button", "Make the usual ones");
+  await page.waitFor("main form button", "Create the default definitions");
   await takePicture("team-usual");
   const project = await owner.call("orchestrator/projects:calls.create", { name: "Word counter", folder: repo.folder });
   const [, single] = (await owner.call("orchestrator/team-definitions:calls.makeUsual", { harness: "simple-harness", models: [] })) as string[];
-  await page.waitFor("main form button", "Make the team");
+  await page.waitFor("main form button", "Create team");
   await takePicture("team-new");
   const team = (await owner.call("orchestrator/teams:calls.create", { name: "Word counter team", definition: single, project })) as string;
   await page.goTo(`${address}/#/orchestrator/teams/team-1`);
@@ -38,7 +38,7 @@ export default async function followSteps({ page, home, owner, takePicture }: Pi
   // They would cover the panel at the right.
   for (let left = 2; left > 0; left--) await page.click("button", "Close");
   await page.click("main section[aria-label='For approval'] .task");
-  await page.click("main .job button", "Show what it changes");
+  await page.click("main .job button", "Show changes");
   await page.waitFor("main .job pre .added");
   await takePicture("team-task");
   await page.click("main section[aria-label='In development'] .task");

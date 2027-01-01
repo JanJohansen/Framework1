@@ -15,7 +15,7 @@ const now = useOutputNow(value.object, value.output);
 const port = computed(() => ports.value.find(({ name }) => name === value.output));
 const icon = computed(() => port.value && iconOfValue(port.value));
 const hasContact = computed(() => !isGone.value && object.value?.online !== false);
-const text = computed(() => (hasContact.value ? valueText(now.value?.value, port.value?.output?.valueType) || "–" : "Does not answer"));
+const text = computed(() => (hasContact.value ? valueText(now.value?.value, port.value?.output?.valueType) || "–" : "Offline"));
 const about = computed(() => `${object.value?.name ?? value.object}: ${port.value?.label ?? value.output}`);
 </script>
 

@@ -37,7 +37,7 @@ export const harnessType = defineType({
   },
   calls: {
     create: {
-      name: "Make an agent",
+      name: "Create an agent",
       description: "Starts a harness instance with an agent in it, and returns the ID of the agent. Only the orchestrator can do it",
       arguments: {
         key: { valueType: "string@1", description: "What the IDs end with, such as developer-1" },

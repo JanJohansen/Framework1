@@ -103,7 +103,7 @@ export async function startStudio({ f1, folder, engine, models, voices, nodes, r
   async function offer(made: AsyncIterable<Sound>, control = new AbortController()): Promise<PreparedSound> {
     const pieces = made[Symbol.asyncIterator]();
     const first = await pieces.next();
-    if (first.done) throw new F1Error("failed", "The model made no sound");
+    if (first.done) throw new F1Error("failed", "The model returned no audio");
     const id = crypto.randomUUID();
     async function* all() {
       yield first.value as Sound;
@@ -114,7 +114,7 @@ export async function startStudio({ f1, folder, engine, models, voices, nodes, r
       }
     }
     const stop = () => {
-      control.abort(new Error("Nobody listens"));
+      control.abort(new Error("Nothing receives the audio"));
       void pieces.return?.();
     };
     sounds.set(id, { pieces: all(), stop });

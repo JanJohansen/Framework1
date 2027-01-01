@@ -5,6 +5,7 @@
  * not run.
  */
 import { reactive, ref } from "vue";
+import { ProgressText } from "@f1/sdk/vue";
 import DescribedName from "./DescribedName.vue";
 import FieldControl from "./FieldControl.vue";
 import { messageOf, textOf } from "./object-details.ts";
@@ -46,7 +47,8 @@ async function run() {
         <p v-if="problems[row.name]" class="problem" role="alert">{{ problems[row.name] }}</p>
       </div>
       <!-- Enter in one of the fields runs the call too. -->
-      <button :aria-label="`Run ${call.label}`" :disabled="!call.isPresent || shown.runningCall !== ''">{{ shown.runningCall === call.name ? "Running …" : "Run" }}</button>
+      <button :aria-label="`Run ${call.label}`" :disabled="!call.isPresent || shown.runningCall !== ''">Run</button>
+      <ProgressText v-if="shown.runningCall === call.name" text="Running" />
       <small v-if="!call.isPresent">not there right now</small>
     </form>
     <p v-if="outcome.result !== undefined" class="result" role="status">{{ outcome.result }}</p>

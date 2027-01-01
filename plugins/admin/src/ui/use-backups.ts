@@ -44,7 +44,7 @@ export function useBackups() {
     failure,
     isUploading,
     download: ({ name }: ShownBackup) => carryOut(async () => save(await openAddress("prepareDownload", { backup: name }))),
-    /** Downloads a copy of how it is now. */
+    /** Downloads a copy of the current data. */
     downloadCopy: (part: ShownBackup["part"]) => carryOut(async () => save(await openAddress("prepareCopy", { part }))),
     upload: (file: File) =>
       carryOut(async () => {

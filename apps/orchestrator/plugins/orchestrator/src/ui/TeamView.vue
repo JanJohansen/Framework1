@@ -78,22 +78,22 @@ const remove = () => run(async () => {
           <button type="button" class="quiet" :aria-pressed="place.view === 'board'" @click="show('board')">Board</button>
           <button type="button" class="quiet" :aria-pressed="place.view === 'graph'" @click="show('graph')">Graph</button>
         </span>
-        <button v-if="team.paused" type="button" class="primary" :disabled="isBusy" @click="run(() => call('goOn'))">Go on</button>
+        <button v-if="team.paused" type="button" class="primary" :disabled="isBusy" @click="run(() => call('goOn'))">Resume</button>
         <button v-else type="button" class="danger" title="Every agent is interrupted, and nobody begins with anything" :disabled="isBusy" @click="run(() => call('stop'))">Stop all</button>
         <button type="button" class="quiet" :aria-pressed="isRemoving" title="Its agents end, and what has been done stays in the log" @click="isRemoving = !isRemoving">Remove</button>
       </h2>
-      <p v-if="team.paused" class="notice">The team is stopped. Nobody works until you let it go on.</p>
+      <p v-if="team.paused" class="notice">The team is stopped. No agent works until you resume it.</p>
       <p v-if="team.isBehind" class="notice">Its definition has been changed. <button type="button" :disabled="isBusy || hasOpen" :title="hasOpen ? 'When nothing is left to do' : 'New agents are made, and those that are not in it any more end'" @click="run(() => call('update'))">Update the team</button> <small v-if="hasOpen">Possible when it has nothing left to do.</small></p>
       <p v-if="isRemoving" class="notice">Its agents end. What they have done stays in the log. <button type="button" class="danger" @click="remove">Remove {{ team.name }}</button> <button type="button" class="quiet" @click="isRemoving = false">Cancel</button></p>
       <form v-if="!isAdding" class="ask" @submit.prevent="ask">
-        <textarea v-model="wanted" rows="2" required aria-label="What do you want?" placeholder="What do you want?" @keydown.enter.exact.prevent="wanted.trim() && ask()" />
-        <button class="primary" :disabled="isBusy || !wanted.trim()">Ask the team</button>
+        <textarea v-model="wanted" rows="2" required aria-label="Describe what you want" placeholder="Describe what you want" @keydown.enter.exact.prevent="wanted.trim() && ask()" />
+        <button class="primary" :disabled="isBusy || !wanted.trim()">Send request</button>
         <button type="button" @click="isAdding = true">Add a task</button>
       </form>
       <form v-else class="add" @submit.prevent="add">
         <label>Title<input v-model="task.title" required maxlength="200" /></label>
         <label>Description<textarea v-model="task.description" rows="4" placeholder="What is to change, and what it must fulfil" /></label>
-        <label class="check"><input v-model="task.ready" type="checkbox" />It is described well enough to begin</label>
+        <label class="check"><input v-model="task.ready" type="checkbox" />The description is complete, and work can begin</label>
         <div><button class="primary" :disabled="isBusy">Add the task</button> <button type="button" class="quiet" @click="isAdding = false">Cancel</button></div>
       </form>
       <p v-if="problem" role="alert">{{ problem }}</p>

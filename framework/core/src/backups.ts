@@ -56,7 +56,7 @@ export interface Backups {
 }
 
 const keptType = (min: number) => ({ type: "number@1", min, step: 1 });
-const keyArgument = { valueType: "string@1", description: "What the client has made up, and uses once within a minute: /backups/ followed by the key is the address of the file" };
+const keyArgument = { valueType: "string@1", description: "A one-time key that the client generates, valid for one minute: /backups/ followed by the key is the URL of the file" };
 const backupArgument = { valueType: "string@1", description: "The name of a backup in the list" };
 const partType = { type: "enum@1", choices: [{ value: "framework1", name: "Everything but history" }, { value: "history", name: "History" }] };
 
@@ -71,11 +71,11 @@ const backupType = {
         description: "The backups that there are, the latest first",
       },
       folder: { portType: "state", valueType: "string@1", description: "Where they are, on the computer where Framework1 runs" },
-      isRestoring: { portType: "state", valueType: "boolean@1", description: "Whether a backup is being put back" },
+      isRestoring: { portType: "state", valueType: "boolean@1", description: "Whether a backup is being restored" },
       restored: {
         portType: "state",
         valueType: { type: "record@1", fields: { name: "string@1", part: partType, reason: "string@1", ts: "number@1", bytes: "number@1" } },
-        description: "The backup that was put back, until Framework1 is started again",
+        description: "The backup that was restored, until Framework1 is restarted",
       },
     },
     config: {
@@ -189,7 +189,7 @@ export async function startBackups({ hub, coreDb, folder, pluginFiles, temporary
   /** The administrator who asked is told in `error`, since it can take longer than anybody waits for an answer. */
   async function restore(backup: Backup) {
     const copy = newTemporary();
-    const hasWorked = await telling("restoring", "The backup could not be put back, and nothing has been changed.", async () => {
+    const hasWorked = await telling("restoring", "The backup could not be restored, and nothing has been changed.", async () => {
       await copyFile(backups.pathOf(backup.name)!, copy);
       if ((await partIn(copy)) !== backup.part) throw new Error("It has something else in it than its name says");
       if (backup.part === "framework1") await tryToOpen(copy);
@@ -213,7 +213,7 @@ export async function startBackups({ hub, coreDb, folder, pluginFiles, temporary
       },
     },
     prepareCopy: {
-      definition: { description: "Lets the client download a copy of how it is now. It is not kept", arguments: { part: { valueType: partType }, key: keyArgument } },
+      definition: { description: "Lets the client download a copy of the current data. The copy is not kept", arguments: { part: { valueType: partType }, key: keyArgument } },
       async carryOut(_name, { part, key }) {
         requireKey(key as string);
         const path = newTemporary();
@@ -234,12 +234,12 @@ export async function startBackups({ hub, coreDb, folder, pluginFiles, temporary
     },
     restore: {
       definition: {
-        description: "Puts a backup back. Framework1 first saves how it is now, and then restarts. Everything of the same part that has changed since the backup was made is lost",
+        description: "Restores a backup. Framework1 first makes a backup of the current data, and then restarts. Changes to the same part since the backup was made are lost",
         arguments: { backup: backupArgument },
       },
       async carryOut(_name, { backup }, change) {
         const found = find(backup);
-        if (isRestoring) throw new F1Error("conflict", "A backup is being put back already");
+        if (isRestoring) throw new F1Error("conflict", "A backup is already being restored");
         isRestoring = true;
         problems.delete("restoring");
         await change({ outputs: shown() } satisfies PlainRecord);

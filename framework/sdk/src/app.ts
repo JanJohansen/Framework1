@@ -2,7 +2,7 @@ import type { Subscription } from "./subscriptions.ts";
 
 /** What the app that F1 runs as says about itself, for plugins that fit any app. Get it with `appFrom`. All of it is missing until F1 has answered, which it has before the page shows anything of a plugin. */
 export interface App {
-  /** What people call the app, such as "Home 1". Use it where you would otherwise write what the whole system is called. */
+  /** Display name of the app, such as "Home 1". Use it where you would otherwise write what the whole system is called. */
   readonly title: string;
   /** The same where there is little room, such as "H1". */
   readonly shortTitle: string;

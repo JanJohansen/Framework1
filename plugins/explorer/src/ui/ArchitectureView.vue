@@ -161,7 +161,7 @@ function portLabelOf(line: ArchitectureLine): { x: number; y: number; text: stri
             class="toggle"
             role="button"
             tabindex="0"
-            :aria-label="box.node.inside === undefined ? `Show what is inside ${box.node.name}` : `Close ${box.node.name}`"
+            :aria-label="box.node.inside === undefined ? `Expand ${box.node.name}` : `Collapse ${box.node.name}`"
             :aria-expanded="box.node.inside !== undefined"
             @click.stop="architecture.toggle(box.node.id)"
             @keydown.enter.prevent.stop="architecture.toggle(box.node.id)"

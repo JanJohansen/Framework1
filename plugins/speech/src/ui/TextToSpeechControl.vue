@@ -12,7 +12,7 @@ const isGone = computed(() => Boolean(modelValue) && !textToSpeechNames.value.ha
 <template>
   <select :id="id" :value="modelValue ?? ''" :aria-label="label" :disabled="disabled" @change="emit('update:modelValue', ($event.target as HTMLSelectElement).value)">
     <option value="">{{ noTextToSpeech }}</option>
-    <option v-if="isGone" :value="modelValue">One that is gone</option>
+    <option v-if="isGone" :value="modelValue">Missing voice</option>
     <option v-for="[each, name] in textToSpeechNames" :key="each" :value="each">{{ name }}</option>
   </select>
 </template>

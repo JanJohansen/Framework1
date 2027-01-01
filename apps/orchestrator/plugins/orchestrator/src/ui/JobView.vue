@@ -2,7 +2,7 @@
 /** All about a task or a user request: what waits for the person, what has been said about it, and what it changes. */
 import { computed, ref, watch } from "vue";
 import { momentText } from "@f1/sdk";
-import { tellEditing, useF1, useViewPath } from "@f1/sdk/vue";
+import { ProgressText, tellEditing, useF1, useViewPath } from "@f1/sdk/vue";
 import { agentPath } from "./address.ts";
 import DetailText from "./DetailText.vue";
 import QuestionCard from "./QuestionCard.vue";
@@ -58,12 +58,12 @@ const isRemoving = ref(false);
       <h3 v-if="!isEditing">{{ job.name }}</h3>
       <p class="state">
         <template v-if="column">{{ column.name }}</template><template v-else-if="'state' in job">{{ stateNames[job.state] }}</template>
-        <template v-if="agent">, <button type="button" class="link" @click="changePath(agentPath(agent.key))">{{ agent.name }}</button> has it</template>
+        <template v-if="agent">, assigned to <button type="button" class="link" @click="changePath(agentPath(agent.key))">{{ agent.name }}</button></template>
       </p>
-      <p v-if="job.resume !== undefined && job.hold === undefined" class="state" role="status">It waits for its turn, since no more agents may work at once. It goes on by itself.</p>
-      <p v-if="task?.preparing" class="state" role="status">F1 runs <code>{{ task.preparing }}</code> in its new folder. The agent begins after that.</p>
+      <p v-if="job.resume !== undefined && job.hold === undefined" class="state" role="status">Queued, since the limit of agents at once is reached. It starts automatically.</p>
+      <p v-if="task?.preparing" class="state"><ProgressText text="Preparing the folder" /> F1 runs <code>{{ task.preparing }}</code>. The agent starts after that.</p>
       <QuestionCard v-for="question in waiting" :key="question.id" :question="question" />
-      <template v-if="task && column?.type === 'describe'"><button type="button" class="primary begin" :disabled="isBusy" @click="run(() => call('move', { column: team.plan.columns[1]!.key }))">It is ready to be worked on</button></template>
+      <template v-if="task && column?.type === 'describe'"><button type="button" class="primary begin" :disabled="isBusy" @click="run(() => call('move', { column: team.plan.columns[1]!.key }))">Mark as ready</button></template>
 
       <form v-if="isEditing" @submit.prevent="save">
         <label>Title<input v-model="given.title" required maxlength="200" /></label>
@@ -71,8 +71,8 @@ const isRemoving = ref(false);
         <div><button class="primary" :disabled="isBusy">Save</button> <button type="button" class="quiet" @click="isEditing = false">Cancel</button></div>
       </form>
       <template v-else>
-        <h4>What is wanted <button v-if="task && column?.type !== 'done'" type="button" class="link" @click="edit">Change it</button></h4>
-        <p class="text">{{ job.description || "It is not described." }}</p>
+        <h4>Description <button v-if="task && column?.type !== 'done'" type="button" class="link" @click="edit">Edit</button></h4>
+        <p class="text">{{ job.description || "No description" }}</p>
       </template>
 
       <template v-if="parts.length">
@@ -81,26 +81,27 @@ const isRemoving = ref(false);
       </template>
 
       <template v-if="task?.notes.length">
-        <h4>What has been said about it</h4>
+        <h4>Comments</h4>
         <div v-for="note in task.notes" :key="note.at" class="note" :class="{ back: note.isBack }">
           <small>{{ note.from }}{{ note.isBack ? " sent it back" : "" }}, {{ momentText(note.at) }}</small>
           <p class="text">{{ note.text }}</p>
         </div>
       </template>
-      <template v-else-if="job.result"><h4>What was reported</h4><p class="text">{{ job.result }}</p></template>
+      <template v-else-if="job.result"><h4>Result</h4><p class="text">{{ job.result }}</p></template>
 
       <template v-if="task?.folder && column?.type !== 'done'">
-        <h4>What it changes</h4>
+        <h4>Changes</h4>
         <DetailText v-if="changes" :text="changes" is-git />
         <p v-else-if="changes === ''" class="quiet-text">Nothing has been committed yet. It is when the agent reports.</p>
-        <button type="button" :disabled="isBusy" @click="showChanges">{{ changes === undefined ? "Show what it changes" : "Look again" }}</button>
+        <button type="button" :disabled="isBusy" @click="showChanges">{{ changes === undefined ? "Show changes" : "Refresh" }}</button>
+        <ProgressText v-if="isBusy" text="Loading" />
       </template>
 
       <dl>
         <template v-if="task?.request"><dt>Part of</dt><dd><button type="button" class="link" @click="emit('select', keyOf(task.request))">User request {{ numberOf(task.request) }}</button></dd></template>
         <template v-if="task?.waitsFor.length"><dt>After</dt><dd>Task {{ task.waitsFor.map(numberOf).join(", ") }}</dd></template>
         <dt>Tokens</dt><dd>{{ inShort(tokens) }}</dd>
-        <dt>Made</dt><dd>{{ momentText(job.created) }}{{ maker ? ` by ${maker.name}` : "" }}</dd>
+        <dt>Created</dt><dd>{{ momentText(job.created) }}{{ maker ? ` by ${maker.name}` : "" }}</dd>
         <template v-if="job.finished"><dt>Finished</dt><dd>{{ momentText(job.finished) }}</dd></template>
         <template v-if="task?.folder && column?.type !== 'done'"><dt>Folder</dt><dd><code>{{ task.folder }}</code></dd></template>
       </dl>

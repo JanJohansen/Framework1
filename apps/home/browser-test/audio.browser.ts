@@ -138,7 +138,11 @@ test("a siren is uploaded and chosen, and a notification of the level alarm play
   // The flow plays what comes from now on, when its links are open.
   while ((await administrator.get(`${gate}/button:online` as string).catch(() => false)) !== true) await Bun.sleep(5);
   await page.evaluate("window.heard = []");
-  await administrator.call("audio/player/player:calls.play");
+  // The player gives up when nobody receives the audio for some seconds, and on a slow computer the links open later than that.
+  while ((await value("audio/player/player", "isPlaying")) !== true) {
+    await administrator.call("audio/player/player:calls.play");
+    await Bun.sleep(50);
+  }
   await page.waitUntil("the link to work", "window.heard.length > 0");
   await untilIs("audio/player/player", "isPlaying", false);
   await page.evaluate("window.heard = []");

@@ -49,7 +49,7 @@ test("unavailable keeps the last value, and the device says once that there is n
   running.home.change("sensor.outside", { state: "unavailable", changed: changed + 10 });
   await device.until((object) => (object?.outputs.error?.value as string[] | undefined)?.length === 1);
   expect(device.data?.outputs["sensor-outside"]?.value).toBe(21.5);
-  expect(device.data?.outputs.error?.value).toEqual(["Home Assistant has no contact with it"]);
+  expect(device.data?.outputs.error?.value).toEqual(["Home Assistant cannot reach it"]);
 });
 
 test("attributes are not ports, so nothing in them reaches the Explorer, not even a secret", async () => {

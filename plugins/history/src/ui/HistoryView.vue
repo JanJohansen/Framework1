@@ -6,7 +6,7 @@
  * What one sees is in the web address, see `address.ts`. Each part is remembered while the view is open, so that one can go between them.
  */
 import { computed, ref, watch } from "vue";
-import { TabsControl, useViewPath, ViewTemplate, type TreeActions } from "@f1/sdk/vue";
+import { ProgressText, TabsControl, useViewPath, ViewTemplate, type TreeActions } from "@f1/sdk/vue";
 import { isSameSeen } from "../types/saved-view.ts";
 import { emptyBrowse, listOf, mostShown, pathOf, placeIn, textOfOutput, usualRecording, withList, type BrowseList, type BrowsePlace, type HistoryPlace, type OutputPlace, type RecordingPlace } from "./address.ts";
 import BrowsePart from "./BrowsePart.vue";
@@ -33,7 +33,7 @@ watch(place, (now) => {
   if (now.part === "recording") recording.value = now;
 }, { immediate: true });
 
-const parts = [{ value: "browse", name: "Browse" }, { value: "recording", name: "Recording" }, { value: "policies", name: "Policies" }];
+const parts = [{ value: "browse", name: "Browse" }, { value: "recording", name: "Recording" }, { value: "policies", name: "Retention" }];
 const goToPart = (part: string) => go(part === "browse" ? lastBrowse.value : part === "recording" ? recording.value : { part: "policies" });
 
 /** The saved view that is open, if it exists. */
@@ -114,7 +114,7 @@ const viewActions: TreeActions = {
       </TabsControl>
     </template>
     <template v-if="place.part === 'browse'">
-      <p v-if="browse.view !== undefined && !views.isLoaded.value">Loading …</p>
+      <p v-if="browse.view !== undefined && !views.isLoaded.value"><ProgressText text="Loading" /></p>
       <div v-else class="browsing">
         <ViewBar v-model:asking="asking" :place="browse" :view="opened" :views="views" @open="showSaved" />
         <BrowsePart :place="browse" :objects="objects" :descriptions="descriptions" :is-building="isBuilding" @change="changeBrowse" @remove="toggle" @build="build">

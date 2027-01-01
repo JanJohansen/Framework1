@@ -123,7 +123,7 @@ test("when Home Assistant restarts, what is missing goes only when it has finish
   await waitUntil(() => Bun.deepEquals(errorOfNamed("slow"), noConnection));
   running.home.comeBack({ "light.reading_lamp": { ...lamp, changed: changed + 100 } });
   await waitUntil(() => Bun.deepEquals(errorOfNamed("reading_lamp"), []));
-  await waitUntil(() => Bun.deepEquals(errorOfNamed("slow"), ["Home Assistant has no contact with it"]));
+  await waitUntil(() => Bun.deepEquals(errorOfNamed("slow"), ["Home Assistant cannot reach it"]));
   running.home.add("light.slow", { ...lamp, state: "off", changed: changed + 101 });
   await waitUntil(() => deviceNamed("slow")?.outputs["on"]?.value === false);
   // Home Assistant has not finished starting, so what is missing is still there.
@@ -159,6 +159,6 @@ test("an error disappears when it is solved, also if the plugin has been restart
   await crashed.start();
   // The new process knows nothing about the errors, and the times of Home Assistant are older than they are.
   await waitUntil(() =>
-    Bun.deepEquals(all.map(errorOf), [[], ["Home Assistant has no contact with it"], []]),
+    Bun.deepEquals(all.map(errorOf), [[], ["Home Assistant cannot reach it"], []]),
   );
 });

@@ -46,8 +46,8 @@ const taskType = defineType({
     move: { name: "Move", description: "Moves it to another column. An agent that has it stops", forAdministrators: true, arguments: { column: { valueType: "string@1", description: "The key of the column" } } },
     approve: { name: "Approve", description: "Merges it into the main branch of the project, and it is done", forAdministrators: true },
     sendBack: { name: "Send back", description: "Whoever did it gets it again", forAdministrators: true, arguments: { comment } },
-    goOn: { name: "Go on", description: "For one that has stopped", forAdministrators: true, arguments: { comment } },
-    changes: { name: "What it changes", description: "The difference to the main branch, as Git shows it", forAdministrators: true, result: "string@1" },
+    goOn: { name: "Resume", description: "For one that has stopped", forAdministrators: true, arguments: { comment } },
+    changes: { name: "Changes", description: "The difference to the main branch, as Git shows it", forAdministrators: true, result: "string@1" },
     remove: { name: "Remove", description: "Its folder and its branch stay, since they can have work in them", forAdministrators: true },
   },
 });
@@ -61,7 +61,7 @@ const requestType = defineType({
     state: { portType: "state", valueType: { type: "enum@1", choices: [{ value: "waiting", name: "Waiting" }, { value: "refining", name: "Being refined" }, { value: "working", name: "Being worked on" }, { value: "finished", name: "Finished" }] }, name: "State", description: "How far it has come" },
   },
   calls: {
-    goOn: { name: "Go on", description: "For one that has stopped", forAdministrators: true, arguments: { comment } },
+    goOn: { name: "Resume", description: "For one that has stopped", forAdministrators: true, arguments: { comment } },
     remove: { name: "Remove", description: "Its tasks are removed too", forAdministrators: true },
   },
 });

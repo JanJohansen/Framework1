@@ -77,7 +77,7 @@ export default defineApp({
 
 | Field | Meaning |
 | --- | --- |
-| `name` | What the app is called in code, and in the description files of plugins. It never changes |
+| `name` | What the app is called in code, and in the manifests of plugins. It never changes |
 | `title`, `shortTitle` | What people see: in the tab of the browser, in the top bar, on the screen for approval, and when the app is installed on a phone |
 | `iconFolder` | A folder with `icon.svg` and the pictures that `tools/make-icons.ts` makes from it, which phones want. Without it, the app has no icon |
 | `groupBy` | The [name of the tag](#tags-instead-of-rooms) that lists are grouped by at first |
@@ -294,7 +294,7 @@ The demo plugin shows everything that a plugin can have: objects, configuration,
 
 Each plugin is a folder with the file `f1-plugin.json`. The server looks when it starts, and when an administrator asks for it in Admin. Two with the same name is an error that Admin shows, and the one that comes with the app is used.
 
-### The description file
+### The manifest
 
 ```json
 {
@@ -369,7 +369,7 @@ An **event** takes it from one state to another:
 
 ### Finding plugins to download
 
-Later. The app would name the addresses of one or more catalogues, each a list of description files with where to download them. `apps` in the file says which of them fit. Admin puts a downloaded plugin in the folder above, and the rest is the same. One catalogue can be for the generic plugins, and one for each app.
+Later. The app would name the addresses of one or more catalogues, each a list of manifests with where to download them. `apps` in the file says which of them fit. Admin puts a downloaded plugin in the folder above, and the rest is the same. One catalogue can be for the generic plugins, and one for each app.
 
 ## Several instances of a plugin
 

@@ -33,4 +33,4 @@ Found while it was built:
 | [06 The log of F1](tickets/06-the-log.md) | Done |
 | [07 The updater in the log](tickets/07-the-updater-in-the-log.md) | Done |
 | [08 A start is seen in the log](tickets/08-a-start-is-seen-in-the-log.md) | Done |
-| [09 No error that is none](tickets/09-no-error-that-is-none.md) | To be tried |
+| [09 No error that is none](tickets/09-no-error-that-is-none.md) | Done |

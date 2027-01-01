@@ -4,7 +4,7 @@
 
 **Blocked by:** 03, 05
 
-**Design:** [disabling and withdrawing](../../../docs/design/protocol.md#disabling-and-withdrawing-a-client), [the spec](../spec.md#clients)
+**Design:** [disabling and withdrawing](../../../docs/design/protocol.md#disabling-a-client-and-revoking-its-approval), [the spec](../spec.md#clients)
 
 - [x] `setDisabled` ends all connections of the client. It connects again by itself, waits, and is told that it is disabled
 - [x] When it is enabled, it gets `welcome` on the same connection, and its objects are online again

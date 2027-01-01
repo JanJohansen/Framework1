@@ -40,9 +40,9 @@ const showEntry = (entry?: number) => changePath(debuggerPath({ ...(entry !== un
       <div class="card agents">
         <button type="button" class="number" @click="changePath('agents')"><b>{{ agents.length }}</b><span>{{ agents.length === 1 ? "agent" : "agents" }}, {{ working }} working</span></button>
         <div v-if="agents.length" class="stop">
-          <button type="button" class="danger" title="Every team stops until you let it go on, and agents without a team are interrupted" :disabled="isBusy || !isAnythingToStop" @click="stopAll">Stop all teams</button>
+          <button type="button" class="danger" title="Every team stops until you resume it, and agents without a team are interrupted" :disabled="isBusy || !isAnythingToStop" @click="stopAll">Stop all teams</button>
         </div>
-        <p v-if="stopped.length" role="status">{{ stopped.length === 1 ? `${stopped[0]!.name} is` : `${stopped.length} teams are` }} stopped. <button type="button" class="link" @click="changePath(stopped.length === 1 ? teamPath(stopped[0]!.key) : 'teams')">{{ stopped.length === 1 ? "Open it to let it go on" : "Open one to let it go on" }}</button></p>
+        <p v-if="stopped.length" role="status">{{ stopped.length === 1 ? `${stopped[0]!.name} is` : `${stopped.length} teams are` }} stopped. <button type="button" class="link" @click="changePath(stopped.length === 1 ? teamPath(stopped[0]!.key) : 'teams')">{{ stopped.length === 1 ? "Open it to resume it" : "Open one to resume it" }}</button></p>
         <p v-if="problem" role="alert">{{ problem }}</p>
       </div>
       <button type="button" class="card number" @click="showActive"><b>{{ active.length }}</b><span>active {{ active.length === 1 ? "task" : "tasks" }} in {{ teams.length }} {{ teams.length === 1 ? "team" : "teams" }}</span></button>
@@ -56,7 +56,7 @@ const showEntry = (entry?: number) => changePath(debuggerPath({ ...(entry !== un
       </section>
       <section class="card" aria-label="Latest activity">
         <h2 class="card-heading">Latest activity</h2>
-        <p v-if="!latest.length">Nothing has happened yet.</p>
+        <p v-if="!latest.length">No activity yet.</p>
         <div v-for="entry in latest" :key="entry.position" class="entry">
           <button v-if="agentOf(entry.agent)" type="button" class="link" @click="changePath(agentPath(keyOf(entry.agent)))">{{ agentOf(entry.agent)!.name }}</button><span v-else>An agent that is removed</span>
           <small>{{ momentText(entry.start) }}</small>

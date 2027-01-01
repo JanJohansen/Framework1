@@ -51,7 +51,7 @@ test("a model is installed after its size and licence have been seen", async () 
 });
 
 test("the order in which the models are tried is set, and the model that is tried first is used", async () => {
-  const list = `[role=group][aria-label="Models that speak"]`;
+  const list = `[role=group][aria-label="Text to speech models"]`;
   await page.waitFor(`${list} li`, "1. VoxCPM2");
   await page.click(`[aria-label="Try Pocket TTS earlier"]`);
   await page.click(`[aria-label="Do not try OmniVoice"]`);
@@ -76,7 +76,7 @@ test("a voice is made from a file, corrected, tried and saved", async () => {
   expect(await page.evaluate(`document.querySelector("input.normalized").checked`)).toBe(true);
   // It can be over quickly, so everything that is shown meanwhile is kept.
   await page.evaluate(`{ window.shown = ""; new MutationObserver(() => (window.shown += document.querySelector("main").innerText)).observe(document.querySelector("main"), { childList: true, subtree: true, characterData: true }); }`);
-  await button("Hear it");
+  await page.click(".try button", "Play");
   await untilHeard("<Hello from Anna>Hello. This is how I sound");
   expect(await page.evaluate("window.shown")).toMatch(/Loading VoxCPM2|Generating/);
   await button("Save voice");
@@ -119,7 +119,7 @@ test("a snippet is saved with its voice and style, and is heard", async () => {
   await button("Save snippet");
   await page.waitFor("h2", "Washing done");
   expect(await value("speech/snippet/washing-done", "style")).toBe("cheerful");
-  await button("Hear it");
+  await button("Play");
   await untilHeard("(cheerful)<Hello from Anna>The washing is done");
 });
 
@@ -220,7 +220,7 @@ test("somebody who is no administrator sees the voices, and changes nothing", as
   await waitForEntries(visitor, 7);
   await visitor.goTo(at("voices:open=voice/anna"));
   await visitor.waitFor("h2", "Anna, calm");
-  await visitor.waitFor("button", "Hear it");
+  await visitor.waitFor("button", "Play");
   for (const text of ["New voice", "Save changes", "Remove"]) await visitor.waitUntilGone("button", text);
   expect(await findUnreadable(visitor)).toEqual([]);
 });

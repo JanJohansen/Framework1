@@ -129,7 +129,7 @@ test("a certain time is only saved when one says so", async () => {
   await page.waitFor(".bar h2", "Warmth");
   await page.click('.controls [aria-label="Back"]');
   await page.click(".bar button", "Save");
-  await page.waitFor("form.card legend", "It always shows");
+  await page.waitFor("form.card legend", "Period");
   expect(await page.evaluate(`document.querySelector("form.card input:checked").value`)).toBe("last");
   await page.click("form.card label", "20");
   await page.click("form.card button", "Save");

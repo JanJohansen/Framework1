@@ -24,10 +24,10 @@ test("a project is made from a folder with a repo, one with files that are not i
   await Bun.write(`${app.folder}/secret.txt`, "Not for Git");
   await page.click("main button", "New project");
   await page.type("main form input[placeholder^='C:']", app.folder);
-  await page.click("main form button", "Make the project");
+  await page.click("main form button", "Create project");
   await page.waitFor("main form .not-in-git", "secret.txt");
   await page.type("main form input[placeholder^='C:']", repo.folder);
-  await page.click("main form button", "Make the project");
+  await page.click("main form button", "Create project");
   await page.waitFor("main form code", repo.folder);
   expect(await page.evaluate("location.hash")).toBe("#/orchestrator/configuration/project-1");
   await page.waitFor("main .entry.selected", "project");
@@ -36,9 +36,9 @@ test("a project is made from a folder with a repo, one with files that are not i
   await page.goTo(`${app.address}/#/orchestrator/configuration`);
   await page.click("main button", "New project");
   await page.type("main form input[placeholder^='C:']", app.folder);
-  await page.click("main form button", "Make the project");
+  await page.click("main form button", "Create project");
   await page.waitFor("main form .not-in-git", "hello.txt");
-  await page.click("main form button", "Put them in Git");
+  await page.click("main form button", "Add them to Git");
   await page.waitFor("main .entry.selected", "word-counter");
   await page.goTo(`${app.address}/#/orchestrator/configuration/project-1`);
   await page.waitFor("main form code", repo.folder);
@@ -51,7 +51,7 @@ test("its commands are saved, and a definition is one click away", async () => {
   await page.waitFor("main form button[disabled]", "Save");
   expect(await administrator.get("orchestrator/project-1:outputs.allowedCommands.value")).toEqual(["bun test", "bun run test"]);
   await page.click("main button", "New definition");
-  await page.waitFor("main form button", "Make the definition");
+  await page.waitFor("main form button", "Create definition");
   await page.click("main .entry", "project");
   await page.waitFor("main form code", repo.folder);
 });

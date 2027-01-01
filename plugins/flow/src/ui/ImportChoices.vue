@@ -2,7 +2,7 @@
 /** What is in a file, and what the user can choose before anything is made of it. See `use-import.ts`. */
 import { computed, ref, useId } from "vue";
 import type { Scope } from "@f1/sdk";
-import { ChoiceControl } from "@f1/sdk/vue";
+import { ChoiceControl, ProgressText } from "@f1/sdk/vue";
 import type { ExportFile } from "../types/export-file.ts";
 import { flowTree, type FlowTree } from "../types/flow-tree.ts";
 import { freeTypeName, type PlannedType, type TypeChoice } from "../types/import-plan.ts";
@@ -61,7 +61,7 @@ async function run() {
     <h3>{{ countText(file.flows.length, "flow") }}</h3>
     <ul class="tree"><li v-for="item in tree" :key="item.key" :class="{ folder: item.isFolder }" :style="{ paddingLeft: `${item.depth * 1.1}rem` }">{{ item.name }}</li></ul>
     <div v-if="folders.length > 1" class="field">
-      <label :for="`${id}-inside`">Put it in</label>
+      <label :for="`${id}-inside`">Import into</label>
       <ChoiceControl :id="`${id}-inside`" label="Folder" :choices="folders" :model-value="inside" @update:model-value="(folder) => (inside = folder)" />
     </div>
   </section>
@@ -104,7 +104,8 @@ async function run() {
   <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
   <footer>
     <button type="button" class="primary" :disabled="isBusy || !isDecided || !plan.objects.isLoaded.value" @click="run">Import</button>
-    <small v-if="!isDecided">Choose what to do with the script types that differ</small>
+    <ProgressText v-if="isBusy" text="Importing" />
+    <small v-else-if="!isDecided">Choose what to do with the script types that differ</small>
     <small v-else-if="withoutReplacement > 0">{{ countText(withoutReplacement, "device") }} will be marked as missing</small>
   </footer>
 </template>

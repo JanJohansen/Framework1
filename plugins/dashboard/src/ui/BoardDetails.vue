@@ -30,7 +30,7 @@ function turn(direction: unknown) {
 
 <template>
   <div class="details">
-    <label>Made for <ChoiceControl label="Made for" :choices="screens" :model-value="layout.screen" @update:model-value="(screen) => choose(screen as Screen)" /></label>
+    <label>Screen <ChoiceControl label="Screen" :choices="screens" :model-value="layout.screen" @update:model-value="(screen) => choose(screen as Screen)" /></label>
     <label>Format <ChoiceControl label="Format" :choices="formats" :model-value="format.name" @update:model-value="(name) => choose(layout.screen, name as string)" /></label>
     <label>Direction <ChoiceControl label="Direction" :choices="directions" :model-value="isUp ? 'upright' : 'lying'" @update:model-value="turn" /></label>
     <p>The dashboard fills the width of any screen, and looks the same on all that have this format. On a much smaller one, such as a phone, the cards are placed again by themselves.</p>

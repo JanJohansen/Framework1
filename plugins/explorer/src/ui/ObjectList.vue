@@ -5,7 +5,7 @@
  */
 import { computed, nextTick, onMounted, useTemplateRef, watch } from "vue";
 import { appFrom, inWords } from "@f1/sdk";
-import { FilterChips, Icon, useF1 } from "@f1/sdk/vue";
+import { FilterChips, Icon, ProgressText, useF1 } from "@f1/sdk/vue";
 import { searchHint } from "./filters.ts";
 import { placeOf } from "./objects.ts";
 import type { ObjectList } from "./use-object-list.ts";
@@ -33,20 +33,20 @@ onMounted(showSelected);
       <FilterChips v-model:chosen="list.chosen" :filters="list.groups" />
       <label v-if="list.systemCount > 0 && !list.limitedTo" class="system" :title="list.mustShowSystem ? 'A search looks in all of them' : 'What F1 and its plugins need to work, such as clients, types and settings'">
         <input type="checkbox" :checked="list.showsSystem || list.mustShowSystem" :disabled="list.mustShowSystem" @change="list.showsSystem = ($event.target as HTMLInputElement).checked" />
-        Show also those of F1 ({{ list.systemCount }})
+        Show system objects ({{ list.systemCount }})
       </label>
       <p v-if="list.limitedTo" class="limited">
         Only the {{ list.count }} of “{{ list.limitedTo }}”. <button type="button" class="quiet" @click="list.showAll()">Show all objects</button>
       </p>
     </header>
-    <p v-if="!isLoaded">Loading …</p>
+    <p v-if="!isLoaded"><ProgressText text="Loading" /></p>
     <p v-else-if="list.count === 0">There are no objects yet.</p>
     <p v-else-if="list.matchCount === 0">No object matches. <button v-if="list.isFiltered" type="button" class="quiet" @click="list.clear()">Clear the search and the filters</button></p>
     <ul v-else ref="objects" class="objects">
       <li v-for="row in list.displayed" :key="row.id" :class="{ offline: !row.online }">
         <button type="button" :title="row.description || undefined" :aria-current="row.id === selected ? 'true' : undefined" @click="emit('select', row.id)">
           <span class="mark"><span class="dot" role="img" :aria-label="row.online ? 'Online' : 'Offline'"><Icon v-if="!row.online" name="warning" /></span></span>
-          <span class="names"><span class="name">{{ row.name }}</span><span class="place">{{ row.online ? placeOf(row, app.groupBy) : ["Does not answer", placeOf(row, app.groupBy)].filter(Boolean).join(" · ") }}</span></span>
+          <span class="names"><span class="name">{{ row.name }}</span><span class="place">{{ row.online ? placeOf(row, app.groupBy) : ["Offline", placeOf(row, app.groupBy)].filter(Boolean).join(" · ") }}</span></span>
         </button>
       </li>
       <li v-if="list.nextCount > 0" class="more"><button type="button" @click="list.showMore()">Show {{ list.nextCount }} more</button></li>

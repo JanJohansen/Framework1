@@ -37,7 +37,7 @@ const valueOf = (event: Event) => (event.target as HTMLInputElement).value;
       <template #default="{ id }"><textarea :id="id" class="said" rows="3" :value="facts.text" :disabled="!canChange" @input="change({ text: valueOf($event) })" /></template>
     </LabelledField>
     <fieldset>
-      <legend>Which recording is used</legend>
+      <legend>Recording</legend>
       <div v-if="hasCleaned" class="choice">
         <label><input type="radio" :checked="facts.usesCleaned" :disabled="!canChange" @change="change({ usesCleaned: true })" /> Without noise</label>
         <PlayButton v-if="canChange" label="Play without noise" :make="() => studio.soundOf(source, { cleaned: true, normalized: facts.isNormalized })" @problem="(now) => (problem = now)" />

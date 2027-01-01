@@ -36,7 +36,7 @@ function chooseModel(id: string) {
       <template #default="{ id }">
         <select :id="id" class="voice" :value="manner.voice ?? ''" :disabled="disabled" @change="emit('change', { voice: valueOf($event) })">
           <option value="">The model’s own</option>
-          <option v-if="isGone" :value="manner.voice">A voice that is gone</option>
+          <option v-if="isGone" :value="manner.voice">Missing voice</option>
           <option v-for="voice in voices" :key="voice.id" :value="voice.id">{{ voice.name }}</option>
         </select>
       </template>

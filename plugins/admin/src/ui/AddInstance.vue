@@ -15,7 +15,7 @@ const id = computed({ get: () => chosenId.value ?? idFrom(plugin.name, title.val
 </script>
 
 <template>
-  <AskFirst :title="`Add another ${plugin.title}`" action="Add" :carry-out="() => f1.call(`${plugin.id}:calls.addInstance`, { name: id, title })" @close="emit('close')">
+  <AskFirst :title="`Add another ${plugin.title}`" action="Add" doing="Adding" :carry-out="() => f1.call(`${plugin.id}:calls.addInstance`, { name: id, title })" @close="emit('close')">
     <p>It runs beside the first one, with a configuration of its own, such as for another address.</p>
     <label>Name <input v-model="title" required autocomplete="off" :maxlength="longestName" /></label>
     <label>ID <input v-model="id" required autocomplete="off" :maxlength="longestName" spellcheck="false" /></label>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** The form that makes a team. Without a team definition, it makes the usual ones first. */
 import { computed, ref } from "vue";
-import { tellEditing, useF1, useViewPath } from "@f1/sdk/vue";
+import { ProgressText, tellEditing, useF1, useViewPath } from "@f1/sdk/vue";
 import { teamPath } from "./address.ts";
 import { useAction } from "./use-action.ts";
 import { keyOf } from "./use-agents.ts";
@@ -32,15 +32,15 @@ const make = () => run(async () => changePath(teamPath(keyOf((await f1.call("orc
       <p>A team is made from a definition, and there is none yet. The usual ones are a team for software, with a project manager, two developers and a tester, and a single developer. Their agents can be changed under Configuration.</p>
       <label>Harness<select v-model="harness"><option v-for="(each, id) in harnesses.data" :key="id" :value="String(id).split('/')[0]">{{ each.name }}</option></select></label>
       <p v-if="problem" role="alert">{{ problem }}</p>
-      <div class="buttons"><button class="primary" :disabled="isBusy">Make the usual ones</button></div>
+      <div class="buttons"><button class="primary" :disabled="isBusy">Create the default definitions</button><ProgressText v-if="isBusy" text="Creating" /></div>
     </form>
-    <p v-else-if="!projects.length" class="none">A team works on a project, and there is none yet. <button type="button" @click="changePath('configuration/new-project')">Make a project</button></p>
+    <p v-else-if="!projects.length" class="none">A team works on a project, and there is none yet. <button type="button" @click="changePath('configuration/new-project')">Create a project</button></p>
     <form v-else @submit.prevent="make">
       <label>Project<select v-model="project"><option v-for="each in projects" :key="each.id" :value="each.id">{{ each.name }}</option></select></label>
       <label>Definition<select v-model="definition"><option v-for="each in plans" :key="each.id" :value="each.id">{{ each.name }}</option></select></label>
       <label>Name<input v-model="given.name" maxlength="80" :placeholder="plans.find(({ id }) => id === definition)?.name" /></label>
       <p v-if="problem" role="alert">{{ problem }}</p>
-      <div class="buttons"><button class="primary" :disabled="isBusy">Make the team</button></div>
+      <div class="buttons"><button class="primary" :disabled="isBusy">Create team</button><ProgressText v-if="isBusy" text="Creating" /></div>
     </form>
   </section>
 </template>

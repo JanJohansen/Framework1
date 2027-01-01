@@ -2,7 +2,7 @@
 /** Every object that can be a node, divided by a tag, such as the room, or by what else the user chooses. */
 import { computed } from "vue";
 import type { Scope } from "@f1/sdk";
-import { ChoiceControl } from "@f1/sdk/vue";
+import { ChoiceControl, ProgressText } from "@f1/sdk/vue";
 import { groupingsFor, objectGroups, usualGrouping, type Grouping } from "./palette.ts";
 import PaletteGroups from "./PaletteGroups.vue";
 import { useRemembered } from "./remembered.ts";
@@ -27,7 +27,7 @@ const groups = computed(() => (isLoaded.value ? objectGroups(listed.value.filter
     <span>Group by</span>
     <ChoiceControl label="Group by" :choices="choices" :model-value="by" @update:model-value="(wanted) => (chosen = wanted as Grouping)" />
   </div>
-  <p v-if="!isLoaded">Loading …</p>
+  <p v-if="!isLoaded"><ProgressText text="Loading" /></p>
   <PaletteGroups v-else :key="by" :groups="groups" :name="by" :starts-open="false" :is-searching="search.trim() !== ''" :editor="editor" />
 </template>
 

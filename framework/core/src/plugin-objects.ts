@@ -116,7 +116,7 @@ export async function announcePluginObjects(hub: Hub, used: readonly string[], {
         description: "Runs the plugin once more, as another program with objects and configuration of its own",
         arguments: {
           name: { valueType: "string@1", description: "What its IDs begin with, such as hue-2. It is never changed" },
-          title: { valueType: "string@1", description: "What people call it, such as Hue in the garage" },
+          title: { valueType: "string@1", description: "Display name, such as Hue in the garage" },
         },
       },
       async carryOut(plugin, { name, title }) {

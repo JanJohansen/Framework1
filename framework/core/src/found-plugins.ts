@@ -74,7 +74,7 @@ export async function announceFoundPlugins(hub: Hub, { onFind, onAdd }: FoundPlu
   let known: readonly FoundPlugin[] = [];
   const calls: OwnCalls = {
     find: {
-      definition: { description: "Looks in the folders again. A plugin that is new there can then be added, and one whose folder has gone or is back is noticed", result: { type: "record@1", fields: { found: titleList, changed: titleList, gone: titleList } } },
+      definition: { description: "Scans the plugin folders again. A plugin that is new there can then be added, and one whose folder has gone or is back is noticed", result: { type: "record@1", fields: { found: titleList, changed: titleList, gone: titleList } } },
       carryOut: async () => ({ result: await onFind() }),
     },
     add: {

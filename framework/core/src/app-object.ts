@@ -24,7 +24,7 @@ const appId = "f1/app";
 export interface AppDescription {
   /** What the app is called in code, such as `home`. It never changes. */
   readonly name: string;
-  /** What people call it, such as "Home 1". */
+  /** Display name, such as "Home 1". */
   readonly title: string;
   /** The same where there is little room, such as "H1". */
   readonly shortTitle: string;
@@ -40,7 +40,7 @@ const appType = {
   definition: {
     outputs: {
       name: { portType: "state", valueType: "string@1", description: "What the app is called in code. It never changes" },
-      title: { portType: "state", valueType: "string@1", description: "What people call the app" },
+      title: { portType: "state", valueType: "string@1", description: "Display name of the app" },
       shortTitle: { portType: "state", valueType: "string@1", description: "The same where there is little room" },
       icon: { portType: "state", valueType: "string@1", description: "Where the page gets the icon of the app. Missing when it has none" },
       log: { portType: "stream", valueType: "bytes@1", description: "What F1, its plugins and an update write to stdout and stderr. Each piece is a list of lines in JSON, with `ts`, `source`, `isError` and `text`. The first has the latest lines. Missing when F1 was not started with `bun start` or in a container" },

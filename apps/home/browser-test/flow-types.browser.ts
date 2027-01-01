@@ -45,10 +45,10 @@ afterAll(async () => {
 
 test("a script is made a type, keeps its link and its value, and is listed with the blocks", async () => {
   const { page, count, untilSaved, untilDeployed } = flows;
-  await page.click(`${part} button`, "Make it a type");
+  await page.click(`${part} button`, "Convert to a type");
   await page.waitFor(`${part} form input`);
   await page.type(`${part} form input[type=text]`, "Step counter");
-  await page.click(`${part} form button`, "Make the type");
+  await page.click(`${part} form button`, "Create type");
   await page.waitFor(`${part} .name`, "Step counter");
   await page.waitFor(`${node("Counter")} .head`, "Step counter, version 1");
   expect(await count("[data-link]")).toBe(1);
@@ -101,7 +101,7 @@ test("an updated type says which nodes have the earlier version, and those that 
   await page.waitFor(`${dialog} li`, "Runs version 1, and the draft has 2");
   expect(await count(`${dialog} li input:checked`)).toBe(2);
   expect(await findUnreadable(page)).toEqual([]);
-  await page.click(`${dialog} button`, "Give 2 nodes version 2");
+  await page.click(`${dialog} button`, "Update 2 nodes to version 2");
   await page.waitUntil("no node to be behind", `!document.querySelector(${JSON.stringify(`${dialog} li input`)})`);
   expect(await nodeOf("hall-light", "n2")).toMatchObject({ type: "flow.script.step-counter@2", values: { step: 5 } });
   expect(await nodeOf("hall-light", "n2", "draft")).toBeUndefined();
@@ -151,8 +151,8 @@ test("another version can be chosen, and the script can leave the type", async (
   await page.choose(`${part} select`, "2");
   await page.waitFor(part, "There is a newer version, 4");
   await waitForCode(page, code(2));
-  await page.click(`${part} button`, "Make it a script of its own");
-  await page.waitFor(`${part} button`, "Make it a type");
+  await page.click(`${part} button`, "Detach from the type");
+  await page.waitFor(`${part} button`, "Convert to a type");
   await untilSaved();
   expect(await nodeOf("kitchen", "n2", "draft")).toMatchObject({ type: "flow.script@1", settings: { code: code(2) }, values: { step: 5 } });
   await page.click(".toolbar button[aria-label^=Undo], .toolbar button[title^=Undo]");
@@ -181,7 +181,7 @@ test("a type that no flow has can be removed, and its window does not come back 
   await make();
   await page.click("[role=tab]", "Blocks");
   await page.click('[aria-label="About the type Spare"]');
-  await page.waitFor(dialog, "No flow has it");
+  await page.waitFor(dialog, "Not used in any flow");
   await page.click(`${dialog} footer button`, "Remove the type");
   await page.click(`${dialog} footer button`, "Remove it");
   await page.waitUntilGone(".left-panel .entry", "Spare");

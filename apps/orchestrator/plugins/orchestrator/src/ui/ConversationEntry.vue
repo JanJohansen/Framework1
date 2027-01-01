@@ -14,7 +14,7 @@ const toolState = computed(() => (entry.end === undefined ? "still running" : en
 <template>
   <div v-if="entry.question" class="answered">
     <p>{{ entry.question.text }}</p>
-    <details><summary>What it was about</summary><DetailText :text="entry.question.detail" /></details>
+    <details><summary>Details</summary><DetailText :text="entry.question.detail" /></details>
     <p class="quiet-text">{{ answer ? `Answer: ${permissionChoices[answer].name}` : "It was not answered" }}<template v-if="entry.question.comment">, “{{ entry.question.comment }}”</template></p>
   </div>
   <details v-else-if="entry.tool" class="tool" :class="{ failed: entry.tool.failed }">

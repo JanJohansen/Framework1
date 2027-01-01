@@ -7,6 +7,7 @@ import { computed, type VNode } from "vue";
 import { TemplateSlot, usePluginName, type TreeActions, type TreeEntry } from "@f1/sdk/vue";
 import Icon from "./Icon.vue";
 import IconButton from "./IconButton.vue";
+import ProgressText from "./ProgressText.vue";
 import SmallMenu from "./SmallMenu.vue";
 import TreeItems from "./TreeItems.vue";
 import TreeNameField from "./TreeNameField.vue";
@@ -47,7 +48,7 @@ const adding = computed(() => (state.action?.do === "add" && state.action.inside
     </div>
     <TreeNameField v-if="adding" :key="adding" :label="`Name of the new ${adding === 'leaf' ? leaf : 'folder'}`" button="Create" :is-busy="state.isBusy" @done="(name) => tree.add(adding!, name)" @cancel="tree.begin(undefined)" />
     <p v-if="state.problem" class="problem" role="alert">{{ state.problem }}</p>
-    <p v-if="!isLoaded">Loading …</p>
+    <p v-if="!isLoaded"><ProgressText text="Loading" /></p>
     <p v-else-if="entries.length === 0">{{ emptyText }}</p>
     <p v-else-if="shown.length === 0">None found</p>
     <TreeItems v-else :entries="shown" :tree="tree" :slots="slots" :plugin="plugin" :label="label" :leaf="leaf" :can-add="actions.add !== undefined" :remove-question="removeQuestion" :selected="selected" :may-edit="mayEdit" :depth="0" @open="(key) => emit('open', key)" />

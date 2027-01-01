@@ -2,7 +2,7 @@
 /** The notification log, which F1 keeps for 90 days. It is read again each time that a notification is not current any more. */
 import { ref, watch } from "vue";
 import { momentText, notification, type LoggedNotification } from "@f1/sdk";
-import { useF1 } from "@f1/sdk/vue";
+import { ProgressText, useF1 } from "@f1/sdk/vue";
 import LevelMark from "./LevelMark.vue";
 
 const f1 = useF1();
@@ -34,7 +34,7 @@ function endOf({ endedAt, closedAt, closedBy, isOngoing }: LoggedNotification): 
   <section class="card" aria-label="Notification log">
     <h2 class="card-heading">Notification log</h2>
     <p v-if="problem" class="refusal" role="alert">{{ problem }}</p>
-    <p v-else-if="!logged">Loading …</p>
+    <p v-else-if="!logged"><ProgressText text="Loading" /></p>
     <p v-else-if="logged.length === 0">The log is empty. Every notification is kept here, also after it is closed.</p>
     <ul v-if="logged">
       <li v-for="each in logged" :key="each.id">

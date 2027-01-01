@@ -40,10 +40,10 @@ test("the list has every object of the home with its name, and its room or else 
   expect(await rowNamed("Desk lamp")).toEqual(["Desk lamp", "light@1"]);
   expect(await rowNamed("Reading lamp")).toEqual(["Reading lamp", "Living room"]);
   expect(await rowNamed("Home Assistant")).toBeUndefined();
-  await page.click("aside.left label", "Show also those of F1");
+  await page.click("aside.left label", "Show system objects");
   await page.waitFor(".objects", "Home Assistant");
   expect(await rowNamed("client/test-administrator")).toBeDefined();
-  await page.click("aside.left label", "Show also those of F1");
+  await page.click("aside.left label", "Show system objects");
   await page.waitUntilGone(".objects", "Home Assistant");
   // A search looks in all of them.
   await page.type("input[type=search]", "home assistant");

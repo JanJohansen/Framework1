@@ -53,7 +53,7 @@ const markAngle = computed(() => 135 + shareOf(target.value) * 270);
       <label for="tank-mode">Mode</label>
       <ChoiceControl id="tank-mode" label="Mode" :choices="choices" :disabled="!isOn" :model-value="mode" @update:model-value="set('mode', $event)" />
     </div>
-    <ProblemText v-if="live.data?.online === false" title="It does not answer">What is seen here is how it was before.</ProblemText>
+    <ProblemText v-if="live.data?.online === false" title="Offline">These are the last known values.</ProblemText>
     <p v-for="problem in problems" :key="problem" class="failure" role="alert">{{ problem }}</p>
   </section>
   <Card title="Power, the last day" spaced><HistoryGraph output="power" /></Card>

@@ -6,7 +6,7 @@
 import { computed, effectScope, nextTick, onScopeDispose, ref, shallowRef, watch, type EffectScope } from "vue";
 import { NodeTemplate } from "@f1/flow-sdk";
 import { momentText } from "@f1/sdk";
-import { Icon, ViewTemplate, useF1, useFills, useViewPath } from "@f1/sdk/vue";
+import { Icon, ProgressText, ViewTemplate, useF1, useFills, useViewPath } from "@f1/sdk/vue";
 import { isBlock } from "../types/drawing.ts";
 import type { ExportChoice } from "../types/export-file.ts";
 import { isScript } from "../types/script-types.ts";
@@ -193,7 +193,7 @@ const title = computed(() => (exists.value ? editor.value!.name.value : "Flows")
       <FlowOverview v-else-if="flows.byId.value.size > 0" :flows="flows" @open="open" />
       <p v-else-if="flows.isLoaded.value" class="message">{{ mayEdit ? "There are no flows yet. Make the first with “New flow” on the left. A flow links objects, such as a button to what it turns on." : "There are no flows yet. An administrator can make them." }}</p>
     </template>
-    <p v-else-if="!editor.isLoaded.value" class="message">Loading …</p>
+    <p v-else-if="!editor.isLoaded.value" class="message"><ProgressText text="Loading" /></p>
     <p v-else-if="!exists" class="message">There is no flow at this address. It may have been removed.</p>
     <div v-else class="middle">
       <FlowCanvas :key="editor.flowId" :editor="editor" />
@@ -203,7 +203,7 @@ const title = computed(() => (exists.value ? editor.value!.name.value : "Flows")
         <div v-if="editor.byAgent.value && isAdministrator" class="notice by-agent" role="status">
           <span>An agent deployed this flow {{ momentText(editor.byAgent.value.at, "minutes") }}.</span>
           <button type="button" :disabled="editor.isBusy.value" @click="editor.keepChange">Keep it</button>
-          <button type="button" :disabled="editor.isBusy.value" :title="editor.byAgent.value.hasBefore ? 'What ran before the agent deployed it runs again' : 'The flow stops, and its drawing becomes a draft'" @click="editor.bringBack">{{ editor.byAgent.value.hasBefore ? "Bring back the one before" : "Make it a draft again" }}</button>
+          <button type="button" :disabled="editor.isBusy.value" :title="editor.byAgent.value.hasBefore ? 'Deploys the version from before the agent changed it' : 'The flow stops, and its drawing becomes a draft'" @click="editor.bringBack">{{ editor.byAgent.value.hasBefore ? "Restore the previous version" : "Make it a draft again" }}</button>
         </div>
       </div>
     </div>

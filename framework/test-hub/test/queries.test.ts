@@ -233,8 +233,8 @@ test("several parts that change in one message are told about once", async () =>
   await settle(browser);
   const seen: unknown[] = [];
   lamps.onChange((patch) => seen.push(patch["hue/reading"]));
-  // A time of its own, since the one that F1 gives is not sent when it is the same millisecond as before.
-  lamp.patch({ outputs: { on: { value: true }, brightness: { value: 50, ts: Date.now() + 1 } } });
+  // A time of its own, far from the one before, since a time that is the same as before is not sent.
+  lamp.patch({ outputs: { on: { value: true }, brightness: { value: 50, ts: Date.now() + 1000 } } });
   await settle(hue, browser);
   expect(seen).toEqual([{ outputs: { on: { value: true }, brightness: { value: 50, ts: expect.any(Number) } } }]);
 });

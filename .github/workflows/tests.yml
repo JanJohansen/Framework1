@@ -12,6 +12,8 @@ env:
   # Nobody else uses the computer, so the tests may use all of it.
   F1_THREADS: 4
   F1_TEST_BROWSER: /usr/bin/microsoft-edge
+  # The runner does not let Edge make its sandbox, and the pages are only our own.
+  F1_TEST_BROWSER_OPTIONS: --no-sandbox
 
 jobs:
   check:

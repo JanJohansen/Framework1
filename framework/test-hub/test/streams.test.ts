@@ -212,6 +212,26 @@ test("a stream that must be complete loses nothing, also when it is sent before 
   expect({ count, isRight }).toEqual({ count: 2000, isRight: true });
 });
 
+test("what is over before the receiver has connected is still received, also when it need not be complete", async () => {
+  source.announce("microphone", {
+    type: [microphone],
+    onStreamOutput: {
+      sound(stream) {
+        stream.send(bytes("ding"));
+        stream.close();
+      },
+    },
+  });
+  await settle(source);
+  const received: string[] = [];
+  const stream = await target.receiveStream("source/microphone:outputs.sound");
+  stream.onPiece(({ data }) => received.push(text(data)));
+  const { promise: closed, resolve } = Promise.withResolvers<void>();
+  stream.onClosed(resolve);
+  await closed;
+  expect(received).toEqual(["ding"]);
+});
+
 test("much data that must be complete reaches several receivers", async () => {
   announceMicrophone();
   await settle(source);

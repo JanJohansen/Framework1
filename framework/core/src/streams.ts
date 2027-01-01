@@ -131,7 +131,7 @@ export function createStreams<Client>({ askOwner }: StreamsOptions<Client>): Str
     for (const receiver of [...channel.receivers]) endReceiver(channel, receiver, reason);
   }
 
-  /** One that is to get everything still gets what waits, since the source may have finished. */
+  /** One that is to get everything still gets what waits, since the source may have finished. So does one that has not connected yet, since a short sound can be over before that. */
   function endReceiver(channel: Channel<Client>, receiver: Receiver<Client>, reason: string) {
     if (!channel.receivers.delete(receiver)) return;
     const finish = () => {
@@ -140,7 +140,7 @@ export function createStreams<Client>({ askOwner }: StreamsOptions<Client>): Str
       receiver.socket?.close(1000, reason);
       receiver.closed(reason);
     };
-    if (channel.isClosed && receiver.waiting.length > 0 && channel.format.complete === true) lastOnes.set(receiver.key, finish);
+    if (channel.isClosed && receiver.waiting.length > 0 && (channel.format.complete === true || !receiver.socket)) lastOnes.set(receiver.key, finish);
     else finish();
     if (channel.receivers.size === 0) closeChannel(channel, "Nobody receives it any more");
   }

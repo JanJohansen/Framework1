@@ -4,6 +4,9 @@ import { startOnOwnDesktop } from "./own-desktop.ts";
 /** Where Edge is installed. `F1_TEST_BROWSER` can lead to another browser that is made from Chromium. */
 const usualPlaces = ["C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "C:/Program Files/Microsoft/Edge/Application/msedge.exe"];
 
+/** More options for the browser, with spaces between them, such as `--no-sandbox` in a container, where its sandbox cannot be made. */
+const moreOptions = (process.env.F1_TEST_BROWSER_OPTIONS ?? "").split(" ").filter(Boolean);
+
 /** Without extensions and everything that Edge does by itself, since it disturbs the tests. */
 const browserOptions = [
   "--headless=new",
@@ -132,8 +135,13 @@ export interface Browser {
 export async function startBrowser(folder: string): Promise<Browser> {
   const profile = profileIn(folder);
   const program = await findBrowser();
-  startOnOwnDesktop([program, ...browserOptions, `--user-data-dir=${profile}`, "about:blank"]);
-  const connection = await connectTo(await until("the browser to start", () => addressOf(profile), browserLimit));
+  const errorFile = `${folder}/browser-errors.txt`;
+  startOnOwnDesktop([program, ...browserOptions, ...moreOptions, `--user-data-dir=${profile}`, "about:blank"], errorFile);
+  const address = await until("the browser to start", () => addressOf(profile), browserLimit).catch(async (error: Error) => {
+    const written = await Bun.file(errorFile).text().catch(() => "");
+    throw new Error(`${error.message}${written && `. It wrote:\n${written.slice(0, 2000)}`}`);
+  });
+  const connection = await connectTo(address);
 
   return {
     async openPage(address) {

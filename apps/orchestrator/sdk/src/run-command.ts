@@ -16,7 +16,7 @@ const running = new Set<Bun.Subprocess>();
 export async function runCommand(command: string, folder: string, signal: AbortSignal, minutes = longest): Promise<{ output: string; failed: boolean }> {
   signal.throwIfAborted();
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => passedOn.includes(name.toUpperCase())));
-  const child = Bun.spawn(inShell(command), { cwd: folder, env, stdin: "ignore", stdout: "pipe", stderr: "pipe", windowsHide: true });
+  const child = Bun.spawn(inShell(command), { cwd: folder, env, stdin: "ignore", stdout: "pipe", stderr: "pipe", windowsHide: true, detached: !isWindows });
   running.add(child);
   let ended = "";
   const end = (why: string) => {
@@ -52,5 +52,12 @@ function inShell(command: string): string[] {
 /** Also what the command has started itself. */
 async function endTree(child: Bun.Subprocess): Promise<void> {
   if (isWindows) await Bun.spawn(["taskkill.exe", "/PID", String(child.pid), "/T", "/F"], { stdout: "ignore", stderr: "ignore", windowsHide: true }).exited;
-  else child.kill("SIGKILL");
+  else {
+    // It leads a process group of its own, since it is started with `detached`. Without that, what it has started goes on, and keeps its output open.
+    try {
+      process.kill(-child.pid, "SIGKILL");
+    } catch {
+      // All of it has ended already.
+    }
+  }
 }

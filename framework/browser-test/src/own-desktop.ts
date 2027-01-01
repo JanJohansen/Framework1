@@ -6,10 +6,10 @@ const desktopName = "f1-tests";
 /**
  * Starts a program that goes on by itself. On Windows, its windows are on a desktop that nobody sees, and so are those of what it starts. Also a browser that shows no window
  * has some that are hidden, and Windows would tell Explorer and every program that listens about each of them. See
- * https://learn.microsoft.com/en-us/windows/win32/winstation/desktops.
+ * https://learn.microsoft.com/en-us/windows/win32/winstation/desktops. What the program writes to stderr goes in `errorFile`, except on Windows.
  */
-export function startOnOwnDesktop(command: readonly string[]): void {
-  if (process.platform !== "win32") return void Bun.spawn([...command], { stdout: "ignore", stderr: "ignore" });
+export function startOnOwnDesktop(command: readonly string[], errorFile?: string): void {
+  if (process.platform !== "win32") return void Bun.spawn([...command], { stdout: "ignore", stderr: errorFile === undefined ? "ignore" : Bun.file(errorFile) });
   const { symbols: user } = dlopen("user32.dll", { CreateDesktopW: { args: ["ptr", "ptr", "ptr", "u32", "u32", "ptr"], returns: "u64" } });
   const { symbols: kernel } = dlopen("kernel32.dll", {
     CreateProcessW: { args: ["ptr", "ptr", "ptr", "ptr", "i32", "u32", "ptr", "ptr", "ptr", "ptr"], returns: "i32" },

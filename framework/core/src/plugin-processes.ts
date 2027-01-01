@@ -144,7 +144,7 @@ function watchPlugin(hub: Hub, { name, title, plugin, serverFile, uiProblem, fil
     ending = Promise.withResolvers<void>();
     const { resolve } = ending;
     mkdirSync(filesFolder, { recursive: true });
-    const started = Bun.spawn([process.execPath, serverFile], {
+    const started = Bun.spawn([process.execPath, ...endsWithF1, serverFile], {
       // The SDK reads these, so that a plugin does not have to know where F1 is or what it is called.
       env: { ...process.env, F1_ADDRESS: hub.url, F1_NAME: name, F1_SECRET: secret, F1_FILES_FOLDER: filesFolder },
       stdio: ["ignore", writeLine ? "pipe" : "inherit", writeLine ? "pipe" : "inherit"],
@@ -230,6 +230,9 @@ function watchPlugin(hub: Hub, { name, title, plugin, serverFile, uiProblem, fil
     },
   };
 }
+
+/** Windows ends the process of a plugin when F1 is killed, since Bun starts it in a job object. Linux has to be asked to. */
+const endsWithF1 = process.platform === "linux" ? ["--preload", `${import.meta.dir}/end-with-f1.ts`] : [];
 
 /** At once the first time, then 1, 2 and 4 seconds and so on. */
 function pauseAfter(earlierFailures: number): number {

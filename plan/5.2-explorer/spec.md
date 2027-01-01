@@ -295,4 +295,4 @@ The new rules are in the design documents since the approval: what F1 tells abou
 | 17 [Only for administrators](tickets/17-only-for-administrators.md) | Done |
 | 18 [What an object is for](tickets/18-what-an-object-is-for.md) | Done |
 | 19 [Type names in the Explorer](tickets/19-type-names-in-the-explorer.md) | Done |
-| 20 [The output error is shown](tickets/20-the-output-error-is-shown.md) | The value is to be agreed |
+| 20 [The output error is shown](tickets/20-the-output-error-is-shown.md) | Not started |

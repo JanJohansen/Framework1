@@ -69,6 +69,16 @@ const isOpen = ref(false);
 `,
 };
 
+/**
+ * Takes the problems of a page that are on purpose, when all of them have come. Each page loads the plugin `failing`, which can be later than what the test
+ * looks at. What is left is found when everything is stopped.
+ */
+async function takeProblems(page: Page, ...others: string[]) {
+  const isThere = (text: string) => page.problems.some((problem) => problem.includes(text));
+  while (!["definePluginUi", ...others].every(isThere)) await Bun.sleep(5);
+  page.problems.splice(0);
+}
+
 beforeAll(async () => {
   await mkdir(folder, { recursive: true });
   const { uiFile } = await writePlugin(folder, "ui", files);
@@ -118,7 +128,7 @@ test("a plugin that could not be loaded has an entry that leads to the reason", 
   await page.waitFor(".entry .level-sign[data-level=alarm]");
   await page.click(".entry a", "failing");
   await page.waitFor("[role=alert]", "failing does not work as it should");
-  expect(page.problems.splice(0).join()).toContain("definePluginUi");
+  await takeProblems(page);
 });
 
 test("a main frame that cannot be shown is replaced by that of F1, which says why", async () => {
@@ -126,7 +136,7 @@ test("a main frame that cannot be shown is replaced by that of F1, which says wh
   const other = await home.openAsAdministrator();
   await other.waitFor("main [role=alert]", "The Zoo does not look as it should. Its main frame could not be shown. No lions today");
   await other.waitFor("nav a", "Admin");
-  expect(other.problems.splice(0).join()).toContain("No lions today");
+  await takeProblems(other, "No lions today");
 });
 
 test("one that fails later says so on the page, and what is there stays", async () => {
@@ -138,5 +148,5 @@ test("one that fails later says so on the page, and what is there stays", async 
   await other.click("button", "Fail");
   await other.waitFor("[role=alert]", "The main frame of The Zoo does not work as it should");
   await other.waitFor(".entry a", "Admin");
-  expect(other.problems.splice(0).join()).toContain("Closed for today");
+  await takeProblems(other, "Closed for today");
 });

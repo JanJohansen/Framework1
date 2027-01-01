@@ -41,9 +41,9 @@ By the owner, 2027-01-01:
 
 Chosen by the assistant: how the affected tests are found, and that a browser test ends at its first failure by time limit.
 
-## To investigate
+## Measured
 
-- Whether all tests pass on Linux, where GitHub would run them, and how long they take there. They have only run on Windows.
+All tests pass on Linux, 2027-01-01. On GitHub they take about 2 minutes, in 8 jobs at once.
 
 ## Out of scope
 
@@ -53,7 +53,7 @@ Removing tests. Whether some browser tests can be replaced by faster ones is see
 
 | Ticket | Status |
 | --- | --- |
-| [01 The tests pass on Linux](tickets/01-the-tests-pass-on-linux.md) | Being built |
-| [02 GitHub tests each push](tickets/02-github-tests-each-push.md) | Not started |
+| [01 The tests pass on Linux](tickets/01-the-tests-pass-on-linux.md) | Done |
+| [02 GitHub tests each push](tickets/02-github-tests-each-push.md) | Done |
 | [03 Only what a change affects](tickets/03-only-what-a-change-affects.md) | Not started |
-| [04 A failure ends sooner](tickets/04-a-failure-ends-sooner.md) | Not started |
+| [04 A failure ends sooner](tickets/04-a-failure-ends-sooner.md) | Done |

@@ -53,7 +53,7 @@ Removing tests. Whether some browser tests can be replaced by faster ones is see
 
 | Ticket | Status |
 | --- | --- |
-| [01 The tests pass on Linux](tickets/01-the-tests-pass-on-linux.md) | Not started |
+| [01 The tests pass on Linux](tickets/01-the-tests-pass-on-linux.md) | Being built |
 | [02 GitHub tests each push](tickets/02-github-tests-each-push.md) | Not started |
 | [03 Only what a change affects](tickets/03-only-what-a-change-affects.md) | Not started |
 | [04 A failure ends sooner](tickets/04-a-failure-ends-sooner.md) | Not started |

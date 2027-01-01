@@ -43,7 +43,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 
 | Step | Part | Status |
 | --- | --- | --- |
-| **18. Development** | [18.1 Faster tests](18.1-faster-tests/spec.md): only the tests that a change can affect run before a commit, and everything on GitHub | Not started |
+| **18. Development** | [18.1 Faster tests](18.1-faster-tests/spec.md): only the tests that a change can affect run before a commit, and everything on GitHub | Being built |
 | **17. Audio, roles and agents in flows** | [17.1 Audio](17.1-audio/spec.md): devices, speaker groups, priorities, push to talk and playback | To be tried |
 | | [17.2 Audio overview](17.2-audio-overview/spec.md): a drawing of all audio objects and where they run | To be tried |
 | | [17.3 Roles](17.3-roles/spec.md): guest, developer and administrator, and protected objects | Not started |

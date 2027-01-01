@@ -4,7 +4,7 @@
 
 **Blocked by:** None
 
-- [ ] A workflow runs the type check, the tests and the browser tests on the standard Linux runner of GitHub
+- [x] A workflow runs the type check, the tests and the browser tests on the standard Linux runner of GitHub
 - [ ] What fails only on Linux is corrected, or is written down with its reason
 - [ ] The output of a part that failed can be read on GitHub
 - [ ] The time is written in the spec

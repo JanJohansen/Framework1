@@ -1,0 +1,50 @@
+# Runs the type check and all tests. It is only started by hand until they pass on Linux. See plan/18.1-faster-tests/spec.md.
+name: Tests
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  BUN: 1.4.2
+  # Nobody else uses the computer, so the tests may use all of it.
+  F1_THREADS: 4
+  F1_TEST_BROWSER: /usr/bin/microsoft-edge
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: npm install --global bun@$BUN && bun install --frozen-lockfile
+      - run: bun run check
+
+  # Each job takes every third file, and the one below every fourth part. All jobs go on when one fails, so that one run shows everything.
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: npm install --global bun@$BUN && bun install --frozen-lockfile
+      - name: Run the tests
+        run: bun run test $(git ls-files '*.test.ts' | awk 'NR % 3 == ${{ matrix.group }} { print "./" $0 }')
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: npm install --global bun@$BUN && bun install --frozen-lockfile
+      - name: Run the browser tests
+        run: bun run test:browser $(git ls-files 'apps/*/browser-test/*.browser.ts' | awk 'NR % 4 == ${{ matrix.group }}' | xargs -n 1 basename -s .browser.ts)

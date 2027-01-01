@@ -70,6 +70,8 @@ test("the theme Workshop changes the shapes, and everything can still be read", 
   await page.evaluate(`localStorage.setItem("f1.page.theme", '"workshop"')`);
   await page.reload();
   await page.waitFor("[role=tab][aria-selected=true]", "Clients and plugins");
+  // The tabs are there before what they show has been loaded.
+  await page.waitFor("main .card");
   const styleOf = (selector: string, name: string) => page.evaluate(`getComputedStyle(document.querySelector(${JSON.stringify(selector)}))[${JSON.stringify(name)}]`);
   expect(await styleOf("[role=tab][aria-selected=true]", "backgroundColor")).toBe("rgb(182, 227, 75)");
   expect(await styleOf(".card", "borderTopWidth")).toBe("3px");

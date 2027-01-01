@@ -14,6 +14,8 @@ In this order:
 4. [Model providers](14.1-the-orchestrator/tickets/28-model-providers.md), when the [question](questions.md) about them is answered.
 5. [Progress and words everywhere](15.1-the-new-ui/tickets/20-progress-and-words-everywhere.md), which is agreed.
 
+What the owner found 2027-01-01 is small, and can be built between these: [reading aloud when the graphics card is full](16.2-speech/tickets/20-what-the-owner-found-with-agents.md), [the output error](5.2-explorer/tickets/20-the-output-error-is-shown.md), [the audio overview](17.2-audio-overview/tickets/03-only-audio-objects-are-prominent.md) and ["Stop all teams"](14.1-the-orchestrator/tickets/29-what-the-owner-found-on-the-overview.md).
+
 [A full disk](8.3-docker/tickets/08-a-full-disk.md), which F1 is to say plainly, is not built either, and has no place in the order yet.
 
 ## To be tried
@@ -22,18 +24,11 @@ What is built and waits for the owner. A line is removed when the owner has conf
 
 | # | Where | What to try | Tickets |
 | --- | --- | --- | --- |
-| 1 | Server | Put the new `docker-compose.yml` in the folder of F1 and run `docker compose up -d`, as [the guide](../docs/docker-guide.md) says. At the next update, the tab Log also shows the lines of the updater | [9.1: 07](9.1-updating/tickets/07-the-updater-in-the-log.md) |
-| 2 | Audio | Create a speaker group. Put a card with a global push to talk on a dashboard, and hold it in two browsers. The reply is played in the one that asked | [17.1](17.1-audio/spec.md): 05, 06 |
-| 3 | Audio | Link a player to `audio` of "All browsers", and a level alarm to `alarm` through another player. An announcement lowers the music, by the port `announcementVolume`, and the alarm mutes it | [17.1](17.1-audio/spec.md): 04, 12 |
-| 4 | Audio | Play a radio station by its URL, and use "Listen in this browser" at a player | [17.1](17.1-audio/spec.md): 08, 10 |
-| 5 | Audio | The overview shows all audio objects, and highlights what is played | [17.2](17.2-audio-overview/spec.md) |
-| 6 | Speech | Record a voice of 10 to 20 seconds, compare the two recordings, normalize the volume, choose the voice from the list, and make a snippet with a style | [16.2](16.2-speech/spec.md): 02 to 05, 10, 18 |
-| 7 | Agents 1 | Talk to an agent with the button below the conversation, with Read aloud on and a long answer. It begins to speak soon. In Danish, with Edda installed on the page Speech | [16.2](16.2-speech/spec.md): 07, 09, 14, 15, 17 |
-| 8 | Speech | Another program uses the voices at `http://<the PC>:4310/v1`, with the key from the page Speech | [16.2: 12](16.2-speech/tickets/12-the-interface-of-openai.md) |
-| 9 | Home 1 | A browser is a camera, on the page Video. It needs HTTPS, or the computer that F1 runs on. Show it with the node Video, and on a dashboard | [16.3](16.3-video/spec.md): 01, 02, 03, 05 |
-| 10 | Agents 1 | Edit a team in the graph | [14.1: 18](14.1-the-orchestrator/tickets/18-the-graph-as-an-editor.md) |
-| 11 | Agents 1 | The limit of agents, the button that stops all teams, and a command for each new folder of a task | [14.1](14.1-the-orchestrator/spec.md): 25, 26, 27 |
-| 12 | Speech | The state of the model at a text to speech and a speech to text, with "Load model", on the page Speech and in a flow. Update both computers, when one runs the models for the other | [16.2: 19](16.2-speech/tickets/19-the-state-of-the-model.md) |
+| 1 | Server | The new `docker-compose.yml` is in use, 2027-01-01. The lines of the updater are only written during an update: install the next version from the page, and then choose the source of the update in the tab Log | [9.1: 07](9.1-updating/tickets/07-the-updater-in-the-log.md) |
+| 2 | Agents 1 | Hold the button for talking at an agent, and hear a long answer. In Danish, with Edda installed on the page Speech. Reading aloud is best tried after [ticket 20](16.2-speech/tickets/20-what-the-owner-found-with-agents.md) | [16.2](16.2-speech/spec.md): 07, 09, 14, 15, 17 |
+| 3 | Home 1 | A browser is a camera. Open the page Video, turn the camera on, and allow it in the browser. It is then an object of its own, `video.browser@1`, and not an output of the browser under Audio. It needs HTTPS, or the computer that F1 runs on. Show it with the node Video, and on a dashboard | [16.3](16.3-video/spec.md): 01, 02, 03, 05 |
+| 4 | Agents 1 | A walk through all of it with the assistant, which the owner asked for, 2027-01-01, to get the big picture. Then a team is edited in the graph | [14.1: 18](14.1-the-orchestrator/tickets/18-the-graph-as-an-editor.md) |
+| 5 | Agents 1 | In the same walk: the limit of agents, and a command that F1 runs in the new folder of a task before the agent begins, such as `bun install` | [14.1](14.1-the-orchestrator/spec.md): 25, 26, 27 |
 
 Nothing is to be done about these, which are seen by themselves: F1 starts when the server is restarted, stops in time, and only offers a version that can be downloaded, and the certificate is renewed ([8.3](8.3-docker/spec.md#tickets): 02, 03, 09, 10). The computer has not [frozen](13.1-the-framework-and-apps/tickets/18-the-computer-freezes.md) again while tests run.
 
@@ -44,8 +39,8 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 | Step | Part | Status |
 | --- | --- | --- |
 | **18. Development** | [18.1 Faster tests](18.1-faster-tests/spec.md): only the tests that a change can affect run before a commit, and everything on GitHub | Being built |
-| **17. Audio, roles and agents in flows** | [17.1 Audio](17.1-audio/spec.md): devices, speaker groups, priorities, push to talk and playback | To be tried |
-| | [17.2 Audio overview](17.2-audio-overview/spec.md): a drawing of all audio objects and where they run | To be tried |
+| **17. Audio, roles and agents in flows** | [17.1 Audio](17.1-audio/spec.md): devices, speaker groups, priorities, push to talk and playback | Done |
+| | [17.2 Audio overview](17.2-audio-overview/spec.md): a drawing of all audio objects and where they run | Being built |
 | | [17.3 Roles](17.3-roles/spec.md): guest, developer and administrator, and protected objects | Not started |
 | | [17.4 Agents in flows](17.4-agents-in-flows/spec.md): agents in Home 1, linked in flows, with configured tools | Not started |
 | **16. Speech and streams** | [16.1 Streams](16.1-streams/spec.md): sound, and later video, goes from one object to another | Done |
@@ -130,6 +125,7 @@ The owner wants these later. Their order is not decided. Everything that is put 
 | 37 | Communication between F1 apps, such as Home 1 and Agents 1, through a gateway that defines what is exposed to and from the local app. The owner, 2026-12-31 | The owner wants to use the objects of one app in another |
 | 27 | [A fence](../docs/research/fencing-agents.md) held by the operating system around the commands of agents. The design is prepared for it, as the owner decided 2026-12-29 | Agents are to run commands without asking |
 | 38 | A generic access control: who may read, change and call what, for every port and object, and not only calls for administrators. Today, every approved client can read all states and events, also the [log of F1](9.1-updating/tickets/06-the-log.md). The owner asked for it, 2027-01-01 | A design discussion, which builds on the [roles](../docs/design/roles.md) |
+| 39 | [TinyASR](https://www.marktechpost.com/2026/12/29/telegram-tinyasr-apache-2-on-device-speech-recognition/) of Telegram as a model that hears: about 35 MB, without a graphics card, in 75 languages. It turns speech into text, and cannot read aloud. The owner wants to try it, 2027-01-01 | Research: whether it knows Danish, how it compares with Parakeet and Edda, its licence, which the sources disagree about, and how it runs on Windows |
 
 Small things that can be done at any time:
 

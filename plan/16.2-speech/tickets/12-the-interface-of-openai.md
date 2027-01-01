@@ -8,6 +8,6 @@
 - [x] Other programs can use the models of F1
 - [x] Another F1 is asked through the same interface
 - [ ] F1 can use the models of other programs
-- [ ] The owner has tried it with another program
+- [x] The owner has tried it: Home 1 on the server uses the voices and the models of the PC through it, 2027-01-01. A program that is not F1 has not been tried
 
 **As built:** both computers need this version of F1, since the requests for speaking and hearing before it are gone. An older one is told so.

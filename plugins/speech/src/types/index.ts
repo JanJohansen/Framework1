@@ -11,9 +11,9 @@ const spoken = { type: "audio@1", formats: [spokenFormat] } as const;
 const heard = { type: "audio@1", formats: [heardFormat] } as const;
 const text = "string@1";
 /** The ID of a voice, or an empty text for that of the model. The page shows it as a list with the names. It is a text, so that a flow can link one to it. */
-export const voiceId = defineValueType({ name: "speech.voice-id@1", valueType: "string@1" });
+export const voiceId = defineValueType({ name: "speech.voice-id@1", valueType: "string@1", description: "The ID of a voice, which the page shows as a list of the voices" });
 /** The ID of a text to speech. The page shows it as a list with the names. */
-export const textToSpeechId = defineValueType({ name: "speech.text-to-speech-id@1", valueType: "string@1" });
+export const textToSpeechId = defineValueType({ name: "speech.text-to-speech-id@1", valueType: "string@1", description: "The ID of a text to speech, which the page shows as a list of them" });
 const speakingModel = { type: "enum@1", choices: modelsFor("speak").map(({ id, title }) => ({ value: id, name: title })) } as const;
 const hearingModel = { type: "enum@1", choices: modelsFor("hear").map(({ id, title }) => ({ value: id, name: title })) } as const;
 const language = { type: "enum@1", choices: languages } as const;

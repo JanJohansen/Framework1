@@ -67,19 +67,25 @@ export const globalPushToTalk = defineType({
   },
 });
 
-/** The ID of an audio file. The page shows it as a list with the names. It is a text, so that a flow can link one to it. */
-export const audioFileId = defineValueType({ name: "audio.file-id@1", valueType: "string@1" });
+/**
+ * What is played: a file, as `sounds/Doorbell.wav` or `music/Jazz/Evening.flac`, or a URL. The page shows it as a list of files or a field for the URL. It is a text, so that a flow can link
+ * one to it.
+ */
+export const audioSource = defineValueType({ name: "audio.source@1", valueType: "string@1", description: "What a player plays: a file, such as sounds/Doorbell.wav or music/Jazz/Evening.flac, or a URL" });
+/** What a source begins with, for the files that are uploaded, and for those in the folder that an administrator has chosen. Everything else is a URL. */
+export const soundsStart = "sounds/";
+export const musicStart = "music/";
+export const isUrl = (source: string): boolean => source !== "" && !source.startsWith(soundsStart) && !source.startsWith(musicStart);
 
 const whatPlays = {
-  file: { portType: "state", valueType: audioFileId, name: "File", description: "The audio file that is played, which is uploaded on the page Audio" },
-  address: { portType: "state", valueType: text, name: "Address", description: "The URL of a radio station or a file, which is played instead of the file" },
+  source: { portType: "state", valueType: audioSource, name: "Source", description: "The audio file that is played, or the URL of a radio station or a file" },
   isRepeated: { portType: "state", valueType: "boolean@1", name: "Repeat", description: "Whether it begins again when it has ended, until it is stopped" },
 } as const;
 
 export const audioPlayer = defineType({
   name: "audio.player@1",
   names: { one: "Player", several: "Players" },
-  description: "Plays an audio file or an internet radio station",
+  description: "Plays an audio file or an internet radio station. Link its audio to a browser or a speaker group",
   inputs: whatPlays,
   outputs: {
     audio: { portType: "stream", valueType: played, name: "Audio", description: "What is played. Link it to a browser or a speaker group" },
@@ -90,33 +96,28 @@ export const audioPlayer = defineType({
     ...whatPlays,
   },
   calls: {
-    play: { name: "Play", description: "Plays it from its beginning" },
+    play: { name: "Play", description: "Plays its source from the beginning" },
+    playSource: { name: "Play source", description: "Plays another source once, so that one player can have several sounds. Link a text to it, such as from the block Set value", arguments: { source: { valueType: audioSource, description: "Such as sounds/Doorbell.wav, or a URL" } } },
     stop: { name: "Stop", description: "Stops it" },
     rename: { name: "Rename", arguments: { name: nameArgument }, forAdministrators: true },
     remove: { name: "Remove", forAdministrators: true },
   },
 });
 
-export const audioFile = defineType({
-  name: "audio.file@1",
-  names: { one: "Audio file", several: "Audio files" },
-  description: "An audio file that has been uploaded, which a player plays",
-  outputs: {
-    seconds: { portType: "state", valueType: { type: "number@1", unit: "s" }, name: "Length", description: "How long it is" },
-    bytes: { portType: "state", valueType: { type: "number@1", unit: "B" }, name: "Size", description: "How large the file is" },
-    format: { portType: "state", valueType: text, name: "Format", description: "The type of the file, such as wav or mp3" },
-  },
-  calls: { rename: { name: "Rename", arguments: { name: nameArgument }, forAdministrators: true }, remove: { name: "Remove", forAdministrators: true } },
-});
+/** A file in Sounds, for the page Audio. */
+const sound = { type: "record@1", fields: { source: text, name: text, format: text, bytes: "number@1", /** `null` until it is known. */ seconds: "json@1" } } as const;
+const volume = { portType: "state", valueType: { type: "number@1", min: 0, max: 100, unit: "%" }, name: "Volume during announcements", description: "The volume of what is played on Audio, such as music, while an announcement is played. It counts in every browser" } as const;
+/** Only the group with all browsers has it, since a browser can be in several groups, and the browser is what mixes. */
+export const announcementVolumePorts = { inputs: { announcementVolume: volume }, outputs: { announcementVolume: volume } } as const;
 
-/** In percent. The volume of `audio` during announcements, until an administrator sets another one. */
+/** In percent. The volume of `audio` during announcements, until another one is set. */
 export const usualAnnouncementVolume = 10;
 export const audioSettings = defineType({
   name: "audio.settings@1",
   isSystem: true,
-  description: "How audio is played in all browsers",
+  description: "Where the music is that players can play",
   config: {
-    announcementVolume: { valueType: { type: "number@1", min: 0, max: 100, unit: "%" }, default: usualAnnouncementVolume, name: "Volume during announcements", description: "The volume of what is played on Audio, such as music, while an announcement is played" },
+    musicFolder: { valueType: "string@1", name: "Music folder", description: "A folder on the computer that F1 runs on, such as D:\\Music or /music. Players can play everything in it. F1 only reads it, and it is not in the backups" },
   },
 });
 export const settingsId = "audio/settings";
@@ -127,13 +128,18 @@ export const audioManager = defineType({
   isSystem: true,
   description: "Makes speaker groups, players and the rest, for the page Audio and the flow editor",
   inputs: { upload: { portType: "stream", valueType: "bytes@1", severalSenders: true, name: "Upload", description: "The content of an audio file. The format has the ID that `upload` gave" } },
-  outputs: { hasDecoder: { portType: "state", valueType: "boolean@1", name: "Has ffmpeg", description: "Whether there is a decoder for other files than WAV, and for internet radio" } },
+  outputs: { hasDecoder: { portType: "state", valueType: "boolean@1", name: "Has ffmpeg", description: "Whether there is a decoder for other files than WAV, and for internet radio" },
+    _sounds: { portType: "state", valueType: { type: "list@1", items: sound }, name: "Sounds", description: "The files that have been uploaded" },
+  },
   calls: {
     makeSpeakerGroup: { name: "Make a speaker group", arguments: { name: nameArgument, members: { valueType: ids, optional: true } }, result: text, forAdministrators: true },
     makeGlobalPushToTalk: { name: "Make a global push to talk", arguments: { name: nameArgument }, result: text, forAdministrators: true },
     makePlayer: { name: "Make a player", arguments: { name: nameArgument }, result: text, forAdministrators: true },
     upload: { name: "Upload", description: "Gives the ID for a file that is to be sent", arguments: { fileName: { valueType: text }, bytes: { valueType: "number@1" } }, result: text, forAdministrators: true },
-    saveFile: { name: "Save a file", description: "Waits for the file that is sent with the ID, and saves it. Gives the ID of the audio file", arguments: { upload: { valueType: text } }, result: text, forAdministrators: true },
+    saveFile: { name: "Save a file", description: "Waits for the file that is sent with the ID, and saves it. Gives its source", arguments: { upload: { valueType: text } }, result: text, forAdministrators: true },
+    renameFile: { name: "Rename a file", description: "Also in the players that have it. Gives its new source", arguments: { source: { valueType: text }, name: nameArgument }, result: text, forAdministrators: true },
+    removeFile: { name: "Remove a file", arguments: { source: { valueType: text } }, forAdministrators: true },
+    listMusic: { name: "List the music", description: "The sources in the music folder", result: ids },
   },
 });
 

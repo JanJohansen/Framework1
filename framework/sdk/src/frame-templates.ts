@@ -66,6 +66,9 @@ export const ViewTemplate = defineTemplate<
     fullScreen?: boolean;
     leftOpen?: boolean;
     rightOpen?: boolean;
+    /** What the panel shows, such as the ID of what is selected. When it changes to something else while the panel is hidden, the button that shows the panel lights up for a few seconds. */
+    leftShows?: string;
+    rightShows?: string;
     "onUpdate:leftOpen"?: (open: boolean) => void;
     "onUpdate:rightOpen"?: (open: boolean) => void;
   },

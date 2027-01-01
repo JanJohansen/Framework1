@@ -1,7 +1,7 @@
 import { computed } from "vue";
 import type { LiveObject, Subscription, TypeReference } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
-import { audioBrowser, audioFile, audioManager, audioPlayer, globalPushToTalk, managerId, speakerGroup } from "../types/index.ts";
+import { audioBrowser, audioManager, audioPlayer, globalPushToTalk, managerId, speakerGroup } from "../types/index.ts";
 
 /** In bytes. A file is sent in pieces, so that no message is too large. */
 const pieceSize = 96_000;
@@ -17,6 +17,8 @@ export interface ShownGroup extends Shown {
   readonly isPlaying: boolean;
   /** Whether it is the one with all browsers, which nobody changes. */
   readonly hasAll: boolean;
+  /** In percent. Only the one with all browsers has it. */
+  readonly announcementVolume?: number;
   readonly members: readonly Named[];
 }
 export interface ShownRouter extends Shown {
@@ -29,14 +31,17 @@ export interface ShownPlayer extends Shown {
   readonly isPlaying: boolean;
   /** Whether it begins when it is linked to something that plays it. */
   readonly isWaiting: boolean;
-  readonly file: string;
-  readonly address: string;
+  readonly source: string;
   readonly isRepeated: boolean;
 }
-export interface ShownFile extends Shown {
+export interface ShownFile {
+  /** What a player plays it with. */
+  readonly source: string;
+  readonly name: string;
   readonly format: string;
   readonly bytes: number;
-  readonly seconds?: number;
+  /** `null` until it is known. */
+  readonly seconds: number | null;
 }
 
 /** A name that is not used, which can be changed afterwards. */
@@ -62,17 +67,16 @@ export function useAudio() {
     };
   };
   const browsers = listed(audioBrowser);
-  const groups = listed(speakerGroup, "isPlaying", "_hasAll", "_members");
+  const groups = listed(speakerGroup, "isPlaying", "_hasAll", "_members", "announcementVolume");
   const routers = listed(globalPushToTalk, "isActive", "isReplying", "device");
-  const players = listed(audioPlayer, "isPlaying", "isWaiting", "file", "address", "isRepeated");
-  const files = listed(audioFile, "format", "bytes", "seconds");
-  const manager = listed(audioManager, "hasDecoder");
+  const players = listed(audioPlayer, "isPlaying", "isWaiting", "source", "isRepeated");
+  const manager = listed(audioManager, "hasDecoder", "_sounds");
   const me = f1.subscribe(`client/${f1.name}`) as Subscription<LiveObject | undefined>;
   const ask = (call: string, given: Record<string, unknown>) => f1.call(`${managerId}:calls.${call}`, given) as Promise<string>;
 
   return {
     /** When all that there was from the start has come. */
-    ready: Promise.all([browsers, groups, routers, players, files, manager].map(({ ready }) => ready)),
+    ready: Promise.all([browsers, groups, routers, players, manager].map(({ ready }) => ready)),
     /** F1 decides, but what it would refuse is not offered. */
     canChange: computed(() => me.data?.outputs?.administrator?.value === true && f1.connection === "connected"),
     hasDecoder: computed(() => manager.objects.value[0]?.value("hasDecoder") !== false),
@@ -80,16 +84,18 @@ export function useAudio() {
     browsers: computed<Named[]>(() => browsers.objects.value.map(({ id, name }) => ({ id, name }))),
     groups: computed<ShownGroup[]>(() =>
       groups.objects.value
-        .map(({ id, name, problems, value }) => ({ id, name, problems, isPlaying: value("isPlaying") === true, hasAll: value("_hasAll") === true, members: value("_members") ?? [] }))
+        .map(({ id, name, problems, value }) => ({ id, name, problems, isPlaying: value("isPlaying") === true, hasAll: value("_hasAll") === true, members: value("_members") ?? [], announcementVolume: value("announcementVolume") }))
         .sort((first, second) => Number(second.hasAll) - Number(first.hasAll)),
     ),
     routers: computed<ShownRouter[]>(() => routers.objects.value.map(({ id, name, problems, value }) => ({ id, name, problems, isActive: value("isActive") === true, isReplying: value("isReplying") === true, device: value("device") ?? "" }))),
-    players: computed<ShownPlayer[]>(() => players.objects.value.map(({ id, name, problems, value }) => ({ id, name, problems, isPlaying: value("isPlaying") === true, isWaiting: value("isWaiting") === true, file: value("file") ?? "", address: value("address") ?? "", isRepeated: value("isRepeated") === true }))),
-    files: computed<ShownFile[]>(() => files.objects.value.map(({ id, name, problems, value }) => ({ id, name, problems, format: value("format") ?? "", bytes: value("bytes") ?? 0, seconds: value("seconds") }))),
+    players: computed<ShownPlayer[]>(() => players.objects.value.map(({ id, name, problems, value }) => ({ id, name, problems, isPlaying: value("isPlaying") === true, isWaiting: value("isWaiting") === true, source: value("source") ?? "", isRepeated: value("isRepeated") === true }))),
+    files: computed<ShownFile[]>(() => manager.objects.value[0]?.value("_sounds") ?? []),
     /** Each returns the ID of the new object. */
     makeSpeakerGroup: (name: string, members: readonly string[] = []) => ask("makeSpeakerGroup", { name, members }),
     makeGlobalPushToTalk: (name: string) => ask("makeGlobalPushToTalk", { name }),
     makePlayer: (name: string) => ask("makePlayer", { name }),
+    renameFile: (source: string, name: string) => ask("renameFile", { source, name }),
+    removeFile: (source: string) => ask("removeFile", { source }),
     /** Finished when the file can be played. `sent` is called when all of it is on its way. */
     async upload(file: File, sent: () => void): Promise<string> {
       const upload = await ask("upload", { fileName: file.name, bytes: file.size });

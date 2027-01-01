@@ -17,8 +17,7 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 | Question | Before | Suggested answer |
 | --- | --- | --- |
-| Are audio files objects, or files in folders that a player chooses from? | [Ticket 11](17.1-audio/tickets/11-what-a-player-plays.md) | Files in two folders: Sounds, which are uploaded and in the backups, and Music, a folder on the computer that is not |
-| Does a player get one input `source`, a file or a URL, and `play` an optional argument with another one? | [Ticket 11](17.1-audio/tickets/11-what-a-player-plays.md) | Yes. One player then plays different sounds in a flow |
+| Can the source of a player also be a whole folder? | Nothing | Yes, when somebody wants it: in order or shuffled, with the calls `next` and `previous`. Until then, a source is a file or a URL |
 
 ## To investigate
 

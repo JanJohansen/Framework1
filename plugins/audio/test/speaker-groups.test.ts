@@ -112,3 +112,14 @@ test("only browsers with audio can be members, and nobody changes the group with
   await audio.administrator.call(`${group}:calls.remove`);
   await until(async () => (await messageOf(audio.administrator.get(group) as Promise<unknown>)) !== "nothing");
 });
+
+test("the volume during announcements is a port of the group with all browsers alone, and is kept", async () => {
+  const id = "audio/all-browsers";
+  await audio.untilIs(id, "announcementVolume", 10);
+  await audio.administrator.patch(id, { inputs: { announcementVolume: { value: 35 } } });
+  await audio.untilIs(id, "announcementVolume", 35);
+  await audio.restart();
+  await audio.untilIs(id, "announcementVolume", 35);
+  const other = await audio.make("makeSpeakerGroup", { name: "Upstairs" });
+  expect(await audio.value(other, "announcementVolume")).toBeUndefined();
+});

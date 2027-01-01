@@ -27,7 +27,7 @@ async function change(members: string[]) {
         <GroupMembers v-for="group in groups.filter((each) => each.id === id)" :key="group.id" :group="group" :browsers="browsers" :can-change="canChange" @change="change" />
         <p v-if="problem" role="alert">{{ problem }}</p>
       </Card>
-      <PortTable :ports="['audio', 'announcement', 'alarm', 'isPlaying', 'error']" />
+      <PortTable :ports="['audio', 'announcement', 'alarm', 'announcementVolume', 'isPlaying', 'error']" />
     </template>
   </ObjectTemplate>
 </template>

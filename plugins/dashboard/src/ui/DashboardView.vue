@@ -239,7 +239,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <ViewTemplate :title="board?.name ?? 'Dashboards'" :left-open="isLeftOpen" :left-title="isEditing ? 'Add to the dashboard' : undefined" :right-title="isEditing ? about.type : undefined" edge-to-edge :full-screen="isFull" @update:left-open="(open) => (isLeftOpen = open)">
+  <ViewTemplate :title="board?.name ?? 'Dashboards'" :left-open="isLeftOpen" :left-title="isEditing ? 'Add to the dashboard' : undefined" :right-title="isEditing ? about.type : undefined" :right-shows="isEditing ? selectedCard?.key : undefined" edge-to-edge :full-screen="isFull" @update:left-open="(open) => (isLeftOpen = open)">
     <template #left>
       <CardPicker v-if="isEditing" :objects="objects" @add="add" @add-group="(find) => add({ type: 'group', find, each: usualSize({ type: 'object', object: '' }, layout!) })" />
       <DashboardTree v-else :boards="boards" :selected="id" :may-edit="mayEdit" @open="open" @made="make" />

@@ -21,10 +21,12 @@ function choose(name: string) {
 }
 </script>
 <template>
-  <ViewTemplate v-model:right-open="rightOpen" title="Atlas" left-title="Countries" :right-title="chosen">
+  <ViewTemplate v-model:right-open="rightOpen" title="Atlas" left-title="Countries" :right-title="chosen" :right-shows="chosen">
     <template #left><p>All countries</p></template>
     <template #toolbar><button @click="chosen = undefined">Forget</button></template>
     <button @click="choose('Norway')">Norway</button>
+    <button @click="chosen = 'Peru'">Peru</button>
+    <button @click="chosen = 'Chile'">Chile</button>
     <template v-if="chosen" #right><p>About {{ chosen }}</p></template>
     <template #footer>5 countries</template>
   </ViewTemplate>
@@ -116,10 +118,35 @@ test("the button for the right panel is at its edge too, and beside the scroll b
   const main = await boxOf("main");
   const place = () => boxOf("button[aria-label='Show the right panel']").then(({ x, width }) => x + width);
   expect(await place()).toBe(main.x + main.width);
+  // Nothing of it is outside, which would give the page a scroll bar.
+  expect(await page.evaluate(`(() => { const found = []; for (let each = document.querySelector("main .view"); each; each = each.parentElement) if (each.scrollWidth > each.clientWidth) found.push(each.className || each.tagName); return found; })()`)).toEqual([]);
   expect(await page.evaluate("document.activeElement.ariaLabel")).toBe("Show the right panel");
   await page.evaluate(`document.querySelector("main .content").insertAdjacentHTML("beforeend", '<div id="high" style="height: 3000px"></div>')`);
   await page.waitUntil("room for the scroll bar", `(() => { const content = document.querySelector("main .content"), bar = content.offsetWidth - content.clientWidth; return Math.abs(content.getBoundingClientRect().right - bar - document.querySelector("button[aria-label='Show the right panel']").getBoundingClientRect().right) < 1; })()`);
   await page.evaluate(`document.querySelector("#high").remove()`);
+  await page.click("header button", "Forget");
+});
+
+test("the button of a hidden panel lights up for a while when the panel has got something else to show", async () => {
+  const lit = () => page.evaluate(`document.querySelector("button[aria-label$='the right panel']")?.classList.value.includes("lit")`);
+  await page.click("main button", "Norway");
+  await page.waitFor(right);
+  // Not while it is open, since the content is seen.
+  await page.click("main button", "Peru");
+  await page.waitFor(right, "About Peru");
+  expect(await lit()).toBe(false);
+  await page.click("button", "Hide the right panel");
+  await page.waitUntilGone(right);
+  expect(await lit()).toBe(false);
+  await page.click("main button", "Chile");
+  await page.waitUntil("the button to light up", `document.querySelector("button[aria-label='Show the right panel']").getAnimations().length > 0`);
+  // Once more for something else, from the beginning.
+  const began = "document.querySelector(\"button[aria-label='Show the right panel']\").getAnimations()[0]";
+  await page.evaluate(`void (window.lighting = ${began})`);
+  await page.click("main button", "Peru");
+  await page.waitUntil("it to begin again", `${began} !== undefined && ${began} !== window.lighting`);
+  await page.evaluate(`${began}.finish()`);
+  await page.waitUntil("the button to be as before", `!document.querySelector("button[aria-label='Show the right panel']").classList.value.includes("lit")`);
   await page.click("header button", "Forget");
 });
 

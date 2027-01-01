@@ -4,7 +4,7 @@
  * panels and what the view shows in the footer are parts of the frame, and are moved there. Only the buttons for the panels are at the edges of those instead, so that
  * the title and the tabs never move. On a narrow screen, they are in the top bar.
  */
-import { inject, nextTick, onScopeDispose, ref, useTemplateRef, watchEffect } from "vue";
+import { inject, nextTick, onScopeDispose, reactive, ref, useTemplateRef, watch, watchEffect } from "vue";
 import { isFilled, TemplateSlot, useTemplateUser } from "@f1/sdk/vue";
 import PanelButton from "./PanelButton.vue";
 import PanelEdge from "./PanelEdge.vue";
@@ -12,7 +12,7 @@ import { isNarrow, keepOneOnNarrow, usePanel, type Side } from "./panels.ts";
 import { frameKey } from "./places.ts";
 
 // Vue would otherwise take a property that is left out for `false`.
-const { title, fullScreen, leftOpen = undefined, rightOpen = undefined } = defineProps<{
+const { title, fullScreen, leftOpen = undefined, rightOpen = undefined, leftShows, rightShows } = defineProps<{
   title: string;
   leftTitle?: string;
   rightTitle?: string;
@@ -20,6 +20,8 @@ const { title, fullScreen, leftOpen = undefined, rightOpen = undefined } = defin
   fullScreen?: boolean;
   leftOpen?: boolean;
   rightOpen?: boolean;
+  leftShows?: string;
+  rightShows?: string;
 }>();
 const emit = defineEmits<{ "update:leftOpen": [open: boolean]; "update:rightOpen": [open: boolean] }>();
 const { viewTitles, isFullScreen, placeAfterTitle, placeInFooter } = inject(frameKey)!;
@@ -31,6 +33,11 @@ onScopeDispose(() => (isFullScreen.value = false));
 const { isOpen: isLeftOpen, size: leftSize } = usePanel({ plugin, side: "left", given: () => leftOpen, tell: (open) => emit("update:leftOpen", open) });
 const { isOpen: isRightOpen, size: rightSize } = usePanel({ plugin, side: "right", given: () => rightOpen, tell: (open) => emit("update:rightOpen", open) });
 keepOneOnNarrow({ isOpen: isLeftOpen, size: leftSize }, { isOpen: isRightOpen, size: rightSize });
+
+/** How often each panel has got something else to show while it was hidden. */
+const news = reactive({ left: 0, right: 0 });
+watch(() => leftShows, (now) => now !== undefined && !isLeftOpen.value && news.left++);
+watch(() => rightShows, (now) => now !== undefined && !isRightOpen.value && news.right++);
 
 const buttons = { left: useTemplateRef("left-button"), right: useTemplateRef("right-button") };
 
@@ -56,9 +63,9 @@ async function collapse(side: Side) {
 <template>
   <Teleport v-if="placeAfterTitle" :to="placeAfterTitle">
     <!-- On a narrow screen, there is no edge that it can be on. The toolbar is on a line of its own there, so nothing moves. -->
-    <PanelButton v-if="isNarrow && isFilled($slots.left)" ref="left-button" v-model="isLeftOpen" side="left" />
+    <PanelButton v-if="isNarrow && isFilled($slots.left)" ref="left-button" :news="news.left" v-model="isLeftOpen" side="left" />
     <TemplateSlot v-if="$slots.toolbar" as="div" class="toolbar" :data-plugin="plugin" :content="$slots.toolbar" />
-    <PanelButton v-if="isNarrow && isFilled($slots.right)" ref="right-button" v-model="isRightOpen" side="right" />
+    <PanelButton v-if="isNarrow && isFilled($slots.right)" ref="right-button" :news="news.right" v-model="isRightOpen" side="right" />
   </Teleport>
   <Teleport v-if="placeInFooter" :to="placeInFooter">
     <TemplateSlot v-if="$slots.footer" as="span" :data-plugin="plugin" :content="$slots.footer" />
@@ -75,9 +82,9 @@ async function collapse(side: Side) {
       </aside>
       <PanelEdge v-if="!isNarrow" v-model="leftSize" side="left" @collapse="collapse('left')" />
     </template>
-    <div v-if="!isNarrow && !fullScreen && isFilled($slots.left)" class="at-edge"><PanelButton ref="left-button" v-model="isLeftOpen" side="left" is-at-edge /></div>
+    <div v-if="!isNarrow && !fullScreen && isFilled($slots.left)" class="at-edge"><PanelButton ref="left-button" :news="news.left" v-model="isLeftOpen" side="left" is-at-edge /></div>
     <TemplateSlot ref="content" as="div" class="content" :class="{ 'edge-to-edge': edgeToEdge }" :data-plugin="plugin" :content="$slots.default" />
-    <div v-if="!isNarrow && !fullScreen && isFilled($slots.right)" class="at-edge" :style="{ right: `${scrollBar}px` }"><PanelButton ref="right-button" v-model="isRightOpen" side="right" is-at-edge /></div>
+    <div v-if="!isNarrow && !fullScreen && isFilled($slots.right)" class="at-edge" :style="{ right: `${scrollBar}px` }"><PanelButton ref="right-button" :news="news.right" v-model="isRightOpen" side="right" is-at-edge /></div>
     <template v-if="!fullScreen && isRightOpen && isFilled($slots.right)">
       <PanelEdge v-if="!isNarrow" v-model="rightSize" side="right" @collapse="collapse('right')" />
       <aside class="panel right" :aria-label="rightTitle ?? 'Right panel'" :style="{ width: `${rightSize}px` }">

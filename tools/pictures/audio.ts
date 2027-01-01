@@ -29,8 +29,8 @@ export default async function followSteps({ page, home, owner, takePicture }: Pi
   const router = await call("audio/manager:calls.makeGlobalPushToTalk", { name: "Ask the house" });
   const player = await call("audio/manager:calls.makePlayer", { name: "Siren" });
   const radio = await call("audio/manager:calls.makePlayer", { name: "Radio" });
-  await owner.patch(player, { inputs: { file: { value: siren }, isRepeated: { value: true } } } as never);
-  await owner.patch(radio, { inputs: { address: { value: "https://radio.example/stream.mp3" } } } as never);
+  await owner.patch(player, { inputs: { source: { value: siren }, isRepeated: { value: true } } } as never);
+  await owner.patch(radio, { inputs: { source: { value: "https://radio.example/stream.mp3" } } } as never);
   const hears = await call("speech/studio:calls.makeSpeechToText", { name: "House hears" });
   const anna = await call("speech/studio:calls.makeTextToSpeech", { name: "Anna" });
   const announces = await call("speech/studio:calls.makeTextToSpeech", { name: "Announcements" });
@@ -77,6 +77,16 @@ export default async function followSteps({ page, home, owner, takePicture }: Pi
   await page.waitFor(".details fieldset");
   await page.standStill();
   await takePicture("audio-in-a-flow");
+  // The button of the hidden panel lights up when something else is selected.
+  await page.click("button", "Hide the right panel");
+  await page.click('[data-node][aria-label="House hears"]', "House hears");
+  await page.waitUntil("the button to light up", `document.querySelector("button[aria-label='Show the right panel']").classList.value.includes("lit")`);
+  await takePicture("audio-panel-button");
+  await page.click("button", "Show the right panel");
+  await page.goTo(`${home.address}/#/explorer/${player}`);
+  await page.waitFor("h2", "Siren");
+  await page.standStill();
+  await takePicture("audio-player-in-the-explorer");
   await page.resize(390, 800);
   await page.reload();
   await takeAll("-phone");

@@ -1,12 +1,13 @@
 <script setup lang="ts">
-/** What is known of the selected object besides its ports: its description, its tags, types and owner, and its ID. What is an object itself is a link. */
+/** What is known of the selected object besides its ports: its tags, types and owner, and its ID. What is an object itself is a link. */
 import { useShownObject } from "./use-shown-object.ts";
 
 const shown = useShownObject();
 </script>
 
 <template>
-  <p v-if="shown.object.description" class="description">{{ shown.object.description }}</p>
+  <!-- Otherwise it is at the top of the object, which the panel of another plugin does not have. -->
+  <p v-if="shown.part !== undefined && shown.description" class="description">{{ shown.description }}</p>
   <dl class="facts" aria-label="Facts">
     <div v-for="fact in shown.facts" :key="fact.title">
       <dt>{{ fact.title }}</dt>

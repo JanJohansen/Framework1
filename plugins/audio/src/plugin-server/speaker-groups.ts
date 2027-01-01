@@ -1,5 +1,5 @@
 import { F1Error, nameFrom, type Client, type LiveObject } from "@f1/sdk";
-import { allBrowsersId, speakerGroup } from "../types/index.ts";
+import { allBrowsersId, announcementVolumePorts, speakerGroup, usualAnnouncementVolume } from "../types/index.ts";
 import type { Browsers } from "./browsers.ts";
 import type { MakeId } from "./ids.ts";
 import { createPassing, type Target } from "./passing.ts";
@@ -17,8 +17,15 @@ export interface SpeakerGroups {
   stop(): void;
 }
 
-export function startSpeakerGroups(f1: Client, browsers: Browsers, makeId: MakeId, saved: ReadonlyMap<string, LiveObject>): SpeakerGroups {
+/** `oldVolume` is the volume during announcements that was set before it was a port. */
+export function startSpeakerGroups(f1: Client, browsers: Browsers, makeId: MakeId, saved: ReadonlyMap<string, LiveObject>, oldVolume?: unknown): SpeakerGroups {
   const endings = new Set<() => void>();
+
+  /** As it was set the last time. */
+  function firstVolume(): number {
+    const value = saved.get(allBrowsersId)?.outputs.announcementVolume?.value ?? oldVolume;
+    return typeof value === "number" ? value : usualAnnouncementVolume;
+  }
 
   /** Without `first`, its members are all browsers that are connected. */
   function start(id: string, name: string, first?: readonly Member[]) {
@@ -31,11 +38,14 @@ export function startSpeakerGroups(f1: Client, browsers: Browsers, makeId: MakeI
       playing: (isPlaying) => object.patch({ outputs: { isPlaying: { value: isPlaying } } }),
       problems: (texts) => object.patch({ outputs: { error: { value: [...texts.values()] } } }),
     });
+    // Only the group with all browsers has the volume, which the browsers read themselves, since they mix.
+    const volume = first === undefined ? firstVolume() : undefined;
     const object = f1.announce(id, {
       type: [speakerGroup],
+      ...(volume !== undefined && { definition: announcementVolumePorts, onInput: { announcementVolume: (value: number): void => object.patch({ outputs: { announcementVolume: { value } } } as never) } }),
       name,
       persist: true,
-      outputs: { isPlaying: { value: false }, _hasAll: { value: first === undefined }, _members: { value: shown() } },
+      outputs: { isPlaying: { value: false }, _hasAll: { value: first === undefined }, _members: { value: shown() }, ...(volume !== undefined && { announcementVolume: { value: volume } }) },
       onStreamInput: { audio: (stream) => passing.receive(stream, "audio"), announcement: (stream) => passing.receive(stream, "announcement"), alarm: (stream) => passing.receive(stream, "alarm") },
       // The one with all browsers is always there, and nobody decides who is in it.
       onCall: first && {

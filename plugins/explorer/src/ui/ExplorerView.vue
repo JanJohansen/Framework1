@@ -149,6 +149,7 @@ const rightTitle = computed(() => {
     title="Explorer"
     :left-open="leftOpen"
     :right-title="rightTitle"
+    :right-shows="part === 'objects' ? undefined : location.selection"
     :edge-to-edge="part === 'objects'"
     @update:left-open="(open) => (isListOpen = open)"
   >

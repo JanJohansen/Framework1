@@ -10,7 +10,7 @@ export interface Decoder {
   decode(source: DecodedSource, signal: AbortSignal): AsyncIterable<Uint8Array>;
 }
 
-export const noDecoder = "ffmpeg is not installed on the computer that Framework1 runs on. Without it, only WAV files are played";
+export const noDecoder = "ffmpeg is not installed on the computer that Framework1 runs on. Without it, only WAV files up to 50 MB are played";
 
 /** In microseconds. An address that gives nothing for so long has been interrupted. */
 const longestSilence = 15_000_000;

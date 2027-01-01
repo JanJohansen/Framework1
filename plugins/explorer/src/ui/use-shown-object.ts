@@ -156,6 +156,8 @@ function makeShownObject(id: string, part: ObjectPartName | undefined, rows: () 
     object,
     isLoaded,
     isDescribed,
+    /** What it is for: its own description, or that of its type. */
+    description: computed(() => object.value?.description || described.value?.description),
     /** All outputs, also `error` and those that are not there right now. */
     allOutputs: computed(() => ports.value.outputs),
     inputs,

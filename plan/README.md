@@ -11,14 +11,16 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 **To be tried first:** [17.1 Audio](17.1-audio/spec.md) and [17.2 the audio overview](17.2-audio-overview/spec.md), built 2026-12-31. Update and restart both Home 1 and Agents 1, since what they have saved is migrated when they start. Make a backup first.
 
 - **What worked before still works:** flows with a microphone or text to speech, dashboards with them, and Read aloud at an agent. The links to a browser now go to `announcement`.
-- **On the page Audio:** create a speaker group, upload a WAV and an MP3, and create a player, also one with the URL of a radio station.
+- **On the page Audio:** create a speaker group, upload a WAV and an MP3, choose a music folder, and create a player, also one with the URL of a radio station.
 - **In a flow:** link a notification of the level alarm to `play` of a player, and its `audio` to `alarm` of "All browsers". Music on `audio` is lowered by an announcement and muted by the alarm.
 - **On a dashboard:** a card with a global push to talk, held in two browsers. The reply is played in the one that asked.
 - **The overview** shows all of it, and highlights what is played.
 - **How an agent sounds** is chosen in its definition, with a default on the page Speech, under Models.
-- **[What the owner found](17.1-audio/tickets/10-what-the-owner-found.md)** is built 2027-01-01: "Listen in this browser" at a player, the volume during announcements under Speaker groups, and the button for the right panel at its edge.
+- **[What the owner found](17.1-audio/tickets/10-what-the-owner-found.md)** is built 2027-01-01: "Listen in this browser" at a player, and the button for the right panel at its edge.
 - **Only the owner can try** a real microphone, real speakers and a real radio station. The tests use made-up ones.
-- **Not built:** [what a player plays](17.1-audio/tickets/11-what-a-player-plays.md), a file or a URL, and music outside the backups. It waits for answers to the [questions](questions.md#audio).
+- **[What a player plays](17.1-audio/tickets/11-what-a-player-plays.md),** built 2027-01-01: a file or a URL, sounds that are in the backups, and a music folder that is not. Uploaded files and players are migrated.
+- **[The volume during announcements](17.1-audio/tickets/12-the-volume-is-a-port.md)** is a port of "All browsers".
+- **Also built 2027-01-01:** the [button of a hidden panel](15.1-the-new-ui/tickets/21-a-collapsed-panel-tells-of-new-content.md) lights up when there is something new in it, and the Explorer says [what an object is for](5.2-explorer/tickets/18-what-an-object-is-for.md).
 
 **What the owner asked for after having tried flows** is built 2026-12-31 and is to be tried after an update:
 

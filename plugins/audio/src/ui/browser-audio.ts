@@ -1,8 +1,8 @@
 import { computed, reactive, ref, watch } from "vue";
 import { loudnessOf, openMicrophone, pageMixer, priorities, type Microphone } from "@f1/audio-sdk";
-import { F1Error, type IncomingStream, type LiveObject, type OutgoingStream, type Subscription } from "@f1/sdk";
+import { F1Error, type IncomingStream, type LiveObject, type OutgoingStream, type OutputState, type Subscription } from "@f1/sdk";
 import { canOwnObjects, owningTab, useF1 } from "@f1/sdk/vue";
-import { audioBrowser, settingsId, usualAnnouncementVolume } from "../types/index.ts";
+import { allBrowsersId, audioBrowser, usualAnnouncementVolume } from "../types/index.ts";
 
 /** `here` when this tab has the audio of the browser, and `other-tab` when another tab of it has. */
 export type BrowserState = "here" | "other-tab";
@@ -98,8 +98,8 @@ export function keepBrowserAudio(): void {
   const me = f1.subscribe(`client/${f1.name}`) as Subscription<LiveObject | undefined>;
   watch(() => `${me.data?.name ?? f1.name}, sound`, (now) => (browserName.value = now), { immediate: true });
   const mixer = pageMixer();
-  const settings = f1.subscribe(settingsId) as Subscription<LiveObject | undefined>;
-  watch(() => Number(settings.data?.config?.announcementVolume ?? usualAnnouncementVolume), (percent) => mixer.setLoweredVolume(percent / 100), { immediate: true });
+  const everywhere = f1.subscribe(`audio/${allBrowsersId}:outputs.announcementVolume`) as Subscription<OutputState | undefined>;
+  watch(() => Number(everywhere.data?.value ?? usualAnnouncementVolume), (percent) => mixer.setLoweredVolume(percent / 100), { immediate: true });
   mixer.onChange(() => (browserAudio.isPlaying = priorities.some(mixer.isActive)));
 
   function announce() {

@@ -1,5 +1,5 @@
 import { F1Error, nameFrom, type Client, type LiveObject, type OutgoingStream } from "@f1/sdk";
-import { audioPlayer } from "../types/index.ts";
+import { audioPlayer, isUrl, largestFile } from "../types/index.ts";
 import { checkedAddress, findAddress } from "./addresses.ts";
 import { noDecoder, type Decoder } from "./decoder.ts";
 import type { Files } from "./files.ts";
@@ -11,6 +11,8 @@ import { openWav } from "./wav.ts";
 export interface Players {
   /** Returns the ID of the new player. */
   make(name: string): string;
+  /** A file has another source now. */
+  replaceSource(before: string, now: string): void;
   stop(): void;
 }
 
@@ -22,27 +24,30 @@ export interface PlayersOptions {
   readonly retryTimes: readonly number[];
   readonly makeId: MakeId;
   readonly saved: ReadonlyMap<string, LiveObject>;
+  /** What a player plays, from what was saved. */
+  savedSource(outputs: LiveObject["outputs"]): string;
 }
 
-/** What a player plays. The address is used when there is one. */
 interface Choice {
-  readonly file: string;
-  readonly address: string;
+  /** Nothing when it is empty. */
+  readonly source: string;
   readonly isRepeated: boolean;
 }
-const outputsOf = ({ file, address, isRepeated }: Choice) => ({ file: { value: file }, address: { value: address }, isRepeated: { value: isRepeated } });
+const outputsOf = ({ source, isRepeated }: Choice) => ({ source: { value: source }, isRepeated: { value: isRepeated } });
 
-export function startPlayers({ f1, files, decoder, clock, retryTimes, makeId, saved }: PlayersOptions): Players {
+export function startPlayers({ f1, files, decoder, clock, retryTimes, makeId, saved, savedSource }: PlayersOptions): Players {
   const all = new Set<() => void>();
+  const replacing = new Set<(before: string, now: string) => void>();
 
-  const sourceOf = ({ file, address }: Choice): PlayedSource => {
-    if (address.trim() === "") {
+  const sourceOf = (source: string): PlayedSource => {
+    if (!isUrl(source)) {
       return {
         canComeBack: false,
         async open(signal) {
-          if (file === "") throw new Error("Choose an audio file or write an address first");
-          const { path, isWav } = await files.find(file);
-          if (isWav) return { sound: openWav(await Bun.file(path).bytes()).sound(), isEndless: false };
+          if (source === "") throw new Error("Choose an audio file or write a URL first");
+          const { path, format, bytes } = await files.find(source);
+          // The whole file is read into the memory, so a large one is decoded instead.
+          if (format === "wav" && bytes <= largestFile) return { sound: openWav(await Bun.file(path).bytes()).sound(), isEndless: false };
           if (!decoder.isThere()) throw new Error(noDecoder);
           return { sound: decoder.decode({ file: path }, signal), isEndless: false };
         },
@@ -51,7 +56,7 @@ export function startPlayers({ f1, files, decoder, clock, retryTimes, makeId, sa
     return {
       canComeBack: true,
       async open(signal) {
-        const found = await findAddress(address, signal);
+        const found = await findAddress(source, signal);
         return { sound: decoder.decode({ address: found.address }, signal), isEndless: found.isEndless };
       },
     };
@@ -61,7 +66,7 @@ export function startPlayers({ f1, files, decoder, clock, retryTimes, makeId, sa
     let choice = first;
     const tell = (text: string | undefined): void => object.patch({ outputs: { error: { value: text === undefined ? [] : [text] } } });
     /** Why it cannot be played now. Neither reason is different in a moment, so there is no use in trying again. */
-    const problemNow = () => (choice.address.trim() === "" ? undefined : decoder.isThere() ? problemWith(choice.address) : noDecoder);
+    const problemNow = (source: string) => (!isUrl(source) ? undefined : decoder.isThere() ? problemWith(source) : noDecoder);
     const playing = createPlaying({
       clock,
       retryTimes,
@@ -71,21 +76,21 @@ export function startPlayers({ f1, files, decoder, clock, retryTimes, makeId, sa
       finished: () => object.emit("finished"),
       problem: tell,
     });
-    function play(): void {
-      const problem = problemNow();
+    function play(source: string): void {
+      const problem = problemNow(source);
       if (problem !== undefined) {
         playing.stop();
         return tell(problem);
       }
-      playing.play(sourceOf(choice));
+      playing.play(sourceOf(source));
     }
     const previews = new Set<OutgoingStream>();
     /** Plays it once for one browser, from its beginning, whatever the player does itself. The stream is closed when it is over. */
     function preview(stream: OutgoingStream): void {
-      const problem = problemNow();
+      const problem = problemNow(choice.source);
       // Whoever wants to listen is told why.
       if (problem !== undefined) throw new F1Error("failed", problem);
-      const source = sourceOf(choice);
+      const source = sourceOf(choice.source);
       const alone = createPlaying({
         clock,
         retryTimes,
@@ -113,9 +118,17 @@ export function startPlayers({ f1, files, decoder, clock, retryTimes, makeId, sa
       choice = { ...choice, ...changes };
       object.patch({ outputs: outputsOf(choice) });
       // As when somebody chooses another station.
-      if (playing.isOn && (before.file !== choice.file || before.address !== choice.address)) play();
+      if (playing.isOn && before.source !== choice.source) play(choice.source);
     }
+    const replace = (before: string, now: string) => {
+      if (choice.source !== before) return;
+      // The content is the same, so what is played goes on.
+      choice = { ...choice, source: now };
+      object.patch({ outputs: outputsOf(choice) });
+    };
+    replacing.add(replace);
     const end = () => {
+      replacing.delete(replace);
       playing.stop();
       for (const stream of [...previews]) stream.close();
       all.delete(end);
@@ -125,10 +138,11 @@ export function startPlayers({ f1, files, decoder, clock, retryTimes, makeId, sa
       name,
       persist: true,
       outputs: { isPlaying: { value: false }, isWaiting: { value: false }, ...outputsOf(choice) },
-      onInput: { file: (file) => change({ file }), address: (address) => change({ address }), isRepeated: (isRepeated) => change({ isRepeated }) },
+      onInput: { source: (source) => change({ source: source.trim() }), isRepeated: (isRepeated) => change({ isRepeated }) },
       onStreamOutput: { audio: playing.connect, _preview: preview },
       onCall: {
-        play,
+        play: () => play(choice.source),
+        playSource: ({ source }) => play(source.trim()),
         stop: () => playing.stop(),
         rename({ name: given }) {
           object.patch({ name: nameFrom(given, "A player") });
@@ -144,15 +158,16 @@ export function startPlayers({ f1, files, decoder, clock, retryTimes, makeId, sa
   }
 
   for (const [id, { name = id, outputs }] of saved) {
-    start(id, name, { file: String(outputs.file?.value ?? ""), address: String(outputs.address?.value ?? ""), isRepeated: outputs.isRepeated?.value === true });
+    start(id, name, { source: savedSource(outputs), isRepeated: outputs.isRepeated?.value === true });
   }
   return {
     make(given) {
       const name = nameFrom(given, "A player");
       const id = makeId("player", name);
-      start(id, name, { file: "", address: "", isRepeated: false });
+      start(id, name, { source: "", isRepeated: false });
       return `${f1.name}/${id}`;
     },
+    replaceSource: (before, now) => replacing.forEach((replace) => replace(before, now)),
     stop: () => [...all].forEach((end) => end()),
   };
 }

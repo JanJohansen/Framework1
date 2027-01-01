@@ -70,7 +70,7 @@ test("music is played in stereo, an announcement lowers it, and an alarm mutes b
   for (let half = 0; half < 40; half++) announcement.send(steady(0.5, 8000));
   await untilVolumes(10, 100, 100);
   // It can be changed for all browsers, also meanwhile.
-  await administrator.patch("audio/settings", { config: { announcementVolume: 40 } });
+  await administrator.patch("audio/all-browsers", { inputs: { announcementVolume: { value: 40 } } });
   await untilVolumes(40, 100, 100);
   const alarm = await send(`${browser}:inputs.alarm`, 1);
   alarm.send(steady(0.1, 8000));
@@ -110,11 +110,17 @@ test("a siren is uploaded and chosen, and a notification of the level alarm play
   await page.click("[role=tab]", "Players and files");
   await chooseWav("Siren.wav", 1);
   await page.waitFor(`li[aria-label="Siren"]`, "1 s");
-  expect(await value("audio/file/siren", "format")).toBe("wav");
   await page.click("button", "New player");
   await page.waitFor(`article[aria-label="Player"]`);
-  await page.choose(`article[aria-label="Player"] select`, "Siren");
-  await untilIs("audio/player/player", "file", "audio/file/siren");
+  await page.choose(`article[aria-label="Player"] select[aria-label="Source"]`, "Siren");
+  await untilIs("audio/player/player", "source", "sounds/Siren.wav");
+  // Either a file or a URL.
+  await page.choose(`article[aria-label="Player"] select[aria-label="Source, file or URL"]`, "URL");
+  await page.waitFor(`article[aria-label="Player"] input[aria-label="Source"]`);
+  await page.waitUntilGone(`article[aria-label="Player"] select[aria-label="Source"]`);
+  expect(await value("audio/player/player", "source")).toBe("sounds/Siren.wav");
+  await page.choose(`article[aria-label="Player"] select[aria-label="Source, file or URL"]`, "File");
+  await page.waitFor(`article[aria-label="Player"] select[aria-label="Source"]`);
   // It is linked to nothing, and is heard here anyway.
   await page.evaluate("window.heard = []");
   await page.click("button", "Listen in this browser");
@@ -190,11 +196,11 @@ test("the overview draws all of it, lights up what is played, and leads to the f
   await administrator.call("audio/player/player:calls.stop");
   await page.waitUntil("the link to be dark", `document.querySelector('${link}.lit') === null`);
   // One without a file fails when it is played.
-  await administrator.patch("audio/player/player", { inputs: { file: { value: "" } } });
-  await untilIs("audio/player/player", "file", "");
+  await administrator.patch("audio/player/player", { inputs: { source: { value: "" } } });
+  await untilIs("audio/player/player", "source", "");
   await administrator.call("audio/player/player:calls.play");
   await page.waitFor(`${node("Player")}.wrong .problem`, "Choose an audio file");
-  await administrator.patch("audio/player/player", { inputs: { file: { value: "audio/file/siren" }, isRepeated: { value: false } } });
+  await administrator.patch("audio/player/player", { inputs: { source: { value: "sounds/Siren.wav" }, isRepeated: { value: false } } });
 
   // What is seen is in the address.
   await page.click(`[aria-label="Zoom in"]`);
@@ -218,9 +224,9 @@ test("the parts are found in the flow editor", async () => {
     await page.waitFor(`[data-node][aria-label="${name}"]`);
   }
   // The file is chosen by its name beside the flow.
-  await page.waitFor('.details select[aria-label="File"] option', "Siren");
-  await page.choose('.details select[aria-label="File"]', "Siren");
-  await untilIs("audio/player/player-2", "file", "audio/file/siren");
+  await page.waitFor('.details select[aria-label="Source"] option', "Siren");
+  await page.choose('.details select[aria-label="Source"]', "Siren");
+  await untilIs("audio/player/player-2", "source", "sounds/Siren.wav");
 });
 
 test("a page without HTTPS only plays, and has no use for the locks of the browser", async () => {

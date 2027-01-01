@@ -173,7 +173,7 @@ const title = computed(() => (exists.value ? editor.value!.name.value : "Flows")
 </script>
 
 <template>
-  <ViewTemplate :title="title" edge-to-edge :left-open="isNarrow ? isLeftOpen : undefined" :right-open="rightOpen" @update:left-open="(open) => (isLeftOpen = open)" @update:right-open="(open) => (isRightOpen = open)">
+  <ViewTemplate :title="title" edge-to-edge :left-open="isNarrow ? isLeftOpen : undefined" :right-open="rightOpen" :right-shows="editor?.selectedNode.value?.id ?? editor?.selectedLink.value?.id" @update:left-open="(open) => (isLeftOpen = open)" @update:right-open="(open) => (isRightOpen = open)">
     <template v-if="editor && exists && mayEdit" #toolbar>
       <DeployStatus :editor="editor" />
       <!-- They come and go with what has been changed. What is always there is after them, at the end, so that it never moves. -->

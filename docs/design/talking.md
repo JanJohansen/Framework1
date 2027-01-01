@@ -11,8 +11,7 @@ The principle, from the owner: everything is a live object, an instance of one o
 | `audio.browser@1` | Device: the microphone and speaker of one browser | `audio`, `announcement`, `alarm`: streams | `microphone`: stream, `isTalking`: state |
 | `audio.global-push-to-talk@1` | Router: the microphone of whichever browser is talking, and the reply back to the same browser | `reply`: stream. `start`, `stop`: calls | `microphone`: stream, `isActive`: state, `device`: state, the ID of the browser that talks or talked last, `isReplying`: state |
 | `audio.speaker-group@1` | Fan-out: one stream to several speakers | `audio`, `announcement`, `alarm`: streams. `change`, `remove`: calls | `isPlaying`: state |
-| `audio.player@1` | Source: plays an audio file or a URL, such as internet radio | `play`, `stop`: calls. `file`, `address`, `isRepeated`: states | `audio`: stream, `isPlaying` and `isWaiting`: states, `finished`: event |
-| `audio.file@1` | An uploaded audio file, which a player refers to | `rename`, `remove`: calls | `seconds`, `bytes`, `format`: states |
+| `audio.player@1` | Source: plays an audio file or a URL, such as internet radio | `play`, `playSource`, `stop`: calls. `source`, `isRepeated`: states | `audio`: stream, `isPlaying` and `isWaiting`: states, `finished`: event |
 | `speech.speech-to-text@1` | Speech to text | `audio`: stream, `model`: state | `heard`: event, `isListening`: state |
 | `speech.text-to-speech@1` | Text to speech | `say`, `stop`: calls. `model`, `voice`, `style`, `language`: states | `audio`: stream, `isSpeaking`: state, `finished`: event |
 | `speech.snippet@1` | Predefined text to speech | `say`, `stop`: calls | `audio`: stream, `isSpeaking`: state, `finished`: event |
@@ -136,7 +135,7 @@ flowchart LR
 | Input | Priority | While it is active |
 | --- | --- | --- |
 | `audio` | Lowest | Plays at full volume, such as music |
-| `announcement` | Middle | The volume of `audio` is lowered to `announcementVolume` of `audio/settings`, which is 10 % from the start and the same in all browsers |
+| `announcement` | Middle | The volume of `audio` is lowered to `announcementVolume` of [`audio/all-browsers`](#the-volume-during-announcements) |
 | `alarm` | Highest | `audio` and `announcement` are muted completely |
 
 **The browser does the mixing,** with one gain for each input. The reasons:
@@ -148,6 +147,12 @@ flowchart LR
 A group only passes each input on to the same input of its members. Muted streams go on, so music continues where the broadcast is by then, and an announcement during an alarm is not heard. Another type of speaker, such as one in Home Assistant, must implement the priorities in its own plugin.
 
 **Members of a group.** Only instances of `audio.browser@1` can be members. "All browsers" has every connected one, also one that connects while something is played, and can neither be changed nor removed. A member that is offline or fails does not disturb the others: `error` says which one it is when something is played, and the group tries it again after 1.5 seconds.
+
+### The volume during announcements
+
+`audio/all-browsers` has it as the input and the output `announcementVolume`, from 0 to 100 %, and it is 10 % from the start. A flow can set it, such as at night. It counts in every browser, also for what does not come through a group.
+
+Other groups do not have it. A browser can be in several groups, and the browser is what mixes, so two groups could ask for two volumes.
 
 ### Streams with the same priority
 
@@ -176,10 +181,18 @@ Such as a reply and an announcement in all browsers, at the same time in one bro
 
 ## The player
 
-An instance of `audio.player@1` plays the audio file in `file`, or the URL in `address`, which takes precedence. It sends PCM with 48 kHz in stereo, in real time and half a second ahead.
+An instance of `audio.player@1` plays its `source`, which is either an audio file or a URL. It sends PCM with 48 kHz in stereo, in real time and half a second ahead.
 
-- **ffmpeg decodes,** as a program that the plugin starts. The Docker image has it. Without it on the computer, WAV files still work, and the player and the page say what is missing. `hasDecoder` of `audio/manager` says whether it is there.
-- **Files** are WAV, MP3, FLAC, Ogg, Opus, M4A, AAC and WebM, up to 50 MB. An administrator uploads them on the page Audio. They are in [every backup](backup.md#files-of-plugins).
+- **ffmpeg decodes,** as a program that the plugin starts. The Docker image has it. Without it on the computer, WAV files up to 50 MB still work, and the player and the page say what is missing. `hasDecoder` of `audio/manager` says whether it is there.
+- **Files** are WAV, MP3, FLAC, Ogg, Opus, M4A, AAC and WebM. They are in two folders, and a source begins with the name of its folder:
+
+  | Folder | A source | What it is for |
+  | --- | --- | --- |
+  | Sounds | `sounds/Doorbell.wav` | Files up to 50 MB that are uploaded on the page Audio. They are in [every backup](backup.md#files-of-plugins) |
+  | Music | `music/Jazz/Evening.flac` | A folder on the computer that F1 runs on, `musicFolder` of `audio/settings`. F1 only reads it, with its subfolders, and it is not in the backups. The list shows the first 5000 files |
+
+- **Files are not objects.** Nothing is linked to a file and it has no state, and a folder with music would be thousands of objects. `audio/manager` lists them.
+- **One player can have several sounds.** The call `playSource` plays another source once, and the player keeps its own. In a flow, a block Set value with `sounds/Doorbell.wav` is linked to it. It is a call of its own, and not an optional argument of `play`, since an event of a flow only fills arguments that are required. Two sounds at the same time need two players.
 - **Nothing is decoded while nobody receives it.** A radio station that is linked to a group is received by the group, also when no browser is connected.
 - **Without a receiver,** `play` of a file fails with a message. A file with `isRepeated` and a URL wait for one instead, and `isWaiting` is true meanwhile.
 - **"Listen in this browser"** on the page Audio plays it once, only there, also when the player is linked to nothing. It has a stream of its own, `_preview`, and changes nothing about what the player does itself. "Play" on the page is the same call as in a flow.
@@ -209,6 +222,8 @@ The generic plugin `audio` in `plugins/` defines the types for devices, routing,
 | `dashboard` | Cards that have one of the type names |
 
 The text of a script is not changed. One with an old name must be corrected by hand.
+
+Until 2027-01-01, each uploaded file was an object of the type `audio.file@1`, and a player had the inputs `file` and `address`. The plugin `audio` migrates both when it starts.
 
 ## Text to speech is independent of browsers
 

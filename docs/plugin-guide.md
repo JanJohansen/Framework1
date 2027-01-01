@@ -122,6 +122,7 @@ A plugin can start other programs, such as one in Python. See `python-server.ts`
 
 ## Ports
 
+- **Every type has a `description`,** also a value type: in one or two short sentences, what it does and how it is used. The Explorer shows it at the top of each object of the type that has no description of its own.
 - **Every port has a `name` and a `description`.** The name is one or two words, and is what the thing itself calls it. The description is a short sentence, which is shown as help.
 - **Choose the port type by what it is.** Something that has a value right now is a [state](architecture.md#ports), something that happens is an event, and something that others can ask for is an input or a call.
 - **Units are metric.** Convert what the other system has in others. Times and dates on a page are written with [the functions of the SDK](design/main-frame.md#times-dates-and-units).

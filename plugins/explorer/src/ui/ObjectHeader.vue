@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** The top of the selected object: its name, whether it is online, and what it is. Everything else that is known of it is in the tab "About". */
+/** The top of the selected object: its name, whether it is online, what it is, and what it is for. Everything else that is known of it is in the tab "About". */
 import { Icon } from "@f1/sdk/vue";
 import { useShownObject } from "./use-shown-object.ts";
 
@@ -16,6 +16,7 @@ const shown = useShownObject();
       </button>
     </div>
     <p>{{ [shown.summary, shown.object.online ? "Online" : "Does not answer"].filter(Boolean).join(" · ") }}</p>
+    <p v-if="shown.description" class="description">{{ shown.description }}</p>
   </header>
 </template>
 
@@ -54,6 +55,11 @@ h2 {
 p {
   color: var(--f1-quiet);
   margin: calc(var(--f1-step) * 0.5) 0 0;
+}
+
+.description {
+  color: var(--f1-text);
+  margin-top: calc(var(--f1-step) * 2);
 }
 
 .architecture-link {

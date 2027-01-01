@@ -23,7 +23,7 @@ async function makePlayer() {
   await audio.ready;
   const name = freeName("Player", audio.players.value);
   // What it plays is chosen beside the flow, and seldom linked.
-  return { id: await audio.makePlayer(name), name, shown: ["calls.play", "calls.stop"], hidden: ["inputs.file", "inputs.address", "inputs.isRepeated", "outputs.file", "outputs.address", "outputs.isRepeated", "calls.rename", "calls.remove"] };
+  return { id: await audio.makePlayer(name), name, shown: ["calls.play", "calls.stop"], hidden: ["inputs.source", "inputs.isRepeated", "outputs.source", "outputs.isRepeated", "calls.rename", "calls.remove"] };
 }
 async function makePushToTalk() {
   await audio.ready;

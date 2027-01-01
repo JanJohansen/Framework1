@@ -32,6 +32,18 @@ test("describe gives the outputs, inputs and calls of the types of an object and
   expect(described.calls).toEqual({ blink: { description: "Blinks once", result: "number@1" } });
 });
 
+test("describe says what an object is for: its own description, or else that of its type", async () => {
+  hue.announce("lamp", { type: [switchable], description: "Lights the stairs" });
+  hue.announce("plug", { type: ["unknown@1", switchable] });
+  hue.announce("thing", { type: ["unknown@1"] });
+  await settle(hue);
+  const ofType = ((await browser.get("type/switchable@1")) as { description?: string }).description;
+  expect(ofType).toBeString();
+  expect((await browser.describe("hue/lamp")).description).toBe("Lights the stairs");
+  expect((await browser.describe("hue/plug")).description).toBe(ofType!);
+  expect(await browser.describe("hue/thing")).not.toHaveProperty("description");
+});
+
 test("an output, an input and a call can each have a name for people, and everybody gets it", async () => {
   hue.announce("reading", {
     type: ["lamp@1"],
@@ -76,7 +88,8 @@ test("a type that is missing is left out, and the rest is still described", asyn
 test("a type object has no ports, since it describes the ports of others", async () => {
   hue.announce("reading", { type: [switchable] });
   await settle(hue);
-  expect(await browser.describe("type/switchable@1")).toEqual({ outputs: {}, inputs: {}, calls: {}, config: {} });
+  expect(await browser.describe("type/switchable@1")).toMatchObject({ outputs: {}, inputs: {}, calls: {}, config: {} });
+  expect((await browser.describe("type/switchable@1")).outputs).toEqual({});
 });
 
 test("describing an object starts no event and no on-demand value, and nor does subscribing to all of it", async () => {

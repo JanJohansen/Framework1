@@ -107,6 +107,7 @@ A plugin fills up to four templates. It can leave out any of them, so a plugin w
 - **The navigation is a template of its own**, because the entry must be there while the view is closed. The badge can then show how many clients wait for approval.
 - **A panel exists while its slot is filled.** A view without panels has no buttons for them either.
 - **A view can open a panel itself**, with `v-model:right-open`. Selecting a lamp then shows it, also if the user has collapsed the panel.
+- **The button of a hidden panel lights up** for a few seconds when the panel has got something else to show. The view says what it shows with `right-shows` or `left-shows`, such as the ID of what is selected. Nothing lights up when that becomes `undefined`. The owner asked for it, 2027-01-01.
 - **The status and tools are sorted by the title of the plugin**, as the navigation is. The window of a tool is closed by its content with `close`, with Escape, or by a click outside it, and its content exists only while it is open.
 - **A plugin can be only for administrators,** with `isForAdministrators: true` in `definePluginUi`, as the Explorer is. Its view, tool and status are then left out for everybody else, and its address says why. What it fills and offers in other plugins is still there. This makes the page simpler and protects nothing: F1 itself decides what a client may do. A button that leads to a view is shown only when `useCanOpenView(plugin)` says that the user has it.
 - **`edge-to-edge`** removes the space around the content, for a view such as the flow editor.

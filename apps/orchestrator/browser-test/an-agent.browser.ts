@@ -1,3 +1,4 @@
+// @plugins orchestrator, simple-harness
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { waitForEntries, type Page } from "@f1/browser-test";
 import type { Client } from "@f1/sdk";

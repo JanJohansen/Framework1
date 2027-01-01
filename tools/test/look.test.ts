@@ -1,3 +1,4 @@
+// @always It reads the styles of the whole repo.
 import { expect, test } from "bun:test";
 import { resolve } from "node:path";
 

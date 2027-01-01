@@ -1,3 +1,4 @@
+// @plugins dashboard, flow
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import type { Client } from "@f1/sdk";
 import type { Page } from "@f1/browser-test";

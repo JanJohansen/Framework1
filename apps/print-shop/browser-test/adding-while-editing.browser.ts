@@ -1,3 +1,4 @@
+// @plugins admin
 import { afterAll, beforeAll, test } from "bun:test";
 import { startTestApp, waitForEntries, type Page, type TestApp } from "@f1/browser-test";
 import { madeUpView, writePlugin } from "@f1/server/testing";

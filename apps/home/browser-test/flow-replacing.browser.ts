@@ -1,3 +1,4 @@
+// @plugins explorer, flow
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { node, renameSelected, startFlowHome, type FlowHome } from "./flow-home.ts";
 import { findUnreadable } from "@f1/browser-test";

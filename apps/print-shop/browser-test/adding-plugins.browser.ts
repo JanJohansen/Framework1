@@ -1,3 +1,4 @@
+// @plugins admin, audio, speech, video
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { rename } from "node:fs/promises";
 import { findTooSmall, findUnreadable, startTestApp, waitForEntries, type Page, type TestApp } from "@f1/browser-test";

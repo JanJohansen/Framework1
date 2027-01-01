@@ -1,3 +1,4 @@
+// @plugins audio, flow, speech
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import type { Client } from "@f1/sdk";
 import { findUnreadable, waitForEntries, type Page } from "@f1/browser-test";

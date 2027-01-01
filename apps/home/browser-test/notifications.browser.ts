@@ -1,3 +1,4 @@
+// @plugins admin, dashboard, explorer, flow, notifications
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { notificationsFrom, type Client, type NotificationSource } from "@f1/sdk";
 import type { Page } from "@f1/browser-test";

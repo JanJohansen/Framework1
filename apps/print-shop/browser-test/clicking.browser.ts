@@ -1,3 +1,4 @@
+// @plugins none
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { startTestApp, waitForEntries, type Page, type TestApp } from "@f1/browser-test";
 import printShop from "../src/app.ts";

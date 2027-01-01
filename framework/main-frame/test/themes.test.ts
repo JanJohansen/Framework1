@@ -1,3 +1,4 @@
+// @always It reads the themes of all apps.
 import { expect, test } from "bun:test";
 import { usualThemes } from "../build/themes.ts";
 

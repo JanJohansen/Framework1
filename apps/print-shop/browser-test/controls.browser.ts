@@ -1,3 +1,4 @@
+// @plugins admin, dashboard, explorer, notifications, printers
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { mkdir, rm } from "node:fs/promises";
 import { findTooSmall, findUnreadable, openTab, startTestApp, waitForEntries, type Page, type TestApp } from "@f1/browser-test";

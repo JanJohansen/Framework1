@@ -1,3 +1,4 @@
+// @plugins dashboard, explorer, flow
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import type { OutgoingStream } from "@f1/sdk";
 import { settle } from "./home.ts";

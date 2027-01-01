@@ -1,3 +1,4 @@
+// @plugins history
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
 import { defineType, type Client, type LiveObject } from "@f1/sdk";
 import type { Page } from "@f1/browser-test";

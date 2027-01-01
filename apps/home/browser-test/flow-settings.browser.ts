@@ -1,3 +1,4 @@
+// @plugins explorer, flow
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { node, openPanelTab, port, renameSelected, shownBox, startFlowHome, waitForCode, writeCode, type FlowHome } from "./flow-home.ts";
 import { findTooSmall, findUnreadable } from "@f1/browser-test";

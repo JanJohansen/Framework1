@@ -6,15 +6,13 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 ## Next
 
-In this order:
+The owner wants to prioritize before anything else is built, 2027-01-01. These have no order until then, and what is under [Later](#later) can be chosen too:
 
-1. [18.1 Faster tests](18.1-faster-tests/spec.md), of which only [ticket 03](18.1-faster-tests/tickets/03-only-what-a-change-affects.md) is left. The owner has agreed that it is built next, 2027-01-01, and it has no open questions.
-2. [17.3 Roles](17.3-roles/spec.md), when its [questions](questions.md) are discussed.
-3. [17.4 Agents in flows](17.4-agents-in-flows/spec.md).
-4. [Model providers](14.1-the-orchestrator/tickets/28-model-providers.md), when the [question](questions.md) about them is answered.
-5. [Progress and words everywhere](15.1-the-new-ui/tickets/20-progress-and-words-everywhere.md), which is agreed.
-
-[A full disk](8.3-docker/tickets/08-a-full-disk.md), which F1 is to say plainly, is not built either, and has no place in the order yet.
+- [17.3 Roles](17.3-roles/spec.md). It has two [questions](questions.md), which the owner wants to discuss separately.
+- [17.4 Agents in flows](17.4-agents-in-flows/spec.md). It needs the roles, for links to calls that are restricted.
+- [Model providers](14.1-the-orchestrator/tickets/28-model-providers.md). It has one [question](questions.md).
+- [Progress and words everywhere](15.1-the-new-ui/tickets/20-progress-and-words-everywhere.md), which is agreed.
+- [A full disk](8.3-docker/tickets/08-a-full-disk.md), which F1 is to say plainly.
 
 ## To be tried
 
@@ -38,7 +36,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 
 | Step | Part | Status |
 | --- | --- | --- |
-| **18. Development** | [18.1 Faster tests](18.1-faster-tests/spec.md): only the tests that a change can affect run before a commit, and everything on GitHub | Being built |
+| **18. Development** | [18.1 Faster tests](18.1-faster-tests/spec.md): only the tests that a change can affect run before a commit, and everything on GitHub | Done |
 | **17. Audio, roles and agents in flows** | [17.1 Audio](17.1-audio/spec.md): devices, speaker groups, priorities, push to talk and playback | Done |
 | | [17.2 Audio overview](17.2-audio-overview/spec.md): a drawing of all audio objects and where they run | Done |
 | | [17.3 Roles](17.3-roles/spec.md): guest, developer and administrator, and protected objects | Not started |

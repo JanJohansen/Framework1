@@ -1,3 +1,4 @@
+// @plugins orchestrator, simple-harness
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { writeFile } from "node:fs/promises";
 import { waitForEntries, type Page } from "@f1/browser-test";

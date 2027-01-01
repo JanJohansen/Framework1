@@ -2,9 +2,9 @@
 
 Only the tests that a change can affect run before a commit, and the rest run at fewer times. The owner asked for it 2027-01-01, since much time is spent on testing. The owner agreed to the main lines the same day.
 
-## Today
+## Before
 
-`bun run verify` runs the type check and every test before each commit, whatever was changed, also for a commit with only Markdown.
+Until 2027-01-01, `bun run verify` ran the type check and every test before each commit, whatever was changed, also for a commit with only Markdown.
 
 | Part of `verify` | Size | Time in a saved run where all passed |
 | --- | --- | --- |
@@ -45,6 +45,19 @@ Chosen by the assistant: how the affected tests are found, and that a browser te
 
 All tests pass on Linux, 2027-01-01. On GitHub they take about 2 minutes, in 8 jobs at once.
 
+What `verify` chooses for a change in one file, of 241 files with tests and 72 browser tests:
+
+| Change in | Files with tests | Browser tests |
+| --- | --- | --- |
+| The plugin `speech` | 16 | 7 |
+| The plugin `video` | 7 | 4 |
+| The plugin `history` | 14 | 11 |
+| The plugin `flow` | 28 | 26 |
+| The SDK of `flow` | 63 | 33 |
+| The plugin `explorer` | 24 | 39 |
+| `app.ts` of Home 1 | 6 | 61 |
+| The framework | 241 | 72 |
+
 ## Out of scope
 
 Removing tests. Whether some browser tests can be replaced by faster ones is seen when it is known which are slow.
@@ -55,5 +68,5 @@ Removing tests. Whether some browser tests can be replaced by faster ones is see
 | --- | --- |
 | [01 The tests pass on Linux](tickets/01-the-tests-pass-on-linux.md) | Done |
 | [02 GitHub tests each push](tickets/02-github-tests-each-push.md) | Done |
-| [03 Only what a change affects](tickets/03-only-what-a-change-affects.md) | Not started |
+| [03 Only what a change affects](tickets/03-only-what-a-change-affects.md) | Done |
 | [04 A failure ends sooner](tickets/04-a-failure-ends-sooner.md) | Done |

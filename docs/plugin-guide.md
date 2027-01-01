@@ -228,7 +228,7 @@ f1.announce("mcp-tools", {
 
 - [ ] It has been tried on the real system, first by only reading
 - [ ] The objects have been looked at in the Explorer and in a flow, on a picture or in the browser
-- [ ] `bun run test`, `bun run check` and `bun run test:browser` pass
+- [ ] `bun run verify` passes, and each browser test that uses the plugin names it in its first line, such as `// @plugins explorer, flow`
 - [ ] The design says what the plugin does, and the names of its settings
 - [ ] No address, name of a person or secret is in the repo
 - [ ] This guide has been corrected where the work showed that it was wrong

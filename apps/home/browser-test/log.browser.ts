@@ -1,3 +1,4 @@
+// @plugins admin
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import type { LogLine } from "@f1/core";
 import { findTooSmall, findUnreadable, type Page } from "@f1/browser-test";

@@ -1,3 +1,4 @@
+// @plugins explorer, flow
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { node, port, renameSelected, startFlowHome, type FlowHome } from "./flow-home.ts";
 

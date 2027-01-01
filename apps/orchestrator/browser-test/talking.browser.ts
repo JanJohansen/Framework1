@@ -1,3 +1,4 @@
+// @plugins audio, orchestrator, simple-harness, speech
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { writeFile } from "node:fs/promises";
 import { fullCardFile } from "@f1/speech/with-made-up-models";

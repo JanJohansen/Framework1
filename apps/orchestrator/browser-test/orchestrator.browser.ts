@@ -1,3 +1,4 @@
+// It looks at the texts of all plugins, so it does not name any and always runs.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { waitForEntries, type Page } from "@f1/browser-test";
 import { resolve } from "node:path";

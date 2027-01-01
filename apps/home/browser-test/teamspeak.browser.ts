@@ -1,3 +1,4 @@
+// @plugins explorer, teamspeak
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { startFakeTeamSpeak, type FakeTeamSpeak } from "@home/teamspeak/fake-teamspeak";
 import type { Page } from "@f1/browser-test";

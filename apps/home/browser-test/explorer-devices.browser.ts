@@ -1,3 +1,4 @@
+// @plugins explorer, home-assistant
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import type { Page } from "@f1/browser-test";
 import { startTestHome, waitForEntries, type TestHome } from "./home.ts";

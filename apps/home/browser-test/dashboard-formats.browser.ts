@@ -1,3 +1,4 @@
+// @plugins dashboard, history, home-assistant
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import type { Client, LiveObject } from "@f1/sdk";
 import type { Page } from "@f1/browser-test";

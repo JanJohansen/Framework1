@@ -1,3 +1,4 @@
+// @plugins admin, explorer, home-assistant
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { findTooSmall, findUnreadable, type Page } from "@f1/browser-test";
 import type { Client } from "@f1/sdk";

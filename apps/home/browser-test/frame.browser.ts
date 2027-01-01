@@ -1,3 +1,4 @@
+// @plugins explorer
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { rm } from "node:fs/promises";
 import type { Client } from "@f1/sdk";

@@ -1,3 +1,4 @@
+// @plugins explorer, history, home-assistant
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { rm } from "node:fs/promises";
 import { defineType, type Client, type OwnedObject } from "@f1/sdk";

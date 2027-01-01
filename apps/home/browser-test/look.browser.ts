@@ -1,3 +1,4 @@
+// @plugins none
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { rm } from "node:fs/promises";
 import { writePlugin } from "@f1/server/testing";

@@ -1,3 +1,4 @@
+// @plugins explorer, home-assistant
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import type { Client, Subscription } from "@f1/sdk";
 import { light, switchable } from "@home/sdk";

@@ -1,3 +1,4 @@
+// @plugins explorer
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { defineType, type Client } from "@f1/sdk";
 import { light } from "@home/sdk";

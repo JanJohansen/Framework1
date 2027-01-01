@@ -3,9 +3,9 @@
  * A slider for a number with a lowest and a highest value, such as a brightness in percent, with the value to the right of it. It emits the
  * value only when the user lets go, or stops using the arrow keys, so that a move does not send a command for every step. The shown value
  * stays where the user left it until the parent has the new value, so the thumb does not jump back in between. Until a value is set, it
- * says so instead of showing the lowest value as if it were set.
+ * says so instead of showing the lowest value as if it were set. A double click, or Enter, shows a field in its place where the number is typed.
  */
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
 import { useSettled } from "./use-settled.ts";
 
 const { id, label, modelValue, min, max, step = 1, unit, disabled = false } = defineProps<{
@@ -50,12 +50,58 @@ function changed(event: Event) {
   if (isByKey.value) settle();
   else flush(true);
 }
+
+const slider = useTemplateRef("slider");
+const field = useTemplateRef("field");
+/** Whether the field is there instead of the slider. */
+const isTyping = ref(false);
+
+async function startTyping() {
+  if (disabled || isTyping.value) return;
+  isTyping.value = true;
+  await nextTick();
+  field.value?.select();
+}
+
+/** The field goes away, and the slider has the focus again if the user has not left it. */
+async function stopTyping(isLeft: boolean) {
+  isTyping.value = false;
+  await nextTick();
+  if (!isLeft) slider.value?.focus();
+}
+
+/** The user is done with the field. An empty one leaves the number as it is. */
+function typed(isLeft: boolean) {
+  // The field is also left when it goes away.
+  if (!isTyping.value) return;
+  const text = field.value?.value ?? "";
+  void stopTyping(isLeft);
+  if (text === "") return;
+  const number = nearest(text);
+  if (number === shown.value) return;
+  moved.value = number;
+  flush(true);
+}
+
+/** The number that the slider would have, which is within its limits and a whole number of steps. The browser knows the rules. */
+function nearest(text: string): number {
+  const range = Object.assign(document.createElement("input"), { type: "range", min: String(min), max: String(max), step: String(step) });
+  range.value = text;
+  return Number(range.value);
+}
 </script>
 
 <template>
-  <span class="slider" data-frame>
+  <span class="slider" data-frame data-own-pointer @dblclick="startTyping">
+    <span v-if="isTyping" class="typing">
+      <input ref="field" type="number" :min="min" :max="max" step="any" :value="shown" :aria-label="label" @keydown.enter.stop.prevent="typed(false)" @keydown.esc.stop.prevent="stopTyping(false)" @blur="typed(true)" />
+      <small v-if="unit">{{ unit }}</small>
+    </span>
     <input
+      v-show="!isTyping"
       :id="id"
+      ref="slider"
+      title="Double-click to type a number"
       type="range"
       :min="min"
       :max="max"
@@ -66,13 +112,14 @@ function changed(event: Event) {
       :disabled="disabled"
       :style="{ '--part': `${part}%` }"
       @keydown="isByKey = true"
+      @keydown.enter.stop.prevent="startTyping"
       @pointerdown="isByKey = false"
       @input="moving"
       @change="changed"
       @blur="flush()"
     />
-    <span class="value" :class="{ unset: shown === undefined }" aria-hidden="true">{{ shown ?? "not set yet" }}<small v-if="unit && shown !== undefined">{{ unit }}</small></span>
-    <span v-if="moved !== undefined" class="moving" :style="{ left: `${part}%` }" aria-hidden="true">{{ moved }}{{ unit ? ` ${unit}` : "" }}</span>
+    <span v-show="!isTyping" class="value" :class="{ unset: shown === undefined }" aria-hidden="true">{{ shown ?? "not set yet" }}<small v-if="unit && shown !== undefined">{{ unit }}</small></span>
+    <span v-if="moved !== undefined && !isTyping" class="moving" :style="{ left: `${part}%` }" aria-hidden="true">{{ moved }}{{ unit ? ` ${unit}` : "" }}</span>
   </span>
 </template>
 
@@ -88,9 +135,23 @@ function changed(event: Event) {
     grid-template-columns: var(--f1-slider-columns, minmax(3rem, 11rem) minmax(3.6rem, auto));
     min-width: 0;
     position: relative;
+    /* Two taps are a double click, and do not enlarge the page. */
+    touch-action: manipulation;
   }
 
-  input {
+  .typing {
+    align-items: center;
+    display: flex;
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  .typing input {
+    flex: 0 1 7rem;
+    min-width: 0;
+  }
+
+  input[type="range"] {
     appearance: none;
     background: none;
     min-width: 0;

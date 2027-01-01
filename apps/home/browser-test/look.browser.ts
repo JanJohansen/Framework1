@@ -175,6 +175,45 @@ test("any plugin can use the controls of the common look, and its styles do not 
   await page.waitFor("button.usual");
 });
 
+test("a number is typed at a slider after a double click or Enter, and becomes one that the slider can have", async () => {
+  await page.click("nav a", "careless");
+  const slider = "[type=range][aria-label=Level]";
+  const field = "input[type=number][aria-label=Level]";
+  const isSetTo = (level: number) => page.waitFor("output", `"level":${level},`);
+  await page.doubleClick(".slider .value");
+  await page.insert("37");
+  // Nothing is set before the user is done.
+  await page.waitFor("output", '"level":20,');
+  await page.press("Enter");
+  await isSetTo(37);
+  await page.waitUntilGone(field);
+  expect(await page.evaluate("document.activeElement.type")).toBe("range");
+  await page.press("Enter");
+  await page.waitFor(field);
+  await page.insert("250");
+  await page.press("Tab");
+  await isSetTo(100);
+  await page.waitUntilGone(field);
+  await page.doubleClick(slider);
+  await isSetTo(50);
+  await page.insert("12.4");
+  await page.press("Enter");
+  await isSetTo(12);
+  await page.press("Enter");
+  await page.waitFor(field);
+  await page.insert("70");
+  await page.press("Escape");
+  await page.waitUntilGone(field);
+  await page.press("Enter");
+  await page.waitFor(field);
+  await page.press("Delete");
+  await page.press("Enter");
+  await page.waitUntilGone(field);
+  await isSetTo(12);
+  await page.click("nav a", "plain");
+  await page.waitFor("button.usual");
+});
+
 test("tabs are chosen with the mouse and the arrow keys", async () => {
   await page.click("nav a", "careless");
   await page.waitFor('[role=tablist][aria-label=Parts] [aria-selected=true]', "First");

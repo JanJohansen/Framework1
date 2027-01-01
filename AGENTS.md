@@ -66,7 +66,7 @@ Follow the [guide for plugin developers](docs/plugin-guide.md) when you make or 
 The user makes the decisions, and you run the process. [docs/how-we-work.md](docs/how-we-work.md) describes it in full, and says what is written where.
 
 - Start a session by reading `plan/README.md` and `plan/questions.md`. Say which step the project is at and what you suggest doing next. The owner starts each one with "Continue with F1". Then also say what was built last and is to be tried, and ask the open questions for what comes next, explained so that they can be answered without the earlier session, each with a suggested answer. Build nothing before the owner has answered.
-- Commit each finished piece of work and push it to the GitHub repo without asking. The repo is public, so nothing private goes in it. Push directly on `main`, so that the user sees it right away. Only commit when the tests and the type check pass.
+- Commit each finished piece of work and push it to the GitHub repo without asking. The repo is public, so nothing private goes in it. Push directly on `main`, so that the user sees it right away. Only commit when the type check and the [tests that the change can affect](#test-first) pass.
 - Ask before moving to the next step, publishing anything where others can see it, adding a dependency, choosing a tool, or changing what F1 may do in the real home, such as a new command to Home Assistant.
 - Say when it is a good time to start a new session, and make sure first that the repo holds everything the next one needs, also the open questions in `plan/questions.md`.
 - Record decisions as they are made. What is only said in the chat is lost.
@@ -85,7 +85,9 @@ Before implementing a new package, protocol or public interface, agree on the de
 
 - Start every feature and bug fix with a failing test, then make it pass. Run tests with `bun run test`, which takes the paths of files too, and the type check with `bun run check`.
 - After a change to the page or the UI of a plugin, also run `bun run test:browser`, which tries the finished page in Edge. `bun run test:browser explorer-panel` runs one part. Then take pictures of the page with `bun run pictures <steps>` and look at them, since tests do not see that something is cut off or ugly. The steps are in `tools/pictures`, and a path to a temporary file with steps works too.
-- Before a commit, `bun run verify` runs the type check and all tests at once. The tests with a browser and `verify` use only half of the processor and a low priority, with `leaveRoom` in `tools`, since the owner works on the same computer. Run nothing else beside `verify`.
+- Before a commit, run the type check and the tests that the change can affect, and none for a commit with only documents, as the owner decided 2027-01-01. A change to `framework/` can affect everything.
+- GitHub runs all tests after each push that changes F1, on Linux, and publishes the Docker image only when they pass. Look up the last run before each commit and at the start of a session, with `gh run list --limit 5`. One that failed is corrected first.
+- `bun run verify` runs the type check and all tests at once on this computer. The tests with a browser and `verify` use only half of the processor and a low priority, with `leaveRoom` in `tools`, since the owner works on the same computer. Run nothing else beside `verify`.
 - No test depends on how fast the computer is, as the owner has decided, 2026-12-28. One that fails only under load is a bug, in the test or in F1, and is not just run again.
   - Wait for what says that it is ready: a promise, a condition with `until`, or `settle`, which waits until F1 has done everything that was sent. On a page, `waitFor`, `waitUntil` and `standStill`. Do not sleep for a time and hope that it was enough.
   - When F1 itself waits for a time, let the test decide when it has passed: `holdTimers` of `@f1/test-hub`, and `page.holdTimers` in a browser.

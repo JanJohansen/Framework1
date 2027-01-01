@@ -20,7 +20,11 @@ env:
   IMAGE: ghcr.io/janjohansen/framework1
 
 jobs:
+  tests:
+    uses: ./.github/workflows/tests.yml
+
   image:
+    needs: tests
     # Also when somebody starts it by hand, only what is on main is published.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest

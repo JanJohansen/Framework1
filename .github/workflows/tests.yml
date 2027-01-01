@@ -1,8 +1,12 @@
-# Runs the type check and all tests. It is only started by hand until they pass on Linux. See plan/18.1-faster-tests/spec.md.
+# Runs the type check and all tests. The workflow Image calls it for each push that changes F1, and only publishes what passes. What is below `push` changes only the tests.
 name: Tests
 
 on:
+  workflow_call:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [tools/**, .github/workflows/tests.yml]
 
 permissions:
   contents: read

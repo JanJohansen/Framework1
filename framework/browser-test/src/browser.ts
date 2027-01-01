@@ -29,6 +29,11 @@ const browserOptions = [
 const commandLimit = 120_000;
 /** Whoever is writing a test can make it shorter with `F1_TEST_WAIT`, since something that is not there is then noticed sooner. */
 const waitLimit = Number(process.env.F1_TEST_WAIT) || 120_000;
+/**
+ * What a test has waited for in vain, if anything. The tests of a part build on each other, so those after it would only run into the same limit. Their waits fail at
+ * once instead, and say why.
+ */
+let timedOut: string | undefined;
 /** The same for the browser itself, which starts and ends slower than anything on a page. */
 const browserLimit = 240_000;
 
@@ -193,8 +198,11 @@ async function until<Result>(what: string, find: () => Promise<Result | undefine
     if (found !== undefined) return found;
     await Bun.sleep(25);
   }
-  throw new Error(`Waited ${limit / 1000} seconds for ${what}`);
+  throw new WaitLimit(`Waited ${limit / 1000} seconds for ${what}`);
 }
+
+/** Nothing came within the limit. */
+class WaitLimit extends Error {}
 
 interface BrowserConnection {
   /** Without a session, the command is for the browser itself. */
@@ -282,9 +290,11 @@ async function createPage(send: Send, listen: (listener: (message: BrowserMessag
         // The page that was asked is gone, and the one that comes instead can answer.
         if (!error.message.endsWith("Inspected target navigated or closed")) throw error;
       });
+    if (timedOut !== undefined) throw new Error(`Not waited for ${what}, since an earlier wait in this part has run into its limit: ${timedOut}`);
     try {
       return await until(what, async () => (await ask()) || undefined);
     } catch (error) {
+      if (error instanceof WaitLimit) timedOut = what;
       const seen = await evaluate("document.body.innerText").catch(String);
       throw new Error(`${(error as Error).message}. The page shows:\n${seen}\n${problems.join("\n")}`);
     }
@@ -304,7 +314,8 @@ async function createPage(send: Send, listen: (listener: (message: BrowserMessag
         const find = () => {
           const found = ${finding(selector, text)};
           found?.scrollIntoView({ block: "nearest" });
-          const { x, y, width, height } = found?.getBoundingClientRect() ?? {};
+          // The first line of a link that is broken into several, since the middle of them all can be empty.
+          const { x, y, width, height } = [...(found?.getClientRects() ?? [])].find(({ width, height }) => width > 0 && height > 0) ?? found?.getBoundingClientRect() ?? {};
           const point = { x: x + width / 2, y: y + height / 2 };
           const atPoint = found && document.elementFromPoint(point.x, point.y);
           return atPoint && (found.contains(atPoint) || atPoint.contains(found)) && !found.disabled ? point : undefined;

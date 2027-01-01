@@ -4,6 +4,6 @@
 
 **Blocked by:** 01
 
-- [ ] The Docker image is only published when the full suite has passed for the same commit
-- [ ] Before each commit, and at the start of a session, the assistant looks up the last full run. One that failed is corrected first
-- [ ] `AGENTS.md` and [how we work](../../../docs/how-we-work.md) say so
+- [x] The Docker image is only published when the full suite has passed for the same commit
+- [x] Before each commit, and at the start of a session, the assistant looks up the last full run. One that failed is corrected first
+- [x] `AGENTS.md` and [how we work](../../../docs/how-we-work.md) say so

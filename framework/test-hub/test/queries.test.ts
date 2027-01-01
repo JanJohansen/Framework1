@@ -226,15 +226,15 @@ test("with a list of parts, the subscriber gets them for every match, also for m
 });
 
 test("several parts that change in one message are told about once", async () => {
-  const lamp = hue.announce("reading", { type: ["light@1"], outputs: { on: { value: false }, brightness: { value: 0 } } });
+  // From earlier, since a time is not sent when it is the same millisecond as before.
+  const lamp = hue.announce("reading", { type: ["light@1"], outputs: { on: { value: false }, brightness: { value: 0, ts: Date.now() - 1000 } } });
   await settle(hue);
   const lamps = browser.subscribe({ type: "light@1" }, ["outputs.on.value", "outputs.brightness"]);
   await lamps.ready;
   await settle(browser);
   const seen: unknown[] = [];
   lamps.onChange((patch) => seen.push(patch["hue/reading"]));
-  // A time of its own, far from the one before, since a time that is the same as before is not sent.
-  lamp.patch({ outputs: { on: { value: true }, brightness: { value: 50, ts: Date.now() + 1000 } } });
+  lamp.patch({ outputs: { on: { value: true }, brightness: { value: 50 } } });
   await settle(hue, browser);
   expect(seen).toEqual([{ outputs: { on: { value: true }, brightness: { value: 50, ts: expect.any(Number) } } }]);
 });

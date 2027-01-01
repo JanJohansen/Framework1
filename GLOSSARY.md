@@ -383,6 +383,22 @@ _Avoid_: Extension, module, add-on
 The program that runs Framework1 itself. The word alone never means a part of a plugin.
 _Avoid_: Backend, host
 
+**Hub**:
+The part of the server that all clients connect to. It carries messages, subscriptions, calls and streams between them, and decides what each client may do. It neither starts nor restarts anything.
+_Avoid_: Broker, bus, router (that is for audio)
+
+**Supervisor**:
+The process that starts the server, and starts it again with a new version when the server asks for it. It is still there when the server has failed, so it keeps the log.
+_Avoid_: Monitor, watchdog, launcher
+
+**Updater**:
+The container beside F1 that downloads a new version and starts F1 with it. It is only there in Docker.
+_Avoid_: Installer
+
+**Log**:
+What the server, the plugin servers and an update write to stdout and stderr, as lines with a time and a source.
+_Avoid_: Console, journal, history
+
 **Plugin server**:
 The part of a plugin that runs in its own process, connects as a client and owns live objects.
 _Avoid_: Server, program, backend

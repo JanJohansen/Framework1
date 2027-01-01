@@ -13,13 +13,14 @@ What is not decided yet, and what must be investigated first. A question is remo
 | Can two clients exchange stream data directly? | Nothing | Decide when the server becomes a bottleneck |
 | Which other [shared types](../docs/architecture.md#shared-types) should exist? | Nothing | Decide when there are concrete examples |
 
-### Updating
+### The log of F1
+
+The design is in [ticket 06](9.1-updating/tickets/06-the-log.md).
 
 | Question | Before | Suggested answer |
 | --- | --- | --- |
-| The owner wants to see stdout and stderr of an update in a window, 2027-01-01, and suggests a port on the F1 object. Is this the way? | Building it | Yes, as an output `log` of `f1/update`, which has the latest 500 lines, each with its time and whether it is stderr, and a window in Admin that shows it. F1 also writes it to a file in `data`, since no port is there while F1 restarts, and the new version shows what was written until it ran. Only administrators can read it |
-| Does it also show what the updater does in Docker? | The same | Yes, through the file that the updater answers in. It is in `docker-compose.yml`, which must then be fetched on the server by hand once |
-| Does the same window show the output of F1 and its plugins while they run? | Nothing | Later, as a part of its own. It is the most useful for debugging, but must be made so that it holds no secrets |
+| Who keeps secrets out of the log? | Building it | Whoever writes to stdout, as the owner suggests. F1 then follows the same rule: the administrator code goes to the window and the Docker log, and not to the log on `f1/app` |
+| Does the server run under the supervisor in Docker too? | Building it | Yes, so that the reason of a start that failed is in the log on the page |
 
 ## To investigate
 

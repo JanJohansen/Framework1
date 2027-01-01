@@ -188,6 +188,7 @@ The owner wants these later. Their order is not decided. Everything that is put 
 | 36 | A page that is left for another one in the same tab stays connected for a while, since the browser keeps it for the button Back. F1 then says that the browser is online, and what a flow says there is not heard. Found 2026-12-31 | Somebody notices it |
 | 37 | Communication between F1 apps, such as Home 1 and Agents 1, through a gateway that defines what is exposed to and from the local app. The owner, 2026-12-31 | The owner wants to use the objects of one app in another |
 | 27 | [A fence](../docs/research/fencing-agents.md) held by the operating system around the commands of agents. The design is prepared for it, as the owner decided 2026-12-29 | Agents are to run commands without asking |
+| 38 | A generic access control: who may read, change and call what, for every port and object, and not only calls for administrators. Today, every approved client can read all states and events, also the [log of F1](9.1-updating/tickets/06-the-log.md). The owner asked for it, 2027-01-01 | A design discussion, which builds on the [roles](../docs/design/roles.md) |
 
 Small things that can be done at any time:
 

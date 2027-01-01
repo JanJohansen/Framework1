@@ -36,6 +36,11 @@ export interface TestHubOptions {
   approveAll?: boolean;
   /** What is done with the code that F1 makes when a browser waits and no other can let it in. Without it, no code is made. */
   showAdministratorCode?(code: string): void;
+  /**
+   * Told when a browser has been approved as an administrator without a code, since no client was one, as on a new installation. Without it, the first browser waits like all
+   * others.
+   */
+  onFirstBrowserApproved?(name: string, address: string): void;
   /** The SQLite file with the saved data. The history is in another one beside it. A test hub that is started later with the same file continues from it. */
   file?: string;
   /**
@@ -51,9 +56,9 @@ export interface TestHubOptions {
 }
 
 /** Starts the real hub and Core DB. Unless the options say otherwise, everything is in memory and every client is approved. */
-export async function startTestHub({ approveAll = true, file, plugins, pluginSecret, times, showAdministratorCode }: TestHubOptions = {}): Promise<TestHub> {
+export async function startTestHub({ approveAll = true, file, plugins, pluginSecret, times, showAdministratorCode, onFirstBrowserApproved }: TestHubOptions = {}): Promise<TestHub> {
   const coreDb = createCoreDb({ file, historyFile: file && `${file}.history` });
-  const hub = startHub({ coreDb, port: 0, approveAll, times, showAdministratorCode });
+  const hub = startHub({ coreDb, port: 0, approveAll, times, showAdministratorCode, onFirstBrowserApproved });
   const described = plugins?.map((plugin) => (typeof plugin === "string" ? { name: plugin } : plugin)).map(({ name, hasServer }) => ({ name, title: name, hasServer }));
   if (pluginSecret !== undefined) for (const { name } of described ?? []) hub.admitPlugin(name, pluginSecret);
   if (described) {

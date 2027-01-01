@@ -14,7 +14,7 @@ export interface ObjectRow {
   /** What the object is, which the list shows when its name is pointed at. Empty when the object has none. */
   description: string;
   types: string[];
-  /** What people call each of the types, in the same order. */
+  /** The display name of each of the types, in the same order. The Explorer shows the type names, and these on hover. */
   typeTitles: string[];
   /** The title of the plugin that owns the object, or else the owner itself, such as a browser. */
   owner: string;
@@ -59,15 +59,17 @@ function pluginInTypeId(id: string): string | undefined {
   return name.includes(".") ? name.slice(0, name.indexOf(".")) : undefined;
 }
 
-/** What the list shows below the name of an object: the values of the tag that the app groups by, such as its room, or its first type when there are none. */
-export function placeOf(object: Pick<ObjectRow, "typeTitles" | "tags" | "userTags">, groupBy: string | undefined): string {
+/** What the list shows below the name of an object: the values of the tag that the app groups by, such as its room, or its first type name when there are none. */
+export function placeOf(object: Pick<ObjectRow, "types" | "tags" | "userTags">, groupBy: string | undefined): string {
   const values = tagValues(object, groupBy);
-  return values.length > 0 ? values.join(", ") : (object.typeTitles[0] ?? "");
+  return values.length > 0 ? values.join(", ") : (object.types[0] ?? "");
 }
 
-/** What the top of the selected object says below its name, such as "Lamp · Living room". */
-export function summaryOf(object: Pick<ObjectRow, "typeTitles" | "tags" | "userTags">, groupBy: string | undefined): string {
-  return [...object.typeTitles.slice(0, 1), ...tagValues(object, groupBy)].join(" · ");
+/** What the top of the selected object says below its name, such as `light@1 +3 · Living room`. The first type says best what the object is, and the number is that of its other types, which are in About. */
+export function summaryOf(object: Pick<ObjectRow, "types" | "tags" | "userTags">, groupBy: string | undefined): string {
+  const [first, ...others] = object.types;
+  const type = first === undefined ? [] : [others.length === 0 ? first : `${first} +${others.length}`];
+  return [...type, ...tagValues(object, groupBy)].join(" · ");
 }
 
 /** The same for a tag that a user has given, which can have the same name as one of the owner. */

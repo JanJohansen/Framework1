@@ -65,6 +65,35 @@ test("the supervisor keeps what F1 wrote before it failed, and gives it to the n
   expect(log.latest().every(({ ts }) => Math.abs(Date.now() - ts) < 600_000)).toBe(true);
 });
 
+test("each start begins with a line of its own, and says which command gives an administrator code", async () => {
+  // Those of the developer, which may be in `.env`, must not be used.
+  const variables = { F1_PORT: "0", F1_DATA_FOLDER: `${folder}/data`, F1_BACKUP_FOLDER: `${folder}/backups`, F1_IN_CONTAINER: "" };
+  for (const [name, value] of Object.entries(variables)) {
+    const before = process.env[name];
+    endings.push(() => (before === undefined ? delete process.env[name] : (process.env[name] = before)));
+    process.env[name] = value;
+  }
+  await Bun.write(`${folder}/app.ts`, `export default { name: "made-up", title: "Made-up", shortTitle: "M", hasPage: false, administratorCodeCommand: "bun run made-up-code" };`);
+  const log = openLogFile(`${folder}/f1.jsonl`);
+  const main = Bun.fileURLToPath(import.meta.resolve("../src/main.ts"));
+  let isRunning = true;
+  for (let start = 1; start <= 2; start++) {
+    const running = keepRunning(main, [`${folder}/app.ts`, "--development"], log);
+    const commands = () => shown(log.latest()).filter((line) => line.includes("bun run made-up-code"));
+    isRunning = true;
+    void running.ended.then(() => (isRunning = false));
+    endings.push(running.stop);
+    await until(() => commands().length === start || !isRunning);
+    expect(commands()).toHaveLength(start);
+    running.stop();
+    expect(await running.ended).toBe(0);
+  }
+  const all = shown(log.latest());
+  expect(all[0]).toBe("f1/app --------------");
+  expect(all.filter((line) => line === "f1/app --------------")).toHaveLength(2);
+  expect(all[all.lastIndexOf("f1/app --------------") - 1]).toContain("has stopped");
+});
+
 test("f1/app sends the latest lines to each receiver, and then the new ones, also those of a plugin", async () => {
   await Bun.write(`${folder}/plugin.ts`, `console.log("the plugin is here"); console.error("and has a problem"); setInterval(() => {}, 1000);`);
   const lines: LogLine[] = [{ ts: 1, source: "f1/app", isError: false, text: "before" }];

@@ -77,6 +77,7 @@ bun start / container
 - **Every approved client can read it,** as the owner decided, until there is a generic access control. Whoever writes to stdout keeps secrets out of it. F1 hides nothing afterwards.
 - **The administrator code is not in it,** since whoever reads it could become an administrator. It is only in the window of F1 and in the log of Docker.
 - **There is no log during development,** or with a supervisor from before 2027-01-01. An update replaces the server and not the supervisor, so `bun start` is then stopped and started once.
+- **Each start begins with the line `--------------`,** which the server writes first, as the owner asked for 2027-01-01.
 
 ## Not included
 

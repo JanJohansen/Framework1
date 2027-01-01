@@ -157,7 +157,7 @@ export async function startNotifications({ hub, coreDb }: { hub: Hub; coreDb: Co
   async function requireSource(source: string, client: string) {
     if (ownerOf(source) !== client) throw new F1Error("not-allowed", `"${client}" can only send notifications from a source of its own`);
     const object = (await hub.get(source)) as LiveObject | undefined;
-    if (!object?.type.includes("notification-source@1")) throw new F1Error("not-found", `There is no source of notifications with the ID "${source}"`);
+    if (!object?.type.includes("notification-source@1")) throw new F1Error("not-found", `There is no notification source with the ID "${source}"`);
   }
 
   function requireReadable({ title, to, leadsTo }: NotificationGiven) {

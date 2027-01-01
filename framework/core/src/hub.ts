@@ -82,6 +82,11 @@ export interface HubOptions {
   approveAll?: boolean;
   /** Shows a new administrator code to whoever has the computer, when a browser waits and no other can let it in. Without it, no code is made. */
   showAdministratorCode?(code: string): void;
+  /**
+   * Told when a browser has been approved as an administrator without a code, since no client was one, as on a new installation. Without it, the first browser waits like all
+   * others.
+   */
+  onFirstBrowserApproved?(name: string, address: string): void;
   times?: Partial<HubTimes>;
 }
 
@@ -178,7 +183,7 @@ const whyNothing: Readonly<Record<WaitingReason, string>> = {
   disabled: "The client is disabled, and can do nothing",
 };
 
-export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, respond, approveAll = false, showAdministratorCode, times }: HubOptions): Hub {
+export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, respond, approveAll = false, showAdministratorCode, onFirstBrowserApproved, times }: HubOptions): Hub {
   const findSender = createSenderFinder(proxy);
   const { offlineAfter, removedAfter, pingEvery, historyAfter } = { ...usualTimes, ...times };
   const sockets = new Set<Socket>();
@@ -256,6 +261,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
     coreDb,
     approveAll,
     showAdministratorCode,
+    onFirstBrowserApproved,
     set: async (id, data) => applied(id, await coreDb.set({ id, data, from: frameworkName })),
     patch: async (id, data) => applied(id, await coreDb.patch({ id, data, from: frameworkName })),
     welcome(socket, name) {

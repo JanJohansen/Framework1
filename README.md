@@ -48,7 +48,7 @@ docs/                                  plan/
 | `bun start --template` | Also starts [the plugin template](docs/design/object-ui.md#the-plugin-template), which has made-up objects and is what a new plugin is made from. `bun run dev --template` does the same |
 | `bun run agents` | Starts Agents 1 at `http://localhost:4300`, with data of its own. Home 1 can run at the same time |
 | `bun run print-shop` | Starts the made-up app at `http://localhost:4200`, with data of its own. Home 1 can run at the same time |
-| `bun run administrator-code` | Shows a code that approves a browser and makes it an administrator. Needed for the first one. For another app than Home 1, give its file, such as `bun run administrator-code apps/print-shop/src/app.ts`. After that, new browsers are approved under Admin on the page |
+| `bun run administrator-code` | Shows a code that approves a browser and makes it an administrator. The first browser of a new installation needs none. For another app than Home 1, give its file, such as `bun run administrator-code apps/print-shop/src/app.ts`. New browsers are approved under Admin on the page |
 | `bun run test` | Runs the tests |
 | `bun run check` | Runs the type check |
 | `bun run test:browser` | Tries the finished page in Edge |

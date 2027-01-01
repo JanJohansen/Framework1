@@ -13,6 +13,8 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 - **On the PC:** after the update, stop `bun start` and start it again, for each app. An update does not replace the supervisor.
 - **On the server:** put the new `docker-compose.yml` in the folder of F1 and run `docker compose up -d`, as [the guide](../docs/docker-guide.md) says. The image has the supervisor already, so without this only the lines of the updater are missing.
 
+**Built 2027-01-01 and to be tried:** the [Explorer shows type names](5.2-explorer/tickets/19-type-names-in-the-explorer.md), the log has a [line at each start](9.1-updating/tickets/08-a-start-is-seen-in-the-log.md), and the [first browser becomes an administrator](13.1-the-framework-and-apps/tickets/19-the-first-browser-is-an-administrator.md) on a new installation.
+
 **To be tried first:** [17.1 Audio](17.1-audio/spec.md) and [17.2 the audio overview](17.2-audio-overview/spec.md), built 2026-12-31. Update and restart both Home 1 and Agents 1, since what they have saved is migrated when they start. Make a backup first.
 
 - **What worked before still works:** flows with a microphone or text to speech, dashboards with them, and Read aloud at an agent. The links to a browser now go to `announcement`.

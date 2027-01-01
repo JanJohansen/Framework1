@@ -11,13 +11,13 @@ F1 and Caddy each need one file, `docker-compose.yml`, and Caddy also a token. D
    docker compose up -d
    ```
 
-3. Open `http://<IP address of the server>:4100`. The page asks for a code, which F1 has written in its log:
+3. Open `http://<IP address of the server>:4100`. The first browser becomes an administrator, so do it right after the start. It approves the others in Admin.
+
+   If no browser is an administrator any more, this gives a code for the page:
 
    ```sh
-   docker compose logs f1
+   docker compose exec f1 bun run administrator-code
    ```
-
-   `docker compose exec f1 bun run administrator-code` gives another one, also later.
 
 What F1 saves is in `data` in the same folder. **The router must not forward port 4100 or 4101 from the internet.** In Admin, use the IP address of the server for Home Assistant and TeamSpeak, and not `localhost`, which is the container itself.
 
@@ -93,7 +93,7 @@ Everything comes along: flows, dashboards, history, tags, agents, and the settin
 
 | What | Do |
 | --- | --- |
-| Anything | The tab Log in Admin, or `docker compose logs` in the folder, which also has the administrator code |
+| Anything | The tab Log in Admin, or `docker compose logs` in the folder |
 | The tab Log has no lines from Docker during an update | The Compose file is from before 2027-01-01. [Fetch the new one](#a-new-version) once |
 | `network proxy declared as external, but could not be found` | Start F1 before Caddy |
 | The page never says that there is a new version | Look at `Update` in the Explorer, which says why, and at `docker compose logs updater`. The updater needs that F1 was started with `docker compose up -d` in the folder with the Compose file |

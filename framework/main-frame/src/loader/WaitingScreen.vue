@@ -50,8 +50,7 @@ async function send() {
     </template>
     <button v-if="!asksForCode" type="button" @click="asksForCode = true">Use an administrator code</button>
     <template v-else>
-      <p v-if="!isDisabled && !isRefused">If there is no such browser, {{ appOfPage.title }} has written an administrator code in the terminal or the log where it runs.</p>
-      <p>{{ isDisabled ? "To enable it" : isRefused ? "To let it in anyway" : "To get another code" }}, run this command on the computer where {{ appOfPage.title }} runs, in its folder:</p>
+      <p>{{ isDisabled ? "To enable it" : isRefused ? "To let it in anyway" : "If there is no such browser" }}, run this command on the computer where {{ appOfPage.title }} runs, in its folder:</p>
       <p><code>{{ appOfPage.administratorCodeCommand }}</code></p>
       <form @submit.prevent="send">
         <label for="administrator-code">Enter the administrator code</label>

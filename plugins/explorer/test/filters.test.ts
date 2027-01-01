@@ -179,14 +179,14 @@ test("letters outside English are parts of words, and signs are found as they ar
   expect(namesOf(filterRows(rows, { selection: {}, search: '"(old)"' }))).toEqual(["K (old)"]);
 });
 
-test("a type has a name that can be read, and its ID as a hint", () => {
+test("the filter for types has type names, with the display name as a hint, and the search finds both", () => {
   const rows = listOf(Object.fromEntries([object("hue/a", { type: ["dimmable-light@1", "hue.scene@2"] }), object("x/b", { type: ["hue.dial@1"] }), object("x/c", { type: ["ikea.dial@1"] })]), typeNames);
   const types = groupsOf(rows, { selection: {}, search: "" }).find(({ title }) => title === "Type")!;
   expect(types.values.map(({ name, hint }) => [name, hint])).toEqual([
-    ["Dial (hue.dial@1)", "hue.dial@1"],
-    ["Dial (ikea.dial@1)", "ikea.dial@1"],
-    ["Dimmable light", "dimmable-light@1"],
-    ["Scene", "hue.scene@2"],
+    ["dimmable-light@1", "Dimmable light"],
+    ["hue.dial@1", "Dial"],
+    ["hue.scene@2", "Scene"],
+    ["ikea.dial@1", "Dial"],
   ]);
   expect(filterRows(rows, { selection: {}, search: '"dimmable light"' }).map(({ id }) => id)).toEqual(["hue/a"]);
 });

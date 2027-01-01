@@ -32,3 +32,4 @@ Found while it was built:
 | [05 The version is shown](tickets/05-the-version-is-shown.md) | Done |
 | [06 The log of F1](tickets/06-the-log.md) | To be tried |
 | [07 The updater in the log](tickets/07-the-updater-in-the-log.md) | To be tried |
+| [08 A start is seen in the log](tickets/08-a-start-is-seen-in-the-log.md) | To be tried |

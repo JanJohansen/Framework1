@@ -13,12 +13,6 @@ What is not decided yet, and what must be investigated first. A question is remo
 | Can two clients exchange stream data directly? | Nothing | Decide when the server becomes a bottleneck |
 | Which other [shared types](../docs/architecture.md#shared-types) should exist? | Nothing | Decide when there are concrete examples |
 
-### The first administrator
-
-| Question | Before | Suggested answer |
-| --- | --- | --- |
-| The owner suggests, 2027-01-01, that the first browser is approved as an administrator without a code, when there is no administrator. Only on a new installation, or also later? | Changing it | Only while no administrator has ever been approved. When none is merely connected, any device on the network could otherwise become one. The code stays for somebody who has lost the only browser that is an administrator |
-
 ## To investigate
 
 | Question | Before | How |

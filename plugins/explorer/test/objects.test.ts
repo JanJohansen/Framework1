@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { typeNamesIn } from "@f1/sdk";
-import { listOf, placeOf, type ListedObject } from "../src/ui/objects.ts";
+import { listOf, placeOf, summaryOf, type ListedObject } from "../src/ui/objects.ts";
 
 function object(id: string, data: Partial<ListedObject> = {}): [string, ListedObject] {
   return [id, { id, type: ["light@1"], owner: "hue", online: true, ...data }];
@@ -56,14 +56,21 @@ test("the rows are sorted by name, without regard to capitals, and numbers count
 });
 
 test("the list says where an object belongs by the tag that the app names, and what it is when nothing says where", () => {
-  const lamp = { typeTitles: ["Lamp", "Switchable"], tags: {}, userTags: {} };
+  const lamp = { types: ["light@1", "switchable@1"], tags: {}, userTags: {} };
   expect(placeOf({ ...lamp, tags: { room: ["Hall"] } }, "room")).toBe("Hall");
   // A user knows better than the owner of the object.
   expect(placeOf({ ...lamp, tags: { room: ["Hall"] }, userTags: { room: ["Study", "Attic"] } }, "room")).toBe("Study, Attic");
-  expect(placeOf(lamp, "room")).toBe("Lamp");
+  expect(placeOf(lamp, "room")).toBe("light@1");
   expect(placeOf({ ...lamp, tags: { room: ["Hall"], project: ["Website"] } }, "project")).toBe("Website");
-  expect(placeOf({ ...lamp, tags: { room: ["Hall"] } }, undefined)).toBe("Lamp");
-  expect(placeOf({ ...lamp, typeTitles: [] }, "room")).toBe("");
+  expect(placeOf({ ...lamp, tags: { room: ["Hall"] } }, undefined)).toBe("light@1");
+  expect(placeOf({ ...lamp, types: [] }, "room")).toBe("");
+});
+
+test("the top of an object says its type name, how many other types it has, and where it is", () => {
+  const source = { types: ["notification-source@1"], tags: {}, userTags: {} };
+  expect(summaryOf(source, "room")).toBe("notification-source@1");
+  expect(summaryOf({ ...source, types: ["light@1", "switchable@1", "device@1"], tags: { room: ["Hall"] } }, "room")).toBe("light@1 +2 · Hall");
+  expect(summaryOf({ ...source, types: [] }, "room")).toBe("");
 });
 
 test("a type belongs to the plugin that its name begins with, and one without a plugin is shared", () => {

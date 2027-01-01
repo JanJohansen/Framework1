@@ -35,6 +35,11 @@ export interface ServerOptions {
   updates?: UpdateSource;
   /** Shows a new administrator code to whoever has the computer, when a browser waits and no other can let it in. Without it, no code is made. */
   showAdministratorCode?(code: string): void;
+  /**
+   * Told when a browser has been approved as an administrator without a code, since no client was one, as on a new installation. Without it, the first browser waits like all
+   * others.
+   */
+  onFirstBrowserApproved?(name: string, address: string): void;
   /** Keeps the log of F1. Without it, nobody can read the log on the page. */
   supervisor?: Pick<Supervisor, "log" | "write">;
   /** Shorter times than in daily use, so that a test does not have to wait for the real ones. */
@@ -99,7 +104,7 @@ export async function startServer(options: ServerOptions): Promise<Server> {
 }
 
 /** What is stopped and started again when a backup is put back. */
-async function startParts({ app = unnamedApp, names, proxy, plugins: given, dataFolder, backupFolder, pageFolder, uiFolder, updates, times, renamedPlugins, showAdministratorCode, supervisor }: ServerOptions, port: number, restartWith: BackupsOptions["restartWith"], outcome?: RestoreOutcome) {
+async function startParts({ app = unnamedApp, names, proxy, plugins: given, dataFolder, backupFolder, pageFolder, uiFolder, updates, times, renamedPlugins, showAdministratorCode, onFirstBrowserApproved, supervisor }: ServerOptions, port: number, restartWith: BackupsOptions["restartWith"], outcome?: RestoreOutcome) {
   const pluginFiles = resolve(dataFolder, "plugin-files");
   // Before anything uses them. F1 starts anyway when it fails, and tries again the next time.
   await restorePluginFiles(savedFile(dataFolder, "framework1"), pluginFiles).catch(console.error);
@@ -122,7 +127,7 @@ async function startParts({ app = unnamedApp, names, proxy, plugins: given, data
   });
   let backups: Backups | undefined;
   const respond: HubOptions["respond"] = (request, keepOpen) => backups?.respond(request, keepOpen) ?? (hasPage ? pageFiles.respond(request) : undefined);
-  const hub = startHub({ coreDb, isOpenToNetwork: true, names, proxy, port, respond, showAdministratorCode, times });
+  const hub = startHub({ coreDb, isOpenToNetwork: true, names, proxy, port, respond, showAdministratorCode, onFirstBrowserApproved, times });
   await announceApp(hub, describeApp(app), supervisor?.log);
   const notifications = await startNotifications({ hub, coreDb });
   const plugins = await prepared.start({ hub, filesFolder: pluginFiles, times, notifications, writeLine: supervisor?.write });

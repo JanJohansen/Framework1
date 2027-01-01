@@ -53,7 +53,7 @@ test("choosing an object in the list shows it, with its description, ID, types a
   await openTab(page, "About");
   expect(await page.evaluate(`document.querySelector(".object code").textContent`)).toBe("test-administrator/desk");
   expect(await panelText()).toContain("Under the window");
-  expect(await panelText()).toContain("Dimmable lamp");
+  expect(await panelText()).toContain("dimmable-light@1");
   await openTab(page, "Control");
 });
 

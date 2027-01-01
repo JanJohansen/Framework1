@@ -22,6 +22,11 @@ export interface ClientsOptions<Connection> {
   removeObjects(name: string): Promise<void>;
   /** Shows a new administrator code to whoever has the computer, when a browser waits and no other can let it in. Without it, no code is made. */
   showAdministratorCode?(code: string): void;
+  /**
+   * Told when a browser has been approved as an administrator without a code, since no client was one, as on a new installation. Without it, the first browser waits like all
+   * others.
+   */
+  onFirstBrowserApproved?(name: string, address: string): void;
 }
 
 /** Where a connection comes from. */
@@ -147,12 +152,14 @@ const newClient = {
 };
 
 export function createClients<Connection>(options: ClientsOptions<Connection>): Clients<Connection> {
-  const { coreDb, approveAll, set, patch, welcome, disconnect, tellWaiting, removeObjects, showAdministratorCode } = options;
+  const { coreDb, approveAll, set, patch, welcome, disconnect, tellWaiting, removeObjects, showAdministratorCode, onFirstBrowserApproved } = options;
   const plugins = new Map<string, { secretHash: string; onConnections?: (count: number) => void }>();
   const connected = new Map<string, ConnectedClient<Connection>>();
   const clientOf = new Map<Connection, ConnectedClient<Connection>>();
   /** Since F1 was started. A code from before is not in what the user sees now. */
   let hasShownCode = false;
+  /** Set before anything is awaited, so that only one of several browsers that come at the same time is approved as the first. */
+  let hasFirstBrowser = false;
 
   /** In one step, so that nobody sees a new client that looks approved for a moment. */
   async function describe(name: string, changes: PlainRecord) {
@@ -162,9 +169,9 @@ export function createClients<Connection>(options: ClientsOptions<Connection>): 
   }
 
   /** Everything that decides whether an approval is valid. The object comes last, since it is what makes it so. */
-  async function approve(client: ConnectedClient<Connection>, administrator: boolean, givenName = "") {
+  async function approve(client: ConnectedClient<Connection>, administrator: boolean, { givenName = "", outputs: others = {} }: { givenName?: string; outputs?: PlainRecord } = {}) {
     await coreDb.savePrivate(secretOf(client.name), client.secretHash);
-    const outputs = { waiting: { value: false }, administrator: { value: administrator }, disabled: { value: false }, refused: null, code: null };
+    const outputs = { ...others, waiting: { value: false }, administrator: { value: administrator }, disabled: { value: false }, refused: null, code: null };
     await describe(client.name, { persist: true, outputs, ...(givenName.trim() && { name: givenName.trim() }) });
     letIn(client);
   }
@@ -205,10 +212,14 @@ export function createClients<Connection>(options: ClientsOptions<Connection>): 
     return (await outputsOf(name)).type?.value === "browser";
   }
 
+  /** Of all clients that have an object. What a query gives has no outputs. */
+  async function clientNames(): Promise<string[]> {
+    return Object.keys((await coreDb.get(queryId({ type: "client@1" }))) as object).map((id) => id.slice("client/".length));
+  }
+
   /** That it is not connected makes no difference. */
   async function hasOtherAdministrator(name: string, onlyBrowsers: boolean): Promise<boolean> {
-    const others = Object.keys((await coreDb.get(queryId({ type: "client@1" }))) as object).map((id) => id.slice("client/".length));
-    for (const other of others) if (other !== name && (await isAdministrator(other)) && (!onlyBrowsers || (await isBrowser(other)))) return true;
+    for (const other of await clientNames()) if (other !== name && (await isAdministrator(other)) && (!onlyBrowsers || (await isBrowser(other)))) return true;
     return false;
   }
 
@@ -218,6 +229,27 @@ export function createClients<Connection>(options: ClientsOptions<Connection>): 
    */
   async function isLastAdministrator(name: string): Promise<boolean> {
     return (await isAdministrator(name)) && !(await hasOtherAdministrator(name, await isBrowser(name)));
+  }
+
+  /** Also one that is offline or disabled, since the installation is then in use. */
+  async function hasAnyAdministrator(): Promise<boolean> {
+    for (const name of await clientNames()) if ((await outputsOf(name)).administrator?.value === true) return true;
+    return false;
+  }
+
+  /** Approves a new browser as an administrator when there is none, as on a new installation. Tells whether it did. */
+  async function approveFirstBrowser(client: ConnectedClient<Connection>): Promise<boolean> {
+    if (!onFirstBrowserApproved || client.type !== "browser" || hasFirstBrowser) return false;
+    hasFirstBrowser = true;
+    try {
+      if (await hasAnyAdministrator()) return false;
+      await approve(client, true, { outputs: { ...connectionsNow(client), type: { value: client.type } } });
+    } finally {
+      // Whether there is an administrator is asked again the next time.
+      hasFirstBrowser = false;
+    }
+    onFirstBrowserApproved(client.name, client.address);
+    return true;
   }
 
   /** Without a browser that can approve the new one, the user needs a code. One that has been shown is not replaced while it can be used. */
@@ -255,7 +287,7 @@ export function createClients<Connection>(options: ClientsOptions<Connection>): 
         refusePlugin(name);
         const client = connected.get(name);
         if (client?.whyWaiting !== "new") throw new F1Error("conflict", `"${name}" does not wait for approval`);
-        await approve(client, administrator as boolean, givenName as string | undefined);
+        await approve(client, administrator as boolean, { givenName: givenName as string | undefined });
       },
     },
     setRefused: {
@@ -403,6 +435,7 @@ export function createClients<Connection>(options: ClientsOptions<Connection>): 
       client.connections.add(connection);
       clientOf.set(connection, client);
       if (client.whyWaiting === "new") {
+        if (await approveFirstBrowser(client)) return;
         await describeNew(client);
         return showCodeIfNeeded(client);
       }

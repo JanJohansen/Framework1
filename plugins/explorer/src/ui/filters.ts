@@ -1,4 +1,4 @@
-import { inWords, tagsThatLead, tagsWithFewValues, typeNamesIn } from "@f1/sdk";
+import { inWords, tagsThatLead, tagsWithFewValues } from "@f1/sdk";
 import type { Filter, FilterValue } from "@f1/sdk/vue";
 import { titleOfUserTag, type ObjectRow } from "./objects.ts";
 
@@ -31,7 +31,7 @@ interface Index {
   readonly valuesOf: Map<string, string[]>[];
   /** The name of the owner, by its ID. */
   readonly ownerTitles: Map<string, string>;
-  /** The name of the type, by its ID. */
+  /** The display name of the type, by its type name. */
   readonly typeTitles: Map<string, string>;
   /** For each row, the lower-case text that the search looks in, and the lower-case name that matches in the name come first. */
   readonly searchable: string[];
@@ -104,17 +104,16 @@ export function filterRows(rows: readonly ObjectRow[], query: Query): ObjectRow[
   return [...matching.filter(inName), ...matching.filter((number) => !inName(number))].map((number) => rows[number]!);
 }
 
-/** What a value is called. The owner and the type have names, and the value of a tag is shown as it is. */
+/** What a value is called. An owner has a name. A type is shown with its type name, and its display name on hover. The value of a tag is shown as it is. */
 function labelOf({ ownerTitles, typeTitles }: Index, key: string, value: string): Pick<FilterValue, "name" | "hint"> {
   if (key === ownerKey) return { name: ownerTitles.get(value) ?? value };
-  if (key === typeKey) return { name: typeTitles.get(value) ?? value, hint: value };
+  if (key === typeKey) return { name: value, hint: typeTitles.get(value) };
   return { name: value };
 }
 
-/** The name of each type, by its ID. Two types with the same name also show their IDs, so that they can be told apart. */
+/** The display name of each type, by its type name. */
 function typeTitlesOf(rows: readonly ObjectRow[]): Map<string, string> {
-  const titles = new Map(rows.flatMap(({ types, typeTitles }) => types.map((type, index): [string, string] => [type, typeTitles[index]!])));
-  return new Map(typeNamesIn((type) => ({ one: titles.get(type)! })).choices(titles.keys()).map(({ value, name }) => [value, name]));
+  return new Map(rows.flatMap(({ types, typeTitles }) => types.map((type, index): [string, string] => [type, typeTitles[index]!])));
 }
 
 /** Whether a row has one of the chosen values in every group, except `skipped` one. A group with nothing chosen fits everything. */

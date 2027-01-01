@@ -30,7 +30,7 @@ function ownerNameOf(id: string): string {
 /** Something that is known of an object, such as its room: a title and its values. One that is an object itself has its ID, to lead there. */
 export interface Fact {
   readonly title: string;
-  /** `hint` is what the value really is, where the text is a name for it. */
+  /** `hint` is shown on hover: the address behind a name, or the display name of a type. */
   readonly values: { readonly text: string; readonly id?: string; readonly hint?: string }[];
 }
 
@@ -47,7 +47,7 @@ export function factsOf(object: ObjectRow, rows: ReadonlyMap<string, Pick<Object
   const shownTags = Object.entries(object.tags).filter(([name]) => name !== "links" || !object.types.includes(linkType));
   const facts = shownTags.map(([name, values]) => factOf(inWords(name), values));
   for (const [name, values] of Object.entries(object.userTags)) if (values.some(exists)) facts.push(factOf(titleOfUserTag(name), values));
-  facts.push({ title: "Type", values: object.types.map((name, index) => ({ text: object.typeTitles[index]!, hint: name, ...(exists(typePrefix + name) && { id: typePrefix + name }) })) });
+  facts.push({ title: "Type", values: object.types.map((name, index) => ({ text: name, hint: object.typeTitles[index]!, ...(exists(typePrefix + name) && { id: typePrefix + name }) })) });
   const factOfOwner = (title: string, name: string, text: string): Fact => {
     const id = [...ownerPrefixes.map((prefix) => prefix + name), name].find(exists);
     return { title, values: [id === undefined ? { text } : { text, id }] };

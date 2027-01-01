@@ -3,6 +3,7 @@
 import { computed, ref, watch } from "vue";
 import { DrawingArea, ProgressText, useCanOpenView, useDrawingView, useOpenView, type DrawingActions, type DrawingNode } from "@f1/sdk/vue";
 import { seenIn, seenText } from "./address.ts";
+import OverviewLinkRow from "./OverviewLinkRow.vue";
 import type { OpenedPlace, OverviewNode } from "./overview.ts";
 import { useOverview } from "./use-overview.ts";
 
@@ -63,6 +64,7 @@ const tooltip = ({ object, opens }: OverviewNode) => [object, `Opens ${opens.map
             <span v-for="note in node.notes" :key="note" class="note" :title="note">{{ note }}</span>
             <span v-for="problem in node.problems" :key="problem" class="problem" :title="problem">{{ problem }}</span>
           </button>
+          <OverviewLinkRow v-for="row in node?.rows" :key="row.id" :row="row" :style="{ top: `${row.y - node!.y}px` }" @open="open(row.opens)" />
           <span v-for="port in node?.ports" :key="port.id" class="port" :class="port.side" :style="{ top: `${port.y - node!.y}px` }">{{ port.label }}</span>
         </template>
       </template>

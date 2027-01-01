@@ -48,7 +48,7 @@ export default async function followSteps({ page, home, owner, takePicture }: Pi
     await call(`${flow}:calls.deploy`);
     return flow as string;
   }
-  const house = await deploy("Ask the house", [{ id: "ask", object: router }, { id: "hears", object: hears }, { id: "says", object: anna }, { id: "log", type: "flow.log@1", settings: {} }], [["ask.outputs.microphone", "hears.inputs.audio"], ["hears.outputs.heard", "says.calls.say"], ["says.outputs.audio", "ask.inputs.reply"], ["hears.outputs.heard", "log.inputs.value"]]);
+  const house = await deploy("Ask the house", [{ id: "ask", object: router }, { id: "hears", object: hears }, { id: "says", object: anna }, { id: "log", type: "flow.log@1", settings: {} }], [["ask.outputs.microphone", "hears.inputs.audio"], ["hears.outputs.heard", "says.calls.say"], ["says.outputs.audio", "ask.inputs.reply"], ["hears.outputs.heard", "log.calls.write"]]);
   await deploy("Alarms", [{ id: "told", type: "flow.notifications@1", settings: {} }, { id: "siren", object: player }, { id: "all", object: "audio/all-browsers" }, { id: "says", object: announces }], [["told.outputs.alarmArrived", "siren.calls.play"], ["siren.outputs.audio", "all.inputs.alarm"], ["told.outputs.warningArrived", "says.calls.say"], ["says.outputs.audio", "all.inputs.announcement"]]);
   const board = await call("dashboard/dashboards:calls.create", { name: "Kitchen", layout: { screen: "computer", cards: [{ key: "ask", type: "object", object: router, x: 0, y: 0, width: 4, height: 3 }, { key: "all", type: "object", object: "audio/all-browsers", x: 4, y: 0, width: 4, height: 6 }, { key: "siren", type: "object", object: player, x: 8, y: 0, width: 4, height: 8 }] } });
 

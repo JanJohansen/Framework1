@@ -39,6 +39,24 @@ export interface OverviewPort {
   readonly side: "input" | "output";
   readonly label: string;
 }
+/** What a port is linked to that is no audio object, such as a block of a flow. It is a line of text in the box, since a box of its own would take as much room as an audio object. */
+export interface OverviewRow {
+  /** That of the link. */
+  readonly id: string;
+  /** With `inputs.`, `outputs.` or `calls.` before the name. */
+  readonly port: string;
+  /** Such as "Play: Notifications, in the flow Alarms". */
+  readonly text: string;
+  /** The address at the other end. */
+  readonly title: string;
+  /** The link in its flow, or the object at the other end. */
+  readonly opens: OpenedPlace;
+  /** When something went through it last. */
+  readonly carriedAt?: number;
+  /** Whether audio goes through it now. */
+  readonly isActive: boolean;
+  readonly problem?: string;
+}
 export interface OverviewNode extends Box {
   /** A browser is drawn twice, so this is not the ID of the object. */
   readonly id: string;
@@ -51,6 +69,8 @@ export interface OverviewNode extends Box {
   /** What one should know about it, such as that nothing is linked to it. */
   readonly notes: readonly string[];
   readonly problems: readonly string[];
+  readonly rows: readonly (OverviewRow & { /** The middle of it. */ readonly y: number })[];
+  /** Those that a line ends at. */
   readonly ports: readonly (OverviewPort & { readonly x: number; readonly y: number })[];
   /** Where a click leads. With several, the user chooses. */
   readonly opens: readonly OpenedPlace[];
@@ -101,7 +121,7 @@ const labels: Readonly<Record<string, string>> = { alarmArrived: "Alarm arrived"
 const labelOf = (port: string) => labels[port] ?? port.replace(/([a-z])([A-Z])/g, (_, before: string, after: string) => `${before} ${after.toLowerCase()}`).replace(/^./, (first) => first.toUpperCase());
 
 /** In pixels of the drawing. */
-const width = 230;
+const width = 260;
 const between = 100;
 const space = 24;
 const title = 40;
@@ -112,7 +132,7 @@ const split = (address: string) => ({ id: address.slice(0, address.indexOf(":"))
 const isBrowser = (type: string | undefined) => type === browser;
 
 /** Before the places are known. */
-type Unplaced = Omit<OverviewNode, keyof Box | "ports"> & { readonly ports: readonly OverviewPort[] };
+type Unplaced = Omit<OverviewNode, keyof Box | "ports" | "rows"> & { readonly ports: readonly OverviewPort[]; readonly rows: readonly OverviewRow[] };
 
 export function overviewOf({ objects, others, links }: OverviewSource): Overview {
   const byId = new Map(objects.map((object) => [object.id, object]));
@@ -125,7 +145,8 @@ export function overviewOf({ objects, others, links }: OverviewSource): Overview
     return { node: isBrowser(typeOf(id)) ? `${side === "from" ? "source" : "destination"}:${id}` : id, port };
   };
 
-  const lines: DrawingLine[] = shown.map((link) => {
+  const isBetweenBoxes = ({ from, to }: OverviewLink) => [from, to].every((end) => byId.has(split(end).id));
+  const lines: DrawingLine[] = shown.filter(isBetweenBoxes).map((link) => {
     const [from, to] = [nodeAt(link.from, "from"), nodeAt(link.to, "to")];
     const isStream = streamPorts.has(from.port.replace("outputs.", "")) && streamPorts.has(to.port.replace("inputs.", ""));
     const isEvent = to.port.startsWith("calls.") || events.has(nameOfPort(from.port));
@@ -162,6 +183,30 @@ export function overviewOf({ objects, others, links }: OverviewSource): Overview
     if (type === group) for (const member of membersOf(values)) if (byId.has(member.id)) own(`${id}#${member.id}`, { node: id, port: "outputs.members" }, { node: `destination:${member.id}`, port: "inputs.group" }, values.isPlaying === true);
   }
 
+  const flowPlace = (link: OverviewLink, flow: string): OpenedPlace => ({ title: others.get(flow)?.name ?? flow, plugin: "flow", path: `${flow.slice(flow.indexOf("/") + 1)}:selected=${link.id.slice(link.id.lastIndexOf("/") + 1)}` });
+  const rows = new Map<string, OverviewRow[]>();
+  for (const link of shown) {
+    if (isBetweenBoxes(link)) continue;
+    const isSource = byId.has(split(link.from).id);
+    const [own, other] = isSource ? [link.from, link.to] : [link.to, link.from];
+    const { node, port } = nodeAt(own, isSource ? "from" : "to");
+    const { id } = split(other);
+    const name = others.get(id)?.name ?? id;
+    const place = link.flow === undefined ? undefined : flowPlace(link, link.flow);
+    const row: OverviewRow = {
+      id: link.id, port, title: other,
+      text: `${labelOf(nameOfPort(port))}: ${name}${place ? `, in the flow ${place.title}` : ""}`,
+      opens: place ?? { title: "Explorer", plugin: "explorer", path: id },
+      isActive: isSource && streamPorts.has(nameOfPort(port)) && isActive(split(own).id, port),
+      ...(link.carriedAt !== undefined && { carriedAt: link.carriedAt }),
+      ...(link.problem !== undefined && { problem: link.problem }),
+    };
+    rows.set(node, [...(rows.get(node) ?? []), row]);
+  }
+  /** What goes in comes first, as in a flow. */
+  const isOutput = ({ port }: OverviewRow) => port.startsWith("outputs.");
+  const rowsOf = (node: string) => (rows.get(node) ?? []).sort((first, second) => Number(isOutput(first)) - Number(isOutput(second)) || first.text.localeCompare(second.text));
+
   /** Those that a line ends at. */
   function portsOf(node: string): OverviewPort[] {
     const found = new Map<string, OverviewPort>();
@@ -176,45 +221,36 @@ export function overviewOf({ objects, others, links }: OverviewSource): Overview
     const inFlows = new Map<string, OpenedPlace>();
     for (const link of shown) {
       if (link.flow === undefined || ![link.from, link.to].some((end) => split(end).id === id) || inFlows.has(link.flow)) continue;
-      inFlows.set(link.flow, { title: others.get(link.flow)?.name ?? link.flow, plugin: "flow", path: `${link.flow.slice(link.flow.indexOf("/") + 1)}:selected=${link.id.slice(link.id.lastIndexOf("/") + 1)}` });
+      inFlows.set(link.flow, flowPlace(link, link.flow));
     }
     return inFlows.size > 0 ? [...inFlows.values()] : [page];
   }
 
   function nodeOf({ id, name, type, values, problems }: OverviewObject): Unplaced {
     const { active, needs, page } = drawn[type]!;
-    const ports = portsOf(id);
+    const [ports, own] = [portsOf(id), rowsOf(id)];
     const [output, text] = active ?? [];
     const state = output !== undefined && values[output] === true ? text! : type === router && values.isReplying === true ? "Replying" : undefined;
     const offline = type === group ? membersOf(values).filter((member) => !byId.has(member.id)) : [];
-    const isUnlinked = needs !== undefined ? !ports.some((port) => port.id === needs) : type === group && !ports.some(({ side }) => side === "input");
+    const isUnlinked = needs !== undefined ? ![...ports.map((port) => port.id), ...own.map(({ port }) => port)].includes(needs) : type === group && !ports.some(({ side }) => side === "input") && !own.some(({ port }) => port.startsWith("inputs."));
     return {
-      id, object: id, title: name, type, ports, problems,
+      id, object: id, title: name, type, ports, rows: own, problems,
       ...(state !== undefined && { state: { text: state, isActive: true } }),
       notes: [...(isUnlinked ? [needs === undefined ? "Nothing is linked to it" : `“${labelOf(nameOfPort(needs))}” is not linked`] : []), ...(offline.length > 0 ? [`Offline: ${offline.map((member) => member.name).join(", ")}`] : [])],
       opens: opensOf(id, page),
     };
   }
   const browserNode = (side: "source" | "destination") => ({ id, name, type, values, problems }: OverviewObject): Unplaced => ({
-    id: `${side}:${id}`, object: id, title: name, type, ports: portsOf(`${side}:${id}`), problems, notes: [], opens: opensOf(id, here),
+    id: `${side}:${id}`, object: id, title: name, type, ports: portsOf(`${side}:${id}`), rows: rowsOf(`${side}:${id}`), problems, notes: [], opens: opensOf(id, here),
     ...(side === "source" && values.isTalking === true && { state: { text: "Talking", isActive: true } }),
   });
   const ofType = (...types: string[]) => types.flatMap((type) => objects.filter((object) => object.type === type).sort((first, second) => first.name.localeCompare(second.name)));
   const nodesOf = (...types: string[]) => types.flatMap((type): Unplaced[] => {
     const found = ofType(type).map(nodeOf);
     const { none, page } = drawn[type]!;
-    return found.length > 0 || none === undefined ? found : [{ id: `none:${type}`, title: none, type, ports: [], notes: [], problems: [], opens: [page] }];
+    return found.length > 0 || none === undefined ? found : [{ id: `none:${type}`, title: none, type, ports: [], rows: [], notes: [], problems: [], opens: [page] }];
   });
   const hasSpeech = objects.some(({ type }) => type.startsWith("speech."));
-
-  /** Everything else that a link leads to, by the plugin that owns it. */
-  const outside = new Map<string, Unplaced[]>();
-  for (const id of new Set(shown.flatMap(({ from, to }) => [split(from).id, split(to).id]))) {
-    if (byId.has(id)) continue;
-    const { name, type } = others.get(id) ?? { name: id, type: "" };
-    const owner = id.slice(0, id.indexOf("/"));
-    outside.set(owner, [...(outside.get(owner) ?? []), { id, object: id, title: name, type, ports: portsOf(id), notes: [], problems: [], opens: opensOf(id, { title: "Explorer", plugin: "explorer", path: id }) }]);
-  }
 
   const nodes: OverviewNode[] = [];
   const regions: DrawingRegion[] = [];
@@ -237,7 +273,6 @@ export function overviewOf({ objects, others, links }: OverviewSource): Overview
   const columns: { id: string; text: string; list: readonly Unplaced[] }[][] = [
     [{ id: "audio-sources", text: "Plugin audio", list: nodesOf(router, player) }],
     ...(hasSpeech ? [[{ id: "speech", text: "Plugin speech", list: nodesOf(hears, speaks, snippet) }]] : []),
-    ...(outside.size > 0 ? [[...outside].sort(([first], [second]) => first.localeCompare(second)).map(([owner, list]) => ({ id: owner, text: `Plugin ${owner}`, list }))] : []),
     [{ id: "audio-groups", text: "Plugin audio", list: nodesOf(group) }],
   ];
   const step = columnWidth + between - 2 * space;
@@ -268,7 +303,7 @@ export function overviewOf({ objects, others, links }: OverviewSource): Overview
         const state = String(each.values.state ?? "not-installed");
         const users = objects.filter(({ type, values }) => type !== model && type.startsWith("speech.") && values.model === each.id.slice(each.id.indexOf("/") + 1)).map(({ name }) => name).sort();
         const node: Unplaced = {
-          id: each.id, object: each.id, title: each.name, type: each.type, ports: [], problems: each.problems, opens: [models],
+          id: each.id, object: each.id, title: each.name, type: each.type, ports: [], rows: [], problems: each.problems, opens: [models],
           state: { text: modelStates[state] ?? state, isActive: state === "ready" },
           notes: [users.length > 0 ? `Used by ${users.join(", ")}` : "Not used by any instance"],
         };
@@ -288,8 +323,10 @@ const membersOf = (values: OverviewObject["values"]) => (values._members ?? []) 
 
 function placedAt(node: Unplaced, x: number, y: number): OverviewNode {
   const texts = (node.state ? 1 : 0) + node.notes.length + node.problems.length;
-  const top = headLength + texts * rowLength;
-  const rows = { input: 0, output: 0 };
-  const ports = node.ports.map((port) => ({ ...port, x: port.side === "input" ? x : x + width, y: y + top + rows[port.side]++ * rowLength + rowLength / 2 }));
-  return { ...node, x, y, width, height: top + Math.max(rows.input, rows.output) * rowLength + below, ports };
+  const firstRow = headLength + texts * rowLength;
+  const top = firstRow + node.rows.length * rowLength;
+  const taken = { input: 0, output: 0 };
+  const ports = node.ports.map((port) => ({ ...port, x: port.side === "input" ? x : x + width, y: y + top + taken[port.side]++ * rowLength + rowLength / 2 }));
+  const rows = node.rows.map((row, place) => ({ ...row, y: y + firstRow + place * rowLength + rowLength / 2 }));
+  return { ...node, x, y, width, height: top + Math.max(taken.input, taken.output) * rowLength + below, ports, rows };
 }

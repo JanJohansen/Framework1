@@ -25,4 +25,4 @@ Creating links in the drawing, and video.
 | --- | --- |
 | [01 The drawing](tickets/01-the-drawing.md) | Done |
 | [02 Live state and models](tickets/02-live-state-and-models.md) | Done |
-| [03 Only audio objects are prominent](tickets/03-only-audio-objects-are-prominent.md) | Not started |
+| [03 Only audio objects are prominent](tickets/03-only-audio-objects-are-prominent.md) | To be tried |

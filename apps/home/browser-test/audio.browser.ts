@@ -239,10 +239,12 @@ test("one button on a dashboard talks to a flow, and the reply is heard here", a
 test("the overview draws all of it, lights up what is played, and leads to the flow", async () => {
   await page.goTo(at("overview"));
   const node = (name: string) => `[data-node][aria-label^="${name}, "]`;
-  for (const name of ["Player", "All browsers", "House hears", "Anna", "Notifications"]) await page.waitFor(node(name));
-  for (const [region, title] of [["server", "F1 server"], ["speech", "Plugin speech"], ["flow", "Plugin flow"], ["models", "Model process"]] as const) await page.waitFor(`[data-region="${region}"]`, title);
+  for (const name of ["Player", "All browsers", "House hears", "Anna"]) await page.waitFor(node(name));
+  for (const [region, title] of [["server", "F1 server"], ["speech", "Plugin speech"], ["models", "Model process"]] as const) await page.waitFor(`[data-region="${region}"]`, title);
   await page.waitFor(node("Upstairs"), "Nothing is linked to it");
   await page.waitFor(node("VoxCPM2"), "Used by Anna");
+  // What is no audio object is a line in the box of what it is linked to.
+  await page.waitFor(`${node("Player")} .row`, "Play: Notifications, in the flow Siren");
   const link = `[data-link="flow/siren/l1"]`;
   await page.waitUntil("the link", `document.querySelector('${link}.thick') !== null && document.querySelector('${link}.lit') === null`);
   await administrator.patch("audio/player/player", { inputs: { isRepeated: { value: true } } });

@@ -4,7 +4,7 @@
 
 **Blocked by:** None
 
-- [ ] An object that is not an audio object has no box of its own. The audio object has a line for the call or input, which says what it is linked to, such as "Play: Notifications, in the flow Alarm"
-- [ ] The line is a link to the flow or to the object
-- [ ] The line is highlighted when an event goes through it, as the link was
-- [ ] The same goes for what an audio object sends an event to, such as "Heard"
+- [x] An object that is not an audio object has no box of its own. The audio object has a line for the call or input, which says what it is linked to, such as "Play: Notifications, in the flow Alarm"
+- [x] The line is a link to the flow or to the object
+- [x] The line is highlighted when an event goes through it, as the link was
+- [x] The same goes for what an audio object sends an event to, such as "Heard"

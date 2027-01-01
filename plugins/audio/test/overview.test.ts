@@ -26,15 +26,14 @@ test("browsers are at the left and at the right, and the server is between them 
   const { node, region } = drawing;
   expect(node("source:tablet/sound")).toBeUndefined();
   expect(node("destination:tablet/sound")).toBeDefined();
-  const inOrder = ["source:kitchen/sound", "audio/player/siren", "speech/text-to-speech/anna", "flow/alarms/told", "audio/all-browsers", "destination:kitchen/sound"].map((id) => node(id).x);
+  const inOrder = ["source:kitchen/sound", "audio/player/siren", "speech/text-to-speech/anna", "audio/all-browsers", "destination:kitchen/sound"].map((id) => node(id).x);
   expect(inOrder).toEqual(inOrder.toSorted((first, second) => first - second));
-  expect(node("flow/alarms/told")).toMatchObject({ title: "Notifications", type: "flow.notifications@1", object: "flow/alarms/told" });
   const isIn = (id: string, boundary: string) => {
     const [inside, outside] = [node(id), region(boundary)];
     return inside.x > outside.x && inside.y > outside.y && inside.x + inside.width < outside.x + outside.width && inside.y + inside.height < outside.y + outside.height;
   };
-  expect(isIn("audio/player/siren", "audio-sources") && isIn("audio/all-browsers", "audio-groups") && isIn("speech/speech-to-text/hears", "speech") && isIn("flow/alarms/told", "flow")).toBe(true);
-  expect(isIn("audio/player/siren", "server") && isIn("flow/alarms/told", "server") && !isIn("destination:kitchen/sound", "server")).toBe(true);
+  expect(isIn("audio/player/siren", "audio-sources") && isIn("audio/all-browsers", "audio-groups") && isIn("speech/speech-to-text/hears", "speech")).toBe(true);
+  expect(isIn("audio/player/siren", "server") && !isIn("destination:kitchen/sound", "server")).toBe(true);
   // Nothing covers anything else.
   for (const first of drawing.nodes) for (const second of drawing.nodes) if (first !== second) expect(overlaps(first, second)).toBe(false);
 });
@@ -42,13 +41,40 @@ test("browsers are at the left and at the right, and the server is between them 
 test("the links of all flows are lines, and what a router and a group send on their own is dotted", () => {
   const { lines, line, node } = draw([kitchen, phone, ask(), siren(), all()], [...alarms, link("other/l1", "hue/lamp:outputs.on", "hue/other:inputs.on")]);
   expect(lines.map(({ id, style }) => [id, style])).toEqual([
-    ["flow/alarms/l1", "dashed"], ["flow/alarms/l2", "thick"],
+    ["flow/alarms/l2", "thick"],
     ["audio/push-to-talk/ask#microphone", "dotted"], ["audio/push-to-talk/ask#reply", "dotted"],
     ["audio/all-browsers#kitchen/sound", "dotted"], ["audio/all-browsers#phone/sound", "dotted"],
   ]);
   // Each end is a port that is drawn.
   for (const { from, to } of lines) for (const end of [from, to]) expect(node(end.node).ports.some(({ id }) => id === end.port)).toBe(true);
   expect(line("audio/push-to-talk/ask#reply").to).toEqual({ node: "destination:kitchen/sound", port: "inputs.announcement" });
+});
+
+test("what is not an audio object has no box, and the audio object has a row that says what its port is linked to", () => {
+  const told = { ...alarms[0]!, carriedAt: 5 };
+  const lamp = link("lamps/l3", "audio/player/siren:outputs.isPlaying", "hue/lamp:inputs.on", { flow: undefined, problem: "The object is offline" });
+  const { node, nodes, regions, lines } = draw([siren(), all()], [told, alarms[1]!, lamp]);
+  expect(nodes.map(({ object: id }) => id).filter(Boolean)).toEqual(["audio/player/siren", "audio/all-browsers"]);
+  expect(regions.some(({ id }) => id === "flow" || id === "hue")).toBe(false);
+  expect(lines.some(({ id }) => id === "flow/alarms/l1")).toBe(false);
+  const { rows, y, height, ports } = node("audio/player/siren");
+  expect(rows).toMatchObject([
+    { id: "flow/alarms/l1", text: "Play: Notifications, in the flow Alarms", title: "flow/alarms/told:outputs.alarmArrived", opens: { plugin: "flow", path: "alarms:selected=l1" }, carriedAt: 5 },
+    { id: "flow/lamps/l3", text: "Is playing: hue/lamp", opens: { plugin: "explorer", path: "hue/lamp" }, problem: "The object is offline" },
+  ]);
+  // Only what goes to another box has a port, which is below the rows.
+  expect(ports.map(({ id }) => id)).toEqual(["outputs.audio"]);
+  const places = [y, ...rows.map((row) => row.y), ports[0]!.y, y + height];
+  expect(places).toEqual(places.toSorted((first, second) => first - second));
+  // A browser is drawn on both sides, and the row is on the side where the port is used.
+  const clicked = draw([kitchen], [link("alarms/l9", "flow/alarms/told:outputs.alarmArrived", "kitchen/sound:calls.stop")]);
+  expect([clicked.node("source:kitchen/sound").rows, clicked.node("destination:kitchen/sound").rows].map(({ length }) => length)).toEqual([0, 1]);
+});
+
+test("a stream to something that is no audio object counts as linked, and is active while something is played", () => {
+  const recorded = (values = {}) => draw([siren(values)], [link("tape/l1", "audio/player/siren:outputs.audio", "tape/deck:inputs.audio")]).node("audio/player/siren");
+  expect(recorded()).toMatchObject({ notes: [], rows: [{ isActive: false }] });
+  expect(recorded({ isPlaying: true }).rows[0]!.isActive).toBe(true);
 });
 
 test("a line is active while something is played through it, and not because it is there", () => {

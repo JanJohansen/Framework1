@@ -60,7 +60,7 @@ flowchart LR
 
 ## Instances
 
-Each box is an **instance**, with its name and type. The example has two flows: a question to an agent, asked on the kitchen tablet, and an alarm that is played in all browsers.
+Each box is an **instance**, with its name and type. It shows more than the page does, where what is not an audio object is a line of text in a box. The example has two flows: a question to an agent, asked on the kitchen tablet, and an alarm that is played in all browsers.
 
 ```mermaid
 flowchart LR
@@ -120,7 +120,8 @@ Not in the diagrams: `speech.voice@1` and `speech.model@1`, which are referenced
 A tab "Overview" on the page Audio of the plugin `audio`, read-only. Speaker groups and audio files are on the same page. It draws the **instances** that exist, laid out as in the second diagram: browsers as sources at the left, the F1 server with a boundary for each plugin in the middle, and browsers as destinations at the right. The owner of each instance, which F1 knows, decides its boundary.
 
 - **Each box** has the name of the instance and its type. The tooltip has the ID.
-- **Links across all flows** are shown together, which no single flow does. What is linked to an audio object is drawn too, such as a button or a script, in the boundary of its plugin.
+- **Links across all flows** are shown together, which no single flow does.
+- **Only audio objects have boxes.** What is linked to one and is no audio object, such as a button, a script or an agent, is a line of text in its box: the port, the object and the flow, such as "Play: Notifications, in the flow Alarms". It is a link to the flow, or to the object in the Explorer when it is in no flow, and lights up when an event goes through. The owner found the overview cluttered by the others, 2027-01-01.
 - **Dotted lines** go from a group to its members, and between a router and the browser that talked last.
 - **Live state:** a link is highlighted while something is played or said through it, and errors are red with the message.
 - **Unlinked instances** say which port is not linked, the usual reason for silence.

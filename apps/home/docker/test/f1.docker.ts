@@ -322,6 +322,18 @@ test("the updater starts F1 with another version, and what F1 has saved is still
   }
   await expect(run(["docker", "image", "inspect", before])).rejects.toThrow("No such image");
 
+  // The log has the output of the old version, the updater and the new version.
+  const reader = await connectBrowser();
+  const lines: { source: string; text: string }[] = [];
+  (await reader.receiveStream("f1/app:outputs.log")).onPiece(({ data }) => lines.push(...JSON.parse(new TextDecoder().decode(data))));
+  const expected: [string, RegExp][] = [["f1/update", /^downloading$/], ["f1/update", /^Status: Downloaded newer image/], ["f1/app", /is stopping$/], ["f1/update", /^started$/], ["f1/app", /is running/]];
+  const missing = () => expected.filter(([source, text]) => !lines.some((line) => line.source === source && text.test(line.text))).map(String);
+  for (const until = Date.now() + 15_000; missing().length > 0 && Date.now() < until; await Bun.sleep(100));
+  reader.close();
+  expect(missing()).toEqual([]);
+  expect(lines.filter(({ text }) => text === "started").length).toBe(1);
+  expect(lines.filter(({ text }) => text.includes("Administrator code"))).toEqual([]);
+
   // Somebody who does it by hand gets the same, and F1 is not disturbed.
   const running = await compose("ps", "--quiet", "f1");
   await compose("up", "--detach");

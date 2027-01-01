@@ -1,4 +1,5 @@
-export { announceApp, type AppDescription } from "./app-object.ts";
+export { announceApp, type AppDescription, type Log, type LogLine } from "./app-object.ts";
+export { readLines } from "./lines.ts";
 export type { Backup } from "./backup-folder.ts";
 export { startBackups, type Backups, type BackupsOptions, type BackupTimes, type RestoreOutcome } from "./backups.ts";
 export { createAdministratorCode } from "./administrator-code.ts";

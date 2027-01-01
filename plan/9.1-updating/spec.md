@@ -30,5 +30,5 @@ Found while it was built:
 | [03 A new version at once](tickets/03-a-new-version-at-once.md) | Done |
 | [04 A mark that is seen](tickets/04-a-mark-that-is-seen.md) | Done |
 | [05 The version is shown](tickets/05-the-version-is-shown.md) | Done |
-| [06 The log of F1](tickets/06-the-log.md) | Not started |
-| [07 The updater in the log](tickets/07-the-updater-in-the-log.md) | Not started |
+| [06 The log of F1](tickets/06-the-log.md) | To be tried |
+| [07 The updater in the log](tickets/07-the-updater-in-the-log.md) | To be tried |

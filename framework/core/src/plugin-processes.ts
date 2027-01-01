@@ -1,6 +1,8 @@
 import { mkdirSync } from "node:fs";
 import { rm } from "node:fs/promises";
+import type { LogLine } from "./app-object.ts";
 import type { Hub } from "./hub.ts";
+import { readLines } from "./lines.ts";
 import type { Notifications } from "./notifications.ts";
 import type { InstalledPlugin } from "./plugin-source.ts";
 
@@ -47,9 +49,14 @@ export interface PluginProcessesOptions {
   filesFolder: string;
   times?: Partial<PluginTimes>;
   notifications?: Notifications;
+  /** Gets each line that a plugin writes, instead of the window of F1. */
+  writeLine?: WriteLine;
 }
 
-export async function createPluginProcesses({ hub, filesFolder, times, notifications }: PluginProcessesOptions): Promise<PluginProcesses> {
+/** Writes a line in the log of F1. */
+export type WriteLine = (line: Omit<LogLine, "ts">) => void;
+
+export async function createPluginProcesses({ hub, filesFolder, times, notifications, writeLine }: PluginProcessesOptions): Promise<PluginProcesses> {
   const source = await notifications?.ownSource("stopped-plugins", { name: "Stopped plugins", description: "Notifies administrators when a plugin has stopped and does not come back at once" });
   /** Why each plugin that administrators are notified about has stopped, by its name. */
   const stopped = new Map<string, { title: string; reason: string }>();
@@ -63,7 +70,7 @@ export async function createPluginProcesses({ hub, filesFolder, times, notificat
   const filesOf = (name: string) => `${filesFolder}/${name}`;
   return {
     add({ name, title, plugin, serverFile, uiProblem }) {
-      if (serverFile !== undefined) watched.set(name, watchPlugin(hub, { name, title, plugin, serverFile, uiProblem, filesFolder: filesOf(name) }, { ...usualTimes, ...times }, (reason) => tellStopped(name, title, reason)));
+      if (serverFile !== undefined) watched.set(name, watchPlugin(hub, { name, title, plugin, serverFile, uiProblem, filesFolder: filesOf(name) }, { ...usualTimes, ...times }, (reason) => tellStopped(name, title, reason), writeLine));
       // Nobody is told the secret, so the name stays reserved.
       else hub.admitPlugin(name, createSecret(), { plugin });
     },
@@ -91,7 +98,7 @@ interface WatchedPlugin {
 }
 
 /** The name of the plugin is reserved for it at once, so that no other client can ask for it. */
-function watchPlugin(hub: Hub, { name, title, plugin, serverFile, uiProblem, filesFolder }: StartedPlugin & { serverFile: string; filesFolder: string }, { connectWithin, steadyAfter, notifyAfter, stopWithin }: PluginTimes, notify: (reason: string | undefined) => void): WatchedPlugin {
+function watchPlugin(hub: Hub, { name, title, plugin, serverFile, uiProblem, filesFolder }: StartedPlugin & { serverFile: string; filesFolder: string }, { connectWithin, steadyAfter, notifyAfter, stopWithin }: PluginTimes, notify: (reason: string | undefined) => void, writeLine?: WriteLine): WatchedPlugin {
   const secret = createSecret();
   let running: Bun.Subprocess | undefined;
   /** Finished when `running` has ended and the object of the plugin has been told. */
@@ -137,16 +144,18 @@ function watchPlugin(hub: Hub, { name, title, plugin, serverFile, uiProblem, fil
     ending = Promise.withResolvers<void>();
     const { resolve } = ending;
     mkdirSync(filesFolder, { recursive: true });
-    running = Bun.spawn([process.execPath, serverFile], {
+    const started = Bun.spawn([process.execPath, serverFile], {
       // The SDK reads these, so that a plugin does not have to know where F1 is or what it is called.
       env: { ...process.env, F1_ADDRESS: hub.url, F1_NAME: name, F1_SECRET: secret, F1_FILES_FOLDER: filesFolder },
-      stdio: ["ignore", "inherit", "inherit"],
+      stdio: ["ignore", writeLine ? "pipe" : "inherit", writeLine ? "pipe" : "inherit"],
       windowsHide: true,
       onExit(_, exitCode, signal) {
         ended(stopReason ?? `The plugin has stopped (${signal ?? `exit code ${exitCode}`})`);
         resolve();
       },
     });
+    running = started;
+    if (writeLine) for (const [stream, isError] of [[started.stdout, false], [started.stderr, true]] as const) readLines(stream as ReadableStream<Uint8Array>, (text) => writeLine({ source: `plugin/${name}`, isError, text })).catch(console.error);
     waitForConnection();
   }
 

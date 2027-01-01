@@ -8,6 +8,8 @@ import { appArguments, loadApp } from "./app.ts";
 import { chosenBackupFolder, dataFolderOf } from "./data-folder.ts";
 import { restartCode } from "./keep-running.ts";
 import { runApp } from "./run-app.ts";
+import { findSupervisor } from "./supervisor.ts";
+import { followUpdaterLog, updaterFolder } from "./updater.ts";
 import { updatesFor, updatesInContainer } from "./updates.ts";
 
 /** Such as `f1.home.arpa, tablet.home.arpa`. */
@@ -15,16 +17,18 @@ const names = (process.env.F1_NAMES ?? "").split(",").map((name) => name.trim())
 const given = appArguments(process.argv.slice(2));
 const { isDevelopment, withTemplate, appFile } = given;
 const app = await loadApp(appFile);
+const supervisor = await findSupervisor();
 const usual = { names, proxy: process.env.F1_PROXY || undefined, isInContainer: process.env.F1_IN_CONTAINER === "1", port: Number(process.env.F1_PORT || app.port || 4100), dataFolder: dataFolderOf(app), backupFolder: chosenBackupFolder };
 const updates = await findUpdates();
-const server = await runApp({ ...usual, app, updates, withTemplate, isDevelopment, showAdministratorCode });
+if (usual.isInContainer && supervisor) followUpdaterLog(updaterFolder, `${usual.dataFolder}/log/updater.json`, supervisor.write);
+const server = await runApp({ ...usual, app, updates, withTemplate, isDevelopment, showAdministratorCode, supervisor });
 
 console.log(`${app.title} is running${isDevelopment ? " for development" : ""}${app.hasPage === false ? `, without a page, at ${server.address}` : `. Open ${server.address}`}`);
 if (app.hasPage !== false && server.networkAddresses.length > 0) console.log(`On other devices: ${server.networkAddresses.join(" or ")}`);
 
-/** The first browser has no other that can approve it. */
+/** The first browser has no other that can approve it. The code is not in the log, since whoever reads it there could become an administrator. */
 function showAdministratorCode(code: string): void {
-  console.log(`A browser waits for approval, and no other can approve it. Administrator code: ${code}\nEnter it on the page. It works once, and expires after 10 minutes. Load the page again to get a new one.`);
+  (supervisor?.show ?? console.log)(`A browser waits for approval, and no other can approve it. Administrator code: ${code}\nEnter it on the page. It works once, and expires after 10 minutes. Load the page again to get a new one.`);
 }
 
 /** Only when somebody is there who starts F1 again. It is called before the page is built, so that a commit meanwhile is seen as new. */
@@ -32,7 +36,7 @@ async function findUpdates(): Promise<UpdateSource | undefined> {
   if (isDevelopment) return undefined;
   // An image that somebody makes by hand does not know its commit.
   if (usual.isInContainer) return process.env.F1_VERSION && app.versions ? updatesInContainer(app.versions, process.env.F1_VERSION, process.env.F1_RELEASE || undefined) : undefined;
-  return process.send ? updatesFor(appFile, process.argv.slice(2), () => stop(restartCode)) : undefined;
+  return process.send ? updatesFor(appFile, process.argv.slice(2), () => stop(restartCode), supervisor?.write) : undefined;
 }
 
 let isStopping = false;

@@ -13,14 +13,11 @@ What is not decided yet, and what must be investigated first. A question is remo
 | Can two clients exchange stream data directly? | Nothing | Decide when the server becomes a bottleneck |
 | Which other [shared types](../docs/architecture.md#shared-types) should exist? | Nothing | Decide when there are concrete examples |
 
-### The log of F1
-
-The design is in [ticket 06](9.1-updating/tickets/06-the-log.md).
+### The first administrator
 
 | Question | Before | Suggested answer |
 | --- | --- | --- |
-| Who keeps secrets out of the log? | Building it | Whoever writes to stdout, as the owner suggests. F1 then follows the same rule: the administrator code goes to the window and the Docker log, and not to the log on `f1/app` |
-| Does the server run under the supervisor in Docker too? | Building it | Yes, so that the reason of a start that failed is in the log on the page |
+| The owner suggests, 2027-01-01, that the first browser is approved as an administrator without a code, when there is no administrator. Only on a new installation, or also later? | Changing it | Only while no administrator has ever been approved. When none is merely connected, any device on the network could otherwise become one. The code stays for somebody who has lost the only browser that is an administrator |
 
 ## To investigate
 

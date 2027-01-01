@@ -2,10 +2,11 @@
 /** What is new in F1, for an administrator, with `showsVersion` also which version runs and the button that restarts F1 with it. The open page has the version that runs, since it loads itself again when there is another, or says that it has to be. */
 import { computed, ref } from "vue";
 import { appFrom, type LiveObject, type Subscription } from "@f1/sdk";
-import { useF1 } from "@f1/sdk/vue";
+import { useF1, useViewPath } from "@f1/sdk/vue";
 
 defineProps<{ canChange: boolean; showsVersion?: boolean }>();
 const f1 = useF1();
+const changePath = useViewPath();
 const app = appFrom(f1);
 const update = f1.subscribe("f1/update") as Subscription<LiveObject | undefined>;
 const valueOf = (name: string) => update.data?.outputs?.[name]?.value;
@@ -47,6 +48,7 @@ async function restart() {
         <p v-else>Flows and plugins stop for a few seconds. Open pages load themselves again.</p>
         <button type="button" class="primary" :disabled="!canChange || obstacle !== undefined" @click="restart">Restart with the new version</button>
       </template>
+      <p class="log"><button type="button" class="quiet" @click="changePath('log')">Show the log</button></p>
     </div>
   </section>
   <section v-if="showsVersion" class="card" aria-label="Version">
@@ -89,6 +91,10 @@ ul {
 p {
   color: var(--f1-quiet);
   margin: 0 0 calc(var(--f1-step) * 3);
+}
+
+.log {
+  margin-top: calc(var(--f1-step) * 2);
 }
 
 .inside > :last-child {

@@ -7,3 +7,4 @@ export { pluginsInFolders } from "./plugin-folders.ts";
 export { usualThemes, type Theme } from "@f1/main-frame/themes";
 export { runApp, type RunOptions } from "./run-app.ts";
 export { startServer, type Server, type ServerOptions } from "./server.ts";
+export type { Supervisor } from "./supervisor.ts";

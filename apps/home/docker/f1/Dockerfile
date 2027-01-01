@@ -25,4 +25,5 @@ ARG F1_RELEASE=""
 ENV NODE_ENV=production F1_DATA_FOLDER=/data F1_IN_CONTAINER=1 F1_VERSION=$F1_VERSION F1_RELEASE=$F1_RELEASE
 USER bun
 EXPOSE 4100 4101
-CMD ["bun", "framework/server/src/main.ts", "apps/home/src/app.ts"]
+# Through the supervisor, which keeps the log, also when F1 fails.
+CMD ["bun", "framework/server/src/start.ts", "apps/home/src/app.ts"]

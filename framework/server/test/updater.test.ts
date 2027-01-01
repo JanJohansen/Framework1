@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rename, rm, utimes } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { updaterIn } from "../src/updater.ts";
+import { followUpdaterLog, updaterIn } from "../src/updater.ts";
 
 /** Those that the updater in apps/home/docker/f1/docker-compose.yml shares with F1. The updater itself is tried in apps/home/docker/test. */
 let folder: string;
@@ -99,4 +99,26 @@ test("F1 says so when the updater is finished and F1 still runs", async () => {
   const asking = updaterIn(folder, times).start(commit).catch(({ message }) => message);
   await answer(await nextRequest(), "started");
   expect(await asking).toContain("did not restart");
+});
+
+test("each line that the updater writes is put in the log once, also when F1 is restarted meanwhile", async () => {
+  const written: string[] = [];
+  const write = ({ source, text }: { source: string; text: string }) => void written.push(`${source} ${text}`);
+  const writeLog = (...lines: string[]) => Bun.write(`${folder}/answered/log`, lines.join("\n"));
+  const position = `${folder}/saved/updater.json`;
+  const savedLines = async () => ((await Bun.file(position).json().catch(() => undefined)) as { lines: number } | undefined)?.lines;
+  const until = async (isTrue: () => unknown) => {
+    while (!(await isTrue())) await Bun.sleep(2);
+  };
+  const stop = followUpdaterLog(folder, position, write, 2);
+  await writeLog(`${commit} 1`, "downloading", "half a li");
+  await until(async () => (await savedLines()) === 1);
+  stop();
+  await writeLog(`${commit} 1`, "downloading", "half a line", "started", "");
+  const stopAgain = followUpdaterLog(folder, position, write, 2);
+  await until(async () => (await savedLines()) === 3);
+  await writeLog(`${commit} 2`, "downloading", "");
+  await until(async () => (await savedLines()) === 1);
+  stopAgain();
+  expect(written).toEqual(["downloading", "half a line", "started", "downloading"].map((text) => `f1/update ${text}`));
 });

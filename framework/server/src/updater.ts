@@ -1,4 +1,9 @@
-import { readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { dirname } from "node:path";
+import type { Supervisor } from "./supervisor.ts";
+
+/** Where the folders that F1 shares with the updater are in the container. */
+export const updaterFolder = "/updater";
 
 /** In milliseconds. Tests use shorter ones. */
 export interface UpdaterTimes {
@@ -18,6 +23,7 @@ const usualTimes: UpdaterTimes = { lookEvery: 500, answersWithin: 30_000, aliveF
  *
  * - `asked/version` has the commit that F1 wants, a space, and something that tells this request from others.
  * - `answered/state` has that line again, then `downloading`, `starting`, `started` or `failed`, and then why it failed.
+ * - `answered/log` has that line too, and then the output of the updater and of Docker. An updater from an older Compose file does not write it.
  * - `answered/alive` is written again and again.
  */
 export interface Updater {
@@ -67,5 +73,45 @@ export function updaterIn(folder: string, times: Partial<UpdaterTimes> = {}): Up
         throw error;
       }
     },
+  };
+}
+
+/**
+ * Writes the output of the updater in the log of F1, until the returned function is called. The F1 that asked for a version is stopped before the updater
+ * is finished, so the file `position` says how many lines have been read, and the new version continues from there.
+ */
+export function followUpdaterLog(folder: string, position: string, write: Supervisor["write"], lookEvery = 1000): () => void {
+  const file = `${folder}/answered/log`;
+  let hasStopped = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  /** What the file looked like when it was last read. */
+  let seen: string | undefined;
+  let done: { request: string; lines: number } | undefined;
+
+  async function look() {
+    const found = await stat(file).catch(() => undefined);
+    const now = found && `${found.mtimeMs} ${found.size}`;
+    if (now === undefined || now === seen) return;
+    done ??= ((await Bun.file(position).json().catch(() => undefined)) as typeof done) ?? { request: "", lines: 0 };
+    const [request, ...lines] = (await readFile(file, "utf8")).split("\n");
+    // The last one is empty, or is only half written.
+    lines.pop();
+    if (hasStopped) return;
+    seen = now;
+    const from = done.request === request ? done.lines : 0;
+    if (!request || lines.length <= from) return;
+    for (const text of lines.slice(from)) write({ source: "f1/update", isError: false, text });
+    done = { request, lines: lines.length };
+    await mkdir(dirname(position), { recursive: true });
+    await writeFile(position, JSON.stringify(done));
+  }
+  async function lookAgain() {
+    await look().catch((error) => console.error("The output of the updater could not be read", error));
+    if (!hasStopped) timer = setTimeout(lookAgain, lookEvery);
+  }
+  void lookAgain();
+  return () => {
+    hasStopped = true;
+    clearTimeout(timer);
   };
 }

@@ -15,6 +15,7 @@ import {
   protocolVersions,
   queryId,
   readPath,
+  writePiece,
   type ClientMessage,
   type CloseReason,
   type ErrorData,
@@ -107,6 +108,8 @@ export interface Hub {
   get(address: string): Promise<unknown>;
   /** Answers the calls on an object that F1 itself owns, or on all whose IDs begin with a prefix, such as `plugin`. */
   answerCalls(idOrPrefix: string, calls: OwnCalls): void;
+  /** Sends a stream from an output of an object that F1 itself owns, such as `f1/app:outputs.log`. `open` is called for each receiver, and can send at once. No link can carry it. */
+  answerStreams(address: string, open: (stream: OwnStream) => void): void;
   /** Does something when it is its turn among the messages, so that nothing comes in between. Finished when it is done, and never if the hub is stopped before. */
   inTurn(step: (write: WriteNow) => Promise<void>): Promise<void>;
   /** Calls `listener` each time an administrator has changed the configuration of an object, before the next message is handled. */
@@ -126,6 +129,16 @@ export interface Hub {
   subscriptions(address: string): SubscriptionCount;
   stop(): Promise<void>;
 }
+
+/** What F1 itself sends to one receiver. */
+export interface OwnStream {
+  send(data: Uint8Array): void;
+  /** Called when the receiver has gone. */
+  onClosed(listener: () => void): void;
+}
+
+/** F1 itself, where a stream needs to know whose it is. */
+const itself = { isFramework: true } as const;
 
 /** What the hub needs to know about a plugin, and what it tells whoever has started it. */
 export interface PluginContact {
@@ -218,13 +231,26 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
     unsubscribe: (owner, address) => send(owner, { op: "unsubscribe", address }),
   });
 
-  const streams = createStreams<Socket>({
-    askOwner(owner, address, format, stream, answer) {
+  const streams = createStreams<Socket | typeof itself>({
+    askOwner(asked, address, format, stream, answer) {
+      if (asked === itself) {
+        answer();
+        // The stream is known when this is finished.
+        return queueMicrotask(() => sendOwn(stream.slice(streamPath.length), ownStreams.get(address)!));
+      }
+      const owner = asked as Socket;
       const request = nextRequest();
       pendingCalls.add(request, { owner, caller: undefined, address, answer: (reply) => answer("error" in reply ? reply.error : undefined) });
       send(owner, { op: "open", request, address, format, stream });
     },
   });
+
+  /** Lets an output of F1 itself send to a receiver, as a client does from its own connection. */
+  function sendOwn(key: string, open: (stream: OwnStream) => void) {
+    const closed: (() => void)[] = [];
+    const isThere = streams.opened(key, { send: () => 0, close: () => closed.forEach((listener) => listener()) });
+    if (isThere) open({ send: (data) => streams.received(key, writePiece({ data, ts: Date.now(), canStart: true, isStartData: false, isEnd: false })), onClosed: (listener) => void closed.push(listener) });
+  }
 
   const clients = createClients<Socket>({
     coreDb,
@@ -260,6 +286,8 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
     fetchAfter: historyAfter,
   });
 
+  /** By the address of the output. */
+  const ownStreams = new Map<string, (stream: OwnStream) => void>();
   const ownCalls = new Map([
     ["client", clients.calls],
     [historyId, historyObject.calls],
@@ -557,11 +585,14 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
     const [part, name] = path as ["inputs" | "outputs", string];
     const port = (await coreDb.describedPorts(id))[part][name];
     if (port?.portType !== "stream") throw new F1Error("not-found", `"${address}" is not a stream`);
-    const owner = ownerRequests.ownerOf(id);
+    const isOwn = ownStreams.has(address);
+    const owner = isOwn ? itself : ownerRequests.ownerOf(id);
     if (!owner) throw new F1Error("offline", `"${ownerOf(id)}" is not connected`);
     const offered = formatsOf(port.valueType);
     // Whoever receives can leave out what makes no difference, and that is the object when somebody sends to it.
-    const format = part === "outputs" ? chooseFormat(formats, offered) : chooseFormat(offered, formats);
+    const chosen = part === "outputs" ? chooseFormat(formats, offered) : chooseFormat(offered, formats);
+    // Each receiver gets a stream of its own from F1, which begins with what there was before, and nothing is left out of it.
+    const format = isOwn && chosen ? { ...chosen, complete: true, receiver: crypto.randomUUID() } : chosen;
     if (!format) throw new F1Error("no-format", `"${address}" has none of the formats. It has ${JSON.stringify(offered)}`);
     requestLog.note(client, address);
     const opening = part === "outputs" ? streams.receive(socket, owner, address, format) : streams.send(socket, owner, address, format, port as InputDefinition);
@@ -825,6 +856,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
     patch: (id, data) => write("patch", id, data),
     get: (address) => coreDb.get(address),
     answerCalls: (idOrPrefix, calls) => void ownCalls.set(idOrPrefix, calls),
+    answerStreams: (address, open) => void ownStreams.set(address, open),
     inTurn(step) {
       const { promise, resolve, reject } = Promise.withResolvers<void>();
       inOrder(() => step(writeNow).then(resolve, reject));

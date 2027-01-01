@@ -56,6 +56,28 @@ F1 owns `f1/update`, with the type `update@1`. It is not there during developmen
 | Outputs | `version`, the commit that runs. `release`, what people call it. `news`, the first lines of the new commits. `hasUnfinished`. `isUpdating`, while the new version is prepared. `error` |
 | Call, for administrators | `update` |
 
+## The log
+
+Admin shows what F1, its plugins and an update write to stdout and stderr, in the tab Log. Agreed with the owner 2027-01-01.
+
+```
+bun start / container
+  supervisor (start.ts) ── data/log/f1.jsonl
+    │  ▲ stdout and stderr of the server
+    ▼  │
+  F1 server (main.ts) ── f1/app:outputs.log ──► browsers and other clients
+    ▲ stdout and stderr
+  plugin processes, bun install, the updater
+```
+
+- **There is one log,** the stream output `log` of `f1/app`. It is a `bytes@1`, and each piece is a list of lines in JSON: `ts`, `source`, `isError` and `text`. The first piece has the latest 2000 lines, and then each new line comes. Nothing is left out for a slow receiver.
+- **`source` is the ID of an object:** `f1/app`, `f1/update`, or a plugin such as `plugin/flow`.
+- **The supervisor keeps it,** since it is still there when the server fails. The lines of a start that failed and of an update are therefore there afterwards. The file is in `log` in the data folder, and has at most 4000 lines.
+- **Everything is still written in the window of F1,** and in the log of Docker.
+- **Every approved client can read it,** as the owner decided, until there is a generic access control. Whoever writes to stdout keeps secrets out of it. F1 hides nothing afterwards.
+- **The administrator code is not in it,** since whoever reads it could become an administrator. It is only in the window of F1 and in the log of Docker.
+- **There is no log during development,** or with a supervisor from before 2027-01-01. An update replaces the server and not the supervisor, so `bun start` is then stopped and started once.
+
 ## Not included
 
 - Fetching new versions from GitHub to the folder

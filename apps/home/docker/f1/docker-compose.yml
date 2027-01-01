@@ -88,9 +88,18 @@ configs:
       answer() {
         printf '%s\n' "$$request" "$$@" > new && mv new state
         echo "$$commit: $$*"
+        echo "$$*" >> log
+      }
+      # Runs a command of Docker. F1 shows its output in the log, and what it writes as an error is also in "problem".
+      carry_out() {
+        problem=$$({ "$$@" >> log; } 2>&1)
+        result=$$?
+        [ -z "$$problem" ] || echo "$$problem" >> log
+        return $$result
       }
 
       start_version() {
+        echo "$$request" > log
         answer downloading
         # F1 can ask for nothing but an image of itself, by the ID of its commit.
         echo "$$commit" | grep -Eqx '[0-9a-f]{40}' || { answer failed "This is not the ID of a commit"; return; }
@@ -101,12 +110,12 @@ configs:
           *) answer failed "The Compose file asks for $$image. Write \"latest\" there to get new versions from the page"; return ;;
         esac
         wanted="$${image%:latest}:$$commit"
-        problem=$$(docker pull --quiet "$$wanted" 2>&1) || { answer failed "$$problem"; return; }
+        carry_out docker pull "$$wanted" || { answer failed "$$problem"; return; }
 
         answer starting
         # As when somebody runs "docker compose up -d", but with the image that is here now.
-        problem=$$(docker tag "$$wanted" "$$image" 2>&1) || { answer failed "$$problem"; return; }
-        problem=$$(docker compose --project-directory "$$folder" up --detach --no-deps --pull never f1 2>&1) || { answer failed "$$problem"; return; }
+        carry_out docker tag "$$wanted" "$$image" || { answer failed "$$problem"; return; }
+        carry_out docker compose --progress plain --project-directory "$$folder" up --detach --no-deps --pull never f1 || { answer failed "$$problem"; return; }
         answer started
         # The image from before stays on GitHub, but not here, so that the disk does not fill up.
         docker rmi "$$wanted"

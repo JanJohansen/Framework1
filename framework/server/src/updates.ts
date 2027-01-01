@@ -1,7 +1,8 @@
 import { dirname } from "node:path";
-import type { UpdateSource } from "@f1/core";
+import { readLines, type UpdateSource } from "@f1/core";
 import { publishedVersions, type PublishedAt } from "./published-versions.ts";
-import { updaterIn } from "./updater.ts";
+import type { Supervisor } from "./supervisor.ts";
+import { updaterFolder, updaterIn } from "./updater.ts";
 import { versionsIn } from "./versions.ts";
 
 /** How much of what went wrong is shown on the page. The rest is in the window of F1. */
@@ -9,9 +10,9 @@ const longestProblem = 1000;
 
 /**
  * What F1 needs in order to be restarted with a new version from the folder that has `appFile`. `programArguments` are those that F1 was started with.
- * `undefined` where there are no versions, such as in a copy without its history.
+ * `write` gets what is written while a version is prepared, for the log. `undefined` where there are no versions, such as in a copy without its history.
  */
-export async function updatesFor(appFile: string, programArguments: readonly string[], restart: () => void): Promise<UpdateSource | undefined> {
+export async function updatesFor(appFile: string, programArguments: readonly string[], restart: () => void, write?: Supervisor["write"]): Promise<UpdateSource | undefined> {
   const folder = dirname(appFile);
   const versions = versionsIn(folder);
   let running: string;
@@ -27,14 +28,14 @@ export async function updatesFor(appFile: string, programArguments: readonly str
     release: await versions.release().catch(() => undefined),
     versions,
     async prepare() {
-      await installPackages(folder);
+      await installPackages(folder, write);
       let problem: string | undefined;
       const preparing = Bun.spawn([process.execPath, `${import.meta.dir}/prepare.ts`, ...programArguments], {
-        stdio: ["ignore", "inherit", "inherit"],
+        stdio: ["ignore", write ? "pipe" : "inherit", write ? "pipe" : "inherit"],
         ipc: (message) => void (problem = String(message)),
         windowsHide: true,
       });
-      const exitCode = await preparing.exited;
+      const [exitCode] = await Promise.all([preparing.exited, ...(write ? [[preparing.stdout, false] as const, [preparing.stderr, true] as const].map(([stream, isError]) => readLines(stream as ReadableStream<Uint8Array>, (text) => write({ source: "f1/update", isError, text }))) : [])]);
       if (exitCode !== 0) throw new Error(problem === undefined ? `The window of the server says why (exit code ${exitCode})` : Bun.stripANSI(problem).slice(0, longestProblem));
     },
     restart,
@@ -45,17 +46,22 @@ export async function updatesFor(appFile: string, programArguments: readonly str
  * Lets the packages of a new version find each other, which they cannot when it has a new one, or one that has moved. It also fetches the packages of others that
  * it needs. It takes no time when there is nothing new. The F1 that runs has its own code in memory already.
  */
-export async function installPackages(folder: string): Promise<void> {
-  const installing = Bun.spawn([process.execPath, "install", "--frozen-lockfile"], { cwd: folder, stdin: "ignore", stdout: "ignore", stderr: "pipe", windowsHide: true });
-  const [problem, exitCode] = await Promise.all([installing.stderr.text(), installing.exited]);
-  if (exitCode !== 0) throw new Error(`The packages could not be installed. ${Bun.stripANSI(problem).trim().slice(-longestProblem)}`);
+export async function installPackages(folder: string, write: Supervisor["write"] = () => {}): Promise<void> {
+  const installing = Bun.spawn([process.execPath, "install", "--frozen-lockfile"], { cwd: folder, stdin: "ignore", stdout: "pipe", stderr: "pipe", windowsHide: true });
+  const problems: string[] = [];
+  const line = (isError: boolean) => (text: string) => {
+    if (isError) problems.push(text);
+    write({ source: "f1/update", isError, text });
+  };
+  const [exitCode] = await Promise.all([installing.exited, readLines(installing.stdout, line(false)), readLines(installing.stderr, line(true))]);
+  if (exitCode !== 0) throw new Error(`The packages could not be installed. ${Bun.stripANSI(problems.join("\n")).trim().slice(-longestProblem)}`);
 }
 
 /**
  * The same for an app in a container, whose images are at `publishedAt`, and which was made from the commit `running`, which people call `release`. A new version is another image there, and the updater starts F1 with it.
  * `folder` is what F1 shares with the updater.
  */
-export function updatesInContainer(publishedAt: PublishedAt, running: string, release?: string, folder = "/updater"): UpdateSource {
+export function updatesInContainer(publishedAt: PublishedAt, running: string, release?: string, folder = updaterFolder): UpdateSource {
   const published = publishedVersions({ ...publishedAt, running });
   const updater = updaterIn(folder);
   return {

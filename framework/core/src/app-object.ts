@@ -1,5 +1,23 @@
 import type { Hub } from "./hub.ts";
 
+/** One line that the server, a plugin server or an update has written. */
+export interface LogLine {
+  /** Milliseconds since 1970 in UTC, when it was written. */
+  readonly ts: number;
+  /** The ID of the object that it comes from: `f1/app`, `f1/update` or a plugin, such as `plugin/audio`. */
+  readonly source: string;
+  /** Whether it was written to stderr. */
+  readonly isError: boolean;
+  readonly text: string;
+}
+
+/** What has been written lately, and what is written from now on. The supervisor keeps it, and the server gets it from there. */
+export interface Log {
+  latest(): readonly LogLine[];
+  /** Returns what ends it. */
+  onLines(listener: (lines: readonly LogLine[]) => void): () => void;
+}
+
 const appId = "f1/app";
 
 /** What an app says about itself to everybody. */
@@ -25,14 +43,22 @@ const appType = {
       title: { portType: "state", valueType: "string@1", description: "What people call the app" },
       shortTitle: { portType: "state", valueType: "string@1", description: "The same where there is little room" },
       icon: { portType: "state", valueType: "string@1", description: "Where the page gets the icon of the app. Missing when it has none" },
+      log: { portType: "stream", valueType: "bytes@1", description: "What F1, its plugins and an update write to stdout and stderr. Each piece is a list of lines in JSON, with `ts`, `source`, `isError` and `text`. The first has the latest lines. Missing when F1 was not started with `bun start` or in a container" },
       groupBy: { portType: "state", valueType: "string@1", description: "The tag that says best where an object belongs. Lists are grouped by it at first. Missing when no tag does" },
     },
   },
 };
 
-/** Makes the object `f1/app`, so that the page and the plugins fit any app without being built for it. */
-export async function announceApp(hub: Hub, { name, title, shortTitle, icon, groupBy }: AppDescription): Promise<void> {
+/** With `log`, the object has an output that sends it. Without it, nobody keeps the log. Makes the object `f1/app`, so that the page and the plugins fit any app without being built for it. */
+export async function announceApp(hub: Hub, { name, title, shortTitle, icon, groupBy }: AppDescription, log?: Log): Promise<void> {
   const known = Object.entries({ name, title, shortTitle, icon, groupBy }).filter(([, value]) => value !== undefined);
   await hub.announce("type/app@1", appType);
-  await hub.announce(appId, { type: ["app@1"], name: title, outputs: Object.fromEntries(known.map(([key, value]) => [key, { value }])) });
+  if (log) {
+    hub.answerStreams(`${appId}:outputs.log`, (stream) => {
+      const send = (lines: readonly LogLine[]) => stream.send(new TextEncoder().encode(JSON.stringify(lines)));
+      send(log.latest());
+      stream.onClosed(log.onLines(send));
+    });
+  }
+  await hub.announce(appId, { type: ["app@1"], name: title, outputs: { ...Object.fromEntries(known.map(([key, value]) => [key, { value }])), ...(log && { log: {} }) } });
 }

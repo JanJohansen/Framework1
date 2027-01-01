@@ -6,6 +6,7 @@ import { appFilesOf, describeApp, type AppOnPage } from "./app-files.ts";
 import type { App } from "./app.ts";
 import { openCoreDb, savedFile } from "./data-folder.ts";
 import { servePageFiles } from "./page-files.ts";
+import type { Supervisor } from "./supervisor.ts";
 
 export interface ServerOptions {
   /** What the app says about itself. A test that is not about it leaves it out. */
@@ -34,6 +35,8 @@ export interface ServerOptions {
   updates?: UpdateSource;
   /** Shows a new administrator code to whoever has the computer, when a browser waits and no other can let it in. Without it, no code is made. */
   showAdministratorCode?(code: string): void;
+  /** Keeps the log of F1. Without it, nobody can read the log on the page. */
+  supervisor?: Pick<Supervisor, "log" | "write">;
   /** Shorter times than in daily use, so that a test does not have to wait for the real ones. */
   times?: Partial<HubTimes & PluginTimes & BackupTimes & UpdateTimes>;
 }
@@ -96,7 +99,7 @@ export async function startServer(options: ServerOptions): Promise<Server> {
 }
 
 /** What is stopped and started again when a backup is put back. */
-async function startParts({ app = unnamedApp, names, proxy, plugins: given, dataFolder, backupFolder, pageFolder, uiFolder, updates, times, renamedPlugins, showAdministratorCode }: ServerOptions, port: number, restartWith: BackupsOptions["restartWith"], outcome?: RestoreOutcome) {
+async function startParts({ app = unnamedApp, names, proxy, plugins: given, dataFolder, backupFolder, pageFolder, uiFolder, updates, times, renamedPlugins, showAdministratorCode, supervisor }: ServerOptions, port: number, restartWith: BackupsOptions["restartWith"], outcome?: RestoreOutcome) {
   const pluginFiles = resolve(dataFolder, "plugin-files");
   // Before anything uses them. F1 starts anyway when it fails, and tries again the next time.
   await restorePluginFiles(savedFile(dataFolder, "framework1"), pluginFiles).catch(console.error);
@@ -120,9 +123,9 @@ async function startParts({ app = unnamedApp, names, proxy, plugins: given, data
   let backups: Backups | undefined;
   const respond: HubOptions["respond"] = (request, keepOpen) => backups?.respond(request, keepOpen) ?? (hasPage ? pageFiles.respond(request) : undefined);
   const hub = startHub({ coreDb, isOpenToNetwork: true, names, proxy, port, respond, showAdministratorCode, times });
-  await announceApp(hub, describeApp(app));
+  await announceApp(hub, describeApp(app), supervisor?.log);
   const notifications = await startNotifications({ hub, coreDb });
-  const plugins = await prepared.start({ hub, filesFolder: pluginFiles, times, notifications });
+  const plugins = await prepared.start({ hub, filesFolder: pluginFiles, times, notifications, writeLine: supervisor?.write });
   backups = await startBackups({ hub, coreDb, folder: resolve(backupFolder ?? `${dataFolder}/backups`), pluginFiles, temporaryFolder: `${dataFolder}/temporary`, restartWith, outcome, notifications, times });
   const updating = updates && (await startUpdates({ ...updates, title: app.title, hub, notifications, times }));
   return {

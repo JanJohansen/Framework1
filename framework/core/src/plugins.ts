@@ -4,7 +4,7 @@ import { announceFoundPlugins, differenceBetween, type FoundPlugin } from "./fou
 import type { Hub } from "./hub.ts";
 import type { Notifications } from "./notifications.ts";
 import { announcePluginObjects } from "./plugin-objects.ts";
-import { createPluginProcesses, type PluginTimes } from "./plugin-processes.ts";
+import { createPluginProcesses, type PluginTimes, type WriteLine } from "./plugin-processes.ts";
 import { problemWithPluginName, type InstalledPlugin, type PluginSource } from "./plugin-source.ts";
 
 export interface PluginsOptions {
@@ -13,6 +13,8 @@ export interface PluginsOptions {
   filesFolder: string;
   times?: Partial<PluginTimes>;
   notifications?: Notifications;
+  /** Gets each line that a plugin writes, instead of the window of F1. */
+  writeLine?: WriteLine;
 }
 
 /** The plugins before the hub runs. */
@@ -100,13 +102,13 @@ export async function preparePlugins(coreDb: CoreDb, source: PluginSource): Prom
   const prepared = new Map(await Promise.all(usedNames().map(async (name) => [name, await lookAt(name)] as const)));
 
   return {
-    async start({ hub, filesFolder, times, notifications }) {
+    async start({ hub, filesFolder, times, notifications, writeLine }) {
       /** Those that were removed with all that they have saved. */
       const toForget = new Set<string>();
       let hasStopped = false;
       /** One review after the other. The calls do not wait for them, since F1 answers nobody else during a call, and compiling a UI can take seconds. */
       let work: Promise<void> = Promise.resolve();
-      const processes = await createPluginProcesses({ hub, filesFolder, times, notifications });
+      const processes = await createPluginProcesses({ hub, filesFolder, times, notifications, writeLine });
       const objects = await announcePluginObjects(hub, usedNames(), {
         onDisabled(name, isDisabled) {
           if (isDisabled) void processes.stop(name);

@@ -93,7 +93,8 @@ Everything comes along: flows, dashboards, history, tags, agents, and the settin
 
 | What | Do |
 | --- | --- |
-| Anything | `docker compose logs` in the folder says what has happened |
+| Anything | The tab Log in Admin, or `docker compose logs` in the folder, which also has the administrator code |
+| The tab Log has no lines from Docker during an update | The Compose file is from before 2027-01-01. [Fetch the new one](#a-new-version) once |
 | `network proxy declared as external, but could not be found` | Start F1 before Caddy |
 | The page never says that there is a new version | Look at `Update` in the Explorer, which says why, and at `docker compose logs updater`. The updater needs that F1 was started with `docker compose up -d` in the folder with the Compose file |
 | An agent says that F1 requires authentication, or that it failed to fetch authorization server metadata | F1 does not know its key, or gets none. F1 has no sign-in for agents, so "Authorize" cannot work. Add the agent again under MCP in Admin, and write the new key in its settings. The old one is removed among the clients in Admin |

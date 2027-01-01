@@ -57,6 +57,8 @@ The page looks as [today](updating.md): the notification, what is new, and "Rest
 - **They talk through files in two folders,** and each can only write in its own. The updater has no network at all.
 - **What is new also has the commits that only change documents,** when there is a new image too. None of them gives a new version on its own.
 - **When the Compose file asks for a certain version,** the button does not replace it, and the page says so.
+- **The output of the updater is in [the log of F1](updating.md#the-log).** The updater writes it in the file `log`, which F1 reads. The new version continues where the one before was stopped. With an older Compose file, these lines are missing and the rest works.
+- **The container runs the supervisor,** as `bun start` does, which keeps the log and passes on that F1 is to stop.
 - **If the updater does not run,** F1 works as before, and `f1/update` says in `error` that it cannot see whether there is a new version.
 
 ## HTTPS

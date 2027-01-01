@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { createAdministratorCode, type UpdateSource } from "@f1/core";
 import { connect, type Client } from "@f1/sdk";
-import { finishFiles, openCoreDb, runApp, startForDevelopment, startServer, type App, type ChosenPlugin, type Server } from "@f1/server";
+import { finishFiles, openCoreDb, runApp, startForDevelopment, startServer, type App, type ChosenPlugin, type Server, type Supervisor } from "@f1/server";
 import { startBrowser, type Browser, type Page } from "./browser.ts";
 
 /** Where each part keeps everything. The command that starts them all gives each a folder, and removes it. */
@@ -43,9 +43,11 @@ export interface TestAppOptions {
   prepare?: (dataFolder: string) => Promise<void>;
   /** Asked each time F1 starts. Without it, F1 tells nobody about new versions. */
   updates?: () => UpdateSource;
+  /** Keeps the log, as the supervisor does in daily use. Without it, F1 has no log. */
+  supervisor?: Pick<Supervisor, "log" | "write">;
 }
 
-export async function startTestApp({ app, plugins, hasOwnUiFolder = false, isDevelopment = false, prepare, updates }: TestAppOptions): Promise<TestApp> {
+export async function startTestApp({ app, plugins, hasOwnUiFolder = false, isDevelopment = false, prepare, updates, supervisor }: TestAppOptions): Promise<TestApp> {
   const folder = givenFolder ?? (await mkdtemp(`${tmpdir()}/f1-browser-test-`));
   const dataFolder = `${folder}/data`;
   await mkdir(dataFolder, { recursive: true });
@@ -54,7 +56,7 @@ export async function startTestApp({ app, plugins, hasOwnUiFolder = false, isDev
   const preparedFolder = `${import.meta.dir}/../../main-frame/node_modules/.vite-browser-test-${app.name}`;
   const uiFolder = hasOwnUiFolder ? `${folder}/plugins` : undefined;
   async function start(port: number) {
-    const usual = { port, dataFolder, updates: updates?.(), times: { lookEvery: 100, connectWithin: 600_000 } };
+    const usual = { port, dataFolder, updates: updates?.(), supervisor, times: { lookEvery: 100, connectWithin: 600_000 } };
     if (plugins === undefined) return runApp({ ...usual, app, isDevelopment, preparedFolder, pagePort: 0 });
     if (isDevelopment) return startForDevelopment({ app, port, dataFolder, plugins, preparedFolder, pagePort: 0 });
     return startServer({ ...usual, ...(await finishFiles(app, plugins, uiFolder)) });

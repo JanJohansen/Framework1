@@ -8,6 +8,11 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 **Step 17** is implemented in this order, as the owner agreed 2026-12-31. [17.3 Roles](17.3-roles/spec.md) is next, and then [17.4 agents in flows](17.4-agents-in-flows/spec.md).
 
+**[The log of F1](9.1-updating/tickets/06-the-log.md)** is built 2027-01-01, also [for Docker](9.1-updating/tickets/07-the-updater-in-the-log.md), and is to be tried in the tab Log of Admin. Two things are done by hand, once:
+
+- **On the PC:** after the update, stop `bun start` and start it again, for each app. An update does not replace the supervisor.
+- **On the server:** put the new `docker-compose.yml` in the folder of F1 and run `docker compose up -d`, as [the guide](../docs/docker-guide.md) says. The image has the supervisor already, so without this only the lines of the updater are missing.
+
 **To be tried first:** [17.1 Audio](17.1-audio/spec.md) and [17.2 the audio overview](17.2-audio-overview/spec.md), built 2026-12-31. Update and restart both Home 1 and Agents 1, since what they have saved is migrated when they start. Make a backup first.
 
 - **What worked before still works:** flows with a microphone or text to speech, dashboards with them, and Read aloud at an agent. The links to a browser now go to `announcement`.

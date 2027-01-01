@@ -7,6 +7,7 @@ import AdminPart from "./AdminPart.vue";
 import AvailablePlugins from "./AvailablePlugins.vue";
 import BackupPart from "./BackupPart.vue";
 import ClientRow from "./ClientRow.vue";
+import LogPart from "./LogPart.vue";
 import { groupUnused, isLastAdministrator } from "./clients.ts";
 import PluginRow from "./PluginRow.vue";
 import RemoveClients from "./RemoveClients.vue";
@@ -28,6 +29,7 @@ const tabs = computed(() => [
   { value: "", name: "Clients and plugins" },
   { value: "backup", name: "Backup" },
   { value: "version", name: "Version", ...(hasNewVersion.value && { sign: "warning" as const }) },
+  { value: "log", name: "Log" },
 ]);
 const open = computed(() => tabs.value.find(({ value }) => value === path)?.value ?? "");
 </script>
@@ -39,8 +41,9 @@ const open = computed(() => tabs.value.find(({ value }) => value === path)?.valu
     </template>
     <p v-if="!isLoaded">Loading …</p>
     <template v-else>
-      <p v-if="!isAdministrator" class="notice">This browser is not an administrator, so nothing can be changed here. An administrator can make it one, in the list of clients.</p>
+      <p v-if="!isAdministrator && open !== 'log'" class="notice">This browser is not an administrator, so nothing can be changed here. An administrator can make it one, in the list of clients.</p>
       <RunningVersion v-if="open === 'version'" shows-version :can-change="canChange" />
+      <LogPart v-else-if="open === 'log'" :plugins="plugins" />
       <BackupPart v-else-if="open === 'backup'" class="backup" :can-change="canChange" />
       <template v-else>
         <!-- First, since it is why an administrator was led here. -->

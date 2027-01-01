@@ -63,5 +63,5 @@ Groups by tag, speakers in Home Assistant, voice activation, recording to a file
 | [10 What the owner found](tickets/10-what-the-owner-found.md) | Done |
 | [11 What a player plays](tickets/11-what-a-player-plays.md) | Done |
 | [12 The volume during announcements is a port](tickets/12-the-volume-is-a-port.md) | Done |
-| [13 The folder picker](tickets/13-the-folder-picker.md) | To be tried |
-| [14 A player plays a folder](tickets/14-a-player-plays-a-folder.md) | To be tried |
+| [13 The folder picker](tickets/13-the-folder-picker.md) | Done |
+| [14 A player plays a folder](tickets/14-a-player-plays-a-folder.md) | Done |

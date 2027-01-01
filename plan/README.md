@@ -6,103 +6,39 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 ## Next
 
-**Step 17** is implemented in this order, as the owner agreed 2026-12-31. [17.3 Roles](17.3-roles/spec.md) is next, and then [17.4 agents in flows](17.4-agents-in-flows/spec.md).
+In this order:
 
-**[The log of F1](9.1-updating/tickets/06-the-log.md)** is built 2027-01-01, also [for Docker](9.1-updating/tickets/07-the-updater-in-the-log.md), and is to be tried in the tab Log of Admin. Two things are done by hand, once:
+1. [The state of the model at text to speech](16.2-speech/tickets/19-the-state-of-the-model.md), a small ticket, when its [design](questions.md) is agreed.
+2. [18.1 Faster tests](18.1-faster-tests/spec.md), when its [questions](questions.md) are answered. The assistant suggests it before the roles, since they change the hub and much else.
+3. [17.3 Roles](17.3-roles/spec.md), when its two [questions](questions.md) are answered.
+4. [17.4 Agents in flows](17.4-agents-in-flows/spec.md).
+5. [Model providers](14.1-the-orchestrator/tickets/28-model-providers.md), when the [question](questions.md) about them is answered.
+6. [Progress and words everywhere](15.1-the-new-ui/tickets/20-progress-and-words-everywhere.md), which is agreed.
 
-- **On the PC:** after the update, stop `bun start` and start it again, for each app. An update does not replace the supervisor.
-- **On the server:** put the new `docker-compose.yml` in the folder of F1 and run `docker compose up -d`, as [the guide](../docs/docker-guide.md) says. The image has the supervisor already, so without this only the lines of the updater are missing.
+[A full disk](8.3-docker/tickets/08-a-full-disk.md), which F1 is to say plainly, is not built either, and has no place in the order yet.
 
-**Built 2027-01-01 and to be tried:** the [Explorer shows type names](5.2-explorer/tickets/19-type-names-in-the-explorer.md), the log has a [line at each start](9.1-updating/tickets/08-a-start-is-seen-in-the-log.md), and the [first browser becomes an administrator](13.1-the-framework-and-apps/tickets/19-the-first-browser-is-an-administrator.md) on a new installation.
+## To be tried
 
-**To be tried first:** [17.1 Audio](17.1-audio/spec.md) and [17.2 the audio overview](17.2-audio-overview/spec.md), built 2026-12-31. Update and restart both Home 1 and Agents 1, since what they have saved is migrated when they start. Make a backup first.
+What is built and waits for the owner. A line is removed when the owner has confirmed it, and the ticket then gets the status Done. What is found becomes a ticket.
 
-- **What worked before still works:** flows with a microphone or text to speech, dashboards with them, and Read aloud at an agent. The links to a browser now go to `announcement`.
-- **On the page Audio:** create a speaker group, upload a WAV and an MP3, choose a music folder, and create a player, also one with the URL of a radio station.
-- **In a flow:** link a notification of the level alarm to `play` of a player, and its `audio` to `alarm` of "All browsers". Music on `audio` is lowered by an announcement and muted by the alarm.
-- **On a dashboard:** a card with a global push to talk, held in two browsers. The reply is played in the one that asked.
-- **The overview** shows all of it, and highlights what is played.
-- **How an agent sounds** is chosen in its definition, with a default on the page Speech, under Models.
-- **[What the owner found](17.1-audio/tickets/10-what-the-owner-found.md)** is built 2027-01-01: "Listen in this browser" at a player, and the button for the right panel at its edge.
-- **Only the owner can try** a real microphone, real speakers and a real radio station. The tests use made-up ones.
-- **[What a player plays](17.1-audio/tickets/11-what-a-player-plays.md),** built 2027-01-01: a file or a URL, sounds that are in the backups, and a music folder that is not. Uploaded files and players are migrated.
-- **[The volume during announcements](17.1-audio/tickets/12-the-volume-is-a-port.md)** is a port of "All browsers".
-- **[The folder picker](17.1-audio/tickets/13-the-folder-picker.md)** for the music folder, **[a player that plays a folder](17.1-audio/tickets/14-a-player-plays-a-folder.md)** with next, previous, shuffle and autoplay, and ["Save configuration"](15.1-the-new-ui/tickets/22-save-only-what-has-changed.md) that is disabled when everything is saved, built 2027-01-01.
-- **Also built 2027-01-01:** the [button of a hidden panel](15.1-the-new-ui/tickets/21-a-collapsed-panel-tells-of-new-content.md) lights up when there is something new in it, and the Explorer says [what an object is for](5.2-explorer/tickets/18-what-an-object-is-for.md).
+| # | Where | What to try | Tickets |
+| --- | --- | --- | --- |
+| 1 | Server | Put the new `docker-compose.yml` in the folder of F1 and run `docker compose up -d`, as [the guide](../docs/docker-guide.md) says. At the next update, the tab Log also shows the lines of the updater | [9.1: 07](9.1-updating/tickets/07-the-updater-in-the-log.md) |
+| 2 | Audio | Create a speaker group. Put a card with a global push to talk on a dashboard, and hold it in two browsers. The reply is played in the one that asked | [17.1](17.1-audio/spec.md): 05, 06 |
+| 3 | Audio | Link a player to `audio` of "All browsers", and a level alarm to `alarm` through another player. An announcement lowers the music, by the port `announcementVolume`, and the alarm mutes it | [17.1](17.1-audio/spec.md): 04, 12 |
+| 4 | Audio | Play a radio station by its URL, and use "Listen in this browser" at a player | [17.1](17.1-audio/spec.md): 08, 10 |
+| 5 | Audio | The overview shows all audio objects, and highlights what is played | [17.2](17.2-audio-overview/spec.md) |
+| 6 | Speech | Record a voice of 10 to 20 seconds, compare the two recordings, normalize the volume, choose the voice from the list, and make a snippet with a style | [16.2](16.2-speech/spec.md): 02 to 05, 10, 18 |
+| 7 | Agents 1 | Talk to an agent with the button below the conversation, with Read aloud on and a long answer. It begins to speak soon. In Danish, with Edda installed on the page Speech | [16.2](16.2-speech/spec.md): 07, 09, 14, 15, 17 |
+| 8 | Speech | Another program uses the voices at `http://<the PC>:4310/v1`, with the key from the page Speech | [16.2: 12](16.2-speech/tickets/12-the-interface-of-openai.md) |
+| 9 | Home 1 | A browser is a camera, on the page Video. It needs HTTPS, or the computer that F1 runs on. Show it with the node Video, and on a dashboard | [16.3](16.3-video/spec.md): 01, 02, 03, 05 |
+| 10 | Agents 1 | Edit a team in the graph | [14.1: 18](14.1-the-orchestrator/tickets/18-the-graph-as-an-editor.md) |
+| 11 | Agents 1 | The limit of agents, the button that stops all teams, and a command for each new folder of a task | [14.1](14.1-the-orchestrator/spec.md): 25, 26, 27 |
+| 12 | Every page | The new UI: themes, signs for what fails, buttons, filters, and refusing a client in Admin | [15.1](15.1-the-new-ui/spec.md): 04 to 10, 12 to 19 |
+| 13 | Every page | The button of a hidden panel lights up when there is something new in it, "Save configuration" is disabled when everything is saved, and popups lie over the page | [15.1](15.1-the-new-ui/spec.md): 21, 22, [12.1: 15](12.1-notifications/tickets/15-popups-lie-over-the-page.md) |
+| 14 | Explorer | It says what an object is for, and only administrators have it | [5.2](5.2-explorer/spec.md): 17, 18 |
 
-**What the owner asked for after having tried flows** is built 2026-12-31 and is to be tried after an update:
-
-- **[Speech in the flow editor](16.2-speech/tickets/16-speech-blocks-in-the-flow-editor.md)** works in both directions, as the owner confirmed 2026-12-31. Then [the voice became a list](16.2-speech/tickets/18-the-voice-is-chosen-from-a-list.md) everywhere, which is to be tried.
-- **[The sound of a browser](16.2-speech/tickets/17-the-sound-of-a-browser-by-itself.md)** is there without turning anything on. The browser asks for the microphone the first time that the button is held.
-- **[Video without a setting](16.3-video/tickets/05-video-without-a-setting.md),** and **[the Explorer only for administrators](5.2-explorer/tickets/17-only-for-administrators.md).**
-- **[Popups lie over the page](12.1-notifications/tickets/15-popups-lie-over-the-page.md)** and take no room from it.
-
-**[The interface of OpenAI](16.2-speech/tickets/12-the-interface-of-openai.md)** for speech, built 2026-12-31, is to be tried: another program uses the voices of F1 at `http://<the PC>:4310/v1`, with the key from the page Speech. That the server uses the graphics card of the PC works, as the owner confirmed the same day.
-
-**[Speech that begins sooner](16.2-speech/tickets/14-speech-begins-sooner.md)** is built 2026-12-31 and is to be tried after a restart, with Read aloud at an agent and a long answer. A voice must be chosen, unless the model is Pocket TTS.
-
-**[Edda](16.2-speech/tickets/15-edda-and-plapre.md),** which hears Danish, is built 2026-12-31 and is to be tried: restart Agents 1, install it under Models on the page Speech, and hold the button for talking while answers are read aloud in Danish.
-
-**[Video](16.3-video/spec.md)** is built 2026-12-31 while the owner was away, for Home 1, and is to be reviewed and tried. Everything has been tested with made-up cameras only. Restart Home 1 first. Then:
-
-- **A browser as a camera:** the page Video, on the computer that F1 runs on or with HTTPS.
-- **The node Video** in flows, in Display: link the video of a camera to it. It can be a card on a dashboard, and so can the camera itself.
-- **The cameras of Home Assistant:** the video of a Reolink camera works in a flow, as the owner confirmed 2026-12-31. It no longer has to be turned on.
-
-**After step 17** come [model providers](14.1-the-orchestrator/tickets/28-model-providers.md), when the owner has answered the [question](questions.md) about them. English is by far the most important language for speech, and Danish is nice to have, as the owner said 2026-12-31. Then comes [progress and words everywhere](15.1-the-new-ui/tickets/20-progress-and-words-everywhere.md), which is agreed.
-
-**What the owner found when speech was tried first** is built 2026-12-31, in the tickets [11](16.2-speech/tickets/11-what-the-owner-found.md) of speech and [19](15.1-the-new-ui/tickets/19-progress-tabs-and-words.md) of the UI. The generation of speech is good, and the PC serves both the language model and the voices.
-
-**[Speech](16.2-speech/spec.md) is built** 2026-12-31, for Agents 1 and Home 1, and is to be tried. It has been tested with made-up models, and the real ones have spoken, cloned and heard through the plugin, but nobody has listened to them or used a real microphone. Restart Agents 1 first:
-
-- **Models** on the page Speech: the first six are installed on the owner's PC.
-- **A voice:** record 10 to 20 seconds, compare the two recordings, and hear it with VoxCPM2, OmniVoice and Pocket TTS, in Danish too. Then a snippet with a style, such as cheerful.
-- **The volume of a voice:** [Normalize the volume](16.2-speech/tickets/10-the-volume-of-a-voice.md) is turned on for a new voice, and can be turned on for one that is there already.
-- **Talking to an agent:** hold the button below the conversation, correct the text and send it, with Read aloud turned on. The voice is chosen under "This browser".
-- **Home 1** can use the models of the PC, with the same key on both computers and the address of the PC in Home 1. Windows then asks whether the port 4310 may be reached. This has only been tried on one computer.
-- **In flows** of Home 1: a browser is a microphone and a speaker. It needs HTTPS.
-
-
-The owner has tried the [notifications](12.1-notifications/spec.md), as confirmed 2026-12-29. What the owner found is built, in the tickets 09, 11, 12 and 13, and so is the first half of the [API of scripts](../docs/design/script-api.md#f1-in-scripts): scripts read with `f1`. Ticket 10, scripts that modify objects, is put off. The block [Log](7.2-the-look-of-nodes/tickets/09-the-log.md) works, as the owner confirmed 2026-12-29. The [example that finds low batteries](../plugins/flow/examples/low-batteries.f1.json) and the block Button work, as the owner confirmed 2026-12-29. So does [one command for a lamp](4.4-controlling-devices/tickets/06-one-command-for-a-lamp.md), confirmed the same day.
-
-[The framework and apps](13.1-the-framework-and-apps/spec.md) was built 2026-12-29, and is to be tried too:
-
-- **The home** works as before after a restart, with everything that it has saved, and is called Home 1.
-- **Plugins in Admin:** each has an icon, can be removed and added again, and Home Assistant can be there several times. A plugin that is put in `data/plugins` is found with "Look again".
-- **Tags:** the lists have a filter for each tag, and a group on a dashboard can be of any type.
-- **The print shop,** a made-up app: `bun run print-shop`, and then `http://localhost:4200`. It has its own look, logo and switch.
-- **The plugin template:** `bun start --template` shows its tank and bell, with a control of their own for a strength. The owner has tried it, and it looks good.
-
-The owner has tried the most of it, 2026-12-29, and found that it works well. The points that the owner had are built, in the tickets 14 and 15, and the owner has confirmed Admin and MCP after a restart, the same day.
-
-**The new UI is built** 2026-12-30, [part 15.1](15.1-the-new-ui/spec.md), and is to be tried:
-
-- **The themes** Night, Lagoon and Violet, at the right end of the top bar. Workshop, which changes the shapes too, is in the print shop.
-- **Each page in the new look,** above all the Explorer, Admin and a dashboard with lamps that are on, and the values in the heading of a group.
-- **What fails and what waits,** with the signs in the navigation, in the footer and on the bell.
-
-**All 22 suggestions of the [evaluation of the pages](15.1-the-new-ui/tickets/11-the-pages-as-a-user-sees-them.md) are built** 2026-12-31, for F1, Home 1 and Agents 1, and are to be tried:
-
-- **The button that hides the left panel** is on the edge of the panel, so the title and the tabs [never move](15.1-the-new-ui/tickets/13-the-title-and-the-tabs-stay.md).
-- **[Clear buttons](15.1-the-new-ui/tickets/12-clear-buttons.md),** and [the same filters everywhere](15.1-the-new-ui/tickets/14-the-same-filters-everywhere.md), with the objects of F1 itself on request.
-- **[Less that distracts](15.1-the-new-ui/tickets/15-less-that-distracts.md)** and [the rest](15.1-the-new-ui/tickets/16-the-rest-of-the-suggestions.md), above all on a dashboard while it is edited, in Recording of History, and on a phone.
-- **[Refusing a client](15.1-the-new-ui/tickets/17-refusing-a-client.md)** that waits, in Admin.
-
-**To be tried:** [calls and readings in the Explorer](15.1-the-new-ui/tickets/18-calls-and-readings.md), such as those of an agent, have a new layout, built 2026-12-31.
-
-**To be tried first:** [the graph as an editor](14.1-the-orchestrator/tickets/18-the-graph-as-an-editor.md) in the [orchestrator of agents](14.1-the-orchestrator/spec.md), part 14.1, which is called Agents 1, built 2026-12-30. It is tried with `bun run agents`, and then `http://localhost:4300`. Qwen4 stays the model for agents, and the comparison with Muse-Glimmer has ended, as the owner decided the same day.
-
-**To be tried:** [what the review of Agents 1 found](14.1-the-orchestrator/tickets/26-what-the-review-found.md), which is corrected, [the owner's answers about it](14.1-the-orchestrator/tickets/27-the-answers-about-the-review.md), such as a limit of agents that is never exceeded and a button that stops all teams, [a command for each new folder](14.1-the-orchestrator/tickets/25-a-command-for-each-new-folder.md) of a task, all built 2026-12-30.
-
-**To be tried:** the Explorer says which [plugin a type belongs to](5.2-explorer/tickets/16-the-plugin-of-a-type.md), built 2026-12-30.
-
-**To be tried:** the [administrator code in the terminal](13.1-the-framework-and-apps/tickets/16-the-code-is-in-the-terminal.md), built 2026-12-29. It is only seen when no approved browser is an administrator, such as the first time an app is started.
-
-The [browser tests are gentler](13.1-the-framework-and-apps/tickets/17-gentler-browser-tests.md) since 2026-12-29. The computer [froze](13.1-the-framework-and-apps/tickets/18-the-computer-freezes.md) at times while tests ran. The tests are now further away from what the owner uses, and the owner has not seen it since. A probe beside them catches the next freeze, if there is one.
-
-**Found on the server** 2026-12-31, when its disk was full: [a full disk](8.3-docker/tickets/08-a-full-disk.md) is to be said plainly, which is not built. [F1 stops in time](8.3-docker/tickets/09-f1-stops-in-time.md) is built.
-
-Two things about [Docker](8.3-docker/spec.md#tickets) are seen by themselves: that F1 starts when the server is restarted, and that the certificate is renewed.
+Nothing is to be done about these, which are seen by themselves: F1 starts when the server is restarted, stops in time, and only offers a version that can be downloaded, and the certificate is renewed ([8.3](8.3-docker/spec.md#tickets): 02, 03, 09, 10). The computer has not [frozen](13.1-the-framework-and-apps/tickets/18-the-computer-freezes.md) again while tests run.
 
 ## Steps and parts
 
@@ -110,6 +46,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 
 | Step | Part | Status |
 | --- | --- | --- |
+| **18. Development** | [18.1 Faster tests](18.1-faster-tests/spec.md): only the tests that a change can affect run before a commit | The design is to be agreed |
 | **17. Audio, roles and agents in flows** | [17.1 Audio](17.1-audio/spec.md): devices, speaker groups, priorities, push to talk and playback | To be tried |
 | | [17.2 Audio overview](17.2-audio-overview/spec.md): a drawing of all audio objects and where they run | To be tried |
 | | [17.3 Roles](17.3-roles/spec.md): guest, developer and administrator, and protected objects | Not started |

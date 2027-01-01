@@ -6,6 +6,11 @@ What is not decided yet, and what must be investigated first. A question is remo
 
 | Question | Before | Suggested answer |
 | --- | --- | --- |
+| Does a text to speech get the output `modelState` and the call `loadModel`, and a speech to text too? | [Ticket 19](16.2-speech/tickets/19-the-state-of-the-model.md) of speech | Yes, both. The output has the values of the model itself, and not only loaded or not, so that loading and not installed are seen too |
+| Do only the tests that a change can affect run before a commit, and none for documents? | [Faster tests](18.1-faster-tests/spec.md) | Yes, calculated from what the modules import |
+| Where does the full suite run: on GitHub after each push, or on the owner's computer at the end of a session? | [Faster tests](18.1-faster-tests/spec.md) | On GitHub, and the Docker image is only published when it passes. It must first be tried whether the tests pass on Linux |
+| What happens to a link to a call when the role of its creator is lowered? The design only says who may create it | [Roles](17.3-roles/spec.md) | It goes on working, so that flows do not stop. New links and deploys are checked against the new role |
+| Is it fine that every client that is not an administrator becomes a guest after the update with roles, and loses Flows, the Explorer and the other pages of a developer until it gets that role? | [Roles](17.3-roles/spec.md) | Yes, as the [design](../docs/design/roles.md) says, and Admin says so after the update |
 | How do the words get [from a harness to a provider](../docs/design/model-providers.md#who-has-the-key): through an address that the object of the provider gives, or all through F1? | [Ticket 28](14.1-the-orchestrator/tickets/28-model-providers.md) of Agents 1 | The address, since Pi and all such programs know that interface already. The object is still in F1 |
 | Is Plapre 3, which speaks Danish, put off? It needs vLLM, and its makers do not say that it runs on Windows | [Ticket 15](16.2-speech/tickets/15-edda-and-plapre.md) of speech | Yes, since Danish is only nice to have, and VoxCPM2 and OmniVoice speak it |
 | Who may see and change which dashboards? Until then, everybody sees them and administrators change them | After the roles | Developers change them. Whether some are only for some is asked when somebody needs it |

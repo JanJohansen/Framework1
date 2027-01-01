@@ -1,9 +1,10 @@
 import { copyFile, mkdir, rm } from "node:fs/promises";
-import { createCoreDb, partIn, type CoreDb, type SavedPart } from "@f1/core-db";
+import { createCoreDb, isDiskFull, partIn, type CoreDb, type SavedPart } from "@f1/core-db";
 import { F1Error, type PlainRecord } from "@f1/protocol";
 import { backupName, createBackupFolder, lastNight, timeIn, type Backup } from "./backup-folder.ts";
 import { createFileTickets, requireKey, type OfferedFile } from "./file-tickets.ts";
 import type { Hub } from "./hub.ts";
+import { logProblem } from "./log-problem.ts";
 import type { Notifications } from "./notifications.ts";
 import { callsOn, definitionOf, type OwnCalls } from "./own-calls.ts";
 
@@ -21,7 +22,7 @@ const usualTimes: BackupTimes = { backupAfter: 60_000 };
 /** How long F1 waits after one that failed, since trying can take long and keep the disk busy. */
 const tryAgainAfter = 60 * 60_000;
 /** The steps whose failure gives a notification. Whoever puts back or downloads a backup sees it on the page where it is done. */
-const toldProblems = ["folder", "framework1", "history", "deleting"];
+const toldProblems = ["folder", "temporary", "framework1", "history", "deleting"];
 /** How many are kept of those that are not made at night, for each part. */
 const keptOthers = 3;
 
@@ -120,7 +121,7 @@ export async function startBackups({ hub, coreDb, folder, pluginFiles, temporary
   /** Not to be waited for in a call, since it waits for its turn among the messages. */
   function show() {
     if (hasStopped) return;
-    hub.patch(backupId, { outputs: shown() }).catch(console.error);
+    hub.patch(backupId, { outputs: shown() }).catch(logProblem);
     notify();
   }
   const source = await notifications?.ownSource("failed-backups", { name: "Failed backups", description: "Notifies administrators when the backup of the night could not be made" });
@@ -170,8 +171,12 @@ export async function startBackups({ hub, coreDb, folder, pluginFiles, temporary
     }
   }
 
+  /** Without it, F1 runs and only the backups are missing, so it is tried again until it can be made. */
+  const makeTemporaryFolder = () => telling("temporary", "Backups cannot be made, downloaded, uploaded or restored.", () => mkdir(temporaryFolder, { recursive: true }));
+
   async function review() {
     const before = JSON.stringify(shown());
+    await makeTemporaryFolder();
     await inTurn(makeNightly).catch(() => {});
     if (JSON.stringify(shown()) !== before) show();
     if (!hasStopped) timer = setTimeout(review, backupAfter);
@@ -183,13 +188,18 @@ export async function startBackups({ hub, coreDb, folder, pluginFiles, temporary
     return backup;
   }
 
-  const newTemporary = () => `${temporaryFolder}/${crypto.randomUUID()}`;
+  /** The path of a new file there. The folder is made when it is missing, since the disk can have been full before. */
+  async function newTemporary(): Promise<string> {
+    await mkdir(temporaryFolder, { recursive: true });
+    return `${temporaryFolder}/${crypto.randomUUID()}`;
+  }
   const removeFile = (path: string) => rm(path, { force: true }).catch(() => {});
 
   /** The administrator who asked is told in `error`, since it can take longer than anybody waits for an answer. */
   async function restore(backup: Backup) {
-    const copy = newTemporary();
+    let copy: string | undefined;
     const hasWorked = await telling("restoring", "The backup could not be restored, and nothing has been changed.", async () => {
+      copy = await newTemporary();
       await copyFile(backups.pathOf(backup.name)!, copy);
       if ((await partIn(copy)) !== backup.part) throw new Error("It has something else in it than its name says");
       if (backup.part === "framework1") await tryToOpen(copy);
@@ -198,8 +208,8 @@ export async function startBackups({ hub, coreDb, folder, pluginFiles, temporary
         if (!(error instanceof F1Error && error.code === "not-found")) throw error;
       });
     });
-    if (hasWorked) return restartWith(copy, backup);
-    await removeFile(copy);
+    if (hasWorked) return restartWith(copy!, backup);
+    if (copy !== undefined) await removeFile(copy);
     isRestoring = false;
     show();
   }
@@ -216,7 +226,7 @@ export async function startBackups({ hub, coreDb, folder, pluginFiles, temporary
       definition: { description: "Lets the client download a copy of the current data. The copy is not kept", arguments: { part: { valueType: partType }, key: keyArgument } },
       async carryOut(_name, { part, key }) {
         requireKey(key as string);
-        const path = newTemporary();
+        const path = await newTemporary();
         // It can take seconds, so the browser waits for it, and not the messages of everybody.
         const download = inTurn(async (): Promise<OfferedFile> => {
           await copySaved(part as SavedPart, path);
@@ -269,8 +279,9 @@ export async function startBackups({ hub, coreDb, folder, pluginFiles, temporary
   }
 
   async function receive(request: Request): Promise<Response> {
-    const path = newTemporary();
+    let path: string | undefined;
     try {
+      path = await newTemporary();
       const writer = Bun.file(path).writer();
       try {
         // A piece at a time, since a history can be larger than the memory.
@@ -284,7 +295,7 @@ export async function startBackups({ hub, coreDb, folder, pluginFiles, temporary
       const part = await partIn(path);
       const made = timeIn(new URL(request.url).searchParams.get("name") ?? "") ?? Date.now();
       await inTurn(async () => {
-        await backups.add(part, "uploaded", made, (target) => copyFile(path, target));
+        await backups.add(part, "uploaded", made, (target) => copyFile(path!, target));
         await backups.keepLatest(part, "uploaded", keptOthers);
       });
       show();
@@ -293,12 +304,12 @@ export async function startBackups({ hub, coreDb, folder, pluginFiles, temporary
       return new Response(textOf(error), { status: 400 });
     } finally {
       // SQLite makes the others when it looks into a file that was copied while F1 used it.
-      for (const ending of ["", "-wal", "-shm"]) await removeFile(path + ending);
+      if (path !== undefined) for (const ending of ["", "-wal", "-shm"]) await removeFile(path + ending);
     }
   }
 
   await rm(temporaryFolder, { recursive: true, force: true }).catch(() => {});
-  await mkdir(temporaryFolder, { recursive: true });
+  await makeTemporaryFolder();
   if (await readFolder()) for (const part of ["framework1", "history"] as const) await telling("deleting", "An old backup could not be deleted.", () => backups.keepLatest(part, "before-restoring", keptOthers));
 
   hub.answerCalls(backupId, calls);
@@ -331,5 +342,6 @@ async function tryToOpen(file: string): Promise<void> {
 }
 
 function textOf(error: unknown): string {
+  if (isDiskFull(error)) return "The disk is full";
   return error instanceof Error ? error.message : String(error);
 }

@@ -2,6 +2,7 @@ export { announceApp, type AppDescription, type Log, type LogLine } from "./app-
 export { readLines } from "./lines.ts";
 export type { Backup } from "./backup-folder.ts";
 export { startBackups, type Backups, type BackupsOptions, type BackupTimes, type RestoreOutcome } from "./backups.ts";
+export { freeBytesAt, fullBelow, startDiskWatch, type DiskTimes, type DiskWatch, type DiskWatchOptions } from "./disk-watch.ts";
 export { createAdministratorCode } from "./administrator-code.ts";
 export type { FoundPlugin } from "./found-plugins.ts";
 export { startHub, type Hub, type HubOptions, type HubTimes, type PluginContact, type SubscriptionCount } from "./hub.ts";

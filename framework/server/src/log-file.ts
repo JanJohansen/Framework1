@@ -1,9 +1,11 @@
-import { appendFileSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import type { LogLine } from "@f1/core";
 
 /** How many lines are kept. */
 const mostLines = 2000;
+/** In milliseconds. How long after a failure it is tried again to save them, such as when the disk was full. */
+const tryAgainAfter = 60_000;
 
 /** The latest lines of the log, in the memory and in a file, so that they are there after a restart of the computer too. Get one with `openLogFile`. */
 export interface LogFile {
@@ -11,36 +13,48 @@ export interface LogFile {
   add(line: LogLine): void;
 }
 
-/** Each line of the file is one of the log in JSON. The file grows to twice as many as are kept, and is then written again. */
-export function openLogFile(file: string, most = mostLines): LogFile {
+/** Each line of the file is one of the log in JSON. The file grows to twice as many as are kept, and is then written again. So it is when saving works again after a failure. */
+export function openLogFile(file: string, most = mostLines, now = Date.now): LogFile {
   let lines = readSaved(file);
   let inFile = lines.length;
-  let canSave = true;
+  /** When it last failed, for as long as the file lacks something. */
+  let failedAt: number | undefined;
   lines = lines.slice(-most);
 
   function save(run: () => void) {
-    if (!canSave) return;
     try {
       run();
+      failedAt = undefined;
     } catch (error) {
       // The log goes on without the file. It is not said in the log, which would save it again.
-      canSave = false;
-      console.error(`The log cannot be saved in "${file}". ${error instanceof Error ? error.message : error}`);
+      if (failedAt === undefined) console.error(`The log cannot be saved in "${file}". ${error instanceof Error ? error.message : error}`);
+      failedAt = now();
     }
   }
-  save(() => mkdirSync(dirname(file), { recursive: true }));
+  const makeFolder = () => mkdirSync(dirname(file), { recursive: true });
+  function writeAll() {
+    try {
+      writeFileSync(`${file}.new`, lines.map((each) => `${JSON.stringify(each)}\n`).join(""));
+      renameSync(`${file}.new`, file);
+    } catch (error) {
+      // What was written of it takes space that is needed.
+      rmSync(`${file}.new`, { force: true });
+      throw error;
+    }
+    inFile = lines.length;
+  }
+  save(makeFolder);
 
   return {
     latest: () => lines,
     add(line) {
       lines.push(line);
       if (lines.length > most) lines = lines.slice(-most);
-      if (++inFile <= 2 * most) return save(() => appendFileSync(file, `${JSON.stringify(line)}\n`));
-      inFile = lines.length;
-      save(() => {
-        writeFileSync(`${file}.new`, lines.map((each) => `${JSON.stringify(each)}\n`).join(""));
-        renameSync(`${file}.new`, file);
-      });
+      if (failedAt !== undefined) {
+        // All of them, since some are missing and the last one can be half written.
+        if (now() - failedAt >= tryAgainAfter) save(() => (makeFolder(), writeAll()));
+      } else if (++inFile <= 2 * most) save(() => appendFileSync(file, `${JSON.stringify(line)}\n`));
+      else save(writeAll);
     },
   };
 }

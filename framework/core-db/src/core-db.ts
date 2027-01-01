@@ -44,6 +44,8 @@ export interface Write {
   data: unknown;
   /** The name of the client that asks for the change. */
   from: string;
+  /** The change can be saved a little later, as the values of other clients are, and is made also when the disk is full. Only for what nobody misses on an object of F1. */
+  mayWait?: boolean;
 }
 
 export interface AcceptedRequest {
@@ -62,6 +64,10 @@ export interface CoreDbOptions {
   historyFile?: string;
   /** Owners that have got another name since the files were made. What they have saved is there under the new one. */
   renamedOwners?: RenamedOwners;
+  /** Called each time something is about to be saved in `file`. A test throws here what a full disk gives. */
+  beforeSaving?(): void;
+  /** Called each time something could not be saved because the disk is full, also history. */
+  onDiskFull?(): void;
 }
 
 /** How history is doing. */
@@ -157,6 +163,8 @@ export interface CoreDb {
   getPrivate(name: string): Promise<unknown>;
   /** Saved when it is finished. `null` removes it. Another program that has the same file open can read it at once. */
   savePrivate(name: string, data: unknown): Promise<void>;
+  /** Fails with a `DiskFullError` when nothing can be saved because the disk is full. */
+  trySaving(): Promise<void>;
   /**
    * Copies one part of what is saved to a file that must not exist, as it is now. It can take seconds, and nobody waits for that. Fails if there is
    * nothing saved, such as when no output has been recorded. `pluginFiles` is the folder with the files of the plugins, of which those that belong in a backup are copied with `framework1`.
@@ -169,8 +177,8 @@ export interface CoreDb {
 /** In milliseconds. Counting everything again each second would keep the disk busy. */
 const sizesHoldFor = 30_000;
 
-export function createCoreDb({ file, historyFile, renamedOwners }: CoreDbOptions = {}): CoreDb {
-  const saved = openSavedData(file, renamedOwners);
+export function createCoreDb({ file, historyFile, renamedOwners, beforeSaving, onDiskFull }: CoreDbOptions = {}): CoreDb {
+  const saved = openSavedData(file, renamedOwners, { beforeSaving, onDiskFull });
   // Those of a client are offline until it has announced them again.
   const objects = new Map(saved.objects().map((object) => [object.id, { ...object, online: object.owner === frameworkName }]));
   const lateSaving = createLateSaving((ids) => saved.saveObjects(ids.flatMap((id) => objects.get(id) ?? []).filter((object) => object.persist)));
@@ -183,7 +191,7 @@ export function createCoreDb({ file, historyFile, renamedOwners }: CoreDbOptions
   const queries = createQueries(objects);
   for (const object of objects.values()) queries.update(undefined, object);
   let historyProblem: string | undefined;
-  const keeper = createHistoryKeeper({ file: historyFile, renamedOwners, onProblem: (problem) => (historyProblem = problem) });
+  const keeper = createHistoryKeeper({ file: historyFile, renamedOwners, onProblem: (problem) => (historyProblem = problem), onDiskFull });
   const recorder = createRecorder(objects, keeper);
   /** How much history there is of each output, as it was counted last. */
   let sizes: Promise<PortSize[]> | undefined;
@@ -193,7 +201,7 @@ export function createCoreDb({ file, historyFile, renamedOwners }: CoreDbOptions
    * Applies a checked patch, and returns only what it changed, also in index objects. On-demand values are
    * passed on without being stored.
    */
-  function store(id: string, patch: PlainRecord | null): ObjectChange[] {
+  function store(id: string, patch: PlainRecord | null, mayWait = false): ObjectChange[] {
     const current = objects.get(id);
     // A configuration set before the object existed, such as a lamp that is announced again after a restart, is given to it when it appears.
     if (current === undefined && patch !== null && configs.has(id) && !Object.hasOwn(patch, "config")) {
@@ -214,7 +222,7 @@ export function createCoreDb({ file, historyFile, renamedOwners }: CoreDbOptions
     const data = changedParts(current, patch) as ObjectChange["data"];
     const readsConfig = isRecord(data) && ["config", "type", "definition"].some((part) => Object.hasOwn(data, part));
     const configBefore = readsConfig ? withDefaults(id) : undefined;
-    if (data !== undefined) replace(id, current, data === null ? undefined : (applyPatch(current, data) as LiveObject), data);
+    if (data !== undefined) replace(id, current, data === null ? undefined : (applyPatch(current, data) as LiveObject), data, mayWait);
     const othersToAsk = data === undefined ? [] : recorder.changed(id, current, data);
 
     const change: ObjectChange = { id };
@@ -257,8 +265,8 @@ export function createCoreDb({ file, historyFile, renamedOwners }: CoreDbOptions
     const secrets = [...new Set([...stored.secrets, ...secretNamesOf(describedConfig(object, findType))])];
     if (secrets.length === stored.secrets.length) return [];
     const kept = { ...stored, secrets };
-    configs.set(id, kept);
     saved.configs.save(id, kept);
+    configs.set(id, kept);
     return store(id, { config: replacingPatch(object.config, shownConfig(kept.values, new Set(secrets))) as PlainRecord });
   }
 
@@ -266,9 +274,10 @@ export function createCoreDb({ file, historyFile, renamedOwners }: CoreDbOptions
   function decide<Part extends keyof typeof decided>(part: Part, table: KeptParts<any>, id: string, data: PlainRecord): ObjectChange[] {
     const merged = applyPatch(decided[part].get(id) ?? {}, data) as PlainRecord;
     const kept = Object.keys(merged).length > 0 ? merged : undefined;
+    // First, so that nothing is changed when it fails.
+    table.save(id, kept);
     if (kept === undefined) decided[part].delete(id);
     else (decided[part] as Map<string, PlainRecord>).set(id, kept);
-    table.save(id, kept);
     return store(id, { [part]: kept === undefined ? null : replacingPatch(objects.get(id)?.[part], kept) });
   }
 
@@ -276,8 +285,9 @@ export function createCoreDb({ file, historyFile, renamedOwners }: CoreDbOptions
    * Saves first, so that nobody sees a change that could not be saved. Only the values of what a client owns can wait, since they can change many times a
    * second. `data` is what has changed.
    */
-  function replace(id: string, current: LiveObject | undefined, next: LiveObject | undefined, data: PlainRecord | null) {
-    const canWait = current?.persist && next?.persist && next.owner !== frameworkName && Object.keys(data ?? {}).every((part) => valueParts.includes(part));
+  function replace(id: string, current: LiveObject | undefined, next: LiveObject | undefined, data: PlainRecord | null, mayWait: boolean) {
+    const isValue = next?.owner !== frameworkName && Object.keys(data ?? {}).every((part) => valueParts.includes(part));
+    const canWait = current?.persist && next?.persist && (mayWait || isValue);
     if (canWait) lateSaving.changed(id);
     else if (next?.persist) saved.saveObject(next);
     else if (current?.persist) saved.removeObject(id);
@@ -354,10 +364,15 @@ export function createCoreDb({ file, historyFile, renamedOwners }: CoreDbOptions
       await copyDatabase(from, to, part === "framework1" ? pluginFiles : undefined);
     },
 
+    trySaving: async () => saved.trySaving(),
+
     async close() {
-      lateSaving.finish();
-      await keeper.close();
-      saved.close();
+      try {
+        lateSaving.finish();
+      } finally {
+        await keeper.close();
+        saved.close();
+      }
     },
 
     async describedOutputs(id) {
@@ -390,7 +405,7 @@ export function createCoreDb({ file, historyFile, renamedOwners }: CoreDbOptions
       return withSecretsHidden(id, store(id, replacingPatch(current, { ...announced, ...heldParts(current) }) as PlainRecord));
     },
 
-    async patch({ id, data, from }) {
+    async patch({ id, data, from, mayWait = false }) {
       if (!objects.has(id)) throw new F1Error("not-found", `"${id}" does not exist`);
       // What a link carries, and why it cannot, is known only by F1.
       const showsLink = from === frameworkName && isLink(objects.get(id)) && isRecord(data) && Object.keys(data).every((part) => part === "outputs");
@@ -400,7 +415,8 @@ export function createCoreDb({ file, historyFile, renamedOwners }: CoreDbOptions
       if (data === null) return store(id, null);
       const parts = withCheckedDefinition(id, readOwnerParts(id, data), objects.get(id));
       if (isRecord(parts.inputs)) parts.inputs = withInputTimestamps(parts.inputs, Date.now());
-      return withSecretsHidden(id, store(id, parts));
+      // What a plugin says about itself on the object that F1 has for it is a value like those of its own objects.
+      return withSecretsHidden(id, store(id, parts, mayWait || id === `plugin/${from}`));
     },
 
     async request({ id, data }) {
@@ -430,9 +446,10 @@ export function createCoreDb({ file, historyFile, renamedOwners }: CoreDbOptions
       const values = applyPatch(previous?.values ?? {}, data) as PlainRecord;
       const secrets = [...new Set([...(previous?.secrets ?? []), ...secretNamesOf(described)])];
       const stored = Object.keys(values).length > 0 ? { values, secrets } : undefined;
+      // First, so that nothing is changed when it fails.
+      saved.configs.save(id, stored);
       if (stored === undefined) configs.delete(id);
       else configs.set(id, stored);
-      saved.configs.save(id, stored);
       // A replacing patch, since the shown configuration is what the object must hold, and removed fields must go.
       const shown = stored === undefined ? null : (replacingPatch(objects.get(id)?.config, shownConfig(values, new Set(secrets))) as PlainRecord);
       return store(id, { config: shown });
@@ -477,8 +494,8 @@ export function createCoreDb({ file, historyFile, renamedOwners }: CoreDbOptions
       const isTheirs = (id: string) => id.startsWith(`${client}/`) || id === `plugin/${client}` || id === `client/${client}`;
       for (const [kept, table] of [[configs, saved.configs], [decided.userTags, saved.userTags], [decided.recording, saved.recordings]] as const) {
         for (const id of [...kept.keys()].filter(isTheirs)) {
-          kept.delete(id);
           table.save(id, undefined);
+          kept.delete(id);
         }
       }
       const withHistory = new Set((await keeper.sizes()).map(({ address }) => parseAddress(address).id));

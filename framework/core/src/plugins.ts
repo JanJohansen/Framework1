@@ -2,6 +2,7 @@ import { F1Error } from "@f1/protocol";
 import type { CoreDb } from "@f1/core-db";
 import { announceFoundPlugins, differenceBetween, type FoundPlugin } from "./found-plugins.ts";
 import type { Hub } from "./hub.ts";
+import { logProblem } from "./log-problem.ts";
 import type { Notifications } from "./notifications.ts";
 import { announcePluginObjects } from "./plugin-objects.ts";
 import { createPluginProcesses, type PluginTimes, type WriteLine } from "./plugin-processes.ts";
@@ -152,7 +153,7 @@ export async function preparePlugins(coreDb: CoreDb, source: PluginSource): Prom
         },
       });
       function reviewSoon() {
-        work = work.then(() => (hasStopped ? undefined : review())).catch(console.error);
+        work = work.then(() => (hasStopped ? undefined : review())).catch(logProblem);
       }
 
       /** Makes how each plugin is what it should be, whatever has happened. */

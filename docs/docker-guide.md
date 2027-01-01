@@ -94,11 +94,32 @@ Everything comes along: flows, dashboards, history, tags, agents, and the settin
 | What | Do |
 | --- | --- |
 | Anything | The tab Log in Admin, or `docker compose logs` in the folder |
+| A red header says that the disk is full, or the log says that F1 has not started for that reason | [Free up space on the disk](#the-disk-is-full) |
 | The tab Log has no lines from Docker during an update | The Compose file is from before 2027-01-01. [Fetch the new one](#a-new-version) once |
 | `network proxy declared as external, but could not be found` | Start F1 before Caddy |
 | The page never says that there is a new version | Look at `Update` in the Explorer, which says why, and at `docker compose logs updater`. The updater needs that F1 was started with `docker compose up -d` in the folder with the Compose file |
 | An agent says that F1 requires authentication, or that it failed to fetch authorization server metadata | F1 does not know its key, or gets none. F1 has no sign-in for agents, so "Authorize" cannot work. Add the agent again under MCP in Admin, and write the new key in its settings. The old one is removed among the clients in Admin |
 | A phone or a tablet does not find the name | It asks another DNS service than the router. In Android, that is "Private DNS" in the settings of the network |
+
+### The disk is full
+
+F1 works again by itself within a minute when there is space. It does not have to be restarted.
+
+1. See what takes the space: `df -h`, and `docker system df` for what Docker has.
+2. Remove images that no container uses: `docker image prune --all`. Images are downloaded again when they are needed.
+3. Look at the rest of the server. Something else than F1 can have filled the disk.
+4. Old backups in `data/backups` can be moved to another disk. Keep the latest.
+
+**Never delete these files in `data`,** also when F1 is stopped:
+
+| File | What is in it |
+| --- | --- |
+| `framework1.sqlite` | Everything but history |
+| `history.sqlite` | History |
+| Those that end in `-wal` and `-shm` | The latest changes to the two databases, which are not in the files above yet. Without them, changes are lost or the database is damaged |
+| The folder `plugin-files` | What plugins have saved, such as audio files |
+
+To make the history smaller, delete history or choose shorter ages in the tab Retention on the page History, while F1 runs.
 
 ## The DNS
 

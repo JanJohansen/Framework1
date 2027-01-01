@@ -1,7 +1,7 @@
 import type { UpdateSource } from "@f1/core";
 import { saveConfiguration, startTestApp, type Page, type TestApp } from "@f1/browser-test";
 import type { Client } from "@f1/sdk";
-import { pluginsOf, type App, type PluginPackage, type Supervisor } from "@f1/server";
+import { pluginsOf, type App, type MadeUpDisk, type PluginPackage, type Supervisor } from "@f1/server";
 import { withMadeUpModels } from "@f1/speech/with-made-up-models";
 import type { FakeTeamSpeak } from "@home/teamspeak/fake-teamspeak";
 import { startFakeHomeAssistant, type FakeHomeAssistant } from "@home/home-assistant/fake-home-assistant";
@@ -37,9 +37,11 @@ export interface TestHomeOptions {
   updates?: () => UpdateSource;
   /** Keeps the log. Without it, F1 has none. */
   supervisor?: Pick<Supervisor, "log" | "write">;
+  /** A disk that is full when the test says so. */
+  disk?: MadeUpDisk;
 }
 
-export async function startTestHome({ teamSpeak, mcpPort, withTemplate = false, withSpeech = false, withVideo = false, plugins = [], isDevelopment = false, app: changes, updates, supervisor }: TestHomeOptions = {}): Promise<TestHome> {
+export async function startTestHome({ teamSpeak, mcpPort, withTemplate = false, withSpeech = false, withVideo = false, plugins = [], isDevelopment = false, app: changes, updates, supervisor, disk }: TestHomeOptions = {}): Promise<TestHome> {
   const app: App = { ...home1, ...changes };
   const homeAssistant = startFakeHomeAssistant({
     areas: [{ area_id: "living_room", name: "Living room" }, { area_id: "kitchen", name: "Kitchen" }],
@@ -71,6 +73,7 @@ export async function startTestHome({ teamSpeak, mcpPort, withTemplate = false, 
     isDevelopment,
     updates,
     supervisor,
+    disk,
     // As if somebody had set them in Admin before F1 was stopped.
     async prepare(dataFolder) {
       await saveConfiguration(dataFolder, "home-assistant/connection", { address: homeAssistant.address, token: homeAssistant.token });

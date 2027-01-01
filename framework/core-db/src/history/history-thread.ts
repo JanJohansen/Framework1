@@ -3,6 +3,7 @@
  * time, and compacts what is old in between.
  */
 import type { HistoryRequest } from "@f1/protocol";
+import { isDiskFull } from "../disk-full.ts";
 import type { RenamedOwners } from "../renamed-owners.ts";
 import type { PortSize } from "./port-size.ts";
 import { openHistoryStorage, type HistoryChange, type HistoryStorage, type ToldHistory } from "./storage.ts";
@@ -26,7 +27,7 @@ export type HistoryQuestion =
 export type HistoryAnswer =
   | { op: "answer"; question: number; data?: unknown; error?: string }
   /** What is wrong with saving, or nothing when it works again. */
-  | { op: "problem"; problem: string | undefined };
+  | { op: "problem"; problem: string | undefined; isDiskFull?: boolean };
 
 const minute = 60_000;
 const compactEvery = 60 * minute;
@@ -58,7 +59,7 @@ function saving(carryOut: () => void) {
     carryOut();
     answer({ op: "problem", problem: undefined });
   } catch (error) {
-    answer({ op: "problem", problem: `History cannot be saved: ${textOf(error)}` });
+    answer({ op: "problem", problem: isDiskFull(error) ? "History cannot be saved, since the disk is full" : `History cannot be saved: ${textOf(error)}`, isDiskFull: isDiskFull(error) });
   }
 }
 

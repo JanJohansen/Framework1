@@ -34,6 +34,8 @@ export interface HistoryKeeperOptions {
   renamedOwners?: RenamedOwners;
   /** Called with a text for a person when history cannot be saved, and with `undefined` when it can again. */
   onProblem(problem: string | undefined): void;
+  /** Called each time history cannot be saved because the disk is full. */
+  onDiskFull?(): void;
 }
 
 /** A question that gets an answer, before it has its number. */
@@ -42,7 +44,7 @@ type Asked = HistoryQuestion extends infer Question ? (Question extends { questi
 /** How long what is saved is collected, in milliseconds. A power failure can lose as much. */
 const collectedFor = 250;
 
-export function createHistoryKeeper({ file, renamedOwners, onProblem }: HistoryKeeperOptions): HistoryKeeper {
+export function createHistoryKeeper({ file, renamedOwners, onProblem, onDiskFull }: HistoryKeeperOptions): HistoryKeeper {
   let collected: HistoryChange[] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
   let worker: Worker | undefined;
@@ -62,7 +64,10 @@ export function createHistoryKeeper({ file, renamedOwners, onProblem }: HistoryK
     const started = new Worker(new URL("./history-thread.ts", import.meta.url).href);
     started.postMessage({ op: "open", file, renamedOwners } satisfies HistoryQuestion);
     started.onmessage = ({ data }: MessageEvent<HistoryAnswer>) => {
-      if (data.op === "problem") return setProblem(data.problem);
+      if (data.op === "problem") {
+        if (data.isDiskFull) onDiskFull?.();
+        return setProblem(data.problem);
+      }
       const asked = waiting.get(data.question);
       waiting.delete(data.question);
       if (data.error === undefined) asked?.resolve(data.data);

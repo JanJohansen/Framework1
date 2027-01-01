@@ -1,6 +1,7 @@
-import type { CoreDb } from "@f1/core-db";
+import { isDiskFull, type CoreDb } from "@f1/core-db";
 import { F1Error, isForRole, isHigher, levelOf, notificationLevels, notificationSourceConfig, ownerOf, roles, type LoggedNotification, type LiveObject, type NotificationGiven } from "@f1/protocol";
 import type { Hub } from "./hub.ts";
+import { logProblem } from "./log-problem.ts";
 import { callsOn, definitionOf, type AskedBy, type OwnCalls, type WriteNow } from "./own-calls.ts";
 
 const notificationsId = "f1/notifications";
@@ -46,8 +47,11 @@ export interface OwnSource {
  * `f1/notifications`. `startNotifications` makes the objects again that were current when F1 was stopped. F1 itself uses `ownSource`. See docs/design/notifications.md.
  */
 export interface Notifications {
-  /** Announces an object that an administrator can configure, as other senders have. */
-  ownSource(name: string, about: { name: string; description: string }): Promise<OwnSource>;
+  /**
+   * Announces an object that an administrator can configure, as other senders have. With `canBeUnsaved`, its notifications are shown also when they cannot be saved because the disk is
+   * full, and are saved the next time that `now` is called and there is space.
+   */
+  ownSource(name: string, about: { name: string; description: string; canBeUnsaved?: boolean }): Promise<OwnSource>;
 }
 
 const text = "string@1";
@@ -80,9 +84,41 @@ export async function startNotifications({ hub, coreDb }: { hub: Hub; coreDb: Co
   const counts = () => Object.fromEntries(notificationLevels.map(({ value, several }) => [several, { value: [...current.values()].filter(({ level }) => level === value).length }]));
   const ownObject = () => ({ type: ["notifications@1"], name: "Notifications", outputs: counts(), calls: callsOn(calls) });
 
+  /** The sources whose notifications are shown also when they cannot be saved. */
+  const canBeUnsaved = new Set<string>();
+  let hasUnsaved = false;
+
+  /** Changes what is in the memory and saves it. When it cannot be saved, nothing is changed, unless the source is one of those. */
+  async function change(source: string, next: { log?: Logged[]; current?: (notifications: typeof current) => void }) {
+    const before = { log, current: [...current] };
+    if (next.log) log = next.log;
+    next.current?.(current);
+    try {
+      // The log first, since a notification that is in both places is better than one that is in none.
+      if (next.log) await saveLog();
+      if (next.current) await saveCurrent();
+    } catch (error) {
+      if (isDiskFull(error) && canBeUnsaved.has(source)) return void (hasUnsaved = true);
+      log = before.log;
+      current.clear();
+      for (const [id, notification] of before.current) current.set(id, notification);
+      throw error;
+    }
+  }
+
+  async function saveUnsaved() {
+    if (!hasUnsaved) return;
+    try {
+      await saveLog();
+      await saveCurrent();
+      hasUnsaved = false;
+    } catch (error) {
+      if (!isDiskFull(error)) throw error;
+    }
+  }
+
   async function put(notification: Current, write: WriteNow) {
-    current.set(notification.id, notification);
-    await saveCurrent();
+    await change(notification.source, { current: (notifications) => notifications.set(notification.id, notification) });
     await write(notification.id, objectOf(notification));
     await write(notificationsId, ownObject());
   }
@@ -94,11 +130,8 @@ export async function startNotifications({ hub, coreDb }: { hub: Hub; coreDb: Co
     const isOngoing = key !== undefined && endedAt === undefined && closing.closedAt !== undefined;
     const ended = key === undefined ? undefined : (endedAt ?? (isOngoing ? undefined : now));
     const entry: Logged = { id, title, text, level, to, source, sourceName, about, leadsTo, startedAt, endedAt: ended, ...closing, ...(isOngoing && { isOngoing, key }) };
-    log = [entry, ...log].filter((each) => (each.closedAt ?? each.endedAt ?? each.startedAt) > now - keptFor).slice(0, mostLogged);
-    current.delete(id);
-    // First, since one that is in both places is better than one that is in none.
-    await saveLog();
-    await saveCurrent();
+    const kept = [entry, ...log].filter((each) => (each.closedAt ?? each.endedAt ?? each.startedAt) > now - keptFor).slice(0, mostLogged);
+    await change(source, { log: kept, current: (notifications) => notifications.delete(id) });
     await write(id, null);
     await write(notificationsId, ownObject());
   }
@@ -126,22 +159,22 @@ export async function startNotifications({ hub, coreDb }: { hub: Hub; coreDb: Co
     const closed = key === undefined ? undefined : log.find((each) => each.isOngoing && each.source === source && each.key === key);
     if (closed && !isHigher(shown.level, closed.level)) return null;
     if (ofSource.length >= mostOfSource) throw new F1Error("conflict", `"${sourceName}" has ${mostOfSource} notifications already that nobody has closed`);
-    if (closed) await endClosed((each) => each === closed);
+    if (closed) await endClosed(source, (each) => each === closed);
     const id = `f1/notification-${++last}`;
     await put({ id, source, sourceName, sent, startedAt: Date.now(), ...shown }, write);
     return id;
   }
 
   /** What was closed while its cause remained is over now. */
-  async function endClosed(isOver: (entry: Logged) => boolean) {
+  async function endClosed(source: string, isOver: (entry: Logged) => boolean) {
     if (!log.some((each) => each.isOngoing && isOver(each))) return;
     const now = Date.now();
-    log = log.map((each) => {
+    const ended = log.map((each) => {
       if (!each.isOngoing || !isOver(each)) return each;
       const { key, isOngoing, ...others } = each;
       return { ...others, endedAt: now };
     });
-    await saveLog();
+    await change(source, { log: ended });
   }
 
   /** The cause of those whose key fits is gone. One that must be acknowledged stays. */
@@ -151,7 +184,7 @@ export async function startNotifications({ hub, coreDb }: { hub: Hub; coreDb: Co
       if (!levelOf(each.level).mustBeAcknowledged) await moveToLog(each, {}, write);
       else if (each.endedAt === undefined) await put({ ...each, endedAt: Date.now() }, write);
     }
-    await endClosed((each) => each.source === source && isOver(each.key!));
+    await endClosed(source, (each) => each.source === source && isOver(each.key!));
   }
 
   async function requireSource(source: string, client: string) {
@@ -234,8 +267,9 @@ export async function startNotifications({ hub, coreDb }: { hub: Hub; coreDb: Co
   for (const each of current.values()) await hub.announce(each.id, objectOf(each));
 
   return {
-    async ownSource(name, { name: title, description }) {
+    async ownSource(name, { name: title, description, canBeUnsaved: isAlwaysShown = false }) {
       const source = `f1/${name}`;
+      if (isAlwaysShown) canBeUnsaved.add(source);
       await hub.announce(source, { type: ["notification-source@1"], name: title, description, definition: { config: notificationSourceConfig } });
       return {
         now: (cases) =>
@@ -243,8 +277,9 @@ export async function startNotifications({ hub, coreDb }: { hub: Hub; coreDb: Co
             .inTurn(async (write) => {
               await end(source, (key) => !cases.some((each) => each.key === key), write);
               for (const each of cases) await show(source, each, write);
+              await saveUnsaved();
             })
-            .catch(console.error),
+            .catch(logProblem),
       };
     },
   };

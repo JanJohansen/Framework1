@@ -1,5 +1,6 @@
 import { F1Error } from "@f1/protocol";
 import type { Hub } from "./hub.ts";
+import { logProblem } from "./log-problem.ts";
 import type { Notifications } from "./notifications.ts";
 import { callsOn, definitionOf, type OwnCalls } from "./own-calls.ts";
 
@@ -96,7 +97,7 @@ export async function startUpdates({ title, hub, notifications, running, release
     const now = JSON.stringify(shown());
     if (hasStopped || now === last) return;
     last = now;
-    hub.patch(updateId, { outputs: shown() }).catch(console.error);
+    hub.patch(updateId, { outputs: shown() }).catch(logProblem);
     notify();
   }
   const source = await notifications?.ownSource("new-versions", { name: "New versions", description: `Notifies administrators when there is a new version of ${title}` });

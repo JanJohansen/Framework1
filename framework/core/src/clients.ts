@@ -10,8 +10,8 @@ export interface ClientsOptions<Connection> {
   approveAll: boolean;
   /** Creates or replaces an object that F1 owns, and tells those who subscribe to it. */
   set(id: string, data: object): Promise<void>;
-  /** Changes an object that F1 owns, or removes it with `null`. */
-  patch(id: string, data: object | null): Promise<void>;
+  /** Changes an object that F1 owns, or removes it with `null`. With `mayWait`, it is saved a little later, and is done also when the disk is full. */
+  patch(id: string, data: object | null, options?: { mayWait: boolean }): Promise<void>;
   /** The client may do everything from now on. */
   welcome(connection: Connection, name: string): void;
   /** Ends the connection in such a way that the client connects again, and calls `leave`. */
@@ -162,10 +162,10 @@ export function createClients<Connection>(options: ClientsOptions<Connection>): 
   let hasFirstBrowser = false;
 
   /** In one step, so that nobody sees a new client that looks approved for a moment. */
-  async function describe(name: string, changes: PlainRecord) {
+  async function describe(name: string, changes: PlainRecord, options?: { mayWait: boolean }) {
     const id = `client/${name}`;
     if ((await coreDb.get(id)) === undefined) await set(id, applyPatch({ ...newClient, calls: callsOn(calls) }, changes) as object);
-    else await patch(id, changes);
+    else await patch(id, changes, options);
   }
 
   /** Everything that decides whether an approval is valid. The object comes last, since it is what makes it so. */
@@ -439,7 +439,8 @@ export function createClients<Connection>(options: ClientsOptions<Connection>): 
         await describeNew(client);
         return showCodeIfNeeded(client);
       }
-      await describe(name, { ...(description !== undefined && { description }), outputs: { ...connectionsNow(client), type: { value: client.type } } });
+      // It decides nothing, and a client must be able to connect also when the disk is full.
+      await describe(name, { ...(description !== undefined && { description }), outputs: { ...connectionsNow(client), type: { value: client.type } } }, { mayWait: true });
       if (client.whyWaiting) return;
       welcome(connection, name);
       plugins.get(name)?.onConnections?.(client.connections.size);
@@ -466,7 +467,7 @@ export function createClients<Connection>(options: ClientsOptions<Connection>): 
       if (client.connections.size === 0) connected.delete(client.name);
       // A client that gives up is forgotten, so that it does not keep its name from others.
       if (client.whyWaiting === "new" && client.connections.size === 0) await patch(`client/${client.name}`, null);
-      else await describe(client.name, { outputs: connectionsNow(client) });
+      else await describe(client.name, { outputs: connectionsNow(client) }, { mayWait: true });
       plugins.get(client.name)?.onConnections?.(client.connections.size);
     },
   };

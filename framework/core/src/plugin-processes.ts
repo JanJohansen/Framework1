@@ -3,6 +3,7 @@ import { rm } from "node:fs/promises";
 import type { LogLine } from "./app-object.ts";
 import type { Hub } from "./hub.ts";
 import { readLines } from "./lines.ts";
+import { logProblem } from "./log-problem.ts";
 import type { Notifications } from "./notifications.ts";
 import type { InstalledPlugin } from "./plugin-source.ts";
 
@@ -155,7 +156,7 @@ function watchPlugin(hub: Hub, { name, title, plugin, serverFile, uiProblem, fil
       },
     });
     running = started;
-    if (writeLine) for (const [stream, isError] of [[started.stdout, false], [started.stderr, true]] as const) readLines(stream as ReadableStream<Uint8Array>, (text) => writeLine({ source: `plugin/${name}`, isError, text })).catch(console.error);
+    if (writeLine) for (const [stream, isError] of [[started.stdout, false], [started.stderr, true]] as const) readLines(stream as ReadableStream<Uint8Array>, (text) => writeLine({ source: `plugin/${name}`, isError, text })).catch(logProblem);
     waitForConnection();
   }
 
@@ -196,7 +197,7 @@ function watchPlugin(hub: Hub, { name, title, plugin, serverFile, uiProblem, fil
   /** Also removes what the plugin has said about itself, which was true only for the process that has stopped. */
   function showReason(reason: string | undefined) {
     showsReason = reason !== undefined;
-    hub.showPluginProblems(name, [uiProblem, reason].filter((text) => text !== undefined)).catch(console.error);
+    hub.showPluginProblems(name, [uiProblem, reason].filter((text) => text !== undefined)).catch(logProblem);
   }
 
   return {

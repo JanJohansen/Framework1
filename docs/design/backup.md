@@ -48,6 +48,8 @@ framework1-2026-12-20-030000-uploaded.sqlite
 - **History is not in it from the start.** An administrator chooses how many nightly backups of history are kept, and 0 means that none is made. Those that are there already are then left alone.
 - **When one fails,** such as when the disk is full or gone, `f1/backup` says why in `error`, Admin shows it, and F1 tries again after an hour.
 
+- **When the folder `temporary` in the data folder cannot be made,** such as when the disk is full at the start, F1 runs without backups. `error` says why, and F1 tries again every minute.
+
 ## The object
 
 F1 owns `f1/backup`, with the type `backup@1`.

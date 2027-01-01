@@ -138,7 +138,7 @@ watchEffect(() => (document.title = shownTitle.value === undefined ? app.title :
     "top top" 3.25rem
     "navigation view" minmax(0, 1fr)
     "footer footer" auto / 5.5rem minmax(0, 1fr);
-  height: 100dvh;
+  height: 100%;
 }
 
 .compact {

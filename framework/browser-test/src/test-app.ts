@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { createAdministratorCode, type UpdateSource } from "@f1/core";
 import { connect, type Client } from "@f1/sdk";
-import { finishFiles, openCoreDb, runApp, startForDevelopment, startServer, type App, type ChosenPlugin, type Server, type Supervisor } from "@f1/server";
+import { finishFiles, openCoreDb, runApp, startForDevelopment, startServer, type App, type ChosenPlugin, type MadeUpDisk, type Server, type Supervisor } from "@f1/server";
 import { startBrowser, type Browser, type Page } from "./browser.ts";
 
 /** Where each part keeps everything. The command that starts them all gives each a folder, and removes it. */
@@ -45,9 +45,11 @@ export interface TestAppOptions {
   updates?: () => UpdateSource;
   /** Keeps the log, as the supervisor does in daily use. Without it, F1 has no log. */
   supervisor?: Pick<Supervisor, "log" | "write">;
+  /** A disk that is full when the test says so. Without it, F1 uses the real one. */
+  disk?: MadeUpDisk;
 }
 
-export async function startTestApp({ app, plugins, hasOwnUiFolder = false, isDevelopment = false, prepare, updates, supervisor }: TestAppOptions): Promise<TestApp> {
+export async function startTestApp({ app, plugins, hasOwnUiFolder = false, isDevelopment = false, prepare, updates, supervisor, disk }: TestAppOptions): Promise<TestApp> {
   const folder = givenFolder ?? (await mkdtemp(`${tmpdir()}/f1-browser-test-`));
   const dataFolder = `${folder}/data`;
   await mkdir(dataFolder, { recursive: true });
@@ -57,7 +59,7 @@ export async function startTestApp({ app, plugins, hasOwnUiFolder = false, isDev
   const uiFolder = hasOwnUiFolder ? `${folder}/plugins` : undefined;
   async function start(port: number) {
     // F1 would make the backup of the night a minute after it has started, in the middle of a test on a slow computer. None of them lasts a day.
-    const usual = { port, dataFolder, updates: updates?.(), supervisor, times: { lookEvery: 100, connectWithin: 600_000, backupAfter: 24 * 60 * 60_000 } };
+    const usual = { port, dataFolder, updates: updates?.(), supervisor, disk, times: { lookEvery: 100, lookAtDiskEvery: 100, connectWithin: 600_000, backupAfter: 24 * 60 * 60_000 } };
     if (plugins === undefined) return runApp({ ...usual, app, isDevelopment, preparedFolder, pagePort: 0 });
     if (isDevelopment) return startForDevelopment({ app, port, dataFolder, plugins, preparedFolder, pagePort: 0 });
     return startServer({ ...usual, ...(await finishFiles(app, plugins, uiFolder)) });

@@ -143,8 +143,10 @@ test("the plugin tries again after 1, 2 and 4 seconds and so on, up to once a mi
   const pauses: number[] = [];
   const realSetTimeout = globalThis.setTimeout;
   const answerWithin = 12_345;
+  /** How long the hub waits before it saves values, such as when a client was last connected. */
+  const lateSaving = 5000;
   const waiting = spyOn(globalThis, "setTimeout").mockImplementation(((run: () => void, pause: number) => {
-    if (pause === answerWithin) return realSetTimeout(run, pause);
+    if (pause === answerWithin || pause === lateSaving) return realSetTimeout(run, pause);
     pauses.push(pause);
     return realSetTimeout(run, 0);
   }) as typeof setTimeout);

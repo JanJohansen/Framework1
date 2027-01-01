@@ -9,6 +9,8 @@ import { startTestHome, type TestHome } from "./home.ts";
 const folder = `${import.meta.dir}/../dist/app-frame-${crypto.randomUUID()}`;
 let home: TestHome;
 let page: Page;
+/** In bytes. */
+let free = 50e9;
 
 const frame = `<script setup lang="ts">
 import { appFrom } from "@f1/sdk";
@@ -84,7 +86,7 @@ beforeAll(async () => {
   await mkdir(folder, { recursive: true });
   const { uiFile } = await writePlugin(folder, "ui", files);
   const failing = await writePlugin(folder, "failing", { "index.ts": "export const nothing = 1;" });
-  home = await startTestHome({ app: { title: "The Zoo", uiFile }, plugins: [failing] });
+  home = await startTestHome({ app: { title: "The Zoo", uiFile }, plugins: [failing], disk: { freeBytes: async () => free, beforeSaving() {} } });
   page = await home.openPage();
   await page.type("input", await home.createAdministratorCode());
   await page.click("button", "Approve");
@@ -123,6 +125,14 @@ test("a tool is shown, and leads to the view of another plugin", async () => {
   await page.type(".tool-window input", "Reading lamp");
   await page.click(".tool-window a, .tool-window button, .tool-window [role=option]", "Reading lamp");
   await page.waitFor(".view", "Reading lamp");
+});
+
+test("the header about a full disk is above it", async () => {
+  free = 0;
+  await page.waitFor(".disk-full", "The disk is full");
+  expect(await page.evaluate("document.querySelector('.disk-full').getBoundingClientRect().bottom <= document.querySelector('h1').getBoundingClientRect().top")).toBe(true);
+  free = 50e9;
+  await page.waitUntilGone(".disk-full");
 });
 
 test("a plugin that could not be loaded has an entry that leads to the reason", async () => {

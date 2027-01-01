@@ -66,6 +66,10 @@ The owner decided it for all of F1, 2026-12-26. It does not depend on the langua
 - **A time is written in a text field,** since the browser's own field for it has AM and PM when its language does. `8:05` and `0805` are understood too.
 - **Units are metric.** F1 shows the unit that the owner of an object gives, so it is the plugin that must give a metric one.
 
+### The header about a full disk
+
+While the [disk is full](core-db.md#when-the-disk-is-full), a red header is above everything, for every user, as the owner decided 2027-01-01. It belongs to the page loader, so it is there in full screen and above the main frame of any app. It cannot be closed. A main frame therefore fills the height that it is given, and not that of the window.
+
 ## Disabling and revoking
 
 Agreed with the owner, 2026-12-23, and changed 2026-12-27: an approval is revoked in one step after a question. It had to be disabled first before that, and the owner did not find how. The page says "Remove".

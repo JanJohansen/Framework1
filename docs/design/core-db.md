@@ -193,6 +193,23 @@ Each open query is an **index object** with a name made from its conditions, suc
 - **Private data.** F1 keeps some data for itself, which is not part of any object and which no client can read: the hashes of the clients' secrets and of the administrator code. It is saved in the same file.
 - **Where it is.** In `data/framework1.sqlite` in the folder of F1, which Git ignores. `F1_DATA_FOLDER` in `.env` chooses another folder. The command that prints an administrator code opens the same file while the server is running. [Backups](backup.md) are copies of it and of the history.
 
+### When the disk is full
+
+Decided by the owner, 2027-01-01. The object `f1/disk` has the outputs `isFull`, `free` in GB, and `folder`, which is the data folder. F1 looks at the disk every 10 seconds, and notices a full one at once when something cannot be saved. Less than 10 MB free counts as full.
+
+| | What F1 does |
+| --- | --- |
+| Less than 1 GB is free | Administrators get a warning. It ends when 1.5 GB is free |
+| The disk is full while F1 runs | F1 keeps running. The page shows a red header to every user, and administrators get an alarm, which is shown also when it cannot be saved |
+| The disk is full when F1 starts | F1 writes one sentence in the log and exits with code 76. The supervisor looks every minute, and starts F1 when there is space |
+
+- **A change that cannot be saved is refused** with "The disk is full, so the change was not saved", and nothing of it is left in memory.
+- **Values go on,** such as those of devices and flows. They are saved when there is space, and lost if F1 is stopped before that.
+- **A client can connect.** When it was last connected is saved later, as the values of clients are.
+- **History waits in memory,** up to 100,000 changes. After that, the time is a gap.
+- **Other notifications than those about the disk are refused,** as other changes are.
+- **Everything works again by itself** when there is space.
+
 ### How long things exist
 
 | | Removed when |

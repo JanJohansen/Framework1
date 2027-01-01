@@ -1,7 +1,7 @@
 import { networkInterfaces } from "node:os";
 import { resolve } from "node:path";
-import { announceApp, fixedPlugins, preparePlugins, startBackups, startHub, startNotifications, startUpdates, type Backup, type Backups, type BackupsOptions, type BackupTimes, type HubOptions, type HubTimes, type InstalledPlugin, type PluginSource, type PluginTimes, type RestoreOutcome, type UpdateSource, type UpdateTimes } from "@f1/core";
-import { replaceSaved, restorePluginFiles } from "@f1/core-db";
+import { announceApp, fixedPlugins, preparePlugins, startBackups, startDiskWatch, startHub, startNotifications, startUpdates, type Backup, type Backups, type BackupsOptions, type BackupTimes, type DiskTimes, type DiskWatch, type HubOptions, type HubTimes, type InstalledPlugin, type PluginSource, type PluginTimes, type RestoreOutcome, type UpdateSource, type UpdateTimes } from "@f1/core";
+import { isDiskFull, replaceSaved, restorePluginFiles } from "@f1/core-db";
 import { appFilesOf, describeApp, type AppOnPage } from "./app-files.ts";
 import type { App } from "./app.ts";
 import { openCoreDb, savedFile } from "./data-folder.ts";
@@ -43,7 +43,16 @@ export interface ServerOptions {
   /** Keeps the log of F1. Without it, nobody can read the log on the page. */
   supervisor?: Pick<Supervisor, "log" | "write">;
   /** Shorter times than in daily use, so that a test does not have to wait for the real ones. */
-  times?: Partial<HubTimes & PluginTimes & BackupTimes & UpdateTimes>;
+  times?: Partial<HubTimes & PluginTimes & BackupTimes & UpdateTimes & DiskTimes>;
+  /** The disk that a test makes up. Without it, F1 uses the one with the data folder. */
+  disk?: MadeUpDisk;
+}
+
+/** A disk that is full when a test says so. */
+export interface MadeUpDisk {
+  freeBytes(): Promise<number>;
+  /** Called before something is saved in the database, and throws what a full disk gives. */
+  beforeSaving(): void;
 }
 
 /** Plugins whose finished UI the server gives to the page. */
@@ -66,6 +75,7 @@ export interface Server {
   stop(): Promise<void>;
 }
 
+/** Fails with an error that `isDiskFull` recognizes when nothing can be saved. F1 does not run then, since it would lose every change. */
 export async function startServer(options: ServerOptions): Promise<Server> {
   let running = await startParts(options, options.port, restartWith);
   const { port } = running;
@@ -77,7 +87,10 @@ export async function startServer(options: ServerOptions): Promise<Server> {
   function restartWith(copy: string, backup: Backup) {
     restarting = restarting.then(async () => {
       if (hasStopped) return;
-      await running.stop();
+      // The latest values can be missing when the disk is full. What is restored replaces most of them.
+      await running.stop().catch((error) => {
+        if (!isDiskFull(error)) throw error;
+      });
       let outcome: RestoreOutcome = { restored: backup };
       try {
         replaceSaved(savedFile(options.dataFolder, backup.part), copy);
@@ -104,11 +117,17 @@ export async function startServer(options: ServerOptions): Promise<Server> {
 }
 
 /** What is stopped and started again when a backup is put back. */
-async function startParts({ app = unnamedApp, names, proxy, plugins: given, dataFolder, backupFolder, pageFolder, uiFolder, updates, times, renamedPlugins, showAdministratorCode, onFirstBrowserApproved, supervisor }: ServerOptions, port: number, restartWith: BackupsOptions["restartWith"], outcome?: RestoreOutcome) {
+async function startParts({ app = unnamedApp, names, proxy, plugins: given, dataFolder, backupFolder, pageFolder, uiFolder, updates, times, renamedPlugins, showAdministratorCode, onFirstBrowserApproved, supervisor, disk }: ServerOptions, port: number, restartWith: BackupsOptions["restartWith"], outcome?: RestoreOutcome) {
   const pluginFiles = resolve(dataFolder, "plugin-files");
   // Before anything uses them. F1 starts anyway when it fails, and tries again the next time.
   await restorePluginFiles(savedFile(dataFolder, "framework1"), pluginFiles).catch(console.error);
-  const coreDb = openCoreDb(dataFolder, { withHistory: true, renamedPlugins });
+  let diskWatch: DiskWatch | undefined;
+  const coreDb = openCoreDb(dataFolder, { withHistory: true, renamedPlugins, beforeSaving: disk?.beforeSaving, onDiskFull: () => diskWatch?.couldNotSave() });
+  // Before anybody can connect and any plugin has started, so that this is the only thing in the log.
+  await coreDb.trySaving().catch(async (error) => {
+    await coreDb.close().catch(() => {});
+    throw error;
+  });
   const pageFiles = servePageFiles({ app: appFilesOf(app), pageFolder, uiFolder });
   /** Otherwise somebody else serves the page, or there is none. */
   let hasPage = pageFolder !== undefined || uiFolder !== undefined;
@@ -130,6 +149,7 @@ async function startParts({ app = unnamedApp, names, proxy, plugins: given, data
   const hub = startHub({ coreDb, isOpenToNetwork: true, names, proxy, port, respond, showAdministratorCode, onFirstBrowserApproved, times });
   await announceApp(hub, describeApp(app), supervisor?.log);
   const notifications = await startNotifications({ hub, coreDb });
+  diskWatch = await startDiskWatch({ hub, coreDb, folder: resolve(dataFolder), title: app.title, notifications, freeBytes: disk?.freeBytes, times });
   const plugins = await prepared.start({ hub, filesFolder: pluginFiles, times, notifications, writeLine: supervisor?.write });
   backups = await startBackups({ hub, coreDb, folder: resolve(backupFolder ?? `${dataFolder}/backups`), pluginFiles, temporaryFolder: `${dataFolder}/temporary`, restartWith, outcome, notifications, times });
   const updating = updates && (await startUpdates({ ...updates, title: app.title, hub, notifications, times }));
@@ -138,6 +158,7 @@ async function startParts({ app = unnamedApp, names, proxy, plugins: given, data
     hubUrl: hub.url,
     async stop() {
       updating?.stop();
+      diskWatch?.stop();
       await backups.stop();
       await plugins.stop();
       await hub.stop();

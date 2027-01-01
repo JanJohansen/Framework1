@@ -3,10 +3,12 @@
  * Otherwise the finished page is served, after it and the UI of the plugins have been built if their source code has changed.
  * `--template` adds the plugin template, which has made-up objects. `bun start` runs it through `start.ts`, which can start it again with a new version.
  */
+import { dirname } from "node:path";
 import type { UpdateSource } from "@f1/core";
+import { isDiskFull } from "@f1/core-db";
 import { appArguments, loadApp } from "./app.ts";
 import { chosenBackupFolder, dataFolderOf } from "./data-folder.ts";
-import { restartCode } from "./keep-running.ts";
+import { diskFullCode, restartCode } from "./keep-running.ts";
 import { runApp } from "./run-app.ts";
 import { findSupervisor } from "./supervisor.ts";
 import { followUpdaterLog, updaterFolder } from "./updater.ts";
@@ -24,7 +26,7 @@ const supervisor = await findSupervisor();
 const usual = { names, proxy: process.env.F1_PROXY || undefined, isInContainer: process.env.F1_IN_CONTAINER === "1", port: Number(process.env.F1_PORT || app.port || 4100), dataFolder: dataFolderOf(app), backupFolder: chosenBackupFolder };
 const updates = await findUpdates();
 if (usual.isInContainer && supervisor) followUpdaterLog(updaterFolder, `${usual.dataFolder}/log/updater.json`, supervisor.write);
-const server = await runApp({ ...usual, app, updates, withTemplate, isDevelopment, showAdministratorCode, onFirstBrowserApproved, supervisor });
+const server = await runApp({ ...usual, app, updates, withTemplate, isDevelopment, showAdministratorCode, onFirstBrowserApproved, supervisor }).catch(endWhenDiskIsFull);
 
 console.log(`${app.title} is running${isDevelopment ? " for development" : ""}${app.hasPage === false ? `, without a page, at ${server.address}` : `. Open ${server.address}`}`);
 if (app.hasPage !== false && server.networkAddresses.length > 0) console.log(`On other devices: ${server.networkAddresses.join(" or ")}`);
@@ -49,6 +51,14 @@ async function findUpdates(): Promise<UpdateSource | undefined> {
   return process.send ? updatesFor(appFile, process.argv.slice(2), () => stop(restartCode), supervisor?.write) : undefined;
 }
 
+/** In one sentence, since the error itself shows source code and not what to do. */
+function endWhenDiskIsFull(error: unknown): never {
+  if (!isDiskFull(error)) throw error;
+  const place = error instanceof Error && "path" in error && typeof error.path === "string" ? dirname(error.path) : usual.dataFolder;
+  console.error(`The disk is full, so ${app.title} cannot save anything and has not started. Free up space on the disk with ${place}${process.send ? `, and ${app.title} starts by itself` : ""}.`);
+  process.exit(diskFullCode);
+}
+
 let isStopping = false;
 for (const signal of ["SIGINT", "SIGTERM", "SIGHUP", "SIGBREAK"] as const) {
   process.on(signal, () => stop(0));
@@ -62,7 +72,12 @@ async function stop(exitCode: number) {
   isStopping = true;
   // When it takes long, the log then shows it.
   console.log(`${app.title} is stopping`);
-  await server.stop();
-  console.log(`${app.title} has stopped, and everything is saved`);
+  try {
+    await server.stop();
+    console.log(`${app.title} has stopped, and everything is saved`);
+  } catch (error) {
+    if (!isDiskFull(error)) throw error;
+    console.error(`${app.title} has stopped. The disk is full, so the values of the last seconds were not saved`);
+  }
   process.exit(exitCode);
 }

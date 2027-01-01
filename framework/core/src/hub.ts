@@ -31,6 +31,7 @@ import {
 import { createClients, type WaitingReason } from "./clients.ts";
 import { createHistoryObject, historyId } from "./history-object.ts";
 import { createLinks, linkTypeObject } from "./links.ts";
+import { logProblem } from "./log-problem.ts";
 import { createOfflineObjects } from "./offline-objects.ts";
 import { isFromOwnPage } from "./origin.ts";
 import { createSenderFinder } from "./proxy.ts";
@@ -263,7 +264,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
     showAdministratorCode,
     onFirstBrowserApproved,
     set: async (id, data) => applied(id, await coreDb.set({ id, data, from: frameworkName })),
-    patch: async (id, data) => applied(id, await coreDb.patch({ id, data, from: frameworkName })),
+    patch: async (id, data, options) => applied(id, await coreDb.patch({ id, data, from: frameworkName, ...options })),
     welcome(socket, name) {
       socket.data.name = name;
       send(socket, { op: "welcome", protocol: socket.data.protocol, time: Date.now() });
@@ -286,7 +287,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
   const historyObject = createHistoryObject({
     coreDb,
     set: async (id, data) => applied(id, await coreDb.set({ id, data, from: frameworkName })),
-    patchLater: (id, data) => void write("patch", id, data).catch(console.error),
+    patchLater: (id, data) => void write("patch", id, data).catch(logProblem),
     listIsReady: () => ownOnDemand.refresh(),
     askForHistory,
     fetchAfter: historyAfter,
@@ -307,9 +308,9 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
     // A failure here must not stop the messages after it.
     work = work
       .then(() => (hasStopped ? undefined : step()))
-      .catch(console.error)
+      .catch(logProblem)
       .then(() => (hasStopped ? undefined : links.carry()))
-      .catch(console.error);
+      .catch(logProblem);
   }
 
   const links = createLinks({
@@ -825,11 +826,11 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
   }
 
   /** For F1 itself. It is finished when everybody who should know has been told. */
-  function write(op: "set" | "patch", id: string, data: object, before = () => {}): Promise<void> {
+  function write(op: "set" | "patch", id: string, data: object, { before = () => {}, mayWait = false } = {}): Promise<void> {
     const { promise, resolve, reject } = Promise.withResolvers<void>();
     inOrder(() => {
       before();
-      return coreDb[op]({ id, data, from: frameworkName }).then((changes) => applied(id, changes)).then(resolve, reject);
+      return coreDb[op]({ id, data, from: frameworkName, mayWait }).then((changes) => applied(id, changes)).then(resolve, reject);
     });
     return promise;
   }
@@ -875,7 +876,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
     },
     showPluginProblems(name, texts) {
       // When it is its turn among the messages, so that what the plugin sent earlier is removed too.
-      return write("patch", `plugin/${name}`, { outputs: { error: { value: texts } } }, () => pluginProblems.set(name, texts));
+      return write("patch", `plugin/${name}`, { outputs: { error: { value: texts } } }, { before: () => void pluginProblems.set(name, texts), mayWait: true });
     },
     forgetPlugin(name, { forgetsSaved = false, keepsTypes = false } = {}) {
       const { promise, resolve, reject } = Promise.withResolvers<void>();

@@ -9,6 +9,7 @@ import MainFrame from "../frame/MainFrame.vue";
 import { addressOf } from "./address.ts";
 import { appOfPage } from "./app-of-page.ts";
 import { appPlace, appUi } from "./app-ui.ts";
+import DiskFullHeader from "./DiskFullHeader.vue";
 import { loadedUisKey, usePluginUis, type LoadedUi } from "./plugin-uis.ts";
 import PluginPartInPlace from "./PluginPart.vue";
 import PluginPlace from "./PluginPlace.vue";
@@ -80,10 +81,30 @@ provideOffers(() => uis.value.flatMap(({ offers }) => offers));
 </script>
 
 <template>
-  <PluginPlace v-if="appUi.ui.mainFrame && frameProblem === undefined" key="app" :plugin="appPlace" :title="`The main frame of ${appOfPage.title}`" @drawn="isDrawn = true" @problem="onFrameProblem">
-    <component :is="appUi.ui.mainFrame" />
-  </PluginPlace>
-  <PluginPlace v-else key="f1" :plugin="appPlace" title="The main frame">
-    <MainFrame :logo="appUi.ui.logo" />
-  </PluginPlace>
+  <div class="page">
+    <DiskFullHeader />
+    <!-- It scrolls when the main frame of an app is higher than the window. -->
+    <div class="main-frame">
+      <PluginPlace v-if="appUi.ui.mainFrame && frameProblem === undefined" key="app" :plugin="appPlace" :title="`The main frame of ${appOfPage.title}`" @drawn="isDrawn = true" @problem="onFrameProblem">
+        <component :is="appUi.ui.mainFrame" />
+      </PluginPlace>
+      <PluginPlace v-else key="f1" :plugin="appPlace" title="The main frame">
+        <MainFrame :logo="appUi.ui.logo" />
+      </PluginPlace>
+    </div>
+  </div>
 </template>
+
+<style scoped>
+.page {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+
+.main-frame {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+</style>

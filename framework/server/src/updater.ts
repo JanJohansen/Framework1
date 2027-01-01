@@ -1,5 +1,6 @@
 import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
+import { isDiskFull } from "@f1/core-db";
 import type { Supervisor } from "./supervisor.ts";
 
 /** Where the folders that F1 shares with the updater are in the container. */
@@ -106,7 +107,7 @@ export function followUpdaterLog(folder: string, position: string, write: Superv
     await writeFile(position, JSON.stringify(done));
   }
   async function lookAgain() {
-    await look().catch((error) => console.error("The output of the updater could not be read", error));
+    await look().catch((error) => void (isDiskFull(error) || console.error("The output of the updater could not be read", error)));
     if (!hasStopped) timer = setTimeout(lookAgain, lookEvery);
   }
   void lookAgain();

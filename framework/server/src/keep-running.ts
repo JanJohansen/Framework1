@@ -4,6 +4,10 @@ import { followLog, hasLogVariable, marker, type FromSupervisor, type MarkedLine
 
 /** The exit code with which F1 asks to be started again. */
 export const restartCode = 75;
+/** The exit code with which F1 says that it could not start because the disk is full. It is started again when there is space. */
+export const diskFullCode = 76;
+/** In milliseconds. How often it is looked whether there is space again. */
+const lookForSpaceEvery = 60_000;
 /** In milliseconds. How long the last lines of a server that has ended are waited for. They are there at once, unless a program that it started is still writing. */
 const waitForLastLines = 2000;
 /** What the server writes is a line of a plugin in JSON, which is longer than that line. */
@@ -11,6 +15,7 @@ const longestLine = 50_000;
 
 /**
  * Runs F1 in a process of its own, and starts it again each time it ends with `restartCode`, which is how it gets a new version of its own code.
+ * When it ends with `diskFullCode`, it is started again as soon as there is space.
  * `stop` asks it to end, so that it can save everything first, and `ended` has the exit code when it has ended for good.
  */
 export interface KeptRunning {
@@ -18,10 +23,18 @@ export interface KeptRunning {
   stop(): void;
 }
 
+export interface KeepRunningOptions {
+  /** Whether there is space on the disk again. Without it, F1 is simply started again after a while. */
+  hasSpace?(): Promise<boolean>;
+  /** A shorter time than in daily use, so that a test does not have to wait for the real one. */
+  lookForSpaceEvery?: number;
+}
+
 /** With `log`, everything that F1 writes is also kept there, and F1 gets it back to show it. It is still written in the window. */
-export function keepRunning(program: string, programArguments: readonly string[], log?: LogFile): KeptRunning {
+export function keepRunning(program: string, programArguments: readonly string[], log?: LogFile, { hasSpace = async () => true, lookForSpaceEvery: lookEvery = lookForSpaceEvery }: KeepRunningOptions = {}): KeptRunning {
   let running: Bun.Subprocess | undefined;
   let isStopping = false;
+  const stopping = Promise.withResolvers<void>();
 
   function start(): Promise<number> {
     const command = [process.execPath, program, ...programArguments];
@@ -61,9 +74,24 @@ export function keepRunning(program: string, programArguments: readonly string[]
     });
   }
 
+  /** Looks for itself instead of starting F1 each time, so that the reason is in the log once. */
+  async function untilSpace() {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    do {
+      await Promise.race([stopping.promise, new Promise((resolve) => (timer = setTimeout(resolve, lookEvery)))]);
+      clearTimeout(timer);
+      // When it cannot be seen, F1 finds out.
+    } while (!isStopping && !(await hasSpace().catch(() => true)));
+  }
+
   async function run(): Promise<number> {
     while (true) {
       const code = await start();
+      if (code === diskFullCode && !isStopping) {
+        await untilSpace();
+        if (isStopping) return 0;
+        continue;
+      }
       if (code !== restartCode || isStopping) return code === restartCode ? 0 : code;
     }
   }
@@ -72,6 +100,7 @@ export function keepRunning(program: string, programArguments: readonly string[]
     ended: run(),
     stop() {
       isStopping = true;
+      stopping.resolve();
       // It has ended already when Ctrl+C has reached both.
       if (running?.exitCode === null) running.send("stop");
     },

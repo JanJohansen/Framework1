@@ -1,3 +1,5 @@
+import { isDiskFull } from "./disk-full.ts";
+
 /** In milliseconds. How long a changed value can wait before it is saved. */
 const waitingTime = 5000;
 
@@ -23,12 +25,13 @@ export function createLateSaving(save: (ids: string[]) => void): LateSaving {
     waiting.clear();
   }
 
-  /** Nobody waits for it, so a failure is only written down, and the values are saved with the next change. */
+  /** Nobody waits for it, so a failure is only written down, and is tried again. Whoever has opened the Core DB is told about a full disk, and says it once. */
   function saveNow() {
     try {
       finish();
     } catch (error) {
-      console.error("Some values could not be saved:", error);
+      if (!isDiskFull(error)) console.error("Some values could not be saved:", error);
+      timer = setTimeout(saveNow, waitingTime);
     }
   }
 

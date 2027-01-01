@@ -1,5 +1,6 @@
 import { Database } from "bun:sqlite";
 import type { LiveObject, PlainRecord } from "@f1/protocol";
+import { DiskFullError, isDiskFull } from "./disk-full.ts";
 import { renameOwners, type RenamedOwners } from "./renamed-owners.ts";
 
 /** What is kept for the configuration of an object: the real values, and the names of the fields that are secret. Only the Core DB ever sends the real values, and only to the owner. */
@@ -18,7 +19,7 @@ export interface KeptParts<Part> {
 /**
  * What survives a restart, in a SQLite file: the persistent objects, what administrators have decided about any object, and the private
  * data that F1 keeps for itself. `openSavedData` opens the file, or makes it. Everything is on the disk when a function that writes
- * returns. Several programs can have the same file open.
+ * returns, and a function fails with a `DiskFullError` when there is no room. Several programs can have the same file open.
  */
 export interface SavedData {
   /** All saved objects, to be read once at the start. */
@@ -35,11 +36,36 @@ export interface SavedData {
   getPrivate(name: string): unknown;
   /** `null` removes it. */
   savePrivate(name: string, data: unknown): void;
+  /** Writes something and removes it again, to see whether saving works. */
+  trySaving(): void;
   close(): void;
 }
 
+export interface SavingOptions {
+  /** Called each time something is about to be saved. A test throws here what a full disk gives. */
+  beforeSaving?(): void;
+  /** Called each time something could not be saved because the disk is full. */
+  onDiskFull?(): void;
+}
+
+/** The private data that is written to see whether saving works. It is larger than a page of the file, so that a little room that is left over is not enough. */
+const tried = "try-saving";
+const triedLength = 20_000;
+
 /** Without a file, everything is kept in memory and is gone afterwards. What belongs to a renamed owner gets its new name at once. */
-export function openSavedData(file = ":memory:", renamed: RenamedOwners = {}): SavedData {
+export function openSavedData(file = ":memory:", renamed: RenamedOwners = {}, { beforeSaving, onDiskFull }: SavingOptions = {}): SavedData {
+  /** Does all that is saved after the file has been opened. */
+  function saving(write: () => void): void {
+    try {
+      beforeSaving?.();
+      write();
+    } catch (error) {
+      if (!isDiskFull(error)) throw error;
+      onDiskFull?.();
+      throw new DiskFullError();
+    }
+  }
+
   const database = new Database(file);
   // The other program may be writing.
   database.run("PRAGMA busy_timeout = 5000");
@@ -63,8 +89,7 @@ export function openSavedData(file = ":memory:", renamed: RenamedOwners = {}): S
     return {
       all: () => new Map(read.all().map(({ id, data }) => [id, JSON.parse(data) as Part])),
       save(id, part) {
-        if (part === undefined) remove.run(id);
-        else write.run(id, JSON.stringify(part));
+        saving(() => void (part === undefined ? remove.run(id) : write.run(id, JSON.stringify(part))));
       },
     };
   }
@@ -77,25 +102,31 @@ export function openSavedData(file = ":memory:", renamed: RenamedOwners = {}): S
   const writePrivate = database.query("INSERT OR REPLACE INTO private (name, data) VALUES (?, ?)");
   const deletePrivate = database.query("DELETE FROM private WHERE name = ?");
 
+  const writeObjects = database.transaction((objects: readonly LiveObject[]) => {
+    for (const object of objects) writeObject.run(object.id, JSON.stringify(object));
+  });
+  function savePrivate(name: string, data: unknown) {
+    saving(() => void (data === null ? deletePrivate.run(name) : writePrivate.run(name, JSON.stringify(data))));
+  }
+
   return {
     objects: () => readObjects.all().map(({ data }) => JSON.parse(data)),
     saveObject(object) {
-      writeObject.run(object.id, JSON.stringify(object));
+      saving(() => void writeObject.run(object.id, JSON.stringify(object)));
     },
-    saveObjects: database.transaction((objects: readonly LiveObject[]) => {
-      for (const object of objects) writeObject.run(object.id, JSON.stringify(object));
-    }),
+    saveObjects: (objects) => saving(() => writeObjects(objects)),
     removeObject(id) {
-      deleteObject.run(id);
+      saving(() => void deleteObject.run(id));
     },
     ...parts,
     getPrivate(name) {
       const row = readPrivate.get(name);
       return row ? JSON.parse(row.data) : undefined;
     },
-    savePrivate(name, data) {
-      if (data === null) deletePrivate.run(name);
-      else writePrivate.run(name, JSON.stringify(data));
+    savePrivate,
+    trySaving() {
+      savePrivate(tried, "x".repeat(triedLength));
+      savePrivate(tried, null);
     },
     close: () => database.close(),
   };

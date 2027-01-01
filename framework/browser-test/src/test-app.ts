@@ -56,7 +56,8 @@ export async function startTestApp({ app, plugins, hasOwnUiFolder = false, isDev
   const preparedFolder = `${import.meta.dir}/../../main-frame/node_modules/.vite-browser-test-${app.name}`;
   const uiFolder = hasOwnUiFolder ? `${folder}/plugins` : undefined;
   async function start(port: number) {
-    const usual = { port, dataFolder, updates: updates?.(), supervisor, times: { lookEvery: 100, connectWithin: 600_000 } };
+    // F1 would make the backup of the night a minute after it has started, in the middle of a test on a slow computer. None of them lasts a day.
+    const usual = { port, dataFolder, updates: updates?.(), supervisor, times: { lookEvery: 100, connectWithin: 600_000, backupAfter: 24 * 60 * 60_000 } };
     if (plugins === undefined) return runApp({ ...usual, app, isDevelopment, preparedFolder, pagePort: 0 });
     if (isDevelopment) return startForDevelopment({ app, port, dataFolder, plugins, preparedFolder, pagePort: 0 });
     return startServer({ ...usual, ...(await finishFiles(app, plugins, uiFolder)) });

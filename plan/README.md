@@ -6,13 +6,16 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 ## Next
 
-The owner wants to prioritize before anything else is built, 2027-01-01. These have no order until then, and what is under [Later](#later) can be chosen too:
+The owner chose these two to be built next, 2027-01-01, in this order:
+
+1. [Progress and words everywhere](15.1-the-new-ui/tickets/20-progress-and-words-everywhere.md), which is agreed.
+2. [A full disk](8.3-docker/tickets/08-a-full-disk.md), which F1 is to say plainly.
+
+The owner wants to prioritize before anything else is built. These have no order until then, and what is under [Later](#later) can be chosen too:
 
 - [17.3 Roles](17.3-roles/spec.md). It has two [questions](questions.md), which the owner wants to discuss separately.
 - [17.4 Agents in flows](17.4-agents-in-flows/spec.md). It needs the roles, for links to calls that are restricted.
 - [Model providers](14.1-the-orchestrator/tickets/28-model-providers.md). It has one [question](questions.md).
-- [Progress and words everywhere](15.1-the-new-ui/tickets/20-progress-and-words-everywhere.md), which is agreed.
-- [A full disk](8.3-docker/tickets/08-a-full-disk.md), which F1 is to say plainly.
 
 ## To be tried
 

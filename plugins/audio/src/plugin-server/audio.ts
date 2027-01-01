@@ -3,6 +3,7 @@ import { allBrowsersId, audioManager, audioPlayer, audioSettings, globalPushToTa
 import { followBrowsers } from "./browsers.ts";
 import type { Decoder } from "./decoder.ts";
 import { startFiles } from "./files.ts";
+import { listFolders } from "./folders.ts";
 import { createIds, savedObjects } from "./ids.ts";
 import { oldFileType, removeOldFiles, sourceFromSaved } from "./migration.ts";
 import { startPlayers } from "./players.ts";
@@ -42,7 +43,7 @@ export async function startAudio({ f1, folder, decoder, clock, retryTimes }: Aud
   const manager = f1.announce(managerId.slice(managerId.indexOf("/") + 1), {
     type: [audioManager],
     name: "Audio",
-    outputs: { hasDecoder: { value: decoder.isThere() }, ...soundsNow() },
+    outputs: { hasDecoder: { value: decoder.isThere() }, ...soundsNow(), _musicFolder: { value: "" } },
     onStreamInput: { upload: files.receive },
     onCall: {
       makeSpeakerGroup: ({ name, members = [] }) => groups.make(name, members),
@@ -57,9 +58,24 @@ export async function startAudio({ f1, folder, decoder, clock, retryTimes }: Aud
       },
       removeFile: ({ source }) => files.remove(source),
       listMusic: () => files.music(),
+      listFolders: async ({ folder }) => {
+        const { folders, ...others } = await listFolders(folder);
+        return { ...others, folders: [...folders] };
+      },
     },
   });
-  f1.announce(settingsId.slice(settingsId.indexOf("/") + 1), { type: [audioSettings, pluginConfiguration], name: "Audio", onConfig: ({ musicFolder = "" }) => files.useMusicFolder(musicFolder) });
+  f1.announce(settingsId.slice(settingsId.indexOf("/") + 1), {
+    type: [audioSettings, pluginConfiguration],
+    name: "Audio",
+    async onConfig({ musicFolder = "" }) {
+      let used = "";
+      try {
+        used = await files.useMusicFolder(musicFolder);
+      } finally {
+        manager.patch({ outputs: { _musicFolder: { value: used } } });
+      }
+    },
+  });
   return {
     stop() {
       players.stop();

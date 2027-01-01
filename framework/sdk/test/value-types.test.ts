@@ -55,6 +55,19 @@ test("a plugin decides how its value type is set and written, also for those tha
   expect(ownValueText(3, "number@1")).toBeUndefined();
 });
 
+test("the value type of a plugin can have options of its own, which its control gets, and keeps its look", () => {
+  const control = {};
+  provide({ "acme.file@1": { valueType: "string@1", control, text: (value: string) => value.toUpperCase() } });
+  const inFolder = { type: "acme.file@1", folder: "jazz/" } as const;
+  expect(ownControlOf(inFolder)).toBe(control);
+  expect(valueText("evening", inFolder)).toBe("EVENING");
+  expect(standardTypeOf(inFolder)).toEqual({ type: "string@1" });
+  // The options of a standard one are kept.
+  provide({ "number@1": {} });
+  expect(standardTypeOf({ type: "number@1", min: 0 })).toEqual({ type: "number@1", min: 0 });
+  expect(standardTypeOf({ type: "acme.unknown@1", folder: "jazz/" })).toEqual({ type: "acme.unknown@1", folder: "jazz/" });
+});
+
 test("a text that fails is written as those of the type that it is based on", () => {
   const log = spyOn(console, "error").mockImplementation(() => {});
   provide({ "acme.level@1": { valueType: { type: "number@1", unit: "%" }, text: (value) => value.name.first } });

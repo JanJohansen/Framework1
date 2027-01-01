@@ -23,7 +23,7 @@ async function makePlayer() {
   await audio.ready;
   const name = freeName("Player", audio.players.value);
   // What it plays is chosen beside the flow, and seldom linked.
-  return { id: await audio.makePlayer(name), name, shown: ["calls.play", "calls.stop"], hidden: ["inputs.source", "inputs.isRepeated", "outputs.source", "outputs.isRepeated", "calls.rename", "calls.remove"] };
+  return { id: await audio.makePlayer(name), name, shown: ["calls.play", "calls.next", "calls.stop"], hidden: [...["folder", "source", "isRepeated", "isShuffled", "hasAutoplay"].flatMap((port) => [`inputs.${port}`, `outputs.${port}`]), "calls.rename", "calls.remove"] };
 }
 async function makePushToTalk() {
   await audio.ready;
@@ -37,5 +37,5 @@ async function makePushToTalk() {
   <NewNodeTemplate title="All browsers" description="Plays audio in every browser that is connected" category="Audio" :picture="speakerGroupPath" :make="allBrowsers" />
   <NewNodeTemplate title="Speaker group" description="Plays audio in the browsers that you choose" category="Audio" :picture="speakerGroupPath" :make="makeGroup" />
   <NewNodeTemplate title="Global push to talk" description="One button that works in every browser, and plays the reply in the one that asked" category="Audio" :picture="microphonePath" :make="makePushToTalk" />
-  <NewNodeTemplate title="Player" description="Plays an audio file or an internet radio station" category="Audio" :picture="playerPath" :make="makePlayer" />
+  <NewNodeTemplate title="Player" description="Plays audio files from a folder, or an internet radio station" category="Audio" :picture="playerPath" :make="makePlayer" />
 </template>

@@ -31,8 +31,13 @@ export interface ShownPlayer extends Shown {
   readonly isPlaying: boolean;
   /** Whether it begins when it is linked to something that plays it. */
   readonly isWaiting: boolean;
+  readonly folder: string;
   readonly source: string;
+  /** What is played now. Empty when nothing is. */
+  readonly playedSource: string;
   readonly isRepeated: boolean;
+  readonly isShuffled: boolean;
+  readonly hasAutoplay: boolean;
 }
 export interface ShownFile {
   /** What a player plays it with. */
@@ -69,7 +74,7 @@ export function useAudio() {
   const browsers = listed(audioBrowser);
   const groups = listed(speakerGroup, "isPlaying", "_hasAll", "_members", "announcementVolume");
   const routers = listed(globalPushToTalk, "isActive", "isReplying", "device");
-  const players = listed(audioPlayer, "isPlaying", "isWaiting", "source", "isRepeated");
+  const players = listed(audioPlayer, "isPlaying", "isWaiting", "folder", "source", "playedSource", "isRepeated", "isShuffled", "hasAutoplay");
   const manager = listed(audioManager, "hasDecoder", "_sounds");
   const me = f1.subscribe(`client/${f1.name}`) as Subscription<LiveObject | undefined>;
   const ask = (call: string, given: Record<string, unknown>) => f1.call(`${managerId}:calls.${call}`, given) as Promise<string>;
@@ -88,7 +93,7 @@ export function useAudio() {
         .sort((first, second) => Number(second.hasAll) - Number(first.hasAll)),
     ),
     routers: computed<ShownRouter[]>(() => routers.objects.value.map(({ id, name, problems, value }) => ({ id, name, problems, isActive: value("isActive") === true, isReplying: value("isReplying") === true, device: value("device") ?? "" }))),
-    players: computed<ShownPlayer[]>(() => players.objects.value.map(({ id, name, problems, value }) => ({ id, name, problems, isPlaying: value("isPlaying") === true, isWaiting: value("isWaiting") === true, source: value("source") ?? "", isRepeated: value("isRepeated") === true }))),
+    players: computed<ShownPlayer[]>(() => players.objects.value.map(({ id, name, problems, value }) => ({ id, name, problems, isPlaying: value("isPlaying") === true, isWaiting: value("isWaiting") === true, folder: value("folder") ?? "", source: value("source") ?? "", playedSource: value("playedSource") ?? "", isRepeated: value("isRepeated") === true, isShuffled: value("isShuffled") === true, hasAutoplay: value("hasAutoplay") === true }))),
     files: computed<ShownFile[]>(() => manager.objects.value[0]?.value("_sounds") ?? []),
     /** Each returns the ID of the new object. */
     makeSpeakerGroup: (name: string, members: readonly string[] = []) => ask("makeSpeakerGroup", { name, members }),

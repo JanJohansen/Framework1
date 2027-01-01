@@ -1,13 +1,13 @@
 <script setup lang="ts">
-/** The control for what a player plays: either a file, from a list of the sounds and the music, or a URL. It is used wherever one is chosen, such as beside a flow. */
+/** The control for what a player plays: either a file, from a list of the sounds and the music, or a URL. The option `folder` of the value type is that of the player, and the list then has only the files in it. It is used wherever one is chosen, such as beside a flow. */
 import { computed, ref, watch } from "vue";
 import { isUrl } from "../types/index.ts";
 import { noSource, sourceText } from "./source-text.ts";
 import { useSources } from "./use-sources.ts";
 
-const { modelValue = "" } = defineProps<{ id?: string; label: string; modelValue?: string; disabled?: boolean }>();
+const { modelValue = "", valueType } = defineProps<{ id?: string; label: string; modelValue?: string; disabled?: boolean; valueType?: unknown }>();
 const emit = defineEmits<{ "update:modelValue": [value: string] }>();
-const { groups, isLoaded } = useSources();
+const { groups, isLoaded } = useSources(() => String((valueType as { folder?: unknown } | null | undefined)?.folder ?? ""));
 
 /** What the user has chosen here. The value stays as it is until there is another one to play. */
 const wantsUrl = ref(isUrl(modelValue));

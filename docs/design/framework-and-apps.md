@@ -219,6 +219,7 @@ export default definePluginUi({
 - **The control gets `ControlProperties` and the `valueType`,** and emits `update:modelValue` when the user is done, and not on the way, since the value is sent at once. `controlFor` calls it `own`.
 - **The text has all that belongs to the value,** also its unit. Only a graph of numbers and its table have the numbers as they are, since they are beside averages.
 - **Either can be left out.** It is then that of the type that it is based on, and so it is without the plugin, while it is disabled, and when the control or the text fails.
+- **A value type of a plugin can have options,** such as `{ type: "audio.source@1", folder: "music/Jazz/" }`. The control gets them in `valueType`. An object uses it in its own definition when the choices depend on something in the object, and its type then does not describe that port. F1 does not check values against the options.
 - **A value type that is based on another** has the look of that one, unless it has its own.
 - **Of several looks for the same value type,** that of the plugin that owns the type is used, and then that of the plugin that was installed first.
 - **It is only for the page.** A program elsewhere, such as an agent, gets the value itself.

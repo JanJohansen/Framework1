@@ -20,6 +20,7 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 - **Only the owner can try** a real microphone, real speakers and a real radio station. The tests use made-up ones.
 - **[What a player plays](17.1-audio/tickets/11-what-a-player-plays.md),** built 2027-01-01: a file or a URL, sounds that are in the backups, and a music folder that is not. Uploaded files and players are migrated.
 - **[The volume during announcements](17.1-audio/tickets/12-the-volume-is-a-port.md)** is a port of "All browsers".
+- **[The folder picker](17.1-audio/tickets/13-the-folder-picker.md)** for the music folder, **[a player that plays a folder](17.1-audio/tickets/14-a-player-plays-a-folder.md)** with next, previous, shuffle and autoplay, and ["Save configuration"](15.1-the-new-ui/tickets/22-save-only-what-has-changed.md) that is disabled when everything is saved, built 2027-01-01.
 - **Also built 2027-01-01:** the [button of a hidden panel](15.1-the-new-ui/tickets/21-a-collapsed-panel-tells-of-new-content.md) lights up when there is something new in it, and the Explorer says [what an object is for](5.2-explorer/tickets/18-what-an-object-is-for.md).
 
 **What the owner asked for after having tried flows** is built 2026-12-31 and is to be tried after an update:

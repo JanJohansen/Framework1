@@ -1,8 +1,13 @@
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { madeUpDevices } from "../../plugins/audio/test/made-up-devices.ts";
 import { steadyWav } from "../../plugins/audio/test/made-up-wav.ts";
 import { waitForEntries } from "../../framework/browser-test/src/index.ts";
 import { startTestHome } from "../../apps/home/browser-test/home.ts";
 import type { PictureTools } from "../pictures.ts";
+
+/** A made-up music folder. */
+const music = join(tmpdir(), "f1-pictures-music");
 
 export const startApp = () => startTestHome({ withSpeech: true });
 
@@ -10,6 +15,7 @@ export const startApp = () => startTestHome({ withSpeech: true });
 export default async function followSteps({ page, home, owner, takePicture }: PictureTools): Promise<void> {
   const call = (address: string, given: object = {}) => owner.call(address as never, given as never) as Promise<any>;
   for (const id of ["audio/manager", "speech/studio", "flow/engine", "dashboard/dashboards"]) while ((await owner.get(`${id}:online` as string).catch(() => false)) !== true) await Bun.sleep(5);
+  for (const path of ["Jazz/Evening.wav", "Jazz/Late/Night.wav", "Rock/Loud.wav"]) await Bun.write(join(music, path), steadyWav(60));
   const names = ["kitchen-tablet", "phone"];
   for (const name of names) {
     const client = await home.connectAdministrator(name);
@@ -65,6 +71,21 @@ export default async function followSteps({ page, home, owner, takePicture }: Pi
     await takePicture(`audio-dashboard${suffix}`);
   };
   await page.resize(1400, 900);
+  await page.goTo(address("players"));
+  await page.waitFor("article");
+  await page.click('[aria-label="Choose Music folder"]');
+  await page.type('dialog input[aria-label="Path"]', music);
+  await page.press("Enter");
+  await page.waitFor("dialog li button", "Rock");
+  await page.standStill();
+  await takePicture("audio-folder-picker");
+  await page.click("dialog button", "Choose this folder");
+  await page.click("button", "Save configuration");
+  while ((await owner.get("audio/manager:outputs._musicFolder.value" as string)) === "") await Bun.sleep(5);
+  const jazz = await call("audio/manager:calls.makePlayer", { name: "Jazz" });
+  for (const [input, value] of [["folder", "music/Jazz/"], ["hasAutoplay", true]] as const) await owner.patch(jazz, { inputs: { [input]: { value } } } as never);
+  await owner.receiveStream(`${jazz}:outputs.audio` as never);
+  await call(`${jazz}:calls.play`);
   await takeAll("");
   await page.holdMouse("button.hold");
   await page.waitFor("button.hold", "Talking");

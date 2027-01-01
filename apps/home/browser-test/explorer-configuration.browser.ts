@@ -43,11 +43,15 @@ function typeInto(field: string, value: string) {
   );
 }
 
+const saveIsDisabled = `document.querySelector(".object form button[type=submit]").disabled`;
+const isSaved = () => page.evaluate(saveIsDisabled) as Promise<boolean>;
+
 test("the administrator sees a control for each field, with its default, and a secret that says nothing is set", async () => {
   expect(await page.evaluate(`document.querySelector('[data-field=transition] input').value`)).toBe("1");
   expect(await page.evaluate(`document.querySelector('[data-field=enabled] button').role`)).toBe("switch");
   expect(await page.evaluate(`document.querySelector('[data-field=token] input').placeholder`)).toBe("not set");
   await page.waitFor("[data-field=transition] small", "Seconds to fade");
+  expect(await isSaved()).toBe(true);
 });
 
 test("a value that does not fit its type is refused next to its field, and is not sent", async () => {
@@ -55,6 +59,7 @@ test("a value that does not fit its type is refused next to its field, and is no
   await page.click("button", "Save configuration");
   await page.waitFor(".object", "above the highest value");
   expect(await owner.get("test-administrator/desk:config")).toMatchObject({ transition: 1 });
+  expect(await isSaved()).toBe(false);
   // The value stays where the user put it, so that it can be corrected.
   expect(await page.evaluate(`document.querySelector('[data-field=transition] input').value`)).toBe("99");
 });
@@ -63,7 +68,19 @@ test("a valid value is saved as one change, and the control then shows what the 
   await typeInto("transition", "3");
   await page.click("button", "Save configuration");
   while (((await owner.get("test-administrator/desk:config")) as { transition: number }).transition !== 3) await Bun.sleep(5);
-  expect(await page.evaluate(`document.querySelector('[data-field=transition] input').value`)).toBe("3");
+  await page.waitUntil("everything to be saved", saveIsDisabled);
+  // Changed and changed back.
+  await typeInto("transition", "4");
+  await page.waitUntil("something to save", `!(${saveIsDisabled})`);
+  await typeInto("transition", "3");
+  await page.waitUntil("nothing to save", saveIsDisabled);
+  // A number has its new value only when the field is left, and Enter saves it anyway.
+  await page.type("[data-field=transition] input", "5");
+  await page.waitUntil("the button to be enabled while it is typed", `!(${saveIsDisabled})`);
+  await page.press("Enter");
+  while (((await owner.get("test-administrator/desk:config")) as { transition: number }).transition !== 5) await Bun.sleep(5);
+  await page.waitUntil("everything to be saved again", saveIsDisabled);
+  expect(await page.evaluate(`document.querySelector('[data-field=transition] input').value`)).toBe("5");
 });
 
 test("a secret is saved, shows that it is set, and its value is never shown", async () => {

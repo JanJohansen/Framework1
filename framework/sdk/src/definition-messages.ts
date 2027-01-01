@@ -33,7 +33,7 @@ export function createDefinitionMessages(send: (address: string, data: object) =
 
   function valueTypeOf(reference: ValueTypeReference): ValueType {
     if (typeof reference === "string") return reference;
-    if ("name" in reference) return valueTypeName(reference);
+    if (!("type" in reference)) return valueTypeName(reference);
     if (reference.type === "list@1") return { ...reference, items: valueTypeOf(reference.items) };
     if (reference.type === "record@1") {
       const fields = Object.entries(reference.fields).map(([name, field]) => [name, valueTypeOf(field)]);

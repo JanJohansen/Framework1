@@ -51,6 +51,12 @@ label {
   font-size: var(--f1-text-small);
 }
 
+.name input {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+}
+
 .activity {
   align-self: center;
   color: var(--f1-good);

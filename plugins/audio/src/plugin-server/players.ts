@@ -1,9 +1,10 @@
 import { F1Error, nameFrom, type Client, type LiveObject, type OutgoingStream } from "@f1/sdk";
-import { audioPlayer, isUrl, largestFile } from "../types/index.ts";
+import { audioPlayer, isUrl, largestFile, portsWithFolder } from "../types/index.ts";
 import { checkedAddress, findAddress } from "./addresses.ts";
 import { noDecoder, type Decoder } from "./decoder.ts";
 import type { Files } from "./files.ts";
 import type { MakeId } from "./ids.ts";
+import { createPlayOrder } from "./play-order.ts";
 import { createPlaying, type Clock, type PlayedSource } from "./playing.ts";
 import { openWav } from "./wav.ts";
 
@@ -29,11 +30,19 @@ export interface PlayersOptions {
 }
 
 interface Choice {
-  /** Nothing when it is empty. */
+  /** Such as `music/Jazz/`. All files when it is empty. */
+  readonly folder: string;
+  /** When it is empty, the folder is played from its beginning. */
   readonly source: string;
   readonly isRepeated: boolean;
+  readonly isShuffled: boolean;
+  readonly hasAutoplay: boolean;
 }
-const outputsOf = ({ source, isRepeated }: Choice) => ({ source: { value: source }, isRepeated: { value: isRepeated } });
+const nothingChosen: Choice = { folder: "", source: "", isRepeated: false, isShuffled: false, hasAutoplay: false };
+const outputsOf = ({ folder, source, isRepeated, isShuffled, hasAutoplay }: Choice) => ({ folder: { value: folder }, source: { value: source }, isRepeated: { value: isRepeated }, isShuffled: { value: isShuffled }, hasAutoplay: { value: hasAutoplay } });
+const noFiles = () => new F1Error("not-found", "There are no audio files in the folder");
+/** A folder is written with a slash at its end, so that `music/Jazz` does not begin the name of `music/Jazz and blues`. */
+const folderFrom = (text: string) => (text.trim() === "" || text.trim().endsWith("/") ? text.trim() : `${text.trim()}/`);
 
 export function startPlayers({ f1, files, decoder, clock, retryTimes, makeId, saved, savedSource }: PlayersOptions): Players {
   const all = new Set<() => void>();
@@ -64,6 +73,15 @@ export function startPlayers({ f1, files, decoder, clock, retryTimes, makeId, sa
 
   function start(id: string, name: string, first: Choice) {
     let choice = first;
+    const order = createPlayOrder();
+    /** What is played now, or was played last, which the next one follows. */
+    let played = "";
+    /** Counts what the user has asked for, so that an older answer about the files does not count any more. */
+    let asked = 0;
+    let stops = 0;
+    /** One step after the other, so that two quick ones go two files on. */
+    let steps: Promise<unknown> = Promise.resolve();
+    const tellPlayed = (source: string) => object.patch({ outputs: { playedSource: { value: source } } });
     const tell = (text: string | undefined): void => object.patch({ outputs: { error: { value: text === undefined ? [] : [text] } } });
     /** Why it cannot be played now. Neither reason is different in a moment, so there is no use in trying again. */
     const problemNow = (source: string) => (!isUrl(source) ? undefined : decoder.isThere() ? problemWith(source) : noDecoder);
@@ -71,26 +89,76 @@ export function startPlayers({ f1, files, decoder, clock, retryTimes, makeId, sa
       clock,
       retryTimes,
       isRepeated: () => choice.isRepeated,
+      canWait: () => choice.isRepeated || choice.hasAutoplay,
+      async following() {
+        if (!choice.hasAutoplay) return undefined;
+        const before = asked;
+        const next = order.next(await files.inFolder(choice.folder), played, choice.isShuffled);
+        if (before !== asked || !next || (next.isNewRound && !choice.isRepeated)) return undefined;
+        tellPlayed((played = next.source));
+        return sourceOf(played);
+      },
+      ended: () => tellPlayed(""),
       playing: (isPlaying) => object.patch({ outputs: { isPlaying: { value: isPlaying } } }),
       waiting: (isWaiting) => object.patch({ outputs: { isWaiting: { value: isWaiting } } }),
       finished: () => object.emit("finished"),
       problem: tell,
     });
     function play(source: string): void {
+      asked++;
       const problem = problemNow(source);
       if (problem !== undefined) {
         playing.stop();
         return tell(problem);
       }
       playing.play(sourceOf(source));
+      tellPlayed((played = source));
+    }
+    /** As when somebody chooses it, so that a new round of the shuffle begins. */
+    function playChosen(source: string): void {
+      order.restart();
+      play(source);
+    }
+    /** Plays the source, or the folder when none is chosen. */
+    async function playAll(): Promise<void> {
+      if (choice.source !== "" || choice.folder === "") return playChosen(choice.source);
+      const mine = ++asked;
+      const found = order.first(await files.inFolder(choice.folder), choice.isShuffled);
+      if (mine !== asked) return;
+      if (found === undefined) throw noFiles();
+      play(found);
+    }
+    function step(direction: "next" | "previous"): Promise<void> {
+      const stopsBefore = stops;
+      const done = steps.then(async () => {
+        const inFolder = await files.inFolder(choice.folder);
+        // Somebody has stopped it meanwhile. Other steps do not count, since they are waited for.
+        if (stops !== stopsBefore) return;
+        const found = direction === "next" ? order.next(inFolder, played || choice.source, choice.isShuffled)?.source : order.previous(inFolder, played || choice.source, choice.isShuffled);
+        if (found === undefined) throw noFiles();
+        play(found);
+      });
+      steps = done.catch(() => {});
+      return done;
     }
     const previews = new Set<OutgoingStream>();
     /** Plays it once for one browser, from its beginning, whatever the player does itself. The stream is closed when it is over. */
     function preview(stream: OutgoingStream): void {
-      const problem = problemNow(choice.source);
+      const { source: chosen, folder } = choice;
+      const problem = problemNow(chosen);
       // Whoever wants to listen is told why.
       if (problem !== undefined) throw new F1Error("failed", problem);
-      const source = sourceOf(choice.source);
+      const source: PlayedSource =
+        chosen !== "" || folder === ""
+          ? sourceOf(chosen)
+          : {
+              canComeBack: false,
+              async open(signal) {
+                const [found] = await files.inFolder(folder);
+                if (found === undefined) throw noFiles();
+                return sourceOf(found).open(signal);
+              },
+            };
       const alone = createPlaying({
         clock,
         retryTimes,
@@ -116,18 +184,31 @@ export function startPlayers({ f1, files, decoder, clock, retryTimes, makeId, sa
     function change(changes: Partial<Choice>) {
       const before = choice;
       choice = { ...choice, ...changes };
-      object.patch({ outputs: outputsOf(choice) });
+      // What is played goes on until something else is chosen.
+      const isOutside = changes.folder !== undefined && !isUrl(choice.source) && !choice.source.startsWith(choice.folder);
+      if (isOutside) choice = { ...choice, source: "" };
+      object.patch({ outputs: outputsOf(choice), ...(before.folder !== choice.folder && { definition: portsWithFolder(choice.folder) }) });
       // As when somebody chooses another station.
-      if (playing.isOn && before.source !== choice.source) play(choice.source);
+      if (playing.isOn && changes.source && changes.source !== played) playChosen(changes.source);
     }
     const replace = (before: string, now: string) => {
+      if (played === before) {
+        played = now;
+        if (playing.isOn) tellPlayed(now);
+      }
       if (choice.source !== before) return;
       // The content is the same, so what is played goes on.
       choice = { ...choice, source: now };
       object.patch({ outputs: outputsOf(choice) });
     };
     replacing.add(replace);
+    function stop() {
+      asked++;
+      stops++;
+      playing.stop();
+    }
     const end = () => {
+      stops++;
       replacing.delete(replace);
       playing.stop();
       for (const stream of [...previews]) stream.close();
@@ -137,13 +218,22 @@ export function startPlayers({ f1, files, decoder, clock, retryTimes, makeId, sa
       type: [audioPlayer],
       name,
       persist: true,
-      outputs: { isPlaying: { value: false }, isWaiting: { value: false }, ...outputsOf(choice) },
-      onInput: { source: (source) => change({ source: source.trim() }), isRepeated: (isRepeated) => change({ isRepeated }) },
+      definition: portsWithFolder(choice.folder),
+      outputs: { isPlaying: { value: false }, isWaiting: { value: false }, playedSource: { value: "" }, ...outputsOf(choice) },
+      onInput: {
+        folder: (folder) => change({ folder: folderFrom(folder) }),
+        source: (source) => change({ source: String(source).trim() }),
+        isRepeated: (isRepeated) => change({ isRepeated }),
+        isShuffled: (isShuffled) => change({ isShuffled }),
+        hasAutoplay: (hasAutoplay) => change({ hasAutoplay }),
+      },
       onStreamOutput: { audio: playing.connect, _preview: preview },
       onCall: {
-        play: () => play(choice.source),
-        playSource: ({ source }) => play(source.trim()),
-        stop: () => playing.stop(),
+        play: playAll,
+        next: () => step("next"),
+        previous: () => step("previous"),
+        playSource: ({ source }) => playChosen(source.trim()),
+        stop,
         rename({ name: given }) {
           object.patch({ name: nameFrom(given, "A player") });
         },
@@ -158,13 +248,14 @@ export function startPlayers({ f1, files, decoder, clock, retryTimes, makeId, sa
   }
 
   for (const [id, { name = id, outputs }] of saved) {
-    start(id, name, { source: savedSource(outputs), isRepeated: outputs.isRepeated?.value === true });
+    const isOn = (output: string) => outputs[output]?.value === true;
+    start(id, name, { folder: String(outputs.folder?.value ?? ""), source: savedSource(outputs), isRepeated: isOn("isRepeated"), isShuffled: isOn("isShuffled"), hasAutoplay: isOn("hasAutoplay") });
   }
   return {
     make(given) {
       const name = nameFrom(given, "A player");
       const id = makeId("player", name);
-      start(id, name, { source: "", isRepeated: false });
+      start(id, name, nothingChosen);
       return `${f1.name}/${id}`;
     },
     replaceSource: (before, now) => replacing.forEach((replace) => replace(before, now)),

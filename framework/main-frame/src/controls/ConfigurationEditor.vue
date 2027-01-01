@@ -39,6 +39,10 @@ const drafts = reactive<Record<string, unknown>>({});
 tellEditing(() => Object.keys(drafts).length > 0);
 /** The problem with a draft, by field name. It is shown next to the field until the draft changes. */
 const problems = ref<Record<string, string>>({});
+/** While somebody types in a field that gives its value only when it is left, such as a number. Enter and a click must save it then, so the button waits for nothing. */
+const isTyping = ref(false);
+/** Whether there is something to save. */
+const hasChanges = computed(() => isTyping.value || Object.keys(drafts).length > 0);
 /** Why the last save was refused. */
 const refusal = ref("");
 /** What is wrong with the configuration as a whole: why it was not saved, or else what the owner says about it. The SDK of the owner begins those texts so. */
@@ -62,8 +66,10 @@ const currentOf = (row: ConfigRow): unknown => drafts[row.name] ?? shownConfigVa
 /** Whether the button that takes away what is set is there: something is set, and it is not being changed. */
 const canBeCleared = (row: ConfigRow) => row.isSet && !Object.hasOwn(drafts, row.name);
 
+/** What is the same as before is nothing to save. */
 function setDraft(row: ConfigRow, value: unknown) {
-  drafts[row.name] = value;
+  if (row.secret ? value === "" : JSON.stringify(value) === JSON.stringify(shownConfigValue(row))) delete drafts[row.name];
+  else drafts[row.name] = value;
   delete problems.value[row.name];
 }
 
@@ -78,6 +84,7 @@ async function send(changes: Record<string, unknown>) {
 
 /** Sends every draft as one change of the configuration, unless a value does not fit its type. */
 function save() {
+  isTyping.value = false;
   const result = configChangesOf(rows.value, drafts);
   problems.value = result.problems;
   if (Object.keys(result.changes).length === 0) return;
@@ -99,7 +106,7 @@ function readingOf(row: ConfigRow): string {
 
 <template>
   <!-- The browser must not refuse a value before the checks of the type do, since they show the reason below the field. -->
-  <component :is="canChange ? 'form' : 'div'" v-if="rows.length > 0" data-frame class="configuration" :novalidate="canChange || undefined" @submit.prevent="save">
+  <component :is="canChange ? 'form' : 'div'" v-if="rows.length > 0" data-frame class="configuration" :novalidate="canChange || undefined" @submit.prevent="save" @input="isTyping = true" @change="isTyping = false" @focusout="isTyping = false">
     <div v-for="row in rows" :key="row.name" class="row" :data-field="row.name">
       <span class="what">{{ row.label }}<small v-if="row.description">{{ row.description }}</small></span>
       <span v-if="!canChange" class="value">{{ readingOf(row) }}</span>
@@ -114,7 +121,7 @@ function readingOf(row: ConfigRow): string {
     </div>
     <p v-if="canChange" class="actions">
       <span v-for="failure in failures" :key="failure" class="problem" role="alert">{{ failure }}</span>
-      <button type="submit">Save configuration</button>
+      <button type="submit" :disabled="!hasChanges">Save configuration</button>
     </p>
   </component>
 </template>

@@ -62,3 +62,4 @@ By the owner, 2026-12-31, about the [evaluation](tickets/11-the-pages-as-a-user-
 | [19 Progress, tabs and words](tickets/19-progress-tabs-and-words.md) | To be tried |
 | [20 Progress and words everywhere](tickets/20-progress-and-words-everywhere.md) | Not started |
 | [21 A collapsed panel tells of new content](tickets/21-a-collapsed-panel-tells-of-new-content.md) | To be tried |
+| [22 Save only what has changed](tickets/22-save-only-what-has-changed.md) | To be tried |

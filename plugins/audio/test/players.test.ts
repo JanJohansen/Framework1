@@ -168,6 +168,126 @@ test("music is played from a folder that an administrator chooses, and nothing o
   await until(async () => ((await audio.value("audio/settings", "error")) as string[] | undefined)?.[0]?.includes("There is no folder"));
 });
 
+/** A music folder with files whose lengths, in tenths of a second, tell them apart. The player that is returned has the folder Jazz. */
+async function useMusic(inputs: Record<string, unknown> = {}, lengths: Record<string, number> = { "Jazz/1.wav": 1, "Jazz/2.wav": 2, "Jazz/Late/10.wav": 4, "Rock/1.wav": 8 }): Promise<string> {
+  const music = await mkdtemp(join(tmpdir(), "f1-music-"));
+  endings.push(() => rm(music, { recursive: true, force: true }));
+  for (const [path, length] of Object.entries(lengths)) await Bun.write(join(music, path), length === 0 ? "no audio" : steadyWav(length / 10));
+  await audio.administrator.patch("audio/settings", { config: { musicFolder: music } });
+  await until(async () => ((await ask("listMusic", {})) as string[]).length > 0);
+  return makePlayer({ folder: "music/Jazz/", ...inputs });
+}
+const tenth = 0.1 * 48000 * 4;
+
+test("a player plays the files of its folder, one after the other, with next and previous", async () => {
+  const player = await useMusic();
+  // The choices of the source are in its value type, which the control gets.
+  expect(((await audio.administrator.describe(player)).inputs.source as { valueType: unknown }).valueType).toEqual({ type: "audio.source@1", folder: "music/Jazz/" });
+  const got = await listen(player);
+  const playedFrom = async (name: string, lengths: number[]) => {
+    const [bytes, ends] = [got.bytes, got.ends];
+    await call(player, name);
+    await until(() => got.ends === ends + 1);
+    expect(got.bytes - bytes).toBe(lengths.reduce((sum, length) => sum + length, 0) * tenth);
+    await audio.untilIs(player, "playedSource", "");
+  };
+  // Nothing is chosen, so it begins with the first one.
+  await playedFrom("play", [1]);
+  await playedFrom("next", [2]);
+  await playedFrom("next", [4]);
+  await playedFrom("next", [1]);
+  await playedFrom("previous", [4]);
+  await playedFrom("previous", [2]);
+  // What is chosen is where it begins.
+  expect(await audio.value(player, "source")).toBe("");
+  await set(player, "source", "music/Jazz/2.wav");
+  await audio.untilIs(player, "source", "music/Jazz/2.wav");
+  await playedFrom("play", [2]);
+  await playedFrom("next", [4]);
+});
+
+test("with autoplay, a player goes on through its folder, and says what it plays. With repeat, it begins again", async () => {
+  const player = await useMusic({ hasAutoplay: true });
+  const [got, finished] = await Promise.all([listen(player), finishedOf(player)]);
+  const played: unknown[] = [];
+  const subscription = audio.administrator.subscribe(`${player}:outputs.playedSource`);
+  subscription.onChange(() => played.push((subscription.data as { value?: unknown } | undefined)?.value));
+  await subscription.ready;
+  played.length = 0;
+  await call(player, "play");
+  await until(() => finished.count === 1);
+  await until(() => played.at(-1) === "");
+  expect(played).toEqual(["music/Jazz/1.wav", "music/Jazz/2.wav", "music/Jazz/Late/10.wav", ""]);
+  expect(got).toMatchObject({ bytes: 7 * tenth, ends: 1 });
+  await set(player, "isRepeated", true);
+  await audio.untilIs(player, "isRepeated", true);
+  audio.whileWaiting = (time) => until(() => got.bytes / 192 >= Math.min(time, 2000));
+  await call(player, "play");
+  await until(() => got.bytes > 20 * tenth);
+  await call(player, "stop");
+  await until(() => got.ends === 2);
+  expect(finished.count).toBe(1);
+});
+
+test("with shuffle, each file in the folder is played once", async () => {
+  const player = await useMusic({ hasAutoplay: true, isShuffled: true });
+  const [got, finished] = await Promise.all([listen(player), finishedOf(player)]);
+  for (let round = 1; round < 6; round++) {
+    await call(player, "play");
+    await until(() => finished.count === round);
+    await until(() => got.bytes === round * 7 * tenth);
+  }
+});
+
+test("with autoplay, a file that cannot be played is passed over, and a folder with nothing else ends", async () => {
+  made.isThere = false;
+  const player = await useMusic({ hasAutoplay: true }, { "Jazz/1.wav": 1, "Jazz/2.wav": 0, "Jazz/3.wav": 4 });
+  const [got, finished] = await Promise.all([listen(player), finishedOf(player)]);
+  await call(player, "play");
+  await until(() => finished.count === 1);
+  expect(got.bytes).toBe(5 * tenth);
+  const broken = await useMusic({ hasAutoplay: true, isRepeated: true }, { "Jazz/1.wav": 0, "Jazz/2.wav": 0 });
+  await listen(broken);
+  await call(broken, "play");
+  await until(async () => ((await audio.value(broken, "error")) as string[]).length > 0 && (await audio.value(broken, "playedSource")) === "");
+});
+
+test("another folder clears a source that is not in it, a URL stays, and all of it is there after a restart", async () => {
+  const player = await useMusic({ source: "music/Jazz/2.wav", isShuffled: true, hasAutoplay: true });
+  await set(player, "folder", "music/Jazz/Late/");
+  await audio.untilIs(player, "source", "");
+  await set(player, "source", "https://radio.example/stream.mp3");
+  await audio.untilIs(player, "source", "https://radio.example/stream.mp3");
+  await set(player, "folder", "sounds/");
+  await audio.untilIs(player, "folder", "sounds/");
+  expect(await audio.value(player, "source")).toBe("https://radio.example/stream.mp3");
+  await audio.restart();
+  for (const [output, wanted] of [["folder", "sounds/"], ["isShuffled", true], ["hasAutoplay", true], ["playedSource", ""]] as const) await audio.untilIs(player, output, wanted);
+  // There is nothing in it.
+  expect(await messageOf(call(player, "next"))).toContain("There are no audio files in the folder");
+});
+
+test("an administrator sees the folders of the computer, and how many audio files are in each, and nobody else does", async () => {
+  const place = await mkdtemp(join(tmpdir(), "f1-folders-"));
+  endings.push(() => rm(place, { recursive: true, force: true }));
+  for (const path of ["Disc 10/1.wav", "Disc 2/1.wav", "Disc 2/Cover.jpg", ".hidden/1.wav", "one.mp3", "two.flac", "private.txt"]) await Bun.write(join(place, path), "");
+  const list = (folder: string) => ask("listFolders", { folder }) as Promise<{ path: string; parent: string | null; audioFiles: number; folders: { name: string; path: string }[] }>;
+  const found = await list(place);
+  expect(found).toEqual({ path: place, parent: dirname(place), audioFiles: 2, folders: ["Disc 2", "Disc 10"].map((name) => ({ name, path: join(place, name) })) });
+  expect(JSON.stringify(found)).not.toContain("private");
+  // From the top, one gets to everything.
+  const top = await list("");
+  expect(top.parent).toBeNull();
+  expect(top.folders.length).toBeGreaterThan(0);
+  expect(await messageOf(list(join(place, "nowhere")))).toContain("cannot be read");
+  expect(await messageOf(list("Music"))).toContain("whole path");
+  const visitor = await audio.hub.connect("visitor");
+  expect(await messageOf(visitor.call(`${managerId}:calls.listFolders`, { folder: "" }))).not.toBe("nothing");
+  // Pages read the list again when there is another music folder.
+  await audio.administrator.patch("audio/settings", { config: { musicFolder: place } });
+  await until(async () => String(await audio.value(managerId, "_musicFolder")).includes("f1-folders-"));
+});
+
 test("what was saved when files were objects is migrated", async () => {
   const old = (id: string, type: string, outputs: Record<string, unknown>) => ({ id, type, outputs });
   const saved = [

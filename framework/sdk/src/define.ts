@@ -90,7 +90,16 @@ interface NamedValues {
  * from `defineValueType`. A value type of another plugin can also be given by name, but its values are
  * then not known in the editor.
  */
-export type ValueTypeReference = keyof NamedValues | `${string}.${TypeName}` | ValueTypeOptions | ValueTypeDefinition;
+export type ValueTypeReference = keyof NamedValues | `${string}.${TypeName}` | ValueTypeOptions | OwnValueTypeOptions | ValueTypeDefinition;
+
+/**
+ * A value type of a plugin with options, which the control from `defineValueLook` gets, such as `{ type: "audio.source@1", folder: "music/Jazz/" }`. An object uses it in its own `definition`, when its choices
+ * depend on something. F1 does not check values against the options.
+ */
+export interface OwnValueTypeOptions {
+  readonly type: `${string}.${TypeName}`;
+  readonly [option: string]: unknown;
+}
 
 export interface ValueTypeDefinition {
   readonly name: TypeName;

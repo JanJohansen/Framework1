@@ -77,26 +77,39 @@ export const soundsStart = "sounds/";
 export const musicStart = "music/";
 export const isUrl = (source: string): boolean => source !== "" && !source.startsWith(soundsStart) && !source.startsWith(musicStart);
 
+export const sourceFolder = defineValueType({ name: "audio.source-folder@1", valueType: "string@1", description: "A folder that a player plays from, with its subfolders: sounds/, music/ or one in it, such as music/Jazz/. Empty for all files" });
+
+const source = { portType: "state", valueType: audioSource, name: "Source", description: "The audio file that is played, which is one of those in the folder, or the URL of a radio station or a file. When it is empty, the folder is played from its first file, or from a random one with Shuffle" } as const;
 const whatPlays = {
-  source: { portType: "state", valueType: audioSource, name: "Source", description: "The audio file that is played, or the URL of a radio station or a file" },
-  isRepeated: { portType: "state", valueType: "boolean@1", name: "Repeat", description: "Whether it begins again when it has ended, until it is stopped" },
+  folder: { portType: "state", valueType: sourceFolder, name: "Folder", description: "The folder that the source is chosen from, and that Next, Previous and Autoplay play. Empty for all files" },
+  isRepeated: { portType: "state", valueType: "boolean@1", name: "Repeat", description: "Whether it begins again when it has ended, until it is stopped. With Autoplay, the whole folder is repeated" },
+  isShuffled: { portType: "state", valueType: "boolean@1", name: "Shuffle", description: "Whether the files of the folder are played in random order. Each is played once before any is played again" },
+  hasAutoplay: { portType: "state", valueType: "boolean@1", name: "Autoplay", description: "Whether it goes on with the next file of the folder when one has ended" },
 } as const;
+/** What a player says about its own source: it is one of the files in the folder, and the control lists only those. The type cannot describe `source` too, since F1 refuses a port with two value types. */
+export const portsWithFolder = (folder: string) => {
+  const inFolder = { ...source, valueType: { type: audioSource.name, folder } } as const;
+  return { inputs: { source: inFolder }, outputs: { source: inFolder } } as const;
+};
 
 export const audioPlayer = defineType({
   name: "audio.player@1",
   names: { one: "Player", several: "Players" },
-  description: "Plays an audio file or an internet radio station. Link its audio to a browser or a speaker group",
+  description: "Plays audio files from a folder, or an internet radio station. Link its audio to a browser or a speaker group",
   inputs: whatPlays,
   outputs: {
     audio: { portType: "stream", valueType: played, name: "Audio", description: "What is played. Link it to a browser or a speaker group" },
     isPlaying: { portType: "state", valueType: "boolean@1", name: "Playing", description: "Whether it is playing" },
     isWaiting: { portType: "state", valueType: "boolean@1", name: "Waiting", description: "Whether it has been started, and begins when its audio is linked to something that plays it" },
     _preview: { portType: "stream", valueType: played, name: "Preview", description: "The same, played once from its beginning for the browser that listens to it, and for nobody else" },
-    finished: { portType: "event", name: "Finished", description: "It has been played to its end" },
+    playedSource: { portType: "state", valueType: audioSource, name: "Played source", description: "The file or the URL that is played now. Empty when nothing is" },
+    finished: { portType: "event", name: "Finished", description: "It has been played to its end, and with Autoplay the whole folder has" },
     ...whatPlays,
   },
   calls: {
-    play: { name: "Play", description: "Plays its source from the beginning" },
+    play: { name: "Play", description: "Plays its source from the beginning, or its folder when no source is chosen" },
+    next: { name: "Next", description: "Plays the next file of the folder, and the first one after the last" },
+    previous: { name: "Previous", description: "Plays the previous file of the folder" },
     playSource: { name: "Play source", description: "Plays another source once, so that one player can have several sounds. Link a text to it, such as from the block Set value", arguments: { source: { valueType: audioSource, description: "Such as sounds/Doorbell.wav, or a URL" } } },
     stop: { name: "Stop", description: "Stops it" },
     rename: { name: "Rename", arguments: { name: nameArgument }, forAdministrators: true },
@@ -112,15 +125,20 @@ export const announcementVolumePorts = { inputs: { announcementVolume: volume },
 
 /** In percent. The volume of `audio` during announcements, until another one is set. */
 export const usualAnnouncementVolume = 10;
+/** Set with a folder picker, which asks the computer that F1 runs on. */
+export const serverFolder = defineValueType({ name: "audio.server-folder@1", valueType: "string@1", description: "The whole path of a folder on the computer that F1 runs on, such as D:\\Music or /music" });
 export const audioSettings = defineType({
   name: "audio.settings@1",
   isSystem: true,
   description: "Where the music is that players can play",
   config: {
-    musicFolder: { valueType: "string@1", name: "Music folder", description: "A folder on the computer that F1 runs on, such as D:\\Music or /music. Players can play everything in it. F1 only reads it, and it is not in the backups" },
+    musicFolder: { valueType: serverFolder, name: "Music folder", description: "A folder on the computer that F1 runs on. Players can play everything in it. F1 only reads it, and it is not in the backups" },
   },
 });
 export const settingsId = "audio/settings";
+
+/** `parent` is `null` at the top. */
+const listedFolder = { type: "record@1", fields: { path: text, parent: "json@1", audioFiles: "number@1", folders: { type: "list@1", items: { type: "record@1", fields: { name: text, path: text } } } } } as const;
 
 /** What the page asks for, which belongs to no single object. */
 export const audioManager = defineType({
@@ -130,6 +148,7 @@ export const audioManager = defineType({
   inputs: { upload: { portType: "stream", valueType: "bytes@1", severalSenders: true, name: "Upload", description: "The content of an audio file. The format has the ID that `upload` gave" } },
   outputs: { hasDecoder: { portType: "state", valueType: "boolean@1", name: "Has ffmpeg", description: "Whether there is a decoder for other files than WAV, and for internet radio" },
     _sounds: { portType: "state", valueType: { type: "list@1", items: sound }, name: "Sounds", description: "The files that have been uploaded" },
+    _musicFolder: { portType: "state", valueType: text, name: "Music folder", description: "The music folder that is used now, so that pages read the list again when it is another" },
   },
   calls: {
     makeSpeakerGroup: { name: "Make a speaker group", arguments: { name: nameArgument, members: { valueType: ids, optional: true } }, result: text, forAdministrators: true },
@@ -140,6 +159,7 @@ export const audioManager = defineType({
     renameFile: { name: "Rename a file", description: "Also in the players that have it. Gives its new source", arguments: { source: { valueType: text }, name: nameArgument }, result: text, forAdministrators: true },
     removeFile: { name: "Remove a file", arguments: { source: { valueType: text } }, forAdministrators: true },
     listMusic: { name: "List the music", description: "The sources in the music folder", result: ids },
+    listFolders: { name: "List folders", description: "The folders in a folder of the computer that F1 runs on, for the folder picker. An empty path is the top", arguments: { folder: { valueType: text } }, result: listedFolder, forAdministrators: true },
   },
 });
 

@@ -11,7 +11,7 @@ The principle, from the owner: everything is a live object, an instance of one o
 | `audio.browser@1` | Device: the microphone and speaker of one browser | `audio`, `announcement`, `alarm`: streams | `microphone`: stream, `isTalking`: state |
 | `audio.global-push-to-talk@1` | Router: the microphone of whichever browser is talking, and the reply back to the same browser | `reply`: stream. `start`, `stop`: calls | `microphone`: stream, `isActive`: state, `device`: state, the ID of the browser that talks or talked last, `isReplying`: state |
 | `audio.speaker-group@1` | Fan-out: one stream to several speakers | `audio`, `announcement`, `alarm`: streams. `change`, `remove`: calls | `isPlaying`: state |
-| `audio.player@1` | Source: plays an audio file or a URL, such as internet radio | `play`, `playSource`, `stop`: calls. `source`, `isRepeated`: states | `audio`: stream, `isPlaying` and `isWaiting`: states, `finished`: event |
+| `audio.player@1` | Source: plays an audio file or a URL, such as internet radio | `play`, `next`, `previous`, `playSource`, `stop`: calls. `folder`, `source`, `isRepeated`, `isShuffled`, `hasAutoplay`: states | `audio`: stream, `playedSource`, `isPlaying` and `isWaiting`: states, `finished`: event |
 | `speech.speech-to-text@1` | Speech to text | `audio`: stream, `model`: state | `heard`: event, `isListening`: state |
 | `speech.text-to-speech@1` | Text to speech | `say`, `stop`: calls. `model`, `voice`, `style`, `language`: states | `audio`: stream, `isSpeaking`: state, `finished`: event |
 | `speech.snippet@1` | Predefined text to speech | `say`, `stop`: calls | `audio`: stream, `isSpeaking`: state, `finished`: event |
@@ -191,10 +191,23 @@ An instance of `audio.player@1` plays its `source`, which is either an audio fil
   | Sounds | `sounds/Doorbell.wav` | Files up to 50 MB that are uploaded on the page Audio. They are in [every backup](backup.md#files-of-plugins) |
   | Music | `music/Jazz/Evening.flac` | A folder on the computer that F1 runs on, `musicFolder` of `audio/settings`. F1 only reads it, with its subfolders, and it is not in the backups. The list shows the first 5000 files |
 
+- **The music folder is chosen with a folder picker.** Its value type `audio.server-folder@1` has a control that lists the folders of the computer that F1 runs on, with the call `listFolders` of `audio/manager`. Only administrators can call it, and it gives the names of folders, and how many audio files are in them, but no names of files. In a container, these are the folders of the container.
+- **A player plays one folder,** in its input `folder`: `sounds/`, `music/` or one in it, such as `music/Jazz/`, with its subfolders. It is empty for all files.
+
+  | Port | |
+  | --- | --- |
+  | `source` | One of the files in the folder, or a URL. When it is empty, `play` begins with the first file, or with a random one when it is shuffled. Another folder clears a source that is not in it |
+  | `next`, `previous` | Play the file after or before the one that was played last, and go around at the end. They do not change `source` |
+  | `isShuffled` | Random order. Each file is played once before any is played again, and `previous` goes back to what was played |
+  | `hasAutoplay` | The next file follows when one has ended. It is off from the start, so that a doorbell plays only its own sound. A file that cannot be played is passed over, up to 10 in a row |
+  | `isRepeated` | Repeats the file, and with `hasAutoplay` the folder |
+  | `playedSource` | The output with what is played now. It is empty when nothing is |
+
+- **The choices of `source` are in its value type,** `{ type: "audio.source@1", folder: "music/Jazz/" }`. Each player describes `source` in its own definition, and the type `audio.player@1` does not, since F1 refuses a port that is described with two value types. The Explorer, Flows and the page Audio then all have the same list.
 - **Files are not objects.** Nothing is linked to a file and it has no state, and a folder with music would be thousands of objects. `audio/manager` lists them.
 - **One player can have several sounds.** The call `playSource` plays another source once, and the player keeps its own. In a flow, a block Set value with `sounds/Doorbell.wav` is linked to it. It is a call of its own, and not an optional argument of `play`, since an event of a flow only fills arguments that are required. Two sounds at the same time need two players.
 - **Nothing is decoded while nobody receives it.** A radio station that is linked to a group is received by the group, also when no browser is connected.
-- **Without a receiver,** `play` of a file fails with a message. A file with `isRepeated` and a URL wait for one instead, and `isWaiting` is true meanwhile.
+- **Without a receiver,** `play` of a file fails with a message. A file with `isRepeated` or `hasAutoplay` and a URL wait for one instead, and `isWaiting` is true meanwhile.
 - **"Listen in this browser"** on the page Audio plays it once, only there, also when the player is linked to nothing. It has a stream of its own, `_preview`, and changes nothing about what the player does itself. "Play" on the page is the same call as in a flow.
 - **A URL that is interrupted** is opened again after 1, 2, 5, 15 and then every 60 seconds. One without a known length, such as a radio station, is regarded as endless, and never gives `finished`.
 - **A URL can be a playlist** (M3U, PLS) or HLS. Only `http` and `https` are allowed. Addresses in the home network are allowed too, since a player is made and configured in F1.

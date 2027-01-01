@@ -21,7 +21,7 @@ F1 and Caddy each need one file, `docker-compose.yml`, and Caddy also a token. D
 
 What F1 saves is in `data` in the same folder. **The router must not forward port 4100 or 4101 from the internet.** In Admin, use the IP address of the server for Home Assistant and TeamSpeak, and not `localhost`, which is the container itself.
 
-**Music for the plugin Audio** is a folder on the server that the container can read. Add it below `volumes` of `f1` in `docker-compose.yml`, run `docker compose up -d`, and write `/music` as the music folder on the page Audio:
+**Music for the plugin Audio** is a folder on the server that the container can read. Add it below `volumes` of `f1` in `docker-compose.yml`, run `docker compose up -d`, and choose `/music` as the music folder on the page Audio:
 
 ```yaml
       - /srv/music:/music:ro

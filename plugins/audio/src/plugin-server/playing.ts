@@ -24,6 +24,8 @@ export interface PlayedSource {
 const ahead = 500;
 /** In milliseconds. How long something that is played once waits when nobody receives it any longer, as when a link is opened again. */
 const waitForReceiver = 5000;
+/** How many files that cannot be played are passed over, one after the other. */
+const mostFailures = 10;
 /** In milliseconds. After so much audio, a station works, and the next interruption is a new one. */
 const steadyAfter = 10_000;
 const millisecondsOf = (bytes: number) => bytes / 2 / playedFormat.channels / (playedFormat.sampleRate / 1000);
@@ -35,11 +37,17 @@ export interface PlayingOptions {
   readonly retryTimes: readonly number[];
   /** Whether it begins again when it has ended. It is asked each time. */
   isRepeated(): boolean;
+  /** What goes on without a pause when a file has ended, or when it cannot be played. Nothing when that was all. */
+  following?(): Promise<PlayedSource | undefined>;
+  /** Whether it waits for somebody who receives it, and does not fail. That is so for what is repeated, and for what somebody has on for a long time. */
+  canWait?(): boolean;
   playing(isPlaying: boolean): void;
   /** Whether it has been started, and begins when somebody receives it. */
   waiting?(isWaiting: boolean): void;
   /** It has been played to its end. */
   finished(): void;
+  /** Nothing is on any more, whatever the reason is. */
+  ended?(): void;
   /** What is wrong, or nothing when it works again. */
   problem(text: string | undefined): void;
 }
@@ -55,7 +63,7 @@ export interface Playing {
   connect(stream: OutgoingStream): void;
 }
 
-export function createPlaying({ clock, retryTimes, isRepeated, playing, waiting = () => {}, finished, problem }: PlayingOptions): Playing {
+export function createPlaying({ clock, retryTimes, isRepeated, following = async () => undefined, canWait = isRepeated, playing, waiting = () => {}, finished, ended = () => {}, problem }: PlayingOptions): Playing {
   const streams = new Set<OutgoingStream>();
   let someone = Promise.withResolvers<void>();
   let control: AbortController | undefined;
@@ -75,19 +83,21 @@ export function createPlaying({ clock, retryTimes, isRepeated, playing, waiting 
     playing(false);
   }
 
-  async function run(source: PlayedSource, { signal }: AbortController) {
+  async function run(first: PlayedSource, { signal }: AbortController) {
     const stopped = new Promise<void>((resolve) => signal.addEventListener("abort", () => resolve()));
     /** When what is sent now is to be heard. */
     let heardAt = clock.now();
     let attempts = 0;
+    let failures = 0;
+    let source = first;
 
     /** Finished when somebody receives it. Fails when there is nobody and it is to be played once. */
-    async function receiver(canWait: boolean) {
+    async function receiver(waits: boolean) {
       if (streams.size > 0) return;
       mark();
-      if (canWait) waiting(true);
-      problem(canWait ? undefined : nobody);
-      await Promise.race([someone.promise, stopped, ...(canWait ? [] : [clock.wait(waitForReceiver)])]);
+      if (waits) waiting(true);
+      problem(waits ? undefined : nobody);
+      await Promise.race([someone.promise, stopped, ...(waits ? [] : [clock.wait(waitForReceiver)])]);
       if (signal.aborted) return;
       if (streams.size === 0) throw new Error(nobody);
       waiting(false);
@@ -103,7 +113,7 @@ export function createPlaying({ clock, retryTimes, isRepeated, playing, waiting 
         if (streams.size === 0) {
           // What a station sends meanwhile is not to be heard later, so it is opened again.
           if (isEndless) return true;
-          await receiver(isRepeated());
+          await receiver(canWait());
         }
         // After a pause, it goes on from now, and does not hurry to catch up.
         heardAt = Math.max(heardAt, clock.now());
@@ -121,7 +131,7 @@ export function createPlaying({ clock, retryTimes, isRepeated, playing, waiting 
       return isEndless;
     }
 
-    if (streams.size === 0 && !source.canComeBack && !isRepeated()) throw new Error(nobody);
+    if (streams.size === 0 && !source.canComeBack && !canWait()) throw new Error(nobody);
     while (!signal.aborted) {
       // Nothing is decoded while nobody receives it.
       await receiver(true);
@@ -130,6 +140,13 @@ export function createPlaying({ clock, retryTimes, isRepeated, playing, waiting 
         const isInterrupted = await playOnce();
         if (signal.aborted) return;
         if (!isInterrupted) {
+          failures = 0;
+          const next = await following();
+          if (signal.aborted) return;
+          if (next) {
+            source = next;
+            continue;
+          }
           if (isRepeated()) continue;
           break;
         }
@@ -138,6 +155,14 @@ export function createPlaying({ clock, retryTimes, isRepeated, playing, waiting 
         problem("The station was interrupted, and is tried again");
       } catch (error) {
         if (signal.aborted) return;
+        if (!source.canComeBack && streams.size > 0 && ++failures < mostFailures) {
+          const next = await following();
+          if (signal.aborted) return;
+          if (next) {
+            source = next;
+            continue;
+          }
+        }
         mark();
         if (!source.canComeBack || streams.size === 0) throw error;
         problem(`${error instanceof Error ? error.message : String(error)}. It is tried again`);
@@ -151,7 +176,8 @@ export function createPlaying({ clock, retryTimes, isRepeated, playing, waiting 
     if (!signal.aborted) finished();
   }
 
-  function stop() {
+  /** What is played next follows at once, so nothing has ended yet. */
+  function interrupt() {
     control?.abort(new Error("It was stopped"));
     control = undefined;
     mark();
@@ -163,7 +189,7 @@ export function createPlaying({ clock, retryTimes, isRepeated, playing, waiting 
       return control !== undefined;
     },
     play(source) {
-      stop();
+      interrupt();
       const mine = (control = new AbortController());
       problem(undefined);
       run(source, mine)
@@ -173,13 +199,17 @@ export function createPlaying({ clock, retryTimes, isRepeated, playing, waiting 
           problem(error instanceof Error ? error.message : String(error));
         })
         .finally(() => {
-          if (control === mine) control = undefined;
+          if (control === mine) {
+            control = undefined;
+            ended();
+          }
           // Ends a decoder that is still there.
           mine.abort();
         });
     },
     stop() {
-      stop();
+      interrupt();
+      ended();
       problem(undefined);
     },
     connect(stream) {

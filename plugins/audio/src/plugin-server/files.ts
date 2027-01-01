@@ -38,9 +38,11 @@ export interface Files {
   /** Returns the new source. */
   rename(source: string, name: string): Promise<string>;
   remove(source: string): Promise<void>;
-  /** Chooses the music folder, or none with an empty text. Fails when there is no such folder. */
-  useMusicFolder(path: string): Promise<void>;
+  /** Chooses the music folder, or none with an empty text. Returns where it is. Fails when there is no such folder. */
+  useMusicFolder(path: string): Promise<string>;
   music(): Promise<string[]>;
+  /** The sources in a folder, such as `music/Jazz/`, and in its subfolders. An empty text gives all of them. */
+  inFolder(folder: string): Promise<string[]>;
   /** Where a file is. Fails when there is none. */
   find(source: string): Promise<{ readonly path: string; readonly format: string; readonly bytes: number }>;
 }
@@ -54,7 +56,9 @@ interface Upload {
 }
 
 const formatOf = (path: string) => extname(path).slice(1).toLowerCase();
-const isAudio = (path: string) => knownFormats.includes(formatOf(path));
+export const isAudio = (path: string) => knownFormats.includes(formatOf(path));
+/** As people count, so that "Track 10" comes after "Track 2". */
+const byName = (first: string, second: string) => first.localeCompare(second, undefined, { numeric: true });
 const nameOf = (fileName: string) => fileName.slice(0, -extname(fileName).length);
 
 /** `folder` is that of the plugin. F1 has what is in `backed-up` in every backup. `changed` is called when `sounds` gives something else. */
@@ -70,7 +74,7 @@ export async function startFiles(folder: string, decoder: Decoder, changed: () =
   let musicFolder = "";
 
   const soundFrom = (fileName: string, bytes: number, seconds: number | null = null): Sound => ({ source: soundsStart + fileName, name: nameOf(fileName), format: formatOf(fileName), bytes, seconds });
-  const sorted = () => [...uploaded.values()].sort((first, second) => first.name.localeCompare(second.name));
+  const sorted = () => [...uploaded.values()].sort((first, second) => byName(first.name, second.name));
   /** The name of a file in Sounds. Only what is known is found, so nothing in a source can lead out of the folder. */
   function fileOf(source: string): string {
     const fileName = source.slice(soundsStart.length);
@@ -114,6 +118,24 @@ export async function startFiles(folder: string, decoder: Decoder, changed: () =
     }
   }
   void findLengths();
+
+  async function music(): Promise<string[]> {
+    if (musicFolder === "") return [];
+    const found: string[] = [];
+    /** A link to another folder is not followed, and what cannot be read is left out. */
+    async function look(inside: string) {
+      const entries = await readdir(join(musicFolder, inside), { withFileTypes: true }).catch(() => []);
+      for (const entry of entries.sort((first, second) => byName(first.name, second.name))) {
+        if (found.length >= mostMusic) return;
+        if (entry.name.startsWith(".")) continue;
+        const path = inside === "" ? entry.name : `${inside}/${entry.name}`;
+        if (entry.isDirectory()) await look(path);
+        else if (entry.isFile() && isAudio(entry.name)) found.push(musicStart + path);
+      }
+    }
+    await look("");
+    return found;
+  }
 
   return {
     sounds: sorted,
@@ -197,28 +219,16 @@ export async function startFiles(folder: string, decoder: Decoder, changed: () =
     async useMusicFolder(path) {
       musicFolder = "";
       const wanted = path.trim();
-      if (wanted === "") return;
+      if (wanted === "") return "";
       if (!isAbsolute(wanted)) throw new Error("Write the whole path of the music folder, such as D:\\Music or /music");
       const isFolder = await stat(wanted).then((found) => found.isDirectory(), () => false);
       if (!isFolder) throw new Error(`There is no folder "${wanted}" on the computer that F1 runs on`);
-      musicFolder = await realpath(wanted);
+      return (musicFolder = await realpath(wanted));
     },
-    async music() {
-      if (musicFolder === "") return [];
-      const found: string[] = [];
-      /** A link to another folder is not followed, and what cannot be read is left out. */
-      async function look(inside: string) {
-        const entries = await readdir(join(musicFolder, inside), { withFileTypes: true }).catch(() => []);
-        for (const entry of entries.sort((first, second) => first.name.localeCompare(second.name))) {
-          if (found.length >= mostMusic) return;
-          if (entry.name.startsWith(".")) continue;
-          const path = inside === "" ? entry.name : `${inside}/${entry.name}`;
-          if (entry.isDirectory()) await look(path);
-          else if (entry.isFile() && isAudio(entry.name)) found.push(musicStart + path);
-        }
-      }
-      await look("");
-      return found;
+    music,
+    async inFolder(folder) {
+      const all = [...sorted().map(({ source }) => source), ...(folder.startsWith(soundsStart) ? [] : await music())];
+      return all.filter((source) => source.startsWith(folder));
     },
     async find(source) {
       if (!source.startsWith(musicStart)) {

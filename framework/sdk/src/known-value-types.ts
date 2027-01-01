@@ -29,6 +29,12 @@ export function provideValueTypes(find: FindValueType): () => void {
   };
 }
 
+/** The name of a value type. One of a plugin can have options too, such as `{ type: "audio.source@1", folder: "music/Jazz/" }`, which its control gets. Those of a standard one are kept in `last`. */
+function nameIn(valueType: unknown): unknown {
+  const type = (valueType as { type?: unknown } | null | undefined)?.type;
+  return typeof type === "string" && type.includes(".") ? type : valueType;
+}
+
 /** A value type by its name, and then those that it is based on, up to one of the standard ones. `last` is that one, or a name that nobody knows. */
 export function followValueType(valueType: unknown): { readonly known: readonly KnownValueType[]; readonly names: readonly string[]; readonly last: unknown } {
   const names: string[] = [];
@@ -36,7 +42,7 @@ export function followValueType(valueType: unknown): { readonly known: readonly 
   let last = valueType;
   while (true) {
     const isDefinition = typeof last === "object" && last !== null && "valueType" in last;
-    const name = isDefinition ? (last as { name?: unknown }).name : last;
+    const name = isDefinition ? (last as { name?: unknown }).name : nameIn(last);
     // Two that are based on each other would never end.
     if (typeof name !== "string" || names.includes(name)) return { known, names, last };
     const found = shared[place]?.(name);

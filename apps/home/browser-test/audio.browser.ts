@@ -1,4 +1,8 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { steadyWav } from "@f1/audio/made-up-wav";
 import { madeUpDevices, untilPlayed } from "@f1/audio/made-up-devices";
 import { findUnreadable, waitForEntries, type Page } from "@f1/browser-test";
 import type { Client } from "@f1/sdk";
@@ -143,6 +147,59 @@ test("a siren is uploaded and chosen, and a notification of the level alarm play
   // Its window covers a corner of the page until it is acknowledged.
   await page.click("button", "Acknowledge");
   await page.waitUntilGone("button", "Acknowledge");
+});
+
+test("the music folder is chosen with a folder picker and saved, and a player plays one of its folders", async () => {
+  const music = await mkdtemp(join(tmpdir(), "f1-music-"));
+  for (const path of ["Jazz/Morning.wav", "Jazz/Evening.wav", "Rock/Loud.wav"]) await Bun.write(join(music, path), steadyWav(0.2));
+  const save = '[aria-label="Music"] button[type=submit]';
+  const isDisabled = (wanted: boolean) => page.waitUntil(`the button to be ${wanted ? "disabled" : "enabled"}`, `document.querySelector('${save}').disabled === ${wanted}`);
+  await page.waitFor('[aria-label="Music"]', "Not chosen");
+  await isDisabled(true);
+  await page.click('[aria-label="Choose Music folder"]');
+  await page.waitFor("dialog[open] li button");
+  // Goes there by its path, out of it, and in again.
+  await page.type('dialog input[aria-label="Path"]', join(music, "Jazz"));
+  await page.press("Enter");
+  await page.waitFor("dialog footer", "2 audio files");
+  await page.click("dialog button", "Up");
+  await page.waitFor("dialog li button", "Rock");
+  await page.click("dialog li button", "Jazz");
+  await page.waitFor("dialog footer", "2 audio files");
+  expect(await findUnreadable(page)).toEqual([]);
+  await page.click("dialog button", "Up");
+  await page.waitFor("dialog footer", "No audio files");
+  await page.click("dialog button", "Choose this folder");
+  await page.waitUntilGone("dialog");
+  await isDisabled(false);
+  await page.click(save);
+  await isDisabled(true);
+  expect(await administrator.get("audio/settings:config")).toEqual({ musicFolder: music });
+
+  // The lists follow without loading the page again.
+  await page.choose('article[aria-label="Player"] select[aria-label="Folder"]', "Music / Jazz");
+  await untilIs("audio/player/player", "folder", "music/Jazz/");
+  await untilIs("audio/player/player", "source", "");
+  await page.waitUntil("only the files in the folder", `JSON.stringify([...document.querySelectorAll('article[aria-label="Player"] select[aria-label="Source"] option')].map(({ text }) => text)) === '["Not chosen","Jazz/Evening","Jazz/Morning"]'`);
+  await page.click('article[aria-label="Player"] [role=switch][aria-label="Repeat"]');
+  await untilIs("audio/player/player", "isRepeated", true);
+  await page.click('article[aria-label="Player"] button', "Next");
+  await page.waitFor('article[aria-label="Player"] [role=status]', "Playing Jazz/Evening");
+  await page.click('article[aria-label="Player"] button', "Next");
+  await page.waitFor('article[aria-label="Player"] [role=status]', "Playing Jazz/Morning");
+  await page.click('article[aria-label="Player"] button', "Stop");
+  await untilIs("audio/player/player", "playedSource", "");
+
+  // The Explorer has the same choices, since they are in the value type.
+  await page.goTo(`${home.address}/#/explorer/audio/player/player`);
+  await page.waitFor('.object select[aria-label="Source"] option', "Jazz/Evening");
+  expect(await page.evaluate(`document.querySelector('.object select[aria-label="Source"]').innerText`)).not.toContain("Siren");
+  for (const [input, value] of [["folder", ""], ["source", "sounds/Siren.wav"], ["isRepeated", false]] as const) {
+    await administrator.patch("audio/player/player", { inputs: { [input]: { value } } } as never);
+    await untilIs("audio/player/player", input, value);
+  }
+  await administrator.patch("audio/settings", { config: { musicFolder: null } } as never);
+  await rm(music, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
 });
 
 test("one button on a dashboard talks to a flow, and the reply is heard here", async () => {

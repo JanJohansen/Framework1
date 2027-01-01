@@ -4,15 +4,23 @@ import { ref } from "vue";
 import { durationText, sizeText } from "@f1/sdk";
 import { ConfigurationEditor, Icon, IconButton, ProgressText, SwitchControl } from "@f1/sdk/vue";
 import AudioSourceControl from "./AudioSourceControl.vue";
-import { settingsId } from "../types/index.ts";
+import { audioSource, settingsId } from "../types/index.ts";
+import SourceFolderControl from "./SourceFolderControl.vue";
+import { sourceText } from "./source-text.ts";
 import InstanceRow from "./InstanceRow.vue";
 import RemoveWindow from "./RemoveWindow.vue";
 import { useListening } from "./use-listening.ts";
-import { freeName, problemOf, type AudioOnPage } from "./use-audio.ts";
+import { freeName, problemOf, type AudioOnPage, type ShownPlayer } from "./use-audio.ts";
 
 const { audio, run } = defineProps<{ audio: AudioOnPage; /** Does something, and shows why when it fails. */ run: (what: () => Promise<unknown>) => void }>();
 const { players, files, canChange, hasDecoder } = audio;
 const { listeningTo, listen, stopListening } = useListening();
+const switches = [["isRepeated", "Repeat"], ["isShuffled", "Shuffle"], ["hasAutoplay", "Autoplay"]] as const;
+const canPlay = ({ source, folder }: ShownPlayer) => source !== "" || folder !== "";
+function activityOf({ isPlaying, isWaiting, playedSource }: ShownPlayer): string | undefined {
+  if (isWaiting) return "Waiting for a link to something that plays it";
+  return isPlaying ? (playedSource ? `Playing ${sourceText(playedSource)}` : "Playing") : undefined;
+}
 const removing = ref<{ readonly name: string; readonly effect: string; readonly remove: () => Promise<unknown> }>();
 const uploading = ref<{ name: string; doing: string }>();
 const uploadProblem = ref<string>();
@@ -39,17 +47,20 @@ async function upload(event: Event) {
     <p v-if="!hasDecoder" class="notice">ffmpeg is not installed on the computer that Framework1 runs on. Without it, only WAV files up to 50 MB are played, and no internet radio.</p>
     <section class="card" aria-label="Players">
       <h2 class="card-heading"><span>Players</span><button v-if="canChange" type="button" class="with-icon" @click="run(() => audio.makePlayer(freeName('Player', players)))"><Icon name="add" />New player</button></h2>
-      <p class="intro">A player plays a file, or the URL of a radio station. In a flow, link an event to “Play”, and “Audio” to a browser or a speaker group. “Play” here does the same as in a flow, and is heard where the player is linked to.</p>
-      <InstanceRow v-for="player in players" :key="player.id" :name="player.name" :can-change="canChange" :activity="player.isPlaying ? 'Playing' : player.isWaiting ? 'Waiting for a link to something that plays it' : undefined" :problems="player.problems" @rename="(name) => run(() => audio.call(player.id, 'rename', { name }))" @remove="removing = { name: player.name, remove: () => audio.call(player.id, 'remove'), effect: 'Flows that use it then play nothing at that place.' }">
+      <p class="intro">A player plays the files of a folder, or the URL of a radio station. With Autoplay, it goes on with the next file when one has ended. In a flow, link an event to “Play”, and “Audio” to a browser or a speaker group. “Play” here does the same as in a flow, and is heard where the player is linked to.</p>
+      <InstanceRow v-for="player in players" :key="player.id" :name="player.name" :can-change="canChange" :activity="activityOf(player)" :problems="player.problems" @rename="(name) => run(() => audio.call(player.id, 'rename', { name }))" @remove="removing = { name: player.name, remove: () => audio.call(player.id, 'remove'), effect: 'Flows that use it then play nothing at that place.' }">
         <div class="fields">
-          <div class="wide"><span>Source</span><AudioSourceControl label="Source" :model-value="player.source" @update:model-value="(source) => run(() => audio.set(player.id, 'source', source))" /></div>
-          <label>Repeat<SwitchControl label="Repeat" :model-value="player.isRepeated" @update:model-value="(isRepeated: boolean) => run(() => audio.set(player.id, 'isRepeated', isRepeated))" /></label>
+          <label>Folder<SourceFolderControl label="Folder" :model-value="player.folder" @update:model-value="(folder) => run(() => audio.set(player.id, 'folder', folder))" /></label>
+          <div class="wide"><span>Source</span><AudioSourceControl label="Source" :value-type="{ type: audioSource.name, folder: player.folder }" :model-value="player.source" @update:model-value="(source) => run(() => audio.set(player.id, 'source', source))" /></div>
+          <label v-for="[input, name] in switches" :key="input">{{ name }}<SwitchControl :label="name" :model-value="player[input]" @update:model-value="(isOn: boolean) => run(() => audio.set(player.id, input, isOn))" /></label>
         </div>
         <div class="buttons">
-          <button type="button" class="with-icon" :disabled="!player.source" @click="run(() => audio.call(player.id, 'play'))">Play</button>
+          <button type="button" @click="run(() => audio.call(player.id, 'previous'))">Previous</button>
+          <button type="button" class="with-icon" :disabled="!canPlay(player)" @click="run(() => audio.call(player.id, 'play'))">Play</button>
+          <button type="button" @click="run(() => audio.call(player.id, 'next'))">Next</button>
           <button type="button" @click="run(() => audio.call(player.id, 'stop'))">Stop</button>
           <button v-if="listeningTo === player.id" type="button" @click="stopListening">Stop listening</button>
-          <button v-else type="button" title="Plays it once, only here" :disabled="!player.source" @click="run(() => listen(player.id))">Listen in this browser</button>
+          <button v-else type="button" title="Plays it once, only here" :disabled="!canPlay(player)" @click="run(() => listen(player.id))">Listen in this browser</button>
         </div>
       </InstanceRow>
       <p v-if="players.length === 0" class="empty">There are none yet.</p>

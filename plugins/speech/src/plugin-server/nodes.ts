@@ -24,6 +24,8 @@ export interface Nodes {
   makeTextToSpeech(name: string): string;
   makeSpeechToText(name: string): string;
   makeSnippet(content: SnippetContent): string;
+  /** Passes on the states of the models, which belong to the models. To be called when one of them has changed. */
+  showModelStates(): void;
 }
 
 type TextToSpeech = typeof textToSpeech;
@@ -48,6 +50,28 @@ export async function startNodes(f1: Client, engine: Engine, clock: Clock, usual
     taken.add(id);
     return id;
   };
+  /** Shows the state of its model on each text to speech and speech to text, by their IDs. */
+  const shownModelStates = new Map<string, () => void>();
+  /** The output is removed when the state is not known. */
+  function modelStateOf(model: string) {
+    const state = engine.stateOf(model);
+    return { modelState: state ? { value: state } : null };
+  }
+  /** The same for an object that is announced, which has nothing to remove yet. */
+  function firstModelStateOf(model: string) {
+    const { modelState } = modelStateOf(model);
+    return modelState ? { modelState } : {};
+  }
+  /** Tells whoever asked when it fails, and also shows it on the object, since a flow is not told. */
+  async function loadModel(model: string, patch: (outputs: object) => void) {
+    try {
+      await engine.load(model);
+      patch({ error: { value: [] } });
+    } catch (error) {
+      patch({ error: { value: [messageOf(error)] } });
+      throw error;
+    }
+  }
   /** What a text to speech and a snippet tell about what they say. */
   const showing = (patch: (outputs: object) => void, finished: () => void) => ({
     engine,
@@ -63,13 +87,13 @@ export async function startNodes(f1: Client, engine: Engine, clock: Clock, usual
     const speaking = createSpeaking(showing((outputs) => object.patch({ outputs }), () => object.emit("finished")));
     const change = (changes: Named) => {
       manner = { ...manner, ...changes } as typeof manner;
-      object.patch({ outputs: outputsOf(manner) });
+      object.patch({ outputs: { ...outputsOf(manner), ...modelStateOf(manner.model) } });
     };
     const object = f1.announce<readonly [TextToSpeech], {}>(id, {
       type: [textToSpeech],
       name,
       persist: true,
-      outputs: { isSpeaking: { value: false }, ...outputsOf(manner) },
+      outputs: { isSpeaking: { value: false }, ...outputsOf(manner), ...firstModelStateOf(manner.model) },
       onInput: { model: (model) => change({ model }), voice: (voice) => change({ voice }), style: (style) => change({ style }), language: (language) => change({ language }) },
       onStreamOutput: { audio: speaking.connect },
       onCall: {
@@ -77,16 +101,19 @@ export async function startNodes(f1: Client, engine: Engine, clock: Clock, usual
           if (text.trim() !== "") speaking.say({ ...chosen(manner), text });
         },
         stop: speaking.stop,
+        loadModel: () => loadModel(manner.model, (outputs) => object.patch({ outputs })),
         rename({ name: given }) {
           object.patch({ name: nameFrom(given, "It") });
         },
         remove() {
           speaking.stop();
           taken.delete(id);
+          shownModelStates.delete(id);
           object.remove();
         },
       },
     });
+    shownModelStates.set(id, () => object.patch({ outputs: modelStateOf(manner.model) }));
   }
 
   function startSnippet(id: string, first: SnippetContent) {
@@ -124,24 +151,27 @@ export async function startNodes(f1: Client, engine: Engine, clock: Clock, usual
       type: [speechToText],
       name,
       persist: true,
-      outputs: { isListening: { value: false }, model: { value: model as "parakeet-v3" } },
+      outputs: { isListening: { value: false }, model: { value: model as "parakeet-v3" }, ...firstModelStateOf(model) },
       onInput: {
         model(given) {
           model = given;
-          object.patch({ outputs: { model: { value: given } } });
+          object.patch({ outputs: { model: { value: given }, ...modelStateOf(given) } });
         },
       },
       onStreamInput: { audio: hear },
       onCall: {
+        loadModel: () => loadModel(model, (outputs) => object.patch({ outputs })),
         rename({ name: given }) {
           object.patch({ name: nameFrom(given, "It") });
         },
         remove() {
           taken.delete(id);
+          shownModelStates.delete(id);
           object.remove();
         },
       },
     });
+    shownModelStates.set(id, () => object.patch({ outputs: modelStateOf(model) }));
 
     function hear(stream: IncomingStream) {
       const { sampleRate, channels = 1 } = stream.format as { sampleRate?: number; channels?: number };
@@ -200,6 +230,9 @@ export async function startNodes(f1: Client, engine: Engine, clock: Clock, usual
       const id = newId("snippet", content.name);
       startSnippet(id, content);
       return `${f1.name}/${id}`;
+    },
+    showModelStates() {
+      for (const show of shownModelStates.values()) show();
     },
   };
 }

@@ -32,7 +32,7 @@ async function choose(changes: Partial<Manner>) {
         </template>
         <p v-if="problem" role="alert">{{ problem }}</p>
       </Card>
-      <PortTable :ports="['say', 'stop', 'isSpeaking', 'audio', 'finished']" />
+      <PortTable :ports="['say', 'stop', 'loadModel', 'modelState', 'isSpeaking', 'audio', 'finished']" />
     </template>
   </ObjectTemplate>
 </template>

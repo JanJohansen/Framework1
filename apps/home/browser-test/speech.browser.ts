@@ -118,6 +118,17 @@ test("what flows use is made and set on the page", async () => {
   while ((await value("speech/text-to-speech/text-to-speech", "voice")) !== "speech/voice/anna") await Bun.sleep(5);
 });
 
+test("the state of the model is seen where it is used, and the model is loaded from there", async () => {
+  const model = (await value("speech/text-to-speech/text-to-speech", "model")) as string;
+  await administrator.call(`speech/${model}:calls.unload`);
+  const article = `article[aria-label="Text to speech"]`;
+  await page.waitFor(`${article} .model-state`, "Model not loaded");
+  await page.click(`${article} button`, "Load model");
+  await page.waitFor(`${article} .model-state`, "Model loaded");
+  expect(await value(`speech/${model}`, "state")).toBe("ready");
+  await page.waitFor(`article[aria-label="Speech to text"] .model-state`, "Model");
+});
+
 test("a browser is a microphone and a speaker by itself, and records only while the button is held", async () => {
   await page.goTo(`${home.address}/#/audio/browser`);
   await page.waitFor("button.hold", "Push to talk");
@@ -165,9 +176,12 @@ test("speech is made in the flow editor, among the blocks, and its voice is chos
   await page.click(entry, "Text to speech");
   await page.waitFor(`[data-node][aria-label="Text to speech 2"]`);
   await page.waitFor(`[data-node][aria-label="Text to speech 2"] [data-port="calls.say"]`);
+  await page.waitFor(`[data-node][aria-label="Text to speech 2"] [data-port="outputs.modelState"]`);
   await page.waitFor('.details select.voice option', "Anna, calm");
   await page.choose(".details select.voice", "Anna, calm");
   while ((await value("speech/text-to-speech/text-to-speech-2", "voice")) !== "speech/voice/anna") await Bun.sleep(5);
+  await page.waitFor(".details", "Model state");
+  await page.waitFor(".details", "Load model");
   // The generic look knows nothing of speech, and has the same choice.
   await page.click(".details button", "Show the generic look");
   await page.waitUntil("the voice to be chosen in the list", `document.querySelector('.details select[aria-label="Voice"]')?.selectedOptions[0]?.text === "Anna, calm"`);

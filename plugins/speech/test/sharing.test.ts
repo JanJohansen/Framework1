@@ -130,3 +130,36 @@ test("the address of the other computer can be written without its port, and as 
   expect(serverAddress(" http://192.168.1.20:5000/ ")).toBe("192.168.1.20:5000");
   expect(serverAddress("office.local")).toBe("office.local:4310");
 });
+
+test("the state of a model on the other computer is the real one, and it is loaded there", async () => {
+  const [pc, home] = [await startComputer(), await startComputer({ installed: [] })];
+  const port = freePort();
+  const voice = (await home.call("speech/studio:calls.makeTextToSpeech", { name: "Kitchen" })) as string;
+  await home.browser.patch(voice, { inputs: { model: { value: "voxcpm" } } });
+  await home.untilIs(voice, "modelState", "not-installed");
+  await share(pc, port);
+  await use(home, port);
+  await home.untilIs(voice, "modelState", "installed");
+  await home.call(`${voice}:calls.loadModel`);
+  await home.untilIs(voice, "modelState", "ready");
+  expect(await pc.value("speech/voxcpm", "state")).toBe("ready");
+  await pc.call("speech/voxcpm:calls.unload");
+  await home.untilIs(voice, "modelState", "installed");
+  await pc.hub.configure("speech/settings", { key: null } as never);
+  await home.untilIs(voice, "modelState", "not-installed");
+});
+
+test("the state of a model on a computer with an older F1 is not known", async () => {
+  const home = await startComputer({ installed: [] });
+  const older = Bun.serve({ port: 0, fetch: (request) => (new URL(request.url).searchParams.has("since") ? new Promise<Response>(() => {}) : Response.json({ version: 1, run: "a", models: ["voxcpm"], voices: [] })) });
+  try {
+    const voice = (await home.call("speech/studio:calls.makeTextToSpeech", { name: "Kitchen" })) as string;
+    await home.browser.patch(voice, { inputs: { model: { value: "voxcpm" } } });
+    await home.untilIs(voice, "modelState", "not-installed");
+    await use(home, older.port!);
+    await home.untilIs("speech/voxcpm", "state", "elsewhere");
+    await home.untilIs(voice, "modelState", undefined);
+  } finally {
+    await older.stop(true);
+  }
+});

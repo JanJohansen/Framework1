@@ -12,7 +12,7 @@ async function makeTextToSpeech() {
   await ready;
   const name = freeName("Text to speech", speaking.value);
   // The rest is chosen beside the flow, and seldom linked.
-  return { id: await studio.makeTextToSpeech(name), name, shown: ["calls.say", "calls.stop"], hidden: ["inputs.model", "inputs.voice", "inputs.style", "inputs.language"] };
+  return { id: await studio.makeTextToSpeech(name), name, shown: ["calls.say", "calls.stop", "outputs.modelState"], hidden: ["inputs.model", "inputs.voice", "inputs.style", "inputs.language"] };
 }
 async function makeSpeechToText() {
   await ready;

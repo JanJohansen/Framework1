@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { catalog } from "../types/catalog.ts";
+import type { RealModelState } from "../types/index.ts";
 import type { Engine } from "./engine.ts";
 import { messageOf, type Models } from "./models.ts";
 import { answerAsOpenAi, errorResponse, voiceName } from "./openai-interface.ts";
@@ -13,6 +14,8 @@ interface SharedState {
   /** Is another one each time that the program has started, since `version` begins anew. */
   readonly run: string;
   readonly models: readonly string[];
+  /** The state of each of them. An F1 from before 2027-01-01 does not send it. */
+  readonly states?: Readonly<Record<string, RealModelState>>;
   readonly voices: readonly SharedVoice[];
 }
 
@@ -42,7 +45,7 @@ const written = (key: string) => `Bearer ${encodeURIComponent(key)}`;
 
 /**
  * Lets other computers and programs that have the key use the models and the voices of this one, on a port of its own. Returns what ends it. Speaking and hearing are
- * asked for through the interface of OpenAI. What that does not have, and only another F1 asks for, is `/state` and `/recording`.
+ * asked for through the interface of OpenAI. What that does not have, and only another F1 asks for, is `/state`, `/recording` and `/load`.
  */
 export function shareSpeech({ port, key, models, voices }: ShareOptions): { port: number; change(): void; stop(): Promise<void> } {
   const run = crypto.randomUUID();
@@ -52,7 +55,10 @@ export function shareSpeech({ port, key, models, voices }: ShareOptions): { port
     version++;
     for (const answer of questions.splice(0)) answer();
   }
-  const state = (): SharedState => ({ version, run, models: catalog.filter(({ id }) => models.canUse(id)).map(({ id }) => id), voices: voices.shared() });
+  function state(): SharedState {
+    const usable = catalog.filter(({ id }) => models.canUse(id)).map(({ id }) => id);
+    return { version, run, models: usable, states: Object.fromEntries(usable.map((id) => [id, models.stateOf(id)])), voices: voices.shared() };
+  }
   const digest = (text: string) => new Bun.CryptoHasher("sha256").update(text).digest();
   // Also as it is, for other programs, which do not know how F1 writes it.
   const expected = [written(key), `Bearer ${key}`].map(digest);
@@ -76,6 +82,10 @@ export function shareSpeech({ port, key, models, voices }: ShareOptions): { port
       return Response.json(state());
     }
     if (pathname === "/recording") return new Response(await Bun.file(voices.recordingOf(searchParams.get("voice") ?? "").recording).bytes());
+    if (pathname === "/load" && request.method === "POST") {
+      await models.load(searchParams.get("model") ?? "");
+      return new Response();
+    }
     return new Response("Not found", { status: 404 });
   }
 
@@ -109,7 +119,7 @@ export interface OtherComputerOptions {
   readonly key: string;
   /** In milliseconds. How long it waits before it tries again, longer each time. */
   readonly retryTimes: readonly number[];
-  /** Called when the models that can be used there have changed. There are none while it cannot be reached. */
+  /** Called when the models that can be used there, or their states, have changed. There are none while it cannot be reached. */
   onModels(models: ReadonlySet<string>): void;
   /** The voices, with what reads a recording. */
   onVoices(voices: readonly SharedVoice[], read: (voice: string) => Promise<Sound>): Promise<void>;
@@ -129,6 +139,7 @@ const answerWithin = 10_000;
 export function useOtherComputer({ address, key, retryTimes, onModels, onVoices, onProblem }: OtherComputerOptions): OtherComputer {
   const control = new AbortController();
   let models: ReadonlySet<string> = new Set();
+  let states: SharedState["states"];
 
   async function ask(path: string, options: { method?: string; body?: string | FormData; signal?: AbortSignal } = {}): Promise<Response> {
     const response = await fetch(`http://${address}${path}`, { ...options, signal: AbortSignal.any([control.signal, ...(options.signal ? [options.signal] : [])]), headers: { authorization: written(key) } });
@@ -138,8 +149,9 @@ export function useOtherComputer({ address, key, retryTimes, onModels, onVoices,
   }
   const readRecording = async (voice: string) => readWav(await (await ask(`/recording?voice=${encodeURIComponent(voice)}`)).bytes());
 
-  function setModels(ids: readonly string[]) {
+  function setModels(ids: readonly string[], given?: SharedState["states"]) {
     models = new Set(ids);
+    states = given;
     onModels(models);
   }
 
@@ -152,7 +164,7 @@ export function useOtherComputer({ address, key, retryTimes, onModels, onVoices,
         const state = (await (await ask(`/state${known ? `?run=${known.run}&since=${known.version}` : ""}`, { signal: limit })).json()) as SharedState;
         attempts = 0;
         if (known?.run === state.run && known.version === state.version) continue;
-        setModels(state.models);
+        setModels(state.models, state.states);
         await onVoices(state.voices, readRecording);
         known = state;
         onProblem(undefined);
@@ -173,6 +185,10 @@ export function useOtherComputer({ address, key, retryTimes, onModels, onVoices,
 
   return {
     canUse: (model) => models.has(model),
+    stateOf: (model) => states?.[model],
+    async load(model) {
+      await ask(`/load?model=${encodeURIComponent(model)}`, { method: "POST" });
+    },
     async *speak({ text, model, voice, style, language }, signal) {
       const body = { model, input: text, voice: voice ? voiceName(voice) : "default", response_format: "wav", ...(style && { instructions: style }), ...(language && { language }) };
       const response = await ask("/v1/audio/speech", { method: "POST", body: JSON.stringify(body), signal });

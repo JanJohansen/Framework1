@@ -1,7 +1,7 @@
 import { F1Error, type Client, type OwnedObject } from "@f1/sdk";
 import { catalog, describedModel, type ModelId } from "../types/catalog.ts";
 import { partsOf } from "../types/text-parts.ts";
-import { speechModel, type ModelState } from "../types/index.ts";
+import { speechModel, type ModelState, type RealModelState } from "../types/index.ts";
 import type { Engine, VoiceRecording } from "./engine.ts";
 import { isCompiledFirst, type Runtime } from "./environments.ts";
 import { createPythonServer, type Answer, type PythonRequest, type PythonServer } from "./python-server.ts";
@@ -19,7 +19,8 @@ export interface Models extends Omit<Engine, "speak"> {
   encode(model: string, sound: Sound, format: "mp3" | "flac"): Promise<Uint8Array<ArrayBuffer>>;
   /** Reads a sound from a file, such as MP3 or FLAC, in the program that has this model. Fails when it is not a file with sound. */
   decode(model: string, file: Uint8Array): Promise<Sound>;
-  stateOf(model: string): ModelState;
+  /** The state here, also when the model of another computer is used instead. */
+  stateOf(model: string): RealModelState;
   /** Whether it can be used here, although it may have to be loaded first. */
   canUse(model: string): boolean;
   /** Tells that some models are on another computer, which this one uses. */
@@ -34,7 +35,7 @@ export interface Models extends Omit<Engine, "speak"> {
 interface Model {
   readonly id: ModelId;
   object: OwnedObject<readonly [typeof speechModel]>;
-  state: Exclude<ModelState, "elsewhere">;
+  state: RealModelState;
   /** How many use it right now. */
   users: number;
   timer?: ReturnType<typeof setTimeout>;
@@ -132,6 +133,11 @@ export async function startModels(f1: Client, runtime: Runtime, usualTime: numbe
     return { model, letGo };
   }
 
+  /** Loads it, and lets it be unloaded again when nobody has used it for a while. */
+  async function preload(id: string) {
+    (await take(id)).letGo();
+  }
+
   async function install(model: Model) {
     change(model, "installing");
     model.object.patch({ outputs: { progress: { value: "Waiting for another installation" } } });
@@ -175,9 +181,7 @@ export async function startModels(f1: Client, runtime: Runtime, usualTime: numbe
           await runtime.uninstall(id);
           change(model, "not-installed");
         },
-        async load() {
-          (await take(id, describedModel(id)!.task)).letGo();
-        },
+        load: () => preload(id),
         async unload() {
           if (model.users > 0) throw new F1Error("conflict", "It is in use right now");
           await unload(model);
@@ -246,7 +250,8 @@ export async function startModels(f1: Client, runtime: Runtime, usualTime: numbe
       }
     },
 
-    stateOf: (id) => shownState(models.get(id)!),
+    stateOf: (id) => models.get(id)?.state ?? "not-installed",
+    load: preload,
     canUse: (id) => ["installed", "loading", "ready"].includes(models.get(id)?.state ?? "not-installed"),
     showElsewhere(ids) {
       elsewhere = ids;

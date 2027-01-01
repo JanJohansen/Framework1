@@ -20,17 +20,16 @@ const language = { type: "enum@1", choices: languages } as const;
 const nameArgument = { valueType: { type: "string@1", maxLength: 80 }, name: "Name" } as const;
 
 export type ModelState = "not-installed" | "installing" | "installed" | "loading" | "ready" | "elsewhere";
-const modelState = {
-  type: "enum@1",
-  choices: [
-    { value: "not-installed", name: "Not installed" },
-    { value: "installing", name: "Installing" },
-    { value: "installed", name: "Not loaded" },
-    { value: "loading", name: "Loading" },
-    { value: "ready", name: "Ready" },
-    { value: "elsewhere", name: "On another computer" },
-  ],
-} as const;
+/** The state of a model on the computer that it runs on. */
+export type RealModelState = Exclude<ModelState, "elsewhere">;
+const realModelStates = [
+  { value: "not-installed", name: "Not installed" },
+  { value: "installing", name: "Installing" },
+  { value: "installed", name: "Not loaded" },
+  { value: "loading", name: "Loading" },
+  { value: "ready", name: "Loaded" },
+] as const;
+const modelState = { type: "enum@1", choices: [...realModelStates, { value: "elsewhere", name: "On another computer" }] } as const;
 
 export const speechModel = defineType({
   name: "speech.model@1",
@@ -85,15 +84,24 @@ const speaking = {
   finished: { portType: "event", name: "Finished", description: "Something has been said to its end" },
 } as const;
 
+/** What a text to speech and a speech to text have in common about their model. */
+const stateOfModel = {
+  modelState: { portType: "state", valueType: { type: "enum@1", choices: realModelStates }, name: "Model state", description: "Whether the model is installed and loaded, also when it is on another computer. Empty when that computer does not tell" },
+} as const;
+const loadingModel = {
+  loadModel: { name: "Load model", description: "Loads the model, so that the first use of it is fast. Otherwise it is loaded when it is first used" },
+} as const;
+
 export const textToSpeech = defineType({
   name: "speech.text-to-speech@1",
   names: { one: "Text to speech", several: "Text to speech" },
   description: "Says the texts that it is given. What comes while something is said waits for its turn",
   inputs: manner,
-  outputs: { ...speaking, ...manner },
+  outputs: { ...speaking, ...manner, ...stateOfModel },
   calls: {
     say: { name: "Say", description: "Says a text", arguments: { text: { valueType: text, name: "Text" } } },
     stop: { name: "Stop", description: "Stops what is said, and forgets what waits" },
+    ...loadingModel,
     rename: { name: "Rename", arguments: { name: nameArgument }, forAdministrators: true },
     remove: { name: "Remove", forAdministrators: true },
   },
@@ -129,8 +137,9 @@ export const speechToText = defineType({
     heard: { portType: "event", valueType: text, name: "Heard", description: "What was said" },
     isListening: { portType: "state", valueType: "boolean@1", name: "Listening", description: "Whether somebody speaks right now" },
     model: { portType: "state", valueType: hearingModel, name: "Model", description: "Which model hears" },
+    ...stateOfModel,
   },
-  calls: { rename: { name: "Rename", arguments: { name: nameArgument }, forAdministrators: true }, remove: { name: "Remove", forAdministrators: true } },
+  calls: { ...loadingModel, rename: { name: "Rename", arguments: { name: nameArgument }, forAdministrators: true }, remove: { name: "Remove", forAdministrators: true } },
 });
 
 /** What the types of the saved objects were called until 2026-12-31, by the name that they have now. */

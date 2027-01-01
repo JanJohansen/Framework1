@@ -8,12 +8,11 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 In this order:
 
-1. [The state of the model at text to speech](16.2-speech/tickets/19-the-state-of-the-model.md), a small ticket, when its [design](questions.md) is agreed.
-2. [18.1 Faster tests](18.1-faster-tests/spec.md), which is agreed.
-3. [17.3 Roles](17.3-roles/spec.md), when its [questions](questions.md) are discussed.
-4. [17.4 Agents in flows](17.4-agents-in-flows/spec.md).
-5. [Model providers](14.1-the-orchestrator/tickets/28-model-providers.md), when the [question](questions.md) about them is answered.
-6. [Progress and words everywhere](15.1-the-new-ui/tickets/20-progress-and-words-everywhere.md), which is agreed.
+1. [18.1 Faster tests](18.1-faster-tests/spec.md), which is agreed.
+2. [17.3 Roles](17.3-roles/spec.md), when its [questions](questions.md) are discussed.
+3. [17.4 Agents in flows](17.4-agents-in-flows/spec.md).
+4. [Model providers](14.1-the-orchestrator/tickets/28-model-providers.md), when the [question](questions.md) about them is answered.
+5. [Progress and words everywhere](15.1-the-new-ui/tickets/20-progress-and-words-everywhere.md), which is agreed.
 
 [A full disk](8.3-docker/tickets/08-a-full-disk.md), which F1 is to say plainly, is not built either, and has no place in the order yet.
 
@@ -34,6 +33,7 @@ What is built and waits for the owner. A line is removed when the owner has conf
 | 9 | Home 1 | A browser is a camera, on the page Video. It needs HTTPS, or the computer that F1 runs on. Show it with the node Video, and on a dashboard | [16.3](16.3-video/spec.md): 01, 02, 03, 05 |
 | 10 | Agents 1 | Edit a team in the graph | [14.1: 18](14.1-the-orchestrator/tickets/18-the-graph-as-an-editor.md) |
 | 11 | Agents 1 | The limit of agents, the button that stops all teams, and a command for each new folder of a task | [14.1](14.1-the-orchestrator/spec.md): 25, 26, 27 |
+| 12 | Speech | The state of the model at a text to speech and a speech to text, with "Load model", on the page Speech and in a flow. Update both computers, when one runs the models for the other | [16.2: 19](16.2-speech/tickets/19-the-state-of-the-model.md) |
 
 Nothing is to be done about these, which are seen by themselves: F1 starts when the server is restarted, stops in time, and only offers a version that can be downloaded, and the certificate is renewed ([8.3](8.3-docker/spec.md#tickets): 02, 03, 09, 10). The computer has not [frozen](13.1-the-framework-and-apps/tickets/18-the-computer-freezes.md) again while tests run.
 

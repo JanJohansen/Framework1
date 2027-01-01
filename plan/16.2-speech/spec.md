@@ -41,4 +41,4 @@ Listening without a button, speakers and cameras in Home Assistant, training of 
 | [16 Speech blocks in the flow editor](tickets/16-speech-blocks-in-the-flow-editor.md) | Done |
 | [17 The sound of a browser, without asking](tickets/17-the-sound-of-a-browser-by-itself.md) | To be tried |
 | [18 The voice is chosen from a list](tickets/18-the-voice-is-chosen-from-a-list.md) | To be tried |
-| [19 The state of the model at text to speech](tickets/19-the-state-of-the-model.md) | The design is to be agreed |
+| [19 The state of the model at text to speech](tickets/19-the-state-of-the-model.md) | To be tried |

@@ -153,3 +153,44 @@ test("a snippet says its text, and is changed and removed", async () => {
   await browser.call(`${snippet}:calls.remove`);
   expect(await browser.get(snippet).then(() => "there", () => "gone")).toBe("gone");
 });
+
+test("a text to speech and a speech to text tell the state of their model, also when it is changed elsewhere", async () => {
+  const voice = await studio("makeTextToSpeech", { name: "Kitchen" });
+  const listener = await studio("makeSpeechToText", { name: "Hall" });
+  expect(await speech.value(voice, "modelState")).toBe("installed");
+  expect(await speech.value(listener, "modelState")).toBe("installed");
+  await browser.call("speech/voxcpm:calls.load");
+  await speech.untilIs(voice, "modelState", "ready");
+  expect(await speech.value(listener, "modelState")).toBe("installed");
+  await browser.call("speech/voxcpm:calls.unload");
+  await speech.untilIs(voice, "modelState", "installed");
+  await browser.patch(voice, { inputs: { model: { value: "omnivoice" } } });
+  await speech.untilIs(voice, "modelState", "not-installed");
+});
+
+test("the model of a text to speech and a speech to text is loaded before it is used", async () => {
+  const voice = await studio("makeTextToSpeech", { name: "Kitchen" });
+  const listener = await studio("makeSpeechToText", { name: "Hall" });
+  const states: unknown[] = [];
+  const subscription = browser.subscribe(`${voice}:outputs.modelState`);
+  subscription.onChange(() => states.push((subscription.data as { value?: unknown } | undefined)?.value));
+  await subscription.ready;
+  await browser.call(`${voice}:calls.loadModel`);
+  await speech.untilIs(voice, "modelState", "ready");
+  await until(() => states.at(-1) === "ready");
+  expect(states).toContain("loading");
+  await browser.call(`${listener}:calls.loadModel`);
+  await speech.untilIs(listener, "modelState", "ready");
+  expect(await speech.value("speech/parakeet-v3", "state")).toBe("ready");
+});
+
+test("a model that cannot be loaded is told on the object that asked for it", async () => {
+  const voice = await studio("makeTextToSpeech", { name: "Kitchen" });
+  await browser.patch(voice, { inputs: { model: { value: "omnivoice" } } });
+  await speech.untilIs(voice, "modelState", "not-installed");
+  expect(await browser.call(`${voice}:calls.loadModel`).then(() => "nothing", (error: Error) => error.message)).toContain("OmniVoice is not installed");
+  expect((await speech.value(voice, "error")) as string[]).toEqual([expect.stringContaining("OmniVoice is not installed")]);
+  await browser.patch(voice, { inputs: { model: { value: "voxcpm" } } });
+  await browser.call(`${voice}:calls.loadModel`);
+  await speech.untilIs(voice, "error", []);
+});

@@ -60,6 +60,8 @@ export async function startSpeech({ f1, folder, runtime, clock, retryTimes }: Sp
       if (!models.canUse(model)) throw new F1Error("not-found", missingModelText(model));
       return models.hear(model, sound);
     },
+    stateOf: (model) => (other?.canUse(model) ? other : models).stateOf(model),
+    load: (model) => (other?.canUse(model) ? other : models).load(model),
   };
   /** The first that can be used and knows the language, or else the first of all. One that is made for another language than English is better at it than those that know many. */
   function usualModel(given: readonly ModelDescription[], language = "en"): string {
@@ -70,6 +72,7 @@ export async function startSpeech({ f1, folder, runtime, clock, retryTimes }: Sp
   const showProblem = (text: string | undefined) => f1.plugin.patch({ outputs: { error: { value: text === undefined ? [] : [text] } } });
 
   const nodes = await startNodes(f1, engine, clock, usualModel);
+  models.onChange(nodes.showModelStates);
   await startStudio({
     f1, folder, engine, models, voices, nodes, usualModel,
     requireOwnVoices() {
@@ -87,7 +90,11 @@ export async function startSpeech({ f1, folder, runtime, clock, retryTimes }: Sp
     const address = otherAddress?.trim() ? serverAddress(otherAddress) : undefined;
     if (address) {
       if (!key) throw new Error("The key is missing. It is the same as on the other computer");
-      other = useOtherComputer({ address, key, retryTimes, onModels: models.showElsewhere, onVoices: voices.mirror, onProblem: showProblem });
+      const onModels = (ids: ReadonlySet<string>) => {
+        models.showElsewhere(ids);
+        nodes.showModelStates();
+      };
+      other = useOtherComputer({ address, key, retryTimes, onModels, onVoices: voices.mirror, onProblem: showProblem });
       return;
     }
     await voices.forgetOthers();

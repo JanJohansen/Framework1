@@ -86,10 +86,12 @@ What is used in a flow is an object, and a flow only refers to it, as it does to
 
 | Object | Inputs and calls | Outputs |
 | --- | --- | --- |
-| **Speech to text,** `speech.speech-to-text@1` | `audio`, a stream, and the input `model` | `heard`, an event with the text, and `isListening` |
-| **Text to speech,** `speech.text-to-speech@1` | `say` with a text, `stop`, and the inputs `voice`, `model`, `style` and `language` | `audio`, a stream, `isSpeaking`, and the event `finished` |
+| **Speech to text,** `speech.speech-to-text@1` | `audio`, a stream, the input `model` and the call `loadModel` | `heard`, an event with the text, `isListening` and `modelState` |
+| **Text to speech,** `speech.text-to-speech@1` | `say` with a text, `stop`, `loadModel`, and the inputs `voice`, `model`, `style` and `language` | `audio`, a stream, `isSpeaking`, `modelState`, and the event `finished` |
 
 - **What is said while something else is being said** waits for its turn.
+- **`modelState` is the state of the model that is used:** `not-installed`, `installing`, `installed`, which is shown as "Not loaded", `loading` or `ready`, which is shown as "Loaded". The model has the state, and the plugin passes each change on. When the model is on another computer, it is the state there, and is empty when that computer has an F1 from before 2027-01-01.
+- **`loadModel` loads the model before it is needed,** such as from a flow. It is otherwise loaded when it is first used, and is unloaded after the time in the settings in both cases. `isSpeaking` is true while it is loaded. Why it failed is in `error`.
 
 ### Browsers
 

@@ -132,7 +132,7 @@ test("an input and an output with the same name share a row under Node, and what
   await openPanelTab(page, "Node");
   await page.waitFor(`${part} .port`, "On");
   expect(await page.evaluate(`[...document.querySelectorAll("${part} [role=columnheader]")].map((heading) => heading.textContent)`)).toEqual(["Inputs", "Port", "Outputs"]);
-  expect(await page.evaluate(`[...document.querySelectorAll("${part} .port")].map((row) => [row.querySelector(".in input") !== null, row.querySelector(".what").textContent.trim(), row.querySelector(".out input") !== null])`)).toEqual([[true, "On", true], [true, "Text", false], [true, "A", false], [true, "B", false]]);
+  expect(await page.evaluate(`[...document.querySelectorAll("${part} .port")].map((row) => [row.querySelector(".in input") !== null, row.querySelector(".what").textContent.trim(), row.querySelector(".out input") !== null])`)).toEqual([[true, "On", true], [true, "Text", false], [true, "A", false], [true, "B", false], [false, "Error", true]]);
 });
 
 test("a block has its settings, and the same tab for what the node shows, which stays open", async () => {

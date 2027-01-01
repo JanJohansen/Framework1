@@ -36,13 +36,15 @@ const showEntry = (entry?: number) => changePath(debuggerPath({ ...(entry !== un
 
 <template>
   <div class="overview">
-    <div v-if="agents.length" class="stopping">
-      <button type="button" class="danger" title="Every team stops until you let it go on, and agents without a team are interrupted" :disabled="isBusy || !isAnythingToStop" @click="stopAll">Stop all teams</button>
-      <span v-if="stopped.length" role="status">{{ stopped.length === 1 ? `${stopped[0]!.name} is` : `${stopped.length} teams are` }} stopped. <button type="button" class="link" @click="changePath(stopped.length === 1 ? teamPath(stopped[0]!.key) : 'teams')">{{ stopped.length === 1 ? "Open it to let it go on" : "Open one to let it go on" }}</button></span>
-      <span v-if="problem" role="alert">{{ problem }}</span>
-    </div>
     <section class="numbers" aria-label="Numbers">
-      <button type="button" class="card number" @click="changePath('agents')"><b>{{ agents.length }}</b><span>{{ agents.length === 1 ? "agent" : "agents" }}, {{ working }} working</span></button>
+      <div class="card agents">
+        <button type="button" class="number" @click="changePath('agents')"><b>{{ agents.length }}</b><span>{{ agents.length === 1 ? "agent" : "agents" }}, {{ working }} working</span></button>
+        <div v-if="agents.length" class="stop">
+          <button type="button" class="danger" title="Every team stops until you let it go on, and agents without a team are interrupted" :disabled="isBusy || !isAnythingToStop" @click="stopAll">Stop all teams</button>
+        </div>
+        <p v-if="stopped.length" role="status">{{ stopped.length === 1 ? `${stopped[0]!.name} is` : `${stopped.length} teams are` }} stopped. <button type="button" class="link" @click="changePath(stopped.length === 1 ? teamPath(stopped[0]!.key) : 'teams')">{{ stopped.length === 1 ? "Open it to let it go on" : "Open one to let it go on" }}</button></p>
+        <p v-if="problem" role="alert">{{ problem }}</p>
+      </div>
       <button type="button" class="card number" @click="showActive"><b>{{ active.length }}</b><span>active {{ active.length === 1 ? "task" : "tasks" }} in {{ teams.length }} {{ teams.length === 1 ? "team" : "teams" }}</span></button>
       <button type="button" class="card number" :class="{ waiting: questions.length }" @click="waits!.scrollIntoView({ block: 'nearest' })"><b>{{ questions.length }}</b><span>{{ questions.length === 1 ? "waits" : "wait" }} for you</span></button>
       <button type="button" class="card number" @click="showEntry()"><b>{{ inShort((usage.data as number | undefined) ?? 0) }}</b><span>tokens today</span></button>
@@ -67,11 +69,15 @@ const showEntry = (entry?: number) => changePath(debuggerPath({ ...(entry !== un
 
 <style scoped>
 .overview { display: grid; gap: calc(var(--f1-step) * 3); max-width: 80rem; }
-.stopping { align-items: center; display: flex; flex-wrap: wrap; gap: calc(var(--f1-step) * 1.5) calc(var(--f1-step) * 3); }
-.stopping .link { color: var(--f1-accent); text-decoration: underline; }
-[role="alert"] { color: var(--f1-bad); }
-.numbers { display: grid; gap: calc(var(--f1-step) * 3); grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); }
-.number { border: 0; display: grid; font-weight: 400; padding: calc(var(--f1-step) * 3) calc(var(--f1-step) * 4); text-align: left; }
+.numbers { display: grid; gap: calc(var(--f1-step) * 3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+.number { align-content: start; border: 0; display: grid; font-weight: 400; padding: calc(var(--f1-step) * 3) calc(var(--f1-step) * 4); text-align: left; }
+/* The link fills what the button does not need, and the line between them shows where it ends. */
+.agents { display: flex; flex-wrap: wrap; overflow: hidden; padding: 0; }
+.agents .number { background: none; border-radius: 0; flex: 1; white-space: nowrap; }
+.stop { align-items: center; border-left: 1px solid var(--f1-line); display: flex; padding: calc(var(--f1-step) * 3); }
+.agents p { border-top: 1px solid var(--f1-line); flex-basis: 100%; margin: 0; padding: calc(var(--f1-step) * 2) calc(var(--f1-step) * 4); }
+.agents p .link { color: var(--f1-accent); text-decoration: underline; }
+.agents [role="alert"] { color: var(--f1-bad); }
 .number:hover:enabled { background: var(--f1-raised); }
 .number b { font-size: var(--f1-text-title); line-height: 1.2; }
 .number span, small, p { color: var(--f1-quiet); }

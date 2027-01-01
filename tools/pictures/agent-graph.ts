@@ -60,5 +60,9 @@ export default async function followSteps({ page, home, owner, takePicture }: Pi
   await page.click("header button", "Overview");
   await page.waitFor("main .entry");
   await takePicture("graph-phone-overview");
+  await page.resize(1400, 900);
+  await page.click("main .agents button", "Stop all teams");
+  await page.waitFor("main .agents [role='status']", "stopped");
+  await takePicture("graph-overview-stopped");
   await repo.remove();
 }

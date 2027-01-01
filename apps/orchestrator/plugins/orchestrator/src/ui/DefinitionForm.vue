@@ -8,6 +8,7 @@ import { modes, type Mode } from "@orchestrator/sdk";
 import ModelsField from "./ModelsField.vue";
 import { useAction } from "./use-action.ts";
 import { keyOf, useAgents, type ShownDefinition } from "./use-agents.ts";
+import { usualHarness } from "./usual-harness.ts";
 
 /** `definition` is missing for a new one. */
 const { definition } = defineProps<{ definition?: ShownDefinition }>();
@@ -20,7 +21,7 @@ const speaking = f1.subscribe({ type: textToSpeechType }, ["name"]) as unknown a
 const isVoiceGone = computed(() => given.value.textToSpeech !== "" && !speaking.data?.[given.value.textToSpeech]);
 const { isBusy, problem, run } = useAction();
 
-const empty = () => ({ name: "", role: "", canDo: "", instructions: "", harness: Object.keys(harnesses.data)[0]?.split("/")[0] ?? "simple-harness", models: [] as readonly string[], mode: "Accept edits" as Mode, textToSpeech: "" });
+const empty = () => ({ name: "", role: "", canDo: "", instructions: "", harness: usualHarness(harnesses.data), models: [] as readonly string[], mode: "Accept edits" as Mode, textToSpeech: "" });
 const savedNow = () => {
   if (!definition) return empty();
   const { name, role, canDo, instructions, harness, models, mode, textToSpeech = "" } = definition;

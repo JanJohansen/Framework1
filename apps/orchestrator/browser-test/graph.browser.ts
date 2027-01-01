@@ -94,10 +94,14 @@ test("the person is asked in the graph, and the task goes on to the tester", asy
 
 test("one button in the overview stops all teams, and says which one is stopped", async () => {
   await page.click("header button", "Overview");
-  await page.click("main .stopping button", "Stop all teams");
-  await page.waitFor("main .stopping", "Our team is stopped");
-  await page.waitFor("main .stopping button:disabled", "Stop all teams");
-  await page.click("main .stopping .link", "Open it");
+  // The card itself is a link to the agents, and the button beside it does not follow it.
+  await page.click("main .agents .number", "working");
+  await page.waitFor("main .card-heading", "New agent");
+  await page.click("header button", "Overview");
+  await page.click("main .agents button", "Stop all teams");
+  await page.waitFor("main .agents", "Our team is stopped");
+  await page.waitFor("main .agents button:disabled", "Stop all teams");
+  await page.click("main .agents [role='status'] .link", "Open it");
   await page.waitFor("main .notice", "The team is stopped");
   await page.click("main h2 button", "Go on");
   await page.waitFor("main h2 button", "Stop all");

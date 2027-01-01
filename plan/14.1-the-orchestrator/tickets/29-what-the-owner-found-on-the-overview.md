@@ -4,6 +4,6 @@
 
 **Blocked by:** None
 
-- [ ] It is in the card that says how many agents there are and how many of them work
-- [ ] The card is still a link to the agents, and the button cannot be clicked by mistake instead
-- [ ] That teams are stopped is said in the same card
+- [x] It is in the card that says how many agents there are and how many of them work
+- [x] The card is still a link to the agents, and the button cannot be clicked by mistake instead
+- [x] That teams are stopped is said in the same card

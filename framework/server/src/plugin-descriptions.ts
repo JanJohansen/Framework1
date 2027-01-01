@@ -47,8 +47,9 @@ export function findPlugins(app: App, { dataFolder, withTemplate = false }: Wher
   const folderByName = new Map<string, string>();
   for (const parent of [...(app.pluginFolders ?? []), ...(dataFolder === undefined ? [] : [`${dataFolder}/plugins`])]) {
     if (!existsSync(parent)) continue;
-    for (const entry of readdirSync(parent, { withFileTypes: true })) {
-      const folder = resolve(parent, entry.name);
+    // By name, since a file system on Linux gives them in any order.
+    for (const name of readdirSync(parent).sort()) {
+      const folder = resolve(parent, name);
       if (!existsSync(`${folder}/${descriptionFile}`)) continue;
       const each = readPlugin(folder, app);
       if (each.name === app.pluginTemplate && !withTemplate) continue;

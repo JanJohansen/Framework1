@@ -9,8 +9,8 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 In this order:
 
 1. [The state of the model at text to speech](16.2-speech/tickets/19-the-state-of-the-model.md), a small ticket, when its [design](questions.md) is agreed.
-2. [18.1 Faster tests](18.1-faster-tests/spec.md), when its [questions](questions.md) are answered. The assistant suggests it before the roles, since they change the hub and much else.
-3. [17.3 Roles](17.3-roles/spec.md), when its two [questions](questions.md) are answered.
+2. [18.1 Faster tests](18.1-faster-tests/spec.md), which is agreed.
+3. [17.3 Roles](17.3-roles/spec.md), when its [questions](questions.md) are discussed.
 4. [17.4 Agents in flows](17.4-agents-in-flows/spec.md).
 5. [Model providers](14.1-the-orchestrator/tickets/28-model-providers.md), when the [question](questions.md) about them is answered.
 6. [Progress and words everywhere](15.1-the-new-ui/tickets/20-progress-and-words-everywhere.md), which is agreed.
@@ -34,9 +34,6 @@ What is built and waits for the owner. A line is removed when the owner has conf
 | 9 | Home 1 | A browser is a camera, on the page Video. It needs HTTPS, or the computer that F1 runs on. Show it with the node Video, and on a dashboard | [16.3](16.3-video/spec.md): 01, 02, 03, 05 |
 | 10 | Agents 1 | Edit a team in the graph | [14.1: 18](14.1-the-orchestrator/tickets/18-the-graph-as-an-editor.md) |
 | 11 | Agents 1 | The limit of agents, the button that stops all teams, and a command for each new folder of a task | [14.1](14.1-the-orchestrator/spec.md): 25, 26, 27 |
-| 12 | Every page | The new UI: themes, signs for what fails, buttons, filters, and refusing a client in Admin | [15.1](15.1-the-new-ui/spec.md): 04 to 10, 12 to 19 |
-| 13 | Every page | The button of a hidden panel lights up when there is something new in it, "Save configuration" is disabled when everything is saved, and popups lie over the page | [15.1](15.1-the-new-ui/spec.md): 21, 22, [12.1: 15](12.1-notifications/tickets/15-popups-lie-over-the-page.md) |
-| 14 | Explorer | It says what an object is for, and only administrators have it | [5.2](5.2-explorer/spec.md): 17, 18 |
 
 Nothing is to be done about these, which are seen by themselves: F1 starts when the server is restarted, stops in time, and only offers a version that can be downloaded, and the certificate is renewed ([8.3](8.3-docker/spec.md#tickets): 02, 03, 09, 10). The computer has not [frozen](13.1-the-framework-and-apps/tickets/18-the-computer-freezes.md) again while tests run.
 
@@ -46,7 +43,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 
 | Step | Part | Status |
 | --- | --- | --- |
-| **18. Development** | [18.1 Faster tests](18.1-faster-tests/spec.md): only the tests that a change can affect run before a commit | The design is to be agreed |
+| **18. Development** | [18.1 Faster tests](18.1-faster-tests/spec.md): only the tests that a change can affect run before a commit, and everything on GitHub | Not started |
 | **17. Audio, roles and agents in flows** | [17.1 Audio](17.1-audio/spec.md): devices, speaker groups, priorities, push to talk and playback | To be tried |
 | | [17.2 Audio overview](17.2-audio-overview/spec.md): a drawing of all audio objects and where they run | To be tried |
 | | [17.3 Roles](17.3-roles/spec.md): guest, developer and administrator, and protected objects | Not started |
@@ -54,7 +51,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 | **16. Speech and streams** | [16.1 Streams](16.1-streams/spec.md): sound, and later video, goes from one object to another | Done |
 | | [16.2 Speech](16.2-speech/spec.md): a plugin that speaks and listens, with voices that are made on a page | To be tried |
 | | [16.3 Video](16.3-video/spec.md): cameras on dashboards, in flows and in the Explorer | To be tried |
-| **15. A new UI** | [15.1 The new UI](15.1-the-new-ui/spec.md): more modern and unified, with themes, and without a UI library | To be tried |
+| **15. A new UI** | [15.1 The new UI](15.1-the-new-ui/spec.md): more modern and unified, with themes, and without a UI library | Being built |
 | **14. An orchestrator of agents** | [14.1 The orchestrator](14.1-the-orchestrator/spec.md): an app that shows and controls AI agents, alone or in teams | To be tried |
 | **13. A framework for any app** | [13.1 The framework and apps](13.1-the-framework-and-apps/spec.md): the framework knows nothing about homes, the home automation app Home 1 is built on top of it, and plugins are found and then added by an administrator. The design is agreed | Done |
 | **12. Notifications** | [12.1 Notifications](12.1-notifications/spec.md): F1 tells people that something has happened, flows send notifications, and scripts find objects by themselves | Done |

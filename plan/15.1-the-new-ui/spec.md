@@ -44,22 +44,22 @@ By the owner, 2026-12-31, about the [evaluation](tickets/11-the-pages-as-a-user-
 | [01 Four versions to choose from](tickets/01-four-versions-to-choose-from.md) | Done |
 | [02 The version that was chosen](tickets/02-the-version-that-was-chosen.md) | Done |
 | [03 What the owner said about version 5](tickets/03-what-the-owner-said-about-version-5.md) | Done |
-| [04 Themes to choose from](tickets/04-themes-to-choose-from.md) | To be tried |
-| [05 The signs for what is serious](tickets/05-the-signs-for-what-is-serious.md) | To be tried |
-| [06 Admin in the new look](tickets/06-admin-in-the-new-look.md) | To be tried |
-| [07 Dashboards in the new look](tickets/07-dashboards-in-the-new-look.md) | To be tried |
-| [08 The Explorer in the new look](tickets/08-the-explorer-in-the-new-look.md) | To be tried |
-| [09 The other plugins in the new look](tickets/09-the-other-plugins-in-the-new-look.md) | To be tried |
-| [10 Nothing is left of the old look](tickets/10-nothing-is-left-of-the-old-look.md) | To be tried |
+| [04 Themes to choose from](tickets/04-themes-to-choose-from.md) | Done |
+| [05 The signs for what is serious](tickets/05-the-signs-for-what-is-serious.md) | Done |
+| [06 Admin in the new look](tickets/06-admin-in-the-new-look.md) | Done |
+| [07 Dashboards in the new look](tickets/07-dashboards-in-the-new-look.md) | Done |
+| [08 The Explorer in the new look](tickets/08-the-explorer-in-the-new-look.md) | Done |
+| [09 The other plugins in the new look](tickets/09-the-other-plugins-in-the-new-look.md) | Done |
+| [10 Nothing is left of the old look](tickets/10-nothing-is-left-of-the-old-look.md) | Done |
 | [11 The pages as a user sees them](tickets/11-the-pages-as-a-user-sees-them.md) | Done |
-| [12 Clear buttons](tickets/12-clear-buttons.md) | To be tried |
-| [13 The title and the tabs stay where they are](tickets/13-the-title-and-the-tabs-stay.md) | To be tried |
-| [14 The same filters everywhere, and the objects of F1 on request](tickets/14-the-same-filters-everywhere.md) | To be tried |
-| [15 Less that distracts](tickets/15-less-that-distracts.md) | To be tried |
-| [16 The rest of the suggestions](tickets/16-the-rest-of-the-suggestions.md) | To be tried |
-| [17 Refusing a client](tickets/17-refusing-a-client.md) | To be tried |
-| [18 Calls and readings in the Explorer](tickets/18-calls-and-readings.md) | To be tried |
-| [19 Progress, tabs and words](tickets/19-progress-tabs-and-words.md) | To be tried |
+| [12 Clear buttons](tickets/12-clear-buttons.md) | Done |
+| [13 The title and the tabs stay where they are](tickets/13-the-title-and-the-tabs-stay.md) | Done |
+| [14 The same filters everywhere, and the objects of F1 on request](tickets/14-the-same-filters-everywhere.md) | Done |
+| [15 Less that distracts](tickets/15-less-that-distracts.md) | Done |
+| [16 The rest of the suggestions](tickets/16-the-rest-of-the-suggestions.md) | Done |
+| [17 Refusing a client](tickets/17-refusing-a-client.md) | Done |
+| [18 Calls and readings in the Explorer](tickets/18-calls-and-readings.md) | Done |
+| [19 Progress, tabs and words](tickets/19-progress-tabs-and-words.md) | Done |
 | [20 Progress and words everywhere](tickets/20-progress-and-words-everywhere.md) | Not started |
-| [21 A collapsed panel tells of new content](tickets/21-a-collapsed-panel-tells-of-new-content.md) | To be tried |
-| [22 Save only what has changed](tickets/22-save-only-what-has-changed.md) | To be tried |
+| [21 A collapsed panel tells of new content](tickets/21-a-collapsed-panel-tells-of-new-content.md) | Done |
+| [22 Save only what has changed](tickets/22-save-only-what-has-changed.md) | Done |

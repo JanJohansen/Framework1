@@ -1,6 +1,6 @@
 # Spec: Faster tests
 
-Only the tests that a change can affect run before a commit, and the rest run at fewer times. The owner asked for it 2027-01-01, since much time is spent on testing. **The design is to be agreed,** and the tickets are written then.
+Only the tests that a change can affect run before a commit, and the rest run at fewer times. The owner asked for it 2027-01-01, since much time is spent on testing. The owner agreed to the main lines the same day.
 
 ## Today
 
@@ -17,7 +17,7 @@ Only the tests that a change can affect run before a commit, and the rest run at
 - **A failure is expensive.** In the run of 2027-01-01, the browser tests took 544 s. One part, `explorer-details`, took 484 s of it, since four of its tests waited for their limit of 120 s, one after the other.
 - **A push with a change to the code publishes the Docker image,** and GitHub runs no tests before it. `verify` on the owner's computer is the only check.
 
-## Suggested by the assistant
+## What it does
 
 | When | What runs |
 | --- | --- |
@@ -31,6 +31,16 @@ Only the tests that a change can affect run before a commit, and the rest run at
 - **A browser test ends at its first failure by time limit,** so that one mistake costs 2 minutes at most, and not 8.
 - **`bun run verify all`** runs everything on this computer, such as before a large change is finished.
 
+## Decisions
+
+By the owner, 2027-01-01:
+
+- Before a commit, only the tests that the change can affect run, and none for documents.
+- The full suite runs on GitHub after each push, and the image is only published when it passes.
+- The assistant looks up the last full run at the next commit, so that its result is known one commit later.
+
+Chosen by the assistant: how the affected tests are found, and that a browser test ends at its first failure by time limit.
+
 ## To investigate
 
 - Whether all tests pass on Linux, where GitHub would run them, and how long they take there. They have only run on Windows.
@@ -38,3 +48,12 @@ Only the tests that a change can affect run before a commit, and the rest run at
 ## Out of scope
 
 Removing tests. Whether some browser tests can be replaced by faster ones is seen when it is known which are slow.
+
+## Tickets
+
+| Ticket | Status |
+| --- | --- |
+| [01 The tests pass on Linux](tickets/01-the-tests-pass-on-linux.md) | Not started |
+| [02 GitHub tests each push](tickets/02-github-tests-each-push.md) | Not started |
+| [03 Only what a change affects](tickets/03-only-what-a-change-affects.md) | Not started |
+| [04 A failure ends sooner](tickets/04-a-failure-ends-sooner.md) | Not started |

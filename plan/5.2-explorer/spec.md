@@ -292,6 +292,6 @@ The new rules are in the design documents since the approval: what F1 tells abou
 | 14 [The path of an object](tickets/14-the-path-of-an-object.md) | Done (owner checks open) |
 | 15 [What the review found](tickets/15-what-the-review-found.md) | Done |
 | 16 [The plugin of a type](tickets/16-the-plugin-of-a-type.md) | Done |
-| 17 [Only for administrators](tickets/17-only-for-administrators.md) | To be tried |
-| 18 [What an object is for](tickets/18-what-an-object-is-for.md) | To be tried |
+| 17 [Only for administrators](tickets/17-only-for-administrators.md) | Done |
+| 18 [What an object is for](tickets/18-what-an-object-is-for.md) | Done |
 | 19 [Type names in the Explorer](tickets/19-type-names-in-the-explorer.md) | Done |

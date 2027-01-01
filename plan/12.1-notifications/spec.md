@@ -41,4 +41,4 @@ Users, notifications on a phone where F1 is not open, and muting a single device
 | [12 The button has a state](tickets/12-the-button-has-a-state.md) | Done |
 | [13 Tests that do not depend on the load](tickets/13-tests-that-do-not-depend-on-the-load.md) | Done |
 | [14 Popups cover nothing](tickets/14-popups-cover-nothing.md) | Replaced by 15 |
-| [15 Popups lie over the page](tickets/15-popups-lie-over-the-page.md) | To be tried |
+| [15 Popups lie over the page](tickets/15-popups-lie-over-the-page.md) | Done |

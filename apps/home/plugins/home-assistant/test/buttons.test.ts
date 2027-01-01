@@ -110,7 +110,7 @@ test("an old press is not sent again when the contact returns, and one from whil
 test("whether a button is held down right now is an output beside it, and not among what is for finding faults", async () => {
   running = await runPlugin(home);
   const { outputs } = await running.browser.describe(id);
-  expect(Object.values(outputs).map(({ name }) => name)).toEqual(["Button 1", "Button 2", "Button 1 is held down", "Button 2 is held down", "Battery", "Available"]);
+  expect(Object.values(outputs).map(({ name }) => name)).toEqual(["Button 1", "Button 2", "Button 1 is held down", "Button 2 is held down", "Battery", "Available", "Error"]);
   expect(outputs["sensor-remote_position_1"]).toMatchObject({ portType: "state", valueType: "boolean@1", description: "Whether the button is held down right now" });
   const device = await running.follow("device/remote");
   expect(device.data?.outputs["sensor-remote_position_1"]?.value).toBe(false);

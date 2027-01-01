@@ -31,7 +31,7 @@ interface Placed { id: string; x: number; y: number; width?: number; height?: nu
 - A port is written as in an address: `outputs.on`, `inputs.on` or `calls.blink`.
 - **`name` of an existing object is what it was called last,** so that a node can be drawn also when the object is gone.
 - **`width`, `height` and `look`** are there only when the user has [resized the node](node-ui.md#the-size-of-a-node) or chosen [another look](node-ui.md#which-look-is-shown).
-- **`shown` has the ports that the user wants to see on the node,** besides those that are always there.
+- **`shown` has the ports that the user wants to see on the node,** besides those that are always there. For a block, that can only be `outputs.error`.
 - **`described` is what an object was where the flow was [exported](export-and-import.md#devices-that-do-not-exist-here).** It is used while the object does not exist here.
 - **`values` has the [default values](script-types.md#default-values) of the inputs,** which are used while nothing is linked to them.
 
@@ -122,6 +122,7 @@ The plugin server of `flow` is the **flow engine**. It has the connection to F1 
 - **A thread that ends by itself** is treated in the same way.
 - **Administrators get a [notification](notifications.md)** when a flow has stopped by itself. It ends when the flow runs again, or is disabled or removed.
 - **An error in a node** is shown in the output `error` of the node, until the node succeeds the next time.
+- **The output `error` can be linked from any node,** since every object has it. A node shows it when it is linked or chosen in “Shown on the node”, and it is not counted among the ports that are hidden. The input `errors` of Send notification takes it.
 - **What a stopped flow still does:** links directly between two devices are carried by the hub, and go on.
 - **After a restart of F1,** all flows start. Each node begins with the values that it had.
 
@@ -139,7 +140,7 @@ The plugin server of `flow` is the **flow engine**. It has the connection to F1 
 | Slider | `value` | `value` | The lowest and the highest value, the step and the unit |
 | Graph | `value1` to `value4` | | How much time |
 | Log | `write`, and `clear` | | How the time is written, and how many lines are kept |
-| Send notification | `active`, `text`, and `send` | `closed`, an event | The title, the text, the level and who gets it |
+| Send notification | `active`, `text`, `errors`, and `send` | `closed`, an event | The title, the text, the level and who gets it |
 | Notifications | | For each level, how many there are and an event when one arrives, and `list` | Only from one source |
 | Script | Those that the user makes | Those that the user makes, and `log` | The ports and the code |
 

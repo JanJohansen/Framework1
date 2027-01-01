@@ -1,7 +1,7 @@
-import { describedConfig, F1Error, type ConfigDefinition, type Definition } from "@f1/protocol";
+import { describedConfig, errorOutput, F1Error, type ConfigDefinition, type Definition } from "@f1/protocol";
 
 /**
- * The outputs, inputs and calls that an object has, as its types and its own definition say. Only what is described is
+ * The outputs, inputs and calls that an object has, as its types and its own definition say, and the output `error`, which every object has. Only what is described is
  * here, so an output that the object does not have right now can still be listed, and the value comes from the object itself.
  */
 export interface Described {
@@ -40,6 +40,8 @@ export async function describeObject(get: (address: string) => Promise<unknown>,
     Object.assign(described.inputs, own.inputs);
     Object.assign(described.calls, own.calls);
   }
+  // The last one, since it seldom has something to say.
+  described.outputs.error = errorOutput;
   return described as Described;
 }
 

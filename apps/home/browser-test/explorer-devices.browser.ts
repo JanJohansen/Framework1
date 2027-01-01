@@ -34,7 +34,7 @@ test("a device is found by its name in the Explorer, and its lamp shows its port
   await page.waitFor(`${panel} header`, "Reading lamp");
   await page.waitFor(`${panel} .port .name`, "Brightness");
   expect(await portsIn("in")).toEqual(["On", "Brightness"]);
-  expect(await portsIn("out")).toEqual(["On", "Brightness", "Available"]);
+  expect(await portsIn("out")).toEqual(["On", "Brightness", "Available", "Error"]);
 });
 
 test("the panel has room for the slider, so nothing has to be scrolled sideways", async () => {
@@ -60,7 +60,7 @@ test("a device with several entities shows the ports of each of them", async () 
   await page.click(".objects button", "Hall plug");
   await page.waitFor(`${panel} header`, "Hall plug");
   await page.waitFor(`${panel} .port .name`, "Power");
-  expect(await portsIn("out")).toEqual(["On", "Power", "Available"]);
+  expect(await portsIn("out")).toEqual(["On", "Power", "Error", "Available"]);
   expect(await valueOf("Power")).toContain("12");
 });
 

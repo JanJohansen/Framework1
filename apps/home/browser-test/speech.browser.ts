@@ -150,7 +150,7 @@ test("a browser is a microphone and a speaker by itself, and records only while 
   await page.waitFor("button.hold", "Talking");
   while ((await value("speech/speech-to-text/speech-to-text", "isListening")) !== true) await Bun.sleep(5);
   // What is shorter is taken for a click.
-  await page.waitUntil("half a second to be said", "window.microphoneClock.currentTime > 0.5");
+  await page.waitUntil("half a second to be said", "window.recordedSeconds > 0.5");
   await page.letGoOfMouse();
   await page.waitFor("button.hold", "Push to talk");
   while (heard.length === 0) await Bun.sleep(5);

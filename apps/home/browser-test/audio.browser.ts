@@ -214,7 +214,7 @@ test("one button on a dashboard talks to a flow, and the reply is heard here", a
   await page.evaluate("window.heard = []");
   await page.holdMouse("button.hold");
   await page.waitFor("button.hold", "Talking");
-  await page.waitUntil("half a second to be said", "window.microphoneClock.currentTime > 0.5");
+  await page.waitUntil("half a second to be said", "window.recordedSeconds > 0.5");
   expect(await value(router, "device")).toBe(browser);
   await page.letGoOfMouse();
   await page.waitFor("button.hold", "Push to talk");

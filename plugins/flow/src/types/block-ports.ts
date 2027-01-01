@@ -1,4 +1,4 @@
-import type { ObjectDefinition } from "@f1/sdk";
+import { errorOutput, type ObjectDefinition } from "@f1/sdk";
 import { completeSettings, type BlockType } from "./block-types.ts";
 import type { BlockNode, Drawing } from "./drawing.ts";
 
@@ -8,9 +8,12 @@ import type { BlockNode, Drawing } from "./drawing.ts";
  *
  * As `drawn`, there is always one free input after the last one that is used, so that something more can be linked. As `running`, there are only those that
  * are used, so that a free one makes no difference to what the block does.
+ *
+ * The output `error` is only there as `drawn`, since F1 gives it to every object and no definition can have it.
  */
 export function portsOfBlock(type: BlockType, node: BlockNode, { links }: Drawing, as: "drawn" | "running"): ObjectDefinition {
-  const ports = type.ports(completeSettings(type, node.settings));
+  const own = type.ports(completeSettings(type, node.settings));
+  const ports = as === "running" ? own : ({ ...own, outputs: { ...own.outputs, error: errorOutput } } as object as ObjectDefinition);
   if (!type.growing) return ports;
   const { inputs, least } = type.growing;
   const linked = new Set(links.flatMap(({ to }) => (to.node === node.id ? [to.port] : [])));

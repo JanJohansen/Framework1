@@ -19,10 +19,17 @@ export const madeUpDevices = `
     window.heard.push({ samples: [...this.buffer.getChannelData(0)], rate: this.buffer.sampleRate, channels: this.buffer.numberOfChannels, last: this.buffer.getChannelData(this.buffer.numberOfChannels - 1)[0] });
     return start.apply(this, given);
   };
+  // How much of what is said has arrived at the page. The recorder can start long after the microphone when the computer is slow.
+  const Worklet = window.AudioWorkletNode;
+  if (Worklet) window.AudioWorkletNode = function (context, ...given) {
+    const node = new Worklet(context, ...given);
+    node.port.addEventListener("message", ({ data }) => { if (data instanceof Float32Array) window.recordedSeconds += data.length / context.sampleRate; });
+    return node;
+  };
   if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = async () => {
     window.microphones = (window.microphones ?? 0) + 1;
     const context = new AudioContext({ sampleRate: 48000 });
-    window.microphoneClock = context;
+    window.recordedSeconds = 0;
     const source = new ConstantSourceNode(context, { offset: ${("a".charCodeAt(0) * 16) / 32768} });
     const out = context.createMediaStreamDestination();
     source.connect(out); source.start(); await context.resume();

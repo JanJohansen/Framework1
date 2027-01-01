@@ -124,7 +124,7 @@ test("the errors of the object are its error output, as text", () => {
   expect(errorsOf({ outputs: {} } as unknown as LiveObject)).toEqual([]);
 });
 
-test("the outputs are divided into values and events, in the order of the object, with what is not there last and without the errors", () => {
+test("the outputs are divided into values and events, in the order of the object, with what is not there last, and the errors after that", () => {
   const line = (name: string, extra: Record<string, unknown> = {}) => ({ name, label: name, role: "output" as const, isPresent: true, isFollowable: false, isEvent: false, ...extra });
   const { values, events } = outputsByPortType([
     line("on"),
@@ -134,7 +134,7 @@ test("the outputs are divided into values and events, in the order of the object
     line("traffic", { isFollowable: true }),
     line("available"),
   ]);
-  expect(values.map(({ name }) => name)).toEqual(["on", "traffic", "available", "gone"]);
+  expect(values.map(({ name }) => name)).toEqual(["on", "traffic", "available", "gone", "error"]);
   expect(events.map(({ name }) => name)).toEqual(["pressed"]);
 });
 

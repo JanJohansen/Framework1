@@ -30,6 +30,7 @@ What is built and waits for the owner. A line is removed when the owner has conf
 | 4 | Agents 1 | A walk through all of it with the assistant, which the owner asked for, 2027-01-01, to get the big picture. Then a team is edited in the graph | [14.1: 18](14.1-the-orchestrator/tickets/18-the-graph-as-an-editor.md) |
 | 5 | Agents 1 | In the same walk: the limit of agents, and a command that F1 runs in the new folder of a task before the agent begins, such as `bun install` | [14.1](14.1-the-orchestrator/spec.md): 25, 26, 27 |
 | 6 | Agents 1 | “Stop all teams” is in the card Agents on the page Overview, beside the link to the agents | [14.1: 29](14.1-the-orchestrator/tickets/29-what-the-owner-found-on-the-overview.md) |
+| 7 | Home 1 | The output Error is in the Explorer on every object. In a flow, tick Error under “Shown on the node” in the tab Node, and link it to the new input Errors of Send notification | [5.2: 20](5.2-explorer/tickets/20-the-output-error-is-shown.md) |
 
 Nothing is to be done about these, which are seen by themselves: F1 starts when the server is restarted, stops in time, and only offers a version that can be downloaded, and the certificate is renewed ([8.3](8.3-docker/spec.md#tickets): 02, 03, 09, 10). The computer has not [frozen](13.1-the-framework-and-apps/tickets/18-the-computer-freezes.md) again while tests run.
 

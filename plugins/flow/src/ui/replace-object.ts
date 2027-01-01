@@ -2,7 +2,7 @@ import { whyNotLinked, type LinkableOutput, type LinkableTarget } from "@f1/sdk"
 import { isBlock, isSameData, type DrawnEnd, type DrawnLink, type DrawnNode, type Drawing } from "../types/drawing.ts";
 import type { Ports } from "../types/object-description.ts";
 import { withChosenPorts } from "./edit-drawing.ts";
-import { isFollowed, labelOf, portsOf, takesOnlyOne, type PortView } from "./node-view.ts";
+import { errorPort, isFollowed, labelOf, portsOf, takesOnlyOne, type PortView } from "./node-view.ts";
 
 export type { Ports };
 
@@ -70,11 +70,11 @@ export function replaceObject(drawing: Drawing, ids: ReadonlySet<string>, { obje
     const comparedPartsOf = (each: Definition | undefined) => each && ["portType", "valueType", "arguments"].map((part) => (each as Record<string, unknown>)[part]);
     return ports.filter((port) => port.side === end.side && !(takesOnlyOne(port.portType, port.definition) && isTaken(port.address)) && (end.before ? isSameData(comparedPartsOf(port.definition as Definition), comparedPartsOf(end.before)) : port.address === end.address));
   }
-  // One way after the other for all links, so that a link never takes the port that has the name of another one.
+  // One way after the other for all links, so that a link never takes the port that has the name of another one. The errors only replace errors.
   const ways: ((end: MovingEnd, fitting: readonly PortView[]) => readonly PortView[])[] = [
     ({ address }, fitting) => fitting.filter((port) => port.address === address),
-    ({ label }, fitting) => fitting.filter((port) => port.label === label),
-    (_, fitting) => fitting,
+    ({ label }, fitting) => fitting.filter((port) => port.label === label && port.address !== errorPort),
+    (_, fitting) => fitting.filter((port) => port.address !== errorPort),
   ];
   for (const way of ways) {
     for (const end of ends) {

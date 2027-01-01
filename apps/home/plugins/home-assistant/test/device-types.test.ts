@@ -28,7 +28,8 @@ async function deviceCalled(nameByUser: string | null, ...entities: MadeUpEntity
   const { type } = await running.read("device/thing");
   expect(type.at(-1)).toBe("device@1");
   const { outputs } = await running.browser.describe("home-assistant/device/thing");
-  return { types: type.slice(0, -1), outputs: Object.keys(outputs).slice(0, -1) };
+  // Without `available` and `error`, which every device has.
+  return { types: type.slice(0, -1), outputs: Object.keys(outputs).slice(0, -2) };
 }
 
 test("an outlet can be switched, and its measurements keep the names of their entities", async () => {

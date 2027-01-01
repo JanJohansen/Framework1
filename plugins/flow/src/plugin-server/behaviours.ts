@@ -32,6 +32,9 @@ export interface Behaviour {
 /** In milliseconds. How long a button is pressed when nobody holds it, so that everything that is linked to it notices. */
 const shortPress = 200;
 
+/** The most characters that F1 takes as the text of a notification. */
+const longestText = 2000;
+
 /**
  * What the ready-made blocks do, by the names of their types in `block-types.ts`. Each function starts a block, with the values that it had before, and
  * returns what happens later. Only a script is made elsewhere, in `script.ts`.
@@ -134,7 +137,9 @@ export const behaviours: Readonly<Record<string, (context: NodeContext) => Behav
 
   "flow.send-notification@1"({ settings, inputs, emit, f1 }) {
     const { title, text, level, to } = settings as { title: string; text: string; level: NotificationGiven["level"]; to: string };
-    const given = () => ({ title, text: (inputs.text as string | undefined) ?? text, level, to: [to === "administrators" ? "role:administrator" : "role:everybody"] as const });
+    const errors = () => (inputs.errors as readonly string[] | undefined) ?? [];
+    const isActive = () => inputs.active === true || errors().length > 0;
+    const given = () => ({ title, text: errors().length > 0 ? errors().join("\n").slice(0, longestText) : ((inputs.text as string | undefined) ?? text), level, to: [to === "administrators" ? "role:administrator" : "role:everybody"] as const });
     const watched = new Set<string>();
     /** Tells when somebody has closed it. One that ends by itself is gone too, but only an alarm waits for somebody then. */
     async function watch(id: string | null, isOnce: boolean) {
@@ -146,14 +151,14 @@ export const behaviours: Readonly<Record<string, (context: NodeContext) => Behav
         if (notification.data[id] !== undefined) return;
         notification.cancel();
         watched.delete(id);
-        if (isOnce || inputs.active === true || levelOf(level).mustBeAcknowledged) emit("closed", true);
+        if (isOnce || isActive() || levelOf(level).mustBeAcknowledged) emit("closed", true);
       });
       await notification.ready;
     }
-    const update = async () => (inputs.active === true ? watch(await f1.show({ key: "active", ...given() }), false) : f1.end("active"));
-    if (inputs.active !== undefined) void f1.run(update);
+    const update = async () => (isActive() ? watch(await f1.show({ key: "active", ...given() }), false) : f1.end("active"));
+    if (inputs.active !== undefined || inputs.errors !== undefined) void f1.run(update);
     return {
-      input: (name) => (name === "active" || inputs.active === true ? update() : undefined),
+      input: (name) => (name === "active" || name === "errors" || isActive() ? update() : undefined),
       call: async () => watch(await f1.show(given()), true),
     };
   },

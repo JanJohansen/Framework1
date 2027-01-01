@@ -1,6 +1,6 @@
 import { problemWithValue } from "@f1/sdk";
 import { grid, onGrid } from "@f1/sdk/vue";
-import { isBlock, isSameData, type DrawnEnd, type DrawnLink, type DrawnNode, type Drawing, type BlockNode, type ObjectNode } from "../types/drawing.ts";
+import { isBlock, isSameData, type DrawnEnd, type DrawnLink, type DrawnNode, type Drawing, type BlockNode } from "../types/drawing.ts";
 import { readVersionName } from "../types/script-types.ts";
 import { fittingValues, withValues } from "../types/default-values.ts";
 import { completeSettings, blockTypeOf, type BlockType, type FindBlockType, type ScriptPort } from "../types/block-types.ts";
@@ -29,14 +29,14 @@ export function changeNode(drawing: Drawing, id: string, change: (node: DrawnNod
 
 /** The node with exactly these lists of ports, without those that are empty. */
 export function withChosenPorts(node: DrawnNode, { shown, hidden }: { readonly shown?: readonly string[]; readonly hidden?: readonly string[] }): DrawnNode {
-  const { shown: _, hidden: __, ...rest } = node as ObjectNode;
+  const { shown: _, hidden: __, ...rest } = node;
   return { ...rest, ...(shown?.length && { shown }), ...(hidden?.length && { hidden }) };
 }
 
 /** Shows or hides a port of a node. `usual` are those that the node shows as long as the user has not chosen anything. */
 export function showPort(node: DrawnNode, address: string, isShown: boolean, usual: ReadonlySet<string>): DrawnNode {
   const without = (list: readonly string[] = []) => list.filter((each) => each !== address);
-  const [shown, hidden] = [without((node as ObjectNode).shown), without(node.hidden)];
+  const [shown, hidden] = [without(node.shown), without(node.hidden)];
   if (isShown !== usual.has(address)) (isShown ? shown : hidden).push(address);
   return withChosenPorts(node, { shown, hidden });
 }

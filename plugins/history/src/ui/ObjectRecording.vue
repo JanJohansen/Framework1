@@ -27,8 +27,8 @@ watch(() => object.id, descriptions.ask, { immediate: true });
 const lines = computed(() => {
   const recorded = new Map(object.outputs.map((line): [string, RecordedOutput] => [line.output, line]));
   const described = Object.keys(descriptions.of(object.id)?.outputs ?? {});
-  // An output that nobody has described can be recorded too. Debug ports cannot, and errors are seen in the object itself.
-  const names = [...new Set([...described, ...Object.keys(live.data?.outputs ?? {}).filter((name) => name !== "error"), ...recorded.keys()])].filter((name) => !name.startsWith("_"));
+  // An output that nobody has described can be recorded too. Debug ports cannot.
+  const names = [...new Set([...described, ...Object.keys(live.data?.outputs ?? {}), ...recorded.keys()])].filter((name) => !name.startsWith("_"));
   return names.map((name) => {
     const { label } = descriptions.factsOf(object.id, name);
     const line = recorded.get(name);

@@ -7,7 +7,7 @@ import { computed } from "vue";
 import { valueText } from "@f1/sdk";
 import { isBlock, type DrawnNode } from "../types/drawing.ts";
 import { hideUnlinked, showPort, withChosenPorts } from "./edit-drawing.ts";
-import { linkedPorts, portsOf, viewOf, type PortView } from "./node-view.ts";
+import { errorPort, linkedPorts, portsOf, viewOf, type PortView } from "./node-view.ts";
 import PanelSection from "./PanelSection.vue";
 import { pairsOf } from "./port-rows.ts";
 import PortMark from "./PortMark.vue";
@@ -20,18 +20,18 @@ const rows = computed(() => pairsOf(ports.value));
 const linked = computed(() => linkedPorts(editor.drawing.value, node.id));
 /** Those that the node shows as long as the user has not chosen anything. */
 const usual = computed(() => {
-  if (isBlock(node)) return new Set(ports.value.map(({ address }) => address));
+  if (isBlock(node)) return new Set(ports.value.map(({ address }) => address).filter((address) => address !== errorPort));
   const { inputs, outputs } = viewOf(withChosenPorts(node, {}), { nodes: [], links: [] }, known.value, false);
   return new Set([...inputs, ...outputs].map(({ address }) => address));
 });
-const isShown = ({ address }: PortView) => linked.value.has(address) || (!node.hidden?.includes(address) && (usual.value.has(address) || (!isBlock(node) && node.shown?.includes(address) === true)));
+const isShown = ({ address }: PortView) => linked.value.has(address) || (!node.hidden?.includes(address) && (usual.value.has(address) || node.shown?.includes(address) === true));
 const choose = (address: string, shown: boolean) => editor.changeNode(node.id, (now) => showPort(now, address, shown, usual.value));
 /** Also closes a node that shows all of its ports for now, since the choice would otherwise not be seen. */
 function hideAll() {
   editor.open.delete(node.id);
   editor.changeNode(node.id, (now) => hideUnlinked(now, ports.value.map(({ address }) => address), linked.value));
 }
-const isChosen = computed(() => node.hidden !== undefined || (!isBlock(node) && node.shown !== undefined));
+const isChosen = computed(() => node.hidden !== undefined || node.shown !== undefined);
 const isAnyLeft = computed(() => ports.value.some((port) => isShown(port) && !linked.value.has(port.address)));
 const textOf = (port: PortView) => valueText(editor.valueAt(node, port.address), port.valueType);
 /** Once, when both have the same. */

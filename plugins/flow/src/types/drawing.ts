@@ -27,6 +27,8 @@ interface Placed {
   readonly look?: string;
   /** The ports that the user does not want to see, such as `outputs.becameFalse`. One that has a link is seen anyway. */
   readonly hidden?: readonly string[];
+  /** The ports that the user wants to see, such as `outputs.power`, besides those that it shows by itself. */
+  readonly shown?: readonly string[];
   /** What the user calls it. For an existing object, it is what that was called last, so that it can be drawn when it is gone. */
   readonly name?: string;
 }
@@ -34,8 +36,6 @@ interface Placed {
 /** A node that shows an object which exists without the flow, such as a lamp. */
 export interface ObjectNode extends Placed {
   readonly object: string;
-  /** The ports that the user wants to see, such as `outputs.power`, besides those that it shows by itself. */
-  readonly shown?: readonly string[];
   /** What the object was where the flow was exported. It is used while the object does not exist here. */
   readonly described?: ObjectDescription;
 }
@@ -105,10 +105,11 @@ export function readDrawing(value: unknown): Drawing {
       ...(height !== undefined && { height: height as number }),
       ...(look !== undefined && { look }),
       ...(hidden !== undefined && { hidden: hidden as string[] }),
+      ...(shown !== undefined && { shown: shown as string[] }),
       ...(name !== undefined && { name }),
     };
     if (typeof object === "string") {
-      return { ...placed, object, ...(shown !== undefined && { shown: shown as string[] }), ...(described !== undefined && { described: readDescription(described, `The object of the node "${id}"`) }) };
+      return { ...placed, object, ...(described !== undefined && { described: readDescription(described, `The object of the node "${id}"`) }) };
     }
     if (typeof type !== "string") throw invalid(`The node "${id}" has neither an object nor a type`);
     if (!isRecord(settings)) throw invalid(`The node "${id}" has no settings`);

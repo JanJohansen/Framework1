@@ -51,6 +51,18 @@ test("a block shows a notification while its input is true, and tells when someb
   expect(await titles()).toEqual([]);
 });
 
+test("the output error of an object is linked to a notification, which is there and says what is wrong until nothing is", async () => {
+  await flows.runFlow([theSwitch, block("n1", "send-notification", { title: "The switch has a problem" })], linked("source.error > n1.errors"));
+  const texts = async () => Promise.all(Object.keys(await flows.browser.get({ type: "notification@1" })).map((id) => flows.browser.get(`${id}:outputs.text.value`).catch(() => undefined)));
+  flows.home.switch.patch({ outputs: { error: { value: ["No contact", "The battery is low"] } } });
+  await untilTitles("The switch has a problem");
+  expect(await texts()).toEqual(["No contact\nThe battery is low"]);
+  flows.home.switch.patch({ outputs: { error: { value: ["No contact"] } } });
+  while ((await texts())[0] !== "No contact") await Bun.sleep(5);
+  flows.home.switch.patch({ outputs: { error: { value: [] } } });
+  await untilTitles();
+});
+
 test("a block also tells it when somebody has closed the notification before the block could subscribe to it", async () => {
   const emitted: string[] = [];
   const nodes = connectNodes(async (message) => {

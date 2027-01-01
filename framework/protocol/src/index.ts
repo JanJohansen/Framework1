@@ -2,6 +2,7 @@ export { addressOfOutput, callIn, frameworkName, isReservedName, outputIn, owner
 export { problemWithArguments, problemWithValue } from "./check-value.ts";
 export { describedConfig } from "./described-config.ts";
 export {
+  errorOutput,
   isReservedArgument,
   isTypeName,
   portGroups,

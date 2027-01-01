@@ -5,6 +5,7 @@ import {
   F1Error,
   frameworkName,
   isQueryId,
+  errorOutput,
   isRecord,
   ownerOf,
   parseAddress,
@@ -529,8 +530,6 @@ export function createCoreDb({ file, historyFile, renamedOwners }: CoreDbOptions
     },
   };
 }
-
-const errorOutput = { portType: "state", valueType: { type: "list@1", items: "string@1" } } as const satisfies OutputDefinition;
 
 /** What changes while an object is used, unlike what it is. */
 const valueParts = ["inputs", "outputs", "online"];

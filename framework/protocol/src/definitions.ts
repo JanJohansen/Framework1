@@ -25,6 +25,9 @@ export interface OutputDefinition {
   readonly recording?: boolean;
 }
 
+/** The output that every object has, and that no type mentions: what is wrong with the object, or an empty list. */
+export const errorOutput = { portType: "state", valueType: { type: "list@1", items: "string@1" }, name: "Error", description: "What is wrong with it, with one text for each problem. Empty when nothing is" } as const satisfies OutputDefinition;
+
 /** An input that others can set, or one that takes a stream. */
 export interface InputDefinition {
   readonly portType: "state" | "stream";

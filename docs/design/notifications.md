@@ -118,7 +118,7 @@ Every flow that can send is a source, called what the flow is called. F1 has the
 
 | Block | Inputs and calls | Outputs | Settings |
 | --- | --- | --- | --- |
-| Send notification | `active`: there while it is true, and ends when it is false. `send`: once. `text`, for a text that is made in the flow | `closed`, an event when somebody has closed it | The title, the text, the level and who gets it |
+| Send notification | `active`: there while it is true, and ends when it is false. `send`: once. `text`, for a text that is made in the flow. `errors`: there while the list has something, with its texts, for the output `error` that every object has | `closed`, an event when somebody has closed it | The title, the text, the level and who gets it |
 | Notifications | | For each level, how many there are and an event when one arrives: `alarms` and `alarmArrived`, `warnings` and `warningArrived`, `information` and `informationArrived`. Also `list`, with all of them | The name of a source, or all of them |
 
 The second can turn on a lamp when there is an alarm, with Compare after `alarms`. An event carries the title. Those that are there when the flow starts are counted, but have not arrived. Its outputs are made from the list of levels, so a new level gets its own.

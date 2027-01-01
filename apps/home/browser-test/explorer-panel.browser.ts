@@ -38,7 +38,7 @@ test("the ports are in a card for what is controlled and one for what is read, w
   await page.resize(1440, 900);
   await page.waitFor(".object .port .name", "Brightness");
   expect(await page.evaluate(`[...document.querySelectorAll(".object [role=columnheader]")].filter((heading) => heading.checkVisibility()).map((heading) => heading.textContent)`)).toEqual(["Control", "Input", "Output", "Last day", "Measured", "Connection", "Output", "Last day", "Measured"]);
-  expect(await rows()).toEqual([{ name: "On", in: "On", out: "false" }, { name: "Brightness", in: "Brightness", out: "0%" }, { name: "Available", out: "true" } as never]);
+  expect(await rows()).toEqual([{ name: "On", in: "On", out: "false" }, { name: "Brightness", in: "Brightness", out: "0%" }, { name: "Available", out: "true" }, { name: "Error", out: "empty" }] as never);
   expect(await page.evaluate(`[...document.querySelectorAll(".object [role=tab]")].map((tab) => tab.textContent)`)).toEqual(["Control", "Links", "About"]);
   expect(await page.evaluate(`document.querySelector("main .content .object") !== null`)).toBe(true);
 });
@@ -107,7 +107,7 @@ test("how values are sent is not shown in the panel", async () => {
 test("a call is shown once, with its button where the inputs are", async () => {
   await page.click(".objects button", "Kettle");
   await page.waitFor(".object .port .in button", "Run Boil");
-  expect(await rows()).toEqual([{ name: "Boil", in: "Run Boil", out: "" }, { name: "Temperature", out: "20" }] as never);
+  expect(await rows()).toEqual([{ name: "Boil", in: "Run Boil", out: "" }, { name: "Temperature", out: "20" }, { name: "Error", out: "empty" }] as never);
 });
 
 test("what is only read is right beside its name, where the inputs are in the other cards", async () => {

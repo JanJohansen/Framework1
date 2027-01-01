@@ -28,6 +28,14 @@ test("how well the object is reached is last, in a group of its own", () => {
   expect(groups.map(({ title }) => title)).toEqual(["Readings", "Settings", "Connection"]);
 });
 
+test("the errors are the last of the readings, and are beside the connection when nothing else is read", () => {
+  const titles = (...outputs: unknown[]) => groupsOf(rowsOf({ inputs: [port("on")], outputs, calls: [], events: [] } as never)).map(({ title, rows }) => [title, ...rows.map(({ label }) => label)]);
+  const [error, available] = [port("error"), port("available", { group: "connection" })];
+  expect(titles(error, port("signal"), available)).toEqual([["Control", "on"], ["Readings", "signal", "error"], ["Connection", "available"]]);
+  expect(titles(available, error)).toEqual([["Control", "on"], ["Connection", "available", "error"]]);
+  expect(titles(error)).toEqual([["Control", "on"], ["Readings", "error"]]);
+});
+
 test("what the object does not have right now is last", () => {
   expect(shown({ inputs: [port("on", { isPresent: false }), port("level", { isPresent: false })], outputs: [port("on", { isPresent: false }), port("level")], calls: [port("find")] })).toEqual(["level input output", "find call", "on input output"]);
 });

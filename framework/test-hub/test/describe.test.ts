@@ -26,7 +26,7 @@ test("describe gives the outputs, inputs and calls of the types of an object and
   });
   await settle(hue);
   const described = await browser.describe("hue/reading");
-  expect(Object.keys(described.outputs).sort()).toEqual(["brightness", "on"]);
+  expect(Object.keys(described.outputs).sort()).toEqual(["brightness", "error", "on"]);
   expect(described.outputs.on).toMatchObject({ portType: "state", valueType: "boolean@1", description: "Whether it is on" });
   expect(described.inputs.brightness).toMatchObject({ portType: "state", description: "Changes how bright it is" });
   expect(described.calls).toEqual({ blink: { description: "Blinks once", result: "number@1" } });
@@ -82,7 +82,14 @@ test("a type that is missing is left out, and the rest is still described", asyn
   hue.announce("reading", { type: [switchable, "ghost@1"] });
   await settle(hue);
   const described = await browser.describe("hue/reading");
-  expect(Object.keys(described.outputs)).toEqual(["on"]);
+  expect(Object.keys(described.outputs)).toEqual(["on", "error"]);
+});
+
+test("every object is described with the output error, the last one, although no type mentions it", async () => {
+  hue.announce("thing", { type: ["unknown@1"] });
+  await settle(hue);
+  const { outputs } = await browser.describe("hue/thing");
+  expect(outputs).toEqual({ error: { portType: "state", valueType: { type: "list@1", items: "string@1" }, name: "Error", description: expect.any(String) } });
 });
 
 test("a type object has no ports, since it describes the ports of others", async () => {

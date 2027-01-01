@@ -99,9 +99,12 @@ export function labelOf(name: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-/** All ports that something describes. Those for debugging and the errors are left out, since the node shows the errors itself. */
+/** What every object has. A node shows it only when it is linked or the user wants it, since the node says by itself what is wrong. */
+export const errorPort = "outputs.error";
+
+/** All ports that something describes. Those for debugging are left out. */
 export function portsOf({ inputs = {}, outputs = {}, calls = {} }: Partial<Described>): PortView[] {
-  const seen = (names: object) => Object.entries(names).filter(([name]) => name !== "error" && !name.startsWith("_"));
+  const seen = (names: object) => Object.entries(names).filter(([name]) => !name.startsWith("_"));
   const view = (part: string, side: PortView["side"], name: string, port: { name?: string; description?: string; portType?: string; valueType?: unknown }): PortView => ({
     address: `${part}.${name}`,
     label: port.name ?? labelOf(name),
@@ -140,7 +143,7 @@ export function viewOf(node: DrawnNode, drawing: Drawing, known: KnownObject | u
     const problem = type ? (problemWithSettings(type, node.settings) ?? problemWithValues(node.values ?? {}, described)) : missingTypeText(node.type);
     const version = readVersionName(node.type);
     const what = [node.name && type?.title, version && `version ${version.number}${isChangedFrom(node, find) ? ", changed" : ""}`].filter(Boolean).join(", ");
-    return sized(node, node.name ?? type?.title ?? version?.slug ?? node.type, what.charAt(0).toUpperCase() + what.slice(1), kept(withMissing(ports.filter(({ address }) => linked.has(address) || !isHidden(address)), linked)), 0, isOpen, problem, layout);
+    return sized(node, node.name ?? type?.title ?? version?.slug ?? node.type, what.charAt(0).toUpperCase() + what.slice(1), kept(withMissing(ports.filter(({ address }) => linked.has(address) || (!isHidden(address) && (address !== errorPort || node.shown?.includes(address) === true))), linked)), 0, isOpen, problem, layout);
   }
   const isGone = known?.isLoaded === true && !known.object;
   const all = portsOf(known?.described ?? (isGone ? node.described?.definition : undefined) ?? {});
@@ -148,11 +151,12 @@ export function viewOf(node: DrawnNode, drawing: Drawing, known: KnownObject | u
   const shown = withMissing(all.filter(({ address }) => isOpen || linked.has(address) || (!isHidden(address) && (node.shown?.includes(address) || isMain.has(address)))), linked);
   const places = tagValues(known?.object ?? (isGone ? { tags: node.described?.tags } : {}), known?.groupBy);
   const problem = isGone ? "It does not exist right now. “Replace” moves its links to another one" : undefined;
-  return sized(node, node.name ?? known?.object?.name ?? node.object, places.join(", "), kept(shown), all.filter((port) => !shown.includes(port) && !isHidden(port.address)).length, isOpen, problem, layout);
+  return sized(node, node.name ?? known?.object?.name ?? node.object, places.join(", "), kept(shown), all.filter((port) => !shown.includes(port) && !isHidden(port.address) && port.address !== errorPort).length, isOpen, problem, layout);
 }
 
 /** Those that a user most likely needs. A device that says nothing about it shows the first ones of each side, since it lists what matters most first. */
-function mainPortsAmong(all: readonly PortView[], described: ReadonlySet<string>): Set<string> {
+function mainPortsAmong(ports: readonly PortView[], described: ReadonlySet<string>): Set<string> {
+  const all = ports.filter(({ address }) => address !== errorPort);
   const main = all.filter(({ address }) => described.has(address));
   const sides = (["input", "output"] as const).flatMap((side) => {
     const [ports, most] = main.length > 0 ? [main, mostPorts] : [all, fewPorts];

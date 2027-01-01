@@ -37,10 +37,10 @@ async function readObject(f1: Client, id: string): Promise<string> {
     throw error;
   }
   const { name, description, type, tags = {}, userTags = {}, online, inputs = {}, calls = {} } = object;
-  const { error, ...outputs } = object.outputs ?? {};
-  const errors = (error?.value ?? []) as string[];
+  const outputs = object.outputs ?? {};
+  const errors = (outputs.error?.value ?? []) as string[];
   const tagLines = [...Object.entries(tags), ...Object.entries(userTags)].map(([tag, values]) => `${tag}: ${values.join(", ")}`);
-  const outputNames = [...new Set([...Object.keys(described.outputs), ...Object.keys(outputs)])].filter((output) => output !== "error");
+  const outputNames = [...new Set([...Object.keys(described.outputs), ...Object.keys(outputs)])];
   return [
     `${id}${name ? `: ${name}` : ""}${online ? "" : " (offline, so the values can be old)"}`,
     description,

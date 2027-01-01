@@ -129,7 +129,7 @@ test("any port of a block or a device can be hidden, unless it has a link", () =
   const device = lamp({ hidden: ["outputs.on", "outputs.power"] });
   const shownOf = (isOpen: boolean) => viewOf(device, { nodes: [], links: [] }, known(["on", "power", "energy"], ["inputs.on", "outputs.on"]), isOpen);
   expect(shownOf(false)).toMatchObject({ outputs: [], hidden: 1 });
-  expect(shownOf(true).outputs.map(({ address }) => address)).toEqual(["outputs.on", "outputs.power", "outputs.energy"]);
+  expect(shownOf(true).outputs.map(({ address }) => address)).toEqual(["outputs.on", "outputs.power", "outputs.energy", "outputs.error"]);
 });
 
 test("a flow can hide every port without a link, whatever its nodes show, and then no node says that there are more", () => {
@@ -173,7 +173,7 @@ test("what says that there are more ports is right below the last one, also in a
   expect(viewed({})).toMatchObject({ hidden: 1, height: 100, moreTop: headerHeight + rowHeight });
   expect(viewed({ height: 300 })).toMatchObject({ height: 300, moreTop: headerHeight + rowHeight });
   // The button that shows fewer again has the same place below the ports.
-  expect(viewed({}, true)).toMatchObject({ hidden: 0, moreTop: headerHeight + 2 * rowHeight });
+  expect(viewed({}, true)).toMatchObject({ hidden: 0, moreTop: headerHeight + 3 * rowHeight });
   // A body uses the room that is left, and the text is then below it.
   const withBody = viewOf(lamp({ height: 300 }), { nodes: [], links: [] }, known(["on", "power"], ["outputs.on"]), false, undefined, { ...genericLayout, hasBody: true, minHeight: 60 });
   expect(withBody.moreTop).toBe(withBody.bodyTop + withBody.bodyHeight);
@@ -202,6 +202,22 @@ test("a device shows its main ports, those that are linked, and those that the u
   expect(shownOf({ shown: ["outputs.power"] }, ["outputs.on"]).outputs.map(({ label }) => label)).toEqual(["On", "Power", "Current"]);
   expect(shownOf({}, []).outputs.map(({ label }) => label)).toEqual(["On", "Power", "Energy", "Current"]);
   expect(shownOf({}, [], true)).toMatchObject({ hidden: 0 });
+});
+
+test("the output error can be shown and linked on every node, and is hidden at first without being among those that there are more of", () => {
+  const error = "outputs.error";
+  const outputsOf = (each: DrawnNode, object?: KnownObject, links: Drawing["links"] = [], isOpen = false) => viewOf(each, { nodes: [], links }, object, isOpen).outputs.map(({ address }) => address);
+  const device = known(["on"], []);
+  expect(outputsOf(lamp(), device)).toEqual(["outputs.on"]);
+  expect(viewOf(lamp(), { nodes: [], links: [] }, device, false).hidden).toBe(0);
+  expect(outputsOf(lamp(), device, [], true)).toEqual(["outputs.on", error]);
+  expect(outputsOf(lamp({ shown: [error] }), device)).toEqual(["outputs.on", error]);
+  expect(outputsOf(lamp(), device, [link("l1", `lamp.${error}`, "n1.inputs.errors")])).toEqual(["outputs.on", error]);
+  // A block has no others that are hidden at first.
+  expect(outputsOf(node("n1"))).toEqual(["outputs.on"]);
+  const shown = { ...node("n1"), shown: [error] };
+  expect(outputsOf(shown)).toEqual(["outputs.on", error]);
+  expect(readDrawing({ nodes: [shown], links: [] }).nodes).toEqual([shown]);
 });
 
 test("a device that is gone keeps the ports that are linked, and says that it is gone", () => {

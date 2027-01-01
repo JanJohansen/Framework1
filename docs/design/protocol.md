@@ -310,6 +310,7 @@ f1.patch("hue/lamp-3", { outputs: { error: { value: [] } } });   // solved
 ```
 
 - It is a normal state. It can be recorded, shown, and linked to something that sends a notification.
+- No type mentions it, and `describe` of the SDK lists it last among the outputs of every object, so the Explorer, flows, agents and scripts find it as any other output.
 - A text should say which part of the object it is about, since it has no separate field for that.
 - The name `error` is reserved, so a type cannot define an output with that name.
 

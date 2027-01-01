@@ -113,10 +113,10 @@ function inOrderOf(outputs: readonly PortLine[], inputs: readonly PortLine[]): P
 
 /**
  * The outputs of the two cards: the values, and the events. Both keep the order that the object gives, which puts what matters most first. The
- * `error` output is in neither, since the errors are shown at the top of the object.
+ * `error` output is the last one, since what it says is at the top of the object too.
  */
 export function outputsByPortType(outputs: readonly PortLine[]): { values: PortLine[]; events: PortLine[] } {
-  const shown = presentFirst(outputs.filter(({ name }) => name !== "error"));
+  const shown = [...presentFirst(outputs.filter(({ name }) => name !== "error")), ...outputs.filter(({ name }) => name === "error")];
   return { values: shown.filter(({ isEvent }) => !isEvent), events: shown.filter(({ isEvent }) => isEvent) };
 }
 

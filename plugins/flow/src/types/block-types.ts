@@ -268,7 +268,7 @@ const sendNotification: BlockType = {
   name: "flow.send-notification@1",
   title: "Send notification",
   category: "Notifications",
-  description: "Shows a notification on every page that is open: while the input Active is true, or once each time Send is called",
+  description: "Shows a notification on every page that is open: while the input Active is true or the input Errors has something, or once each time Send is called",
   settings: () => ({
     title: { name: "Title", valueType: { type: "string@1", maxLength: 200 }, default: "Notification from a flow" },
     text: { name: "Text", description: "Is not used when the input has one", valueType: { type: "string@1", maxLength: 2000, multiline: true }, default: "" },
@@ -279,6 +279,7 @@ const sendNotification: BlockType = {
     inputs: {
       active: { portType: "state", valueType: "boolean@1", name: "Active", description: "The notification is there while this is true" },
       text: { portType: "state", valueType: "string@1", name: "Text", description: "A text that is made in the flow, in place of the one in the settings" },
+      errors: { portType: "state", valueType: { type: "list@1", items: "string@1" }, name: "Errors", description: "The notification is there while the list has something, with its texts. Made for the output Error, which every object has" },
     },
     calls: { send: { name: "Send", description: "Sends one that stays until somebody closes it" } },
     outputs: { closed: event("Closed", "Somebody has closed or acknowledged it. Carries true") },

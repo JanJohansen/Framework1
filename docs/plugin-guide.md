@@ -140,6 +140,13 @@ A plugin can start other programs, such as one in Python. See `python-server.ts`
 - **Choose the level by what it asks for:** information needs nothing, a warning should be looked at, and an alarm must be seen by somebody. What is only for those who run F1 goes to `role:administrator`.
 - **A value that somebody might want a notification about** is only an output with a good name and unit. A [script](design/notifications.md#scripts-that-find-objects) can then find it, so the plugin does not have to decide what is too low.
 
+## When something is wrong
+
+- **Set the output `error` of the object that it is about,** such as a lamp that refuses a value, and of `f1.plugin` when it is about the plugin as a whole. Every object has it, and no type mentions it. The Explorer, flows, agents and scripts find it as any other output, and a user can link it to a notification.
+- **It is a list with one text for each thing that is wrong now.** Set an empty list when it is over. What is over belongs in the log.
+- **Write each text for the user:** which part it is about, what is wrong, and what can be done.
+- **Do not make an output of your own for it.** An output such as `isConnected` is for a state that somebody uses, and not for a text about an error.
+
 ## A connection to something outside
 
 - **One module sends everything,** and it has a fixed list of what may be sent. A login or a token can often do far more than the plugin should.

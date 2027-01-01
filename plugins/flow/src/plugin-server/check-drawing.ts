@@ -1,4 +1,4 @@
-import { F1Error, standardTypeOf, whyNotLinked, type Client, type Described, type LinkableOutput, type LinkableTarget, type LiveObject } from "@f1/sdk";
+import { errorOutput, F1Error, standardTypeOf, whyNotLinked, type Client, type Described, type LinkableOutput, type LinkableTarget, type LiveObject, type ObjectDefinition } from "@f1/sdk";
 import { portsOfBlock } from "../types/block-ports.ts";
 import { completeSettings, problemsWithSettings, type FindBlockType } from "../types/block-types.ts";
 import { problemsWithValues } from "../types/default-values.ts";
@@ -19,7 +19,7 @@ export async function lookUpNodes(f1: Client, drawing: Drawing, find: FindBlockT
     drawing.nodes.map(async (node): Promise<[string, KnownNode][]> => {
       if (isBlock(node)) {
         const type = find(node.type);
-        return type ? [[node.id, { ports: portsOfBlock(type, node, drawing, "running") as KnownNode["ports"] }]] : [];
+        return type ? [[node.id, { ports: withErrors(portsOfBlock(type, node, drawing, "running")) }]] : [];
       }
       const [object, described] = await Promise.all([f1.get(node.object) as Promise<LiveObject>, f1.describe(node.object)]).catch((error: unknown) => {
         if (error instanceof F1Error && error.code === "not-found") return [];
@@ -99,13 +99,16 @@ async function problemsWithLinks(f1: Client, drawing: Drawing, known: ReadonlyMa
   return problems;
 }
 
+/** What F1 gives every object, also a block. */
+const withErrors = (ports: ObjectDefinition) => ({ ...ports, outputs: { ...ports.outputs, error: errorOutput } }) as KnownNode["ports"];
+
 /** `outputs.on` is the output `on`. A name can have a dot in it. */
 function partsOf(port: string): [part: string, name: string] {
   const dot = port.indexOf(".");
   return [port.slice(0, dot), port.slice(dot + 1)];
 }
 
-const listed = (ports: object) => Object.keys(ports).filter((name) => name !== "error" && !name.startsWith("_")).join(", ") || "none at all";
+const listed = (ports: object) => Object.keys(ports).filter((name) => !name.startsWith("_")).join(", ") || "none at all";
 
 /** What the value types of plugins that are named in `ports` are based on, which decides what can be linked. */
 async function valueTypesIn(f1: Client, ports: unknown): Promise<(name: string) => unknown> {

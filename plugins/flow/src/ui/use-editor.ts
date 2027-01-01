@@ -203,7 +203,7 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
     return type && (portsOfBlock(type, node, shown.value, "drawn") as Ports);
   }
   const nodeAt = ({ node }: DrawnEnd) => shown.value.nodes.find(({ id }) => id === node);
-  /** Whether the node has no such port, such as after its device was replaced by one without it. Every object has an output for errors. */
+  /** Whether the node has no such port, such as after its device was replaced by one without it. The file of a flow can be from before the errors were described. */
   function isPortGone(end: DrawnEnd): boolean {
     const node = nodeAt(end);
     const ports = node && portsOfNode(node);

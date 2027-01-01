@@ -42,14 +42,19 @@ export function rowsOf({ inputs, outputs, calls, events }: PortLists): PortRow[]
   return presentFirst([...values, ...calls.map((call) => ({ ...about("call", call), call })), ...events.map((output) => ({ ...about("output", output), output }))]);
 }
 
-/** The rows under their headings: what one can do with the object, what it only tells, what is seldom changed, and how well it is reached, which is last. A group without rows is left out. */
-export function groupsOf(rows: readonly PortRow[]): { title: string; rows: PortRow[] }[] {
+/** The rows under their headings: what one can do with the object, what it only tells, what is seldom changed, and how well it is reached, which is last. A group without rows is left out. The output `error` is the last row of what the object tells, and gets no heading of its own while there is another. */
+export function groupsOf(all: readonly PortRow[]): { title: string; rows: PortRow[] }[] {
   const canBeUsed = ({ input, call }: PortRow) => input !== undefined || call !== undefined;
+  const isError = ({ output }: PortRow) => output?.name === "error";
+  const [errors, rows] = [all.filter(isError), all.filter((row) => !isError(row))];
+  const readings = rows.filter((row) => row.group === undefined && !canBeUsed(row));
+  const connection = rows.filter(({ group }) => group === "connection");
+  (readings.length === 0 && connection.length > 0 ? connection : readings).push(...errors);
   return [
     { title: "Control", rows: rows.filter((row) => row.group === undefined && canBeUsed(row)) },
-    { title: "Readings", rows: rows.filter((row) => row.group === undefined && !canBeUsed(row)) },
+    { title: "Readings", rows: readings },
     { title: "Settings", rows: rows.filter(({ group }) => group === "setting") },
-    { title: "Connection", rows: rows.filter(({ group }) => group === "connection") },
+    { title: "Connection", rows: connection },
   ].filter((group) => group.rows.length > 0);
 }
 

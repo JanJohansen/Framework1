@@ -133,7 +133,8 @@ export function createRuntime(folder: string): Runtime {
     environmentOf: (model) => installations[model].environment,
     serverOf(name) {
       const { file } = environments[name as EnvironmentName];
-      return { command: [pythonIn(name), "-I", join(programs, "server.py"), join(programs, file), models, toldAbout(name)], environment: { ...variables(name as EnvironmentName), HF_HUB_OFFLINE: "1" } };
+      // Without the bars that libraries draw while they load a model, which are many lines in the log. The state of the model is on the page.
+      return { command: [pythonIn(name), "-I", join(programs, "server.py"), join(programs, file), models, toldAbout(name)], environment: { ...variables(name as EnvironmentName), HF_HUB_OFFLINE: "1", TQDM_DISABLE: "1" } };
     },
     isInstalled: async (model) => (await mark(model).exists()) && (await mark(model).text()) === versionOf(model),
     async install(model, tell) {

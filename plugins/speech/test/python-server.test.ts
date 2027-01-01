@@ -1,10 +1,17 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterAll, afterEach, expect, spyOn, test } from "bun:test";
 import { join } from "node:path";
 import { createPythonServer, type Answer, type PythonServer } from "../src/plugin-server/python-server.ts";
+import { until } from "./running-speech.ts";
 
 // How the plugin talks to the programs with the models.
 const servers: PythonServer[] = [];
-afterEach(async () => void (await Promise.all(servers.splice(0).map((server) => server.end()))));
+const [output, errorOutput] = [spyOn(console, "log").mockImplementation(() => {}), spyOn(console, "error").mockImplementation(() => {})];
+const written = (to: typeof output) => to.mock.calls.flat().join("\n");
+afterEach(async () => {
+  await Promise.all(servers.splice(0).map((server) => server.end()));
+  for (const each of [output, errorOutput]) each.mockClear();
+});
+afterAll(() => [output, errorOutput].forEach((each) => each.mockRestore()));
 let ended = 0;
 function start(command: string[]) {
   ended = 0;
@@ -46,6 +53,7 @@ test("a program that ends by itself says why, and is started again by the next r
   await all(server.ask({ do: "load", model: "voxcpm" }));
   expect(await failure(server.ask({ do: "speak", model: "voxcpm", text: "crash" }))).toBe("The program with the models has ended (exit code 3): Something is very wrong");
   expect(ended).toBe(1);
+  expect(written(errorOutput)).toBe("The program with the models has ended (exit code 3): Something is very wrong");
   expect(await failure(server.ask({ do: "speak", model: "voxcpm", text: "ab" }))).toBe("It is not loaded");
 });
 
@@ -85,4 +93,15 @@ test.skipIf(!python)("the real program answers, keeps its output for the answers
     break;
   }
   expect((await all(server.ask({ do: "hear" }, new Uint8Array(2))))[0]!.text).toBe("2 bytes in a folder");
+});
+
+test.skipIf(!python)("what a library writes is no error in the log, and a request that fails is one, with where it failed", async () => {
+  const server = start([python!, "-I", join(import.meta.dir, "..", "python", "server.py"), join(import.meta.dir, "made_up_models.py"), "a folder", JSON.stringify({ x: { engine: "made-up" } })]);
+  await all(server.ask({ do: "load", model: "x" }));
+  await until(() => written(output).includes("Loading x made-up") && written(output).includes("Loading weights: 100%"));
+  expect(written(errorOutput)).toBe("");
+  expect(await failure(server.ask({ do: "unload", model: "x" }))).toBe("x does not let go");
+  expect(written(errorOutput)).toContain("made_up_models.py");
+  expect(written(errorOutput)).toContain("RuntimeError: x does not let go");
+  expect(written(output)).not.toContain("does not let go");
 });

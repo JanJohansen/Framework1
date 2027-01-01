@@ -8,7 +8,7 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 In this order:
 
-1. [18.1 Faster tests](18.1-faster-tests/spec.md), which is agreed.
+1. [18.1 Faster tests](18.1-faster-tests/spec.md), of which only [ticket 03](18.1-faster-tests/tickets/03-only-what-a-change-affects.md) is left. The owner has agreed that it is built next, 2027-01-01, and it has no open questions.
 2. [17.3 Roles](17.3-roles/spec.md), when its [questions](questions.md) are discussed.
 3. [17.4 Agents in flows](17.4-agents-in-flows/spec.md).
 4. [Model providers](14.1-the-orchestrator/tickets/28-model-providers.md), when the [question](questions.md) about them is answered.
@@ -28,7 +28,7 @@ What is built and waits for the owner. A line is removed when the owner has conf
 | 9 | Agents 1 | The switch Read aloud is fine, 2027-01-01. What is left is the order of the models: on the page Speech, tab Models, below the models under Settings, are the lists “Models that speak” and “Models that hear”. Change them, and then read aloud while the graphics card is full: the next model in the list speaks, and the page says why | [16.2: 20](16.2-speech/tickets/20-what-the-owner-found-with-agents.md) |
 | 10 | Home 1 | TeamSpeak is connected on the PC and on the server with the new version, 2027-01-01. What is left is seen by itself: if the server shuts F1 out again, the log has “has shut F1 out for a while” once, and F1 connects by itself when the time has passed | [8.6: 06](8.6-teamspeak/tickets/06-the-server-shuts-f1-out.md) |
 | 11 | PC | Update F1 on the PC twice, since the first update is still carried out by the old version. In the second, the tab Log has no line about `.env` | [9.1: 09](9.1-updating/tickets/09-no-error-that-is-none.md) |
-| 12 | All | Double-click a slider, such as “Unload after” under Settings on the page Speech, tab Models, and type the number. Enter sets it. In the settings, it is then saved with “Save configuration” | [15.1: 23](15.1-the-new-ui/tickets/23-a-number-typed-at-a-slider.md) |
+| 12 | Agents 1 | Use speech after a restart, so that a model is loaded. The tab Log in Admin has no lines “Loading weights”, and only what has failed is marked `stderr` | [16.2: 21](16.2-speech/tickets/21-no-error-that-is-none-in-the-log.md) |
 
 Nothing is to be done about these, which are seen by themselves: F1 starts when the server is restarted, stops in time, and only offers a version that can be downloaded, and the certificate is renewed ([8.3](8.3-docker/spec.md#tickets): 02, 03, 09, 10). The computer has not [frozen](13.1-the-framework-and-apps/tickets/18-the-computer-freezes.md) again while tests run.
 

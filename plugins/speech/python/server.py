@@ -1,7 +1,7 @@
 """Runs the speech models of one environment, in the class Models of a file, for the plugin server, which starts it and talks to it through its standard input and output.
 
 Each message is a line of JSON, followed by as many bytes as it says in "bytes". A request has a number, "request", and what to do, "do". It gets one or
-more answers with the same number, of which the last one has "last" or "error". Sound is 16-bit whole numbers, little-endian, with one channel.
+more answers with the same number, of which the last one has "last" or "error". An error also has "trace", which says where it was. Sound is 16-bit whole numbers, little-endian, with one channel.
 
 It ends when its input does, so that nothing is left behind when the plugin ends.
 
@@ -16,7 +16,8 @@ import sys
 import threading
 import traceback
 
-# Libraries write what they like to the standard output, which would disturb the answers. They get the error output instead.
+# Libraries write what they like to the standard output, which would disturb the answers. They get the error output instead,
+# which the plugin writes to its log as usual lines, since libraries also write what is no error there. What has failed is in an answer.
 # The programs belong to the plugin, whose folder is not written to.
 sys.dont_write_bytecode = True
 answers = os.fdopen(os.dup(1), "wb")
@@ -103,8 +104,7 @@ def main() -> None:
             else:
                 carry_out(models, message, data)
         except Exception as error:
-            traceback.print_exc()
-            answer(request, error=str(error) or type(error).__name__)
+            answer(request, error=str(error) or type(error).__name__, trace=traceback.format_exc())
         cancelled.discard(request)
 
 

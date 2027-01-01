@@ -1,6 +1,7 @@
 """Made-up models for the test of `python/server.py`, which needs nothing but Python."""
 
 import os
+import sys
 
 
 class Models:
@@ -17,6 +18,8 @@ class Models:
         except OSError:
             pass
         print("Loading", model, self.known[model]["engine"])
+        # As many libraries do with what is no error.
+        print("Loading weights: 100%", file=sys.stderr)
 
     def unload(self, model):
         raise RuntimeError(f"{model} does not let go")

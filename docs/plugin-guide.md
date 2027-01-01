@@ -117,6 +117,7 @@ A plugin can start other programs, such as one in Python. See `python-server.ts`
 
 - **Talk to it through its standard input and output,** so that no port is open. It ends when its input does, and nothing is left when the plugin ends in whatever way.
 - **Give its libraries another input and output,** since they write what they like, and since a library that looks at the input while a thread reads from it hangs on Windows.
+- **Write only errors to `stderr`,** since the log marks each line there as one. Libraries also write progress there, so write what comes from them with `console.log`, and what has failed with `console.error`.
 - **It is not given the secrets of F1:** leave out the environment variables that begin with `F1_`.
 - **What is downloaded has a fixed version and a checksum,** and only an administrator starts it, after having seen the size and the licence.
 

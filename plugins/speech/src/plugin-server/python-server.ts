@@ -11,7 +11,7 @@ export type PythonRequest = { readonly do: string; readonly [field: string]: unk
 
 /**
  * Runs a program that has models, and talks to it through its standard input and output, as `python/server.py` describes. The program is started by the first
- * request. If it ends by itself, what was asked fails with the reason, and the next request starts it again. Get one with `createPythonServer`.
+ * request. What its libraries write is in the log as usual lines, and only what fails is there as an error. If it ends by itself, what was asked fails with the reason, and the next request starts it again. Get one with `createPythonServer`.
  */
 export interface PythonServer {
   /** Gives each answer when it comes. Ends the request when nobody reads any more, or when `signal` says so. Fails with what the program says is wrong. */
@@ -57,20 +57,26 @@ export function createPythonServer({ command, environment = {}, onEnded }: Pytho
     const started: Running = { child, waiting: new Map(), isEnding: false };
     running = started;
     const lines: string[] = [];
-    const heardErrors = readLines(child.stderr, (line) => {
-      console.error(line);
+    // Libraries write progress and other things that are no errors there too.
+    const heardLines = readLines(child.stderr, (line) => {
+      console.log(line);
       if (line.trim() !== "") lines.push(line.trim());
       if (lines.length > toldLines) lines.shift();
     });
-    const heardAnswers = readAnswers(child.stdout, (answer) => started.waiting.get(answer.request as number)?.add(answer)).catch((error: unknown) => {
+    const heardAnswers = readAnswers(child.stdout, (answer) => {
+      if (typeof answer.trace === "string") console.error(answer.trace.trimEnd());
+      started.waiting.get(answer.request as number)?.add(answer);
+    }).catch((error: unknown) => {
       console.error(error);
       child.kill();
     });
-    void Promise.all([child.exited, heardErrors, heardAnswers]).then(([code]) => {
+    void Promise.all([child.exited, heardLines, heardAnswers]).then(([code]) => {
       if (running === started) running = undefined;
       const reason = started.isEnding ? "The models were unloaded meanwhile" : `The program with the models has ended (exit code ${code})${lines.length > 0 ? `: ${lines.join(" ")}` : ""}`;
       for (const waiting of [...started.waiting.values()]) waiting.fail(new Error(reason));
-      if (!started.isEnding) onEnded?.();
+      if (started.isEnding) return;
+      console.error(reason);
+      onEnded?.();
     });
     return started;
   }

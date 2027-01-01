@@ -1,6 +1,6 @@
 import type { Client } from "@f1/sdk";
 import { onTheServer } from "./on-the-server.ts";
-import { connectToQuery, WrongSettingsError, type QueryConnection, type QueryTimes } from "./query-connection.ts";
+import { connectToQuery, ShutOutError, WrongSettingsError, type QueryConnection, type QueryTimes } from "./query-connection.ts";
 import { followSettings, readSettings, type Configured, type Settings } from "./settings.ts";
 import { createShownObjects, type ShownObjects } from "./shown-objects.ts";
 
@@ -59,7 +59,7 @@ export function startPluginServer({ f1, times: givenTimes = {} }: PluginServerOp
     // It can be lost while nobody waits for it.
     lost.promise.catch(() => {});
     let hasNews = Promise.withResolvers<void>();
-    const connection = await connectToQuery({ ...settings, times, onNotification: () => hasNews.resolve(), onEnd: (reason) => lost.reject(new Error(reason)) });
+    const connection = await connectToQuery({ ...settings, times, onNotification: () => hasNews.resolve(), onEnd: lost.reject });
     following.connection = connection;
     if (following.isOver) connection.close();
     // Before the first reading, so that nothing is missed between them.
@@ -90,7 +90,7 @@ export function startPluginServer({ f1, times: givenTimes = {} }: PluginServerOp
       showProblem(error.message);
       // The server shuts out an address that fails to log in again and again.
       if (error instanceof WrongSettingsError) return;
-      const pause = Math.min(times.retryAfter * 2 ** failures++, longestPause);
+      const pause = error instanceof ShutOutError ? error.waitFor : Math.min(times.retryAfter * 2 ** failures++, longestPause);
       await new Promise<void>((resolve) => (following.nextAttempt = setTimeout(resolve, pause)));
     }
   }

@@ -31,6 +31,7 @@ What is built and waits for the owner. A line is removed when the owner has conf
 | 7 | Home 1 | The output Error is in the Explorer on every object. In a flow, tick Error under “Shown on the node” in the tab Node, and link it to the new input Errors of Send notification | [5.2: 20](5.2-explorer/tickets/20-the-output-error-is-shown.md) |
 | 8 | Home 1 | The page Audio, tab Overview: only audio objects have boxes, and what sends events to them is a line of text in the box, which opens the flow | [17.2: 03](17.2-audio-overview/tickets/03-only-audio-objects-are-prominent.md) |
 | 9 | Agents 1 | Read aloud at an agent is a switch. Turn it on while the graphics card is full: Pocket TTS speaks, and the page says why. The order of the models is in the settings on the page Speech, tab Models | [16.2: 20](16.2-speech/tickets/20-what-the-owner-found-with-agents.md) |
+| 10 | Home 1 | Install the version and look at TeamSpeak. If the server shuts F1 out again, the log has “has shut F1 out for a while” once, and F1 connects by itself when the time has passed | [8.6: 06](8.6-teamspeak/tickets/06-the-server-shuts-f1-out.md) |
 
 Nothing is to be done about these, which are seen by themselves: F1 starts when the server is restarted, stops in time, and only offers a version that can be downloaded, and the certificate is renewed ([8.3](8.3-docker/spec.md#tickets): 02, 03, 09, 10). The computer has not [frozen](13.1-the-framework-and-apps/tickets/18-the-computer-freezes.md) again while tests run.
 
@@ -63,7 +64,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 | | [8.7 Settings of plugins in the UI](8.7-plugin-settings/spec.md): the addresses, the token and the login of Home Assistant and TeamSpeak are set in Admin and not in `.env` | Done |
 | | [8.3 Docker](8.3-docker/spec.md): F1 in a container on the home server of the owner, where it starts by itself. The server is x64. F1 is opened by IP address, or by a name that the router of the owner gives it, so the names that F1 accepts must be a setting. It gets HTTPS at a name in the domain of the owner, and new versions from the page | Being built |
 | **8. F1 every day** | [8.1 The property panels](8.1-property-panels/spec.md): a better layout of the panel in the flow editor and of the object in the Explorer | Done |
-| | [8.6 TeamSpeak 3](8.6-teamspeak/spec.md): a plugin of its own that reads a server, with its channels, who is in them, and above all how many, and a guide for plugin developers | Done |
+| | [8.6 TeamSpeak 3](8.6-teamspeak/spec.md): a plugin of its own that reads a server, with its channels, who is in them, and above all how many, and a guide for plugin developers | To be tried |
 | | [8.5 A history plugin](8.5-history-plugin/spec.md): choosing what is recorded and seeing how much room it takes, and a browser with several values in one drawing, events beside them, and zoom | Done |
 | | [8.4 History from Home Assistant](8.4-history-from-home-assistant/spec.md), for every output that F1 records. It fills the time before F1 recorded, and the gaps when F1 was not running | Done |
 | | [8.8 Saved views of history](8.8-saved-views/spec.md): what is seen in Browse is saved under a name, and is found again in a tree with folders | Done |

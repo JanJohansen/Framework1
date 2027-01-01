@@ -32,6 +32,10 @@ async function waitUntil(condition: () => boolean) {
   while (!condition()) await Bun.sleep(1);
 }
 
+async function waitUntilAsync(condition: () => Promise<boolean>) {
+  while (!(await condition())) await Bun.sleep(1);
+}
+
 /** Follows an object, and tells what its outputs are. */
 async function follow(name: string) {
   const subscription = browser.subscribe(`teamspeak/${name}` as const);
@@ -152,6 +156,40 @@ test("a server that says nothing any longer is discovered", async () => {
   limits.release();
   expect((await pluginError())[0]).toContain("did not answer");
 });
+
+for (const { about, shutsOut, pause } of [
+  { about: "that is flooded", shutsOut: { by: "flooding", extra: "please wait 7 seconds" }, pause: 8000 },
+  { about: "that has banned F1", shutsOut: { by: "ban", extra: "you may retry in 393 seconds" }, pause: 394_000 },
+  { about: "that is flooded and gives no time", shutsOut: { by: "flooding" }, pause: 60_000 },
+] as const) {
+  test(`a server ${about} is left alone until the time has passed`, async () => {
+    const pauses = holdTimers(pause);
+    try {
+      // Not the length of a pause.
+      await run({}, { rereadEvery: 54_321 });
+      const server = await follow("server");
+      await waitUntil(() => server.values().connected === true);
+      fake.shutsOut = shutsOut;
+      const before = fake.attempts;
+      // F1 itself can have timers of the same length.
+      const others = pauses.waiting;
+      if (shutsOut.by === "ban") fake.disconnect();
+      else fake.notify("notifyclientmoved");
+      // Being banned is only discovered by connecting.
+      const allowed = before + (shutsOut.by === "ban" ? 1 : 0);
+      await waitUntil(() => pauses.waiting > others || fake.attempts > allowed);
+      expect(fake.attempts).toBe(allowed);
+      if ("extra" in shutsOut) await waitUntilAsync(async () => (await pluginError())[0]?.includes(shutsOut.extra) === true);
+      await waitUntil(() => server.values().connected === false);
+      fake.shutsOut = undefined;
+      pauses.pass();
+      await waitUntil(() => server.values().connected === true);
+      expect(fake.attempts).toBe(allowed + 1);
+    } finally {
+      pauses.release();
+    }
+  });
+}
 
 test("with a login, it reads what guests may not", async () => {
   const login = { name: "f1 reader", password: "a|b c" };

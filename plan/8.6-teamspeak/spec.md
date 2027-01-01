@@ -32,3 +32,4 @@ Sending messages, moving or removing people, whether somebody talks or is away, 
 | [03 Lost connections and wrong settings](tickets/03-lost-connections-and-wrong-settings.md) | Done |
 | [04 On a real server](tickets/04-on-a-real-server.md) | Done |
 | [05 A guide for plugin developers](tickets/05-a-guide-for-plugin-developers.md) | Done |
+| [06 The server shuts F1 out](tickets/06-the-server-shuts-f1-out.md) | To be tried |

@@ -23,8 +23,8 @@ function readField(field: string): [string, string] {
   return end === -1 ? [field, ""] : [field.slice(0, end), unescaped(field.slice(end + 1))];
 }
 
-/** What went wrong, from the last line of an answer, such as `error id=0 msg=ok`. */
+/** What went wrong, from the last line of an answer, such as `error id=0 msg=ok`. The server can add more in `extra_msg`, such as how long to wait. */
 export function readProblem(line: string): { id: number; text: string } | undefined {
-  const { id, msg } = readItems(line)[0] ?? {};
-  return id === "0" ? undefined : { id: Number(id), text: msg ?? "" };
+  const { id, msg, extra_msg } = readItems(line)[0] ?? {};
+  return id === "0" ? undefined : { id: Number(id), text: [msg, extra_msg].filter(Boolean).join(", ") };
 }

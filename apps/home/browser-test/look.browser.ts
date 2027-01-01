@@ -175,12 +175,13 @@ test("any plugin can use the controls of the common look, and its styles do not 
   await page.waitFor("button.usual");
 });
 
-test("a number is typed at a slider after a double click or Enter, and becomes one that the slider can have", async () => {
+test("a number is typed at a slider after a click on its number, a double click on the slider or Enter, and becomes one that the slider can have", async () => {
   await page.click("nav a", "careless");
   const slider = "[type=range][aria-label=Level]";
   const field = "input[type=number][aria-label=Level]";
   const isSetTo = (level: number) => page.waitFor("output", `"level":${level},`);
-  await page.doubleClick(".slider .value");
+  await page.click(".slider .value");
+  await page.waitFor(field);
   await page.insert("37");
   // Nothing is set before the user is done.
   await page.waitFor("output", '"level":20,');

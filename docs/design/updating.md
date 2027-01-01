@@ -40,6 +40,8 @@ F1 on a server is an image and has no Git. A new version is then a newer image o
 
 A page remembers the version that it came with, and loads itself again when F1 has come back with another. A tablet on the wall gets the new version without anybody touching it, and the address leads to the same view.
 
+A restart by hand with changes that are not committed has the same version, so the page is then loaded again by hand.
+
 Where somebody is editing, a message has a button instead. That is when:
 
 - the cursor is in a text field, or a dialog is open

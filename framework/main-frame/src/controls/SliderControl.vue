@@ -3,7 +3,8 @@
  * A slider for a number with a lowest and a highest value, such as a brightness in percent, with the value to the right of it. It emits the
  * value only when the user lets go, or stops using the arrow keys, so that a move does not send a command for every step. The shown value
  * stays where the user left it until the parent has the new value, so the thumb does not jump back in between. Until a value is set, it
- * says so instead of showing the lowest value as if it were set. A double click, or Enter, shows a field in its place where the number is typed.
+ * says so instead of showing the lowest value as if it were set. A click on the number
+ * shows a field in its place where it is typed. So does a double click on the slider, or Enter, since the number is not always shown.
  */
 import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
 import { useSettled } from "./use-settled.ts";
@@ -118,7 +119,7 @@ function nearest(text: string): number {
       @change="changed"
       @blur="flush()"
     />
-    <span v-show="!isTyping" class="value" :class="{ unset: shown === undefined }" aria-hidden="true">{{ shown ?? "not set yet" }}<small v-if="unit && shown !== undefined">{{ unit }}</small></span>
+    <span v-show="!isTyping" class="value" :class="{ unset: shown === undefined, disabled }" :title="disabled ? undefined : 'Click to type a number'" aria-hidden="true" @click="startTyping">{{ shown ?? "not set yet" }}<small v-if="unit && shown !== undefined">{{ unit }}</small></span>
     <span v-if="moved !== undefined && !isTyping" class="moving" :style="{ left: `${part}%` }" aria-hidden="true">{{ moved }}{{ unit ? ` ${unit}` : "" }}</span>
   </span>
 </template>
@@ -192,6 +193,7 @@ function nearest(text: string): number {
 
   /* What is around it can leave out the number, when it is beside the slider already. While the user moves the slider, the number is then above it. */
   .value {
+    cursor: text;
     display: var(--f1-slider-number, inline);
     font-variant-numeric: tabular-nums;
     text-align: right;
@@ -207,6 +209,10 @@ function nearest(text: string): number {
   .value.unset {
     color: var(--f1-quiet);
     display: inline;
+  }
+
+  .value.disabled {
+    cursor: inherit;
   }
 
   .moving {

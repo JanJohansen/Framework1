@@ -78,7 +78,7 @@ This has a tab "Control" of its own, with three of the ports in the usual table,
 | | `HistoryGraph` | The history of an output: a graph, a band or a list, as in the history window. `range` is an hour, a day, a week, a month or a year, up to now, and `object` is for the output of another object |
 
 - **All controls work the same way:** `label`, `v-model` and `disabled`. A slider tells the value when the user lets go, and not all the way.
-- **A number can be typed at every slider.** A double click on it, or Enter, shows a field in its place. Enter and leaving the field set the number, and Escape does not. It becomes the nearest number that the slider can have, within its limits and a whole number of steps.
+- **A number can be typed at every slider.** A click on its number shows a field in its place. So does a double click on the slider, or Enter, since the number is not shown where it is beside the slider already. Enter and leaving the field set the number, and Escape does not. It becomes the nearest number that the slider can have, within its limits and a whole number of steps.
 - **A control shows what it is given,** and cannot know that a value was refused. Give it what the user asked for until the object has it or has refused it, as `use-inputs.ts` in the plugin template does.
 - **Those of the Explorer work only inside an object that the Explorer shows,** which can also be [in another plugin](explorer.md#in-other-plugins). Elsewhere, there is a short text in their place.
 

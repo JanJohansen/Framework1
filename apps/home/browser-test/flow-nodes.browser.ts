@@ -133,8 +133,8 @@ test("a slider has a heading and no inputs, and sends what it is moved to", asyn
   await page.waitUntil("the slider to be moved", `Number(document.querySelector(${JSON.stringify(`${node("Slider")} input`)}).value) > 0`);
   while (Number(((await wall.get(`${id}:outputs.value`)) as { value: number }).value) === 0) await Bun.sleep(10);
   expect(await flows.placeOf(node("Slider"))).toEqual(before);
-  // The number is typed instead, also by a double click on the number itself.
-  await page.doubleClick(`${node("Slider")} .value`);
+  // The number is typed instead, after a click on it.
+  await page.click(`${node("Slider")} .value`);
   await page.waitFor(`${node("Slider")} input[type=number]`);
   await page.insert("42");
   await page.press("Enter");

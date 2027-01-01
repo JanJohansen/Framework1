@@ -47,7 +47,7 @@ const isDrawing = computed(() => teamDefinition.value !== undefined || selected.
         <h2 class="card-heading"><span>Team definitions</span><button type="button" class="with-icon" @click="changePath('configuration/new-team')"><Icon name="add" />New team</button></h2>
         <button v-for="each in plans" :key="each.id" type="button" class="quiet entry" :class="{ selected: each.key === selected }" @click="changePath(`configuration/${each.key}`)"><span class="name">{{ each.name }}</span></button>
       </section>
-      <p class="quiet-text">The address and the key of the program with the models are in <a href="#/admin/configuration">Admin</a>.</p>
+      <p class="quiet-text">The address and the key of the program with the models are in <a href="#/admin">Admin</a>, under Configuration of the harness.</p>
     </div>
     <ProjectForm v-if="project || selected === 'new-project'" :key="selected" :project="project">
       <template #before><button type="button" class="quiet back" aria-label="All of the configuration" @click="changePath('configuration')">‹</button></template>

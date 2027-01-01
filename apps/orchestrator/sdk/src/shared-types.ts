@@ -61,7 +61,7 @@ export const harness = defineType({
     processId: { portType: "state", valueType: "number@1", name: "Process ID", description: "What the operating system calls its program", group: "setting" },
   },
   calls: {
-    restart: { name: "Start again", description: "Only the orchestrator can do it. The session of the agent is lost" },
+    restart: { name: "Restart", description: "Only the orchestrator can do it. The session of the agent is lost" },
     end: { name: "End", description: "Only the orchestrator can do it. The agent is gone too" },
   },
 });

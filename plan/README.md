@@ -6,7 +6,7 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 ## Next
 
-The owner chose this to be built next, 2027-01-01. Before it, the owner is asked whether the [guide to agents and teams](14.1-the-orchestrator/tickets/30-a-guide-to-agents-and-teams.md) is written first, which is suggested, since the walk through Agents 1 needs it.
+The owner chose this to be built next, 2027-01-01.
 
 1. [A full disk](8.3-docker/tickets/08-a-full-disk.md), which F1 is to say plainly.
 
@@ -23,8 +23,8 @@ What is built and waits for the owner. A line is removed when the owner has conf
 | # | Where | What to try | Tickets |
 | --- | --- | --- | --- |
 | 2 | Agents 1 | Hold the button for talking at an agent, and hear a long answer. In Danish, with Edda installed on the page Speech. The owner does it later, 2027-01-01. | [16.2](16.2-speech/spec.md): 07, 09, 14, 15, 17 |
-| 4 | Agents 1 | A walk through all of it with the assistant, which the owner asked for, 2027-01-01, to get the big picture. The [guide](14.1-the-orchestrator/tickets/30-a-guide-to-agents-and-teams.md) is made for it. Then a team is edited in the graph | [14.1: 18](14.1-the-orchestrator/tickets/18-the-graph-as-an-editor.md) |
-| 5 | Agents 1 | In the same walk: the limit of agents, and a command that F1 runs in the new folder of a task before the agent begins, such as `bun install` | [14.1](14.1-the-orchestrator/spec.md): 25, 26, 27 |
+| 4 | Agents 1 | A walk through all of it with the assistant, which the owner asked for, 2027-01-01, to get the big picture. Follow the [guide](../docs/agents-guide.md), steps 1 to 8, with a model loaded. Step 8 edits a team in the graph | [14.1: 18](14.1-the-orchestrator/tickets/18-the-graph-as-an-editor.md), [30](14.1-the-orchestrator/tickets/30-a-guide-to-agents-and-teams.md) |
+| 5 | Agents 1 | Steps 9 and 10 of the same guide: the limit of agents, and a command that F1 runs in the new folder of a task before the agent begins, such as `bun install` | [14.1](14.1-the-orchestrator/spec.md): 25, 26, 27 |
 | 9 | Agents 1 | The order of the models can be changed, as the owner confirmed 2027-01-01. What is left is which one is used: read aloud while the graphics card is full. The next model in the list “Text to speech models” then speaks, and the page says why. The owner does it later | [16.2: 20](16.2-speech/tickets/20-what-the-owner-found-with-agents.md) |
 | 10 | Home 1 | TeamSpeak is connected on the PC and on the server with the new version, 2027-01-01. What is left is seen by itself: if the server bans F1 again, the log has “has banned F1 for a while” once, which was “has shut F1 out for a while” before version 2027-01-02, and F1 connects by itself when the time has passed | [8.6: 06](8.6-teamspeak/tickets/06-the-server-shuts-f1-out.md) |
 | 13 | Home 1 and Agents 1 | The new wording on all pages: History has the tab Retention, an object without contact is “Offline”, and a task shows Description, Changes and Comments. Say which terms are still unclear | [15.1: 20](15.1-the-new-ui/tickets/20-progress-and-words-everywhere.md) |

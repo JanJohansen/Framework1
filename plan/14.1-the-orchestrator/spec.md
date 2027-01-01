@@ -57,4 +57,4 @@ The mode Auto, sending anything to GitHub, a fence held by the operating system,
 | [27 The answers about the review](tickets/27-the-answers-about-the-review.md) | To be tried |
 | [28 Model providers](tickets/28-model-providers.md) | The design is to be agreed |
 | [29 What the owner found on the overview](tickets/29-what-the-owner-found-on-the-overview.md) | Done |
-| [30 A guide to agents and teams](tickets/30-a-guide-to-agents-and-teams.md) | Not started |
+| [30 A guide to agents and teams](tickets/30-a-guide-to-agents-and-teams.md) | To be tried |

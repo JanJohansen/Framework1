@@ -33,7 +33,7 @@ const isRemoving = ref(false);
       <ModelsField :models="agent.models" :harness="harness" @change="(models) => call('setModels', { models })" />
       <p>It works in <code>{{ agent.folder }}</code></p>
       <div class="buttons">
-        <button type="button" title="Starts its harness again. Its session is over" @click="call('restart')">Start again</button>
+        <button type="button" title="Restarts its harness. Its session is over" @click="call('restart')">Restart</button>
         <button v-if="!isRemoving" type="button" class="danger" @click="isRemoving = true">Remove</button>
         <template v-else>
           <span>What it has done stays in the log.</span>

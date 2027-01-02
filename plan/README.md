@@ -11,7 +11,7 @@ The owner chose the order, 2027-01-02:
 1. [17.3 Roles](17.3-roles/spec.md), with 7 tickets. The [design](../docs/design/access-control.md) is agreed.
 2. [Model providers](14.1-the-orchestrator/tickets/28-model-providers.md). It has one [question](questions.md).
 
-[Notifications while the disk is full](8.3-docker/tickets/11-notifications-while-the-disk-is-full.md) are agreed and small, and have no place in the order yet. [17.4 Agents in flows](17.4-agents-in-flows/spec.md) needs the roles, and comes after them.
+[17.4 Agents in flows](17.4-agents-in-flows/spec.md) needs the roles, and comes after them.
 
 ## To be tried
 
@@ -26,7 +26,7 @@ What is built and waits for the owner. A line is removed when the owner has conf
 | 10 | Home 1 | TeamSpeak is connected on the PC and on the server with the new version, 2027-01-01. What is left is seen by itself: if the server bans F1 again, the log has “has banned F1 for a while” once, which was “has shut F1 out for a while” before version 2027-01-02, and F1 connects by itself when the time has passed | [8.6: 06](8.6-teamspeak/tickets/06-the-server-shuts-f1-out.md) |
 | 13 | Home 1 and Agents 1 | The new wording on all pages: History has the tab Retention, an object without contact is “Offline”, and a task shows Description, Changes and Comments. Say which terms are still unclear | [15.1: 20](15.1-the-new-ui/tickets/20-progress-and-words-everywhere.md) |
 
-Nothing is to be done about these, which are seen by themselves: F1 starts when the server is restarted, stops in time, and only offers a version that can be downloaded, and the certificate is renewed ([8.3](8.3-docker/spec.md#tickets): 02, 03, 09, 10). The computer has not [frozen](13.1-the-framework-and-apps/tickets/18-the-computer-freezes.md) again while tests run.
+Nothing is to be done about these, which are seen by themselves: F1 starts when the server is restarted, stops in time, and only offers a version that can be downloaded, the certificate is renewed, and notifications are shown while the disk is full ([8.3](8.3-docker/spec.md#tickets): 02, 03, 09, 10, 11). The computer has not [frozen](13.1-the-framework-and-apps/tickets/18-the-computer-freezes.md) again while tests run.
 
 ## Steps and parts
 

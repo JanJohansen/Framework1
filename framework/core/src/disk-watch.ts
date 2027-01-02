@@ -71,7 +71,7 @@ export async function startDiskWatch({ hub, coreDb, folder, title, notifications
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const shown = () => ({ isFull: { value: isFull }, folder: { value: folder }, free: free === undefined ? null : { value: Math.round(free / (gigabyte / 10)) / 10 } });
-  const source = await notifications?.ownSource("disk-space", { name: "Disk space", description: "Notifies administrators when the disk is nearly full, and when it is full", canBeUnsaved: true });
+  const source = await notifications?.ownSource("disk-space", { name: "Disk space", description: "Notifies administrators when the disk is nearly full, and when it is full" });
   let last = "";
 
   /** Not to be waited for in a call, since it waits for its turn among the messages. */
@@ -85,7 +85,7 @@ export async function startDiskWatch({ hub, coreDb, folder, title, notifications
       ...(isFull ? [{ key: "full", title: "The disk is full", text: `Changes cannot be saved. Free up space on the disk with ${folder}`, level: "alarm" as const, ...common }] : []),
       ...(isLow && !isFull ? [{ key: "low", title: "Less than 1 GB is free on the disk", text: `${title} cannot save changes when the disk is full. Free up space on the disk with ${folder}`, level: "warning" as const, ...common }] : []),
     ];
-    // Also when nothing has changed, since one that could not be saved is then saved.
+    // Also when nothing has changed, since notifications that could not be saved, of any source, are then saved.
     source?.now(cases);
   }
 

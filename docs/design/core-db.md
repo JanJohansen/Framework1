@@ -207,7 +207,7 @@ Decided by the owner, 2027-01-01. The object `f1/disk` has the outputs `isFull`,
 - **Values go on,** such as those of devices and flows. They are saved when there is space, and lost if F1 is stopped before that.
 - **A client can connect.** When it was last connected is saved later, as the values of clients are.
 - **History waits in memory,** up to 100,000 changes. After that, the time is a gap.
-- **Other notifications than those about the disk are refused,** as other changes are.
+- **Notifications are shown,** and can be closed, also those of flows and plugins, such as about a water leak. They are kept in memory, [with the same limits](notifications.md#closing) as otherwise, and saved when there is space, also in the notification log. They are lost if F1 is stopped before that. Decided by the owner, 2027-01-02.
 - **Everything works again by itself** when there is space.
 
 ### How long things exist

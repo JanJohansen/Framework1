@@ -94,6 +94,7 @@ There are two ways to send one:
 - **Whoever gets a notification can close it.** Only administrators can close what is for administrators, and the core checks it.
 - **The log is kept for 90 days,** with at most 2000 entries.
 - **A source can have 100 that are current.** More are refused, so that a sender with a mistake does not fill every page.
+- **While the [disk is full](core-db.md#when-the-disk-is-full),** notifications are shown and closed as otherwise, with the same limits. They are saved when there is space.
 
 ## On the page
 

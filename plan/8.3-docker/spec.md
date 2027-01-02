@@ -51,4 +51,4 @@ Opening F1 from outside the home, HTTPS for agents, and going back to the versio
 | [08 A full disk](tickets/08-a-full-disk.md) | Done |
 | [09 F1 stops in time](tickets/09-f1-stops-in-time.md) | Built. The cause on the server is not known |
 | [10 Only a version that can be downloaded](tickets/10-only-a-version-that-can-be-downloaded.md) | Built. To be seen with the next new version |
-| [11 Notifications while the disk is full](tickets/11-notifications-while-the-disk-is-full.md) | Not started |
+| [11 Notifications while the disk is full](tickets/11-notifications-while-the-disk-is-full.md) | Built. To be seen if the disk is full |

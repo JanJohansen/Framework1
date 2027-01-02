@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { startBackups, startHub } from "@f1/core";
 import { createCoreDb, isDiskFull } from "@f1/core-db";
-import { connect, notification, type Client, type LiveObject } from "@f1/sdk";
+import { connect, notification, type Client, type LiveObject, type LoggedNotification } from "@f1/sdk";
 import { diskFullCode, keepRunning } from "../src/keep-running.ts";
 import { openLogFile } from "../src/log-file.ts";
 import { startServer, type Server } from "../src/server.ts";
@@ -94,23 +94,45 @@ test("while the disk is full, F1 goes on, says so, and lets clients connect. Eve
   await until(async () => (await titles(again)).includes(`${full}!`));
 });
 
-test("the notification about the disk is saved when there is space, and no other one is shown unsaved", async () => {
+test("all notifications are shown while the disk is full, can be closed, and are saved when there is space", async () => {
   const first = await start();
   const owner = await connectOwner(first);
-  owner.announce("doors", { type: ["notification-source@1"], name: "Doors" });
-  await owner.get("browser-1/doors");
+  owner.announce("water", { type: ["notification-source@1"], name: "Water" });
+  await owner.get("browser-1/water");
+  const show = (key: string, title: string) => owner.call("f1/notifications:calls.show", { source: "browser-1/water", key, title, level: "warning" }) as Promise<string>;
+  const end = (key: string) => owner.call("f1/notifications:calls.end", { source: "browser-1/water", key });
+  const logged = async () => ((await owner.call("f1/notifications:calls.log")) as LoggedNotification[]).map(({ title }) => title).sort();
   cannotSave = true;
   free = 0;
   await until(async () => (await titles(owner)).includes(full));
-  expect(await messageOf(owner.call("f1/notifications:calls.show", { source: "browser-1/doors", title: "Open" }))).toBe(refusal);
+  const kitchen = await show("kitchen", "Leak in the kitchen");
+  await show("bathroom", "Leak in the bathroom");
+  await show("cellar", "Leak in the cellar");
   // That there is less than 1 GB says nothing new then.
-  expect(await titles(owner)).toEqual([full]);
+  expect(await titles(owner)).toEqual(["Leak in the bathroom", "Leak in the cellar", "Leak in the kitchen", full]);
+  await owner.call("f1/notifications:calls.close", { id: kitchen });
+  await end("cellar");
+  expect(await titles(owner)).toEqual(["Leak in the bathroom", full]);
+  expect(await logged()).toEqual(["Leak in the cellar", "Leak in the kitchen"]);
+
   cannotSave = false;
   free = 50e9;
-  await until(async () => (await titles(owner)).join() === `${full}!`);
+  await until(async () => (await titles(owner)).includes(`${full}!`));
   owner.close();
   await first.stop();
-  expect(await titles(await connectOwner(await start()))).toEqual([`${full}!`]);
+  const again = await connectOwner(await start());
+  expect(await titles(again)).toEqual(["Leak in the bathroom", `${full}!`]);
+  expect(((await again.call("f1/notifications:calls.log")) as LoggedNotification[]).map(({ title }) => title).sort()).toEqual(["Leak in the cellar", "Leak in the kitchen"]);
+});
+
+test("a source has no more notifications while the disk is full than otherwise", async () => {
+  const owner = await connectOwner(await start());
+  owner.announce("water", { type: ["notification-source@1"], name: "Water" });
+  await owner.get("browser-1/water");
+  cannotSave = true;
+  const show = () => owner.call("f1/notifications:calls.show", { source: "browser-1/water", title: "Leak" });
+  await Promise.all(Array.from({ length: 100 }, show));
+  expect(await messageOf(show())).toContain("has 100 notifications already");
 });
 
 test("F1 does not start when nothing can be saved, and starts when it can", async () => {

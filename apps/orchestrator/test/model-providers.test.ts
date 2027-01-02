@@ -1,11 +1,11 @@
 import { startModelProviders, type ModelProviders } from "@f1/model-providers/start";
 import { pluginConfiguration, type Client, type LiveObject } from "@f1/sdk";
 import { startTestHub, type TestHub } from "@f1/test-hub";
-import type { ServedHarness } from "@orchestrator/sdk/harness";
-import { startMadeUpModel, until, type MadeUpModel } from "@orchestrator/sdk/testing";
+import type { ServedHarness } from "@f1/orchestrator-sdk/harness";
+import { startMadeUpModel, until, type MadeUpModel } from "@f1/orchestrator-sdk/testing";
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { startPiHarness } from "../plugins/pi/src/plugin-server/pi-harness.ts";
-import { startSimpleHarness } from "../plugins/simple-harness/src/plugin-server/simple-harness.ts";
+import { startPiHarness } from "../../../plugins/pi/src/plugin-server/pi-harness.ts";
+import { startSimpleHarness } from "../../../plugins/simple-harness/src/plugin-server/simple-harness.ts";
 import app from "../src/app.ts";
 
 /* An Agents 1 from before there were model providers gets this version: each harness has an address and a key of its own. */

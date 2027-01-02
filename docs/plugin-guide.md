@@ -41,7 +41,7 @@ apps/home/plugins/teamspeak/
 A plugin has a plugin server, UI or both, and leaves out the folders that it does not need.
 
 1. **`package.json`** has the name `@f1/<plugin>` and the entry points in `exports`: `./plugin-server` for `main.ts` and `./ui` for `index.ts`. Leave out the one that the plugin does not have.
-2. **It depends only on SDKs:** `@f1/sdk`, and the SDK of another plugin when it puts something in the UI of that one: `@f1/explorer-sdk`, `@f1/flow-sdk`, `@f1/dashboard-sdk`, `@f1/history-sdk`, `@f1/audio-sdk`, `@f1/speech-sdk`, `@f1/model-providers-sdk` or `@f1/admin-sdk`. A plugin of an app can also depend on the SDK of that app, such as `@home/sdk`. Never on the core or on another plugin. `@f1/test-hub` is a development dependency. A dependency from outside needs a yes from the owner.
+2. **It depends only on SDKs:** `@f1/sdk`, and the SDK of another plugin when it puts something in the UI of that one: `@f1/explorer-sdk`, `@f1/flow-sdk`, `@f1/dashboard-sdk`, `@f1/history-sdk`, `@f1/audio-sdk`, `@f1/speech-sdk`, `@f1/model-providers-sdk`, `@f1/orchestrator-sdk` or `@f1/admin-sdk`. A plugin of an app can also depend on the SDK of that app, such as `@home/sdk`. Never on the core or on another plugin. `@f1/test-hub` is a development dependency. A dependency from outside needs a yes from the owner.
 3. **[`f1-plugin.json`](#the-manifest)** is how F1 finds it.
 4. **Install it** with its name in `approvedPlugins` of `apps/home/src/app.ts`, if it is to run without anybody adding it, and run `bun install`. Nothing else in F1 knows its name. A plugin that is only for one app is in the `plugins` folder of that app, and its package begins with the name of the app, such as `@home/teamspeak`.
 
@@ -109,7 +109,7 @@ What a plugin saves is normally a [persistent object](design/core-db.md#what-is-
 - **It is not in the backup,** except for what is in the folder `backed-up` in it. Put only what nobody can make again there, since [every backup has all of it](design/backup.md#files-of-plugins), and write a file under a temporary name elsewhere before you move it there. Say in the design of the plugin what is lost without the rest.
 - **Remove what is old,** with a setting for how long it is kept. Nobody else does.
 
-See `log.ts` of the orchestrator in `apps/orchestrator`, which has a SQLite file there.
+See `log.ts` of the plugin `orchestrator`, which has a SQLite file there.
 
 ## Programs of its own
 

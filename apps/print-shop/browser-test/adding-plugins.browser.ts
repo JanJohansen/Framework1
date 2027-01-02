@@ -1,4 +1,4 @@
-// @plugins admin, audio, speech, video, model-providers
+// @plugins admin, audio, speech, video, model-providers, orchestrator, pi, simple-harness
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { rename } from "node:fs/promises";
 import { findTooSmall, findUnreadable, startTestApp, waitForEntries, type Page, type TestApp } from "@f1/browser-test";
@@ -10,7 +10,7 @@ let shop: TestApp;
 let page: Page;
 
 beforeAll(async () => {
-  // With the generic plugins that it leaves out, so that there is no other to add at first.
+  // With the generic plugins that it leaves out. Only those for agents, which are made for other apps, are left at first.
   shop = await startTestApp({ app: { ...printShop, approvedPlugins: [...printShop.approvedPlugins!, "audio", "speech", "video", "model-providers"] } });
   page = await shop.openAsAdministrator();
   await waitForEntries(page, 9);
@@ -26,7 +26,8 @@ const describe = (about: object) => JSON.stringify({ name: "stock", title: "Stoc
 const view = (text: string) => madeUpView(text).replace('from "vue";', 'from "vue";\nimport { ViewTemplate } from "@f1/sdk/vue";').replace(/<template>(.*)<\/template>/, '<template><ViewTemplate title="Stock">$1</ViewTemplate></template>');
 
 test("a plugin that is put in the folder is found with a click, and one that is for another app cannot be added", async () => {
-  await page.waitFor(".available", "There are no others");
+  await page.waitFor(".available li", 'It is made for "orchestrator" and "home"');
+  expect(await page.evaluate(`document.querySelectorAll(".available li button").length`)).toBe(0);
   await page.click("button", "Scan again");
   await page.waitFor(".available [role=status]", "Nothing new was found");
   await writePlugin(folder(), "stock", { "f1-plugin.json": describe({}), "View.vue": view("Sheets") });

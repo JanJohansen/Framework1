@@ -14,6 +14,6 @@ _Avoid_: Area, which is what Home Assistant calls it
 The one light or switch in Home Assistant that a device is for. Its ports have the names that the shared types promise, such as `on`.
 _Avoid_: Primary entity
 
-**Agent**:
-An AI program outside Home 1, such as Claude Code, that uses it through tools. Each one has a key and is a client of its own.
+**External agent**:
+An AI program outside Home 1, such as Claude Code, that uses it through MCP. Each one has a key and is a client of its own.
 _Avoid_: Bot, assistant, AI

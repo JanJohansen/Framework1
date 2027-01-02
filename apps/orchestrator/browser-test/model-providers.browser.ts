@@ -2,7 +2,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { waitForEntries, type Page } from "@f1/browser-test";
 import type { Client } from "@f1/sdk";
-import { startMadeUpModel, type MadeUpModel } from "@orchestrator/sdk/testing";
+import { startMadeUpModel, type MadeUpModel } from "@f1/orchestrator-sdk/testing";
 import { startTestAgents, type TestAgents } from "./agents.ts";
 
 let app: TestAgents;

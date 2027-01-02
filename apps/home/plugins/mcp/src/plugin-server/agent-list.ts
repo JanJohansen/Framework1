@@ -3,7 +3,7 @@ import { connect, F1Error, nameFrom, type McpAnswerAction, type McpAnswerChange,
 import { agentType, type AgentAction, type AgentChange } from "../types/index.ts";
 import { createKey, createOwnPart, hashOfKey, isSameHash, secretOfClient } from "./keys.ts";
 import { createAgentHandler } from "./mcp-server.ts";
-import type { Tool } from "./tool.ts";
+import type { Tool } from "@f1/sdk/agent-tools";
 
 /** In milliseconds. The time of the latest use is not changed more often. */
 const noteUseEvery = 60_000;

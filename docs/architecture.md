@@ -609,6 +609,10 @@ plugins/            The generic ones, which use nothing in `apps/`
     sdk/            The speech SDK: the buttons with which other plugins hear and speak
   model-providers/  The programs and services with AI models, and the local proxy through which they are used
     sdk/            The model providers SDK: how other plugins ask models, and show what there is
+  orchestrator/     AI agents, and teams of them that work on tasks
+    sdk/            The orchestrator SDK: what a harness needs
+  pi/               A harness that runs Pi
+  simple-harness/   A harness of F1 itself, which only needs a model
   video/            A browser as a camera, and a page with those that are
   plugin-template/  What a new plugin is made from, with made-up objects that show what a plugin can do. Only with `--template`
 apps/
@@ -620,7 +624,7 @@ apps/
       mcp/          Lets AI agents use F1
     browser-test/   Tests of the finished page
     docker/         F1 and Caddy in containers
-  orchestrator/     Agents 1, in which AI agents work together
+  orchestrator/     Agents 1, an app for teams of AI agents. Its plugins are the generic ones
   print-shop/       A small made-up app that has nothing to do with homes, for tests and as an example
 tools/              Runs all tests, and takes pictures of the page with a made-up home
 ```

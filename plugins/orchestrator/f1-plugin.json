@@ -1,0 +1,11 @@
+{
+  "name": "orchestrator",
+  "title": "Agents",
+  "description": "Teams of AI agents, what they work on, and everything that they do",
+  "version": "1.0.0",
+  "icon": "icon.svg",
+  "f1": 1,
+  "apps": ["orchestrator", "home"],
+  "server": "src/plugin-server/main.ts",
+  "ui": "src/ui/index.ts"
+}

@@ -27,8 +27,8 @@ const words = /\b(home|house|room|kitchen|lamp|light bulb|framework1)s?\b/gi;
 /** Each such word that somebody can see, or hears from a screen reader, with some text around it. */
 async function findWrongWords(where: string): Promise<string[]> {
   const shown: string = await page.evaluate(`[document.title, document.body.innerText, ...[...document.querySelectorAll("[title], [aria-label], [placeholder]")].flatMap((part) => ["title", "aria-label", "placeholder"].map((name) => part.getAttribute(name) ?? ""))].join("\\n")`);
-  // The files with backups are called this in every app, and where the saved data and the plugins that can be added are depends on the computer.
-  const texts = shown.replaceAll(resolve(shop.dataFolder), "").replaceAll(resolve(import.meta.dir, "../../.."), "").replace(/framework1-[\w-]+\.sqlite/g, "").split("\n");
+  // The files with backups are called this in every app, Admin says which apps a plugin is made for, and where the saved data and the plugins that can be added are depends on the computer.
+  const texts = shown.replaceAll(resolve(shop.dataFolder), "").replaceAll(resolve(import.meta.dir, "../../.."), "").replace(/framework1-[\w-]+\.sqlite/g, "").replace(/It is made for .*, and this app is/g, "").split("\n");
   return [...new Set(texts.filter((text) => text.search(words) >= 0).map((text) => `${where}: ${text.trim()}`))];
 }
 

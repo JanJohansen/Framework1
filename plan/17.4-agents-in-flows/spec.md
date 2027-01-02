@@ -36,7 +36,7 @@ Agents that are shared between F1 apps, which needs the gateway, number 37 in th
 
 | Ticket | Status |
 | --- | --- |
-| [01 The agent plugins are generic](tickets/01-the-agent-plugins-are-generic.md) | Not started |
-| [02 An agent in a flow](tickets/02-an-agent-in-a-flow.md) | Not started |
+| [01 The agent plugins are generic](tickets/01-the-agent-plugins-are-generic.md) | To be tried |
+| [02 An agent in a flow](tickets/02-an-agent-in-a-flow.md) | In progress |
 | [03 Agents in Home 1](tickets/03-agents-in-home-1.md) | Not started |
 | [04 Tools for an agent](tickets/04-tools-for-an-agent.md) | Not started |

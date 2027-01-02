@@ -1,0 +1,10 @@
+{
+  "name": "simple-harness",
+  "title": "Simple harness",
+  "description": "Runs AI agents with a local model, such as one in Unsloth or LM Studio",
+  "version": "1.0.0",
+  "icon": "icon.svg",
+  "f1": 1,
+  "apps": ["orchestrator", "home"],
+  "server": "src/plugin-server/main.ts"
+}

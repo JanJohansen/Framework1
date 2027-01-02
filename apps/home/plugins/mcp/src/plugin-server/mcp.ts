@@ -1,15 +1,9 @@
 import { pluginConfiguration, type Client } from "@f1/sdk";
+import { allTools } from "@f1/sdk/agent-tools";
 import { mcpType } from "../types/index.ts";
-import { makeCall, setInput } from "./control.ts";
 import { openAgentList } from "./agent-list.ts";
-import { findObjects } from "./find-objects.ts";
-import { toolsOfPlugins } from "./plugin-tools.ts";
-import { readHistory } from "./read-history.ts";
-import { readObjects } from "./read-objects.ts";
 import { plainAddress, whyRefused } from "./who-may-connect.ts";
 
-/** What there is for every agent with the level for it, whichever plugins there are. */
-const commonTools = [findObjects, readObjects, readHistory, setInput, makeCall];
 const longestPause = 60_000;
 
 export interface McpOptions {
@@ -41,7 +35,7 @@ export async function startMcp({ f1, url, names = [], hasProxy = false, firstPau
     url,
     // The page is where the hub is. A proxy gives HTTPS only at the names.
     pageAt: (hostname) => (hasProxy && names.some((name) => name.toLowerCase() === hostname) ? `https://${hostname}` : `http://${hostname}:${new URL(url).port}`),
-    tools: async (client) => [...commonTools, ...(await toolsOfPlugins(client))],
+    tools: allTools,
   });
   let server: Bun.Server<undefined> | undefined;
   let nextAttempt: Timer | undefined;

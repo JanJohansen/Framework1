@@ -11,7 +11,7 @@ export default defineApp({
   port: 4300,
   dataFolder: `${import.meta.dir}/../data`,
   folder: `${import.meta.dir}/..`,
-  pluginFolders: [`${import.meta.dir}/../plugins`, `${import.meta.dir}/../../../plugins`],
+  pluginFolders: [`${import.meta.dir}/../../../plugins`],
   approvedPlugins: ["orchestrator", "model-providers", "simple-harness", "pi", "admin", "history", "notifications", "audio", "speech", "explorer"],
   administratorCodeCommand: "bun run administrator-code apps/orchestrator/src/app.ts",
   access: {
@@ -20,6 +20,8 @@ export default defineApp({
       guest: { objectRules: [{ object: "plugin/notifications", level: "use" }] },
       // Otherwise a developer could send the key of a model provider to another address.
       developer: { typeRules: [{ type: "model-provider", level: "use" }] },
+      // An agent could otherwise give itself more tools.
+      agent: { typeRules: [{ type: "orchestrator.agent-definition", level: "read" }] },
       // A plugin, such as one that runs flows, can send something to an agent, and a harness gets a connection to the models.
       plugin: { typeRules: [{ type: "orchestrator.member", level: "change" }, { type: "model-providers.proxy", level: "change" }] },
     },

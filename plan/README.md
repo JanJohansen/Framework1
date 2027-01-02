@@ -30,7 +30,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 | **17. Audio, roles and agents in flows** | [17.1 Audio](17.1-audio/spec.md): devices, speaker groups, priorities, push to talk and playback | Done |
 | | [17.2 Audio overview](17.2-audio-overview/spec.md): a drawing of all audio objects and where they run | Done |
 | | [17.3 Roles](17.3-roles/spec.md): each client has a role, with rules for object types and tags that can be edited | Done |
-| | [17.4 Agents in flows](17.4-agents-in-flows/spec.md): agents in Home 1, linked in flows, with configured tools | Not started |
+| | [17.4 Agents in flows](17.4-agents-in-flows/spec.md): agents in Home 1, linked in flows, with configured tools | In progress |
 | **16. Speech and streams** | [16.1 Streams](16.1-streams/spec.md): sound, and later video, goes from one object to another | Done |
 | | [16.2 Speech](16.2-speech/spec.md): a plugin that speaks and listens, with voices that are made on a page | To be tried |
 | | [16.3 Video](16.3-video/spec.md): cameras on dashboards, in flows and in the Explorer | Done |

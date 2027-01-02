@@ -3,7 +3,7 @@ import { saveConfiguration, startTestApp, type TestApp } from "@f1/browser-test"
 import type { Client } from "@f1/sdk";
 import { pluginsOf } from "@f1/server";
 import { withMadeUpModels } from "@f1/speech/with-made-up-models";
-import { startMadeUpModel, type MadeUpModel } from "@orchestrator/sdk/testing";
+import { startMadeUpModel, type MadeUpModel } from "@f1/orchestrator-sdk/testing";
 import orchestrator from "../src/app.ts";
 
 /** Agents 1 as it is in daily use, with a made-up model. No test reaches a real one. */

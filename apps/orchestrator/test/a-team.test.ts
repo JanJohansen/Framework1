@@ -5,9 +5,9 @@ import { join } from "node:path";
 import { startModelProviders } from "@f1/model-providers/start";
 import type { LiveObject } from "@f1/sdk";
 import { startTestHub } from "@f1/test-hub";
-import { startMadeUpModel, until, type Asked, type MadeUpAnswer } from "@orchestrator/sdk/testing";
-import { startOrchestrator } from "../plugins/orchestrator/src/plugin-server/orchestrator.ts";
-import { startSimpleHarness } from "../plugins/simple-harness/src/plugin-server/simple-harness.ts";
+import { startMadeUpModel, until, type Asked, type MadeUpAnswer } from "@f1/orchestrator-sdk/testing";
+import { startOrchestrator } from "../../../plugins/orchestrator/src/plugin-server/orchestrator.ts";
+import { startSimpleHarness } from "../../../plugins/simple-harness/src/plugin-server/simple-harness.ts";
 import { practiceAccess } from "../practice/models.ts";
 import { makeWordCounter } from "../practice/word-counter.ts";
 

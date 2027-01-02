@@ -4,8 +4,8 @@
 
 **Blocked by:** [17.3](../../17.3-roles/spec.md) 02, for links to calls that need a role
 
-- [ ] `send` of an agent can be linked
-- [ ] The event `answered` has the complete reply as text, once for each reply
-- [ ] The state `status` says free, working, waiting or stopped
+- [x] `send` of an agent can be linked
+- [x] The event `answered` has the complete reply as text, once for each reply
+- [x] The state `status` says free, working, waiting or stopped
 - [ ] Agents are found in the flow editor like other objects
-- [ ] It works with both harnesses, and is tested with a made-up model
+- [x] It works with both harnesses, and is tested with a made-up model

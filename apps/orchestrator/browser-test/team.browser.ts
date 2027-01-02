@@ -1,7 +1,7 @@
 // @plugins orchestrator, simple-harness
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { waitForEntries, type Page } from "@f1/browser-test";
-import { makePracticeRepo, type PracticeRepo } from "../plugins/orchestrator/test/practice-repo.ts";
+import { makePracticeRepo, type PracticeRepo } from "../../../plugins/orchestrator/test/practice-repo.ts";
 import { startTestAgents, type TestAgents } from "./agents.ts";
 
 let app: TestAgents;

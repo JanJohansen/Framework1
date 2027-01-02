@@ -1,8 +1,8 @@
 // @plugins orchestrator, simple-harness
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { findUnreadable, waitForEntries, type Page } from "@f1/browser-test";
-import { makePracticeRepo, type PracticeRepo } from "../plugins/orchestrator/test/practice-repo.ts";
-import type { TeamPlan } from "../plugins/orchestrator/src/types/own-types.ts";
+import { makePracticeRepo, type PracticeRepo } from "../../../plugins/orchestrator/test/practice-repo.ts";
+import type { TeamPlan } from "../../../plugins/orchestrator/src/types/own-types.ts";
 import { startTestAgents, type TestAgents } from "./agents.ts";
 
 /* A team is made and changed in the editor of its definition. */

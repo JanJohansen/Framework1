@@ -251,13 +251,13 @@ The owner decided that a text-to-speech model is not linked to a browser.
 
 Agents are generic objects, and are exposed to flows like any other. Linking to one is the authorization, in the same way as writing a script is.
 
-| Change to `orchestrator.member@1` | Reason |
+| Port of `orchestrator.member@1` | How it works |
 | --- | --- |
-| `send` can be linked in a flow | It is declared `forAdministrators`, and the hub refuses every link to such a call. It then needs the level Change, and the link is checked as its owner, the plugin `flow`, which gets a rule for this type. See [access control](access-control.md#links). A direct call from a guest is still refused |
-| `answered`: event, the complete reply as text | Today a reply is only JSON entries of the `agent@1` instance, made for the page |
-| `status`: state, free, working, waiting or stopped | It exists on the `agent@1` instance, whose ID changes with the harness |
+| `send`, a call that can be linked | It needs the level Change, and the link is checked as its owner, the plugin `flow`. The role Plugin has a rule for this type in both apps. See [access control](access-control.md#links). A direct call from a guest is refused |
+| `answered`: event, the complete reply as text | Once for each reply. What the agent says before it uses a tool, such as "I will look", is not a reply. When it is told two things at once, there is one reply for each message that it has answered before it reads the next. A reply from before a restart of F1 is not repeated |
+| `status`: state, free, working, waiting or stopped | That of the `agent@1` instance, whose ID changes with the harness. Without one it is stopped |
 
-The change to the hub is general, and holds for all calls that need a level.
+`agent@1`, which a harness runs, is listed with the name of the harness, such as "Developer 1 in Pi", so that it is not mistaken for the agent that a flow links to.
 
 **Runtime input.** The text comes from whoever uses the button, also a guest. What the agent can do with it is limited by its permission mode and its tools, which are configuration by a developer or administrator.
 
@@ -275,7 +275,7 @@ The agent has exactly the tools that are configured for it, and none for the hom
 
 | What | Change |
 | --- | --- |
-| `orchestrator`, `pi`, `simple-harness` | They move with their SDK from `apps/orchestrator` to `plugins`, since they are generic. `apps` gets `"home"`, which declares compatibility |
+| `orchestrator`, `pi`, `simple-harness` | They are in `plugins` with their SDK, `@f1/orchestrator-sdk`, since they are generic. `apps` in their manifests is `["orchestrator", "home"]`, which declares compatibility |
 | Activation | An administrator adds them in Admin. They are not approved by default in Home 1 |
 | Runtime requirements | A reachable model. Pi must also be installed in the container |
 

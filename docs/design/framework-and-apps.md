@@ -46,7 +46,7 @@ apps/
   home/           Home 1: what the app is, its icon and docker files, and:
     sdk/          @home/sdk, what the plugins of the app share: types, and later common code
     plugins/      home-assistant, teamspeak, mcp
-  orchestrator/   Agents 1, in which AI agents work together
+  orchestrator/   Agents 1, an app for teams of AI agents. Its plugins are the generic ones
   print-shop/     a small made-up app, see below
   <another app>/  the same
 ```
@@ -405,7 +405,7 @@ An orchestrator of AI agents starts and stops harnesses by itself, such as Claud
 
 ## Words
 
-The [glossary](../../GLOSSARY.md) is that of the framework, and cannot reserve words that apps need. Each app gets a glossary of its own for what only it has. "Agent" is one of those: in Home 1 it means a program that uses the home through MCP, and in an orchestrator it means something that F1 itself starts. The plugin for the former is therefore called MCP, as the owner decided 2026-12-29.
+The [glossary](../../GLOSSARY.md) is that of the framework, and cannot reserve words that apps need. Each app gets a glossary of its own for what only it has. "Agent" was one of those: in Home 1 it meant a program that uses the home through MCP, and in an orchestrator something that F1 itself starts. The plugin for the former is therefore called MCP, as the owner decided 2026-12-29. Since the agents of the orchestrator became generic, 2027-01-02, "agent" means those everywhere, and a program that uses the home through MCP is an "external agent".
 
 **A plugin can get another name.** The app says so in `renamedPlugins`, such as `{ agents: "mcp" }`. When F1 starts, everything that is saved for the old name is given the new one: objects, types, configuration, tags, history, and what mentions them. A script that names an object in its code is not changed.
 

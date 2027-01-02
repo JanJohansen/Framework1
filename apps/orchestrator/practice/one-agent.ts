@@ -7,10 +7,10 @@ import { mkdtemp, realpath } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { startTestHub } from "@f1/test-hub";
-import type { Entry } from "@orchestrator/sdk";
-import { until } from "@orchestrator/sdk/testing";
-import { startPiHarness } from "../plugins/pi/src/plugin-server/pi-harness.ts";
-import { startSimpleHarness } from "../plugins/simple-harness/src/plugin-server/simple-harness.ts";
+import type { Entry } from "@f1/orchestrator-sdk";
+import { until } from "@f1/orchestrator-sdk/testing";
+import { startPiHarness } from "../../../plugins/pi/src/plugin-server/pi-harness.ts";
+import { startSimpleHarness } from "../../../plugins/simple-harness/src/plugin-server/simple-harness.ts";
 import { practiceAccess, startPracticeModels } from "./models.ts";
 import { judgeWordCounter, makeWordCounter, practiceCommands, practiceRequest } from "./word-counter.ts";
 

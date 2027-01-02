@@ -97,68 +97,16 @@
         "@f1/flow-sdk": "workspace:*",
         "@f1/history-sdk": "workspace:*",
         "@f1/model-providers-sdk": "workspace:*",
+        "@f1/orchestrator-sdk": "workspace:*",
         "@f1/sdk": "workspace:*",
         "@f1/server": "workspace:*",
         "@f1/speech-sdk": "workspace:*",
-        "@orchestrator/sdk": "workspace:*",
       },
       "devDependencies": {
         "@f1/audio": "workspace:*",
         "@f1/browser-test": "workspace:*",
         "@f1/model-providers": "workspace:*",
         "@f1/speech": "workspace:*",
-        "@f1/test-hub": "workspace:*",
-      },
-    },
-    "apps/orchestrator/plugins/orchestrator": {
-      "name": "@orchestrator/orchestrator",
-      "version": "0.0.0",
-      "dependencies": {
-        "@f1/model-providers-sdk": "workspace:*",
-        "@f1/sdk": "workspace:*",
-        "@f1/speech-sdk": "workspace:*",
-        "@orchestrator/sdk": "workspace:*",
-      },
-      "devDependencies": {
-        "@f1/test-hub": "workspace:*",
-        "vue": "3.5.48",
-      },
-      "peerDependencies": {
-        "vue": "^3.5.0",
-      },
-    },
-    "apps/orchestrator/plugins/pi": {
-      "name": "@orchestrator/pi",
-      "version": "0.0.0",
-      "dependencies": {
-        "@f1/model-providers-sdk": "workspace:*",
-        "@f1/sdk": "workspace:*",
-        "@orchestrator/sdk": "workspace:*",
-      },
-      "devDependencies": {
-        "@f1/test-hub": "workspace:*",
-      },
-    },
-    "apps/orchestrator/plugins/simple-harness": {
-      "name": "@orchestrator/simple-harness",
-      "version": "0.0.0",
-      "dependencies": {
-        "@f1/model-providers-sdk": "workspace:*",
-        "@f1/sdk": "workspace:*",
-        "@orchestrator/sdk": "workspace:*",
-      },
-      "devDependencies": {
-        "@f1/test-hub": "workspace:*",
-      },
-    },
-    "apps/orchestrator/sdk": {
-      "name": "@orchestrator/sdk",
-      "version": "0.0.0",
-      "dependencies": {
-        "@f1/model-providers-sdk": "workspace:*",
-        "@f1/sdk": "workspace:*",
-      },
-      "devDependencies": {
         "@f1/test-hub": "workspace:*",
       },
     },
@@ -507,6 +455,46 @@
         "vue": "^3.5.0",
       },
     },
+    "plugins/orchestrator": {
+      "name": "@f1/orchestrator",
+      "version": "0.0.0",
+      "dependencies": {
+        "@f1/model-providers-sdk": "workspace:*",
+        "@f1/orchestrator-sdk": "workspace:*",
+        "@f1/sdk": "workspace:*",
+        "@f1/speech-sdk": "workspace:*",
+      },
+      "devDependencies": {
+        "@f1/test-hub": "workspace:*",
+        "vue": "3.5.48",
+      },
+      "peerDependencies": {
+        "vue": "^3.5.0",
+      },
+    },
+    "plugins/orchestrator/sdk": {
+      "name": "@f1/orchestrator-sdk",
+      "version": "0.0.0",
+      "dependencies": {
+        "@f1/model-providers-sdk": "workspace:*",
+        "@f1/sdk": "workspace:*",
+      },
+      "devDependencies": {
+        "@f1/test-hub": "workspace:*",
+      },
+    },
+    "plugins/pi": {
+      "name": "@f1/pi",
+      "version": "0.0.0",
+      "dependencies": {
+        "@f1/model-providers-sdk": "workspace:*",
+        "@f1/orchestrator-sdk": "workspace:*",
+        "@f1/sdk": "workspace:*",
+      },
+      "devDependencies": {
+        "@f1/test-hub": "workspace:*",
+      },
+    },
     "plugins/plugin-template": {
       "name": "@f1/plugin-template",
       "version": "0.0.0",
@@ -521,6 +509,18 @@
       },
       "peerDependencies": {
         "vue": "^3.5.0",
+      },
+    },
+    "plugins/simple-harness": {
+      "name": "@f1/simple-harness",
+      "version": "0.0.0",
+      "dependencies": {
+        "@f1/model-providers-sdk": "workspace:*",
+        "@f1/orchestrator-sdk": "workspace:*",
+        "@f1/sdk": "workspace:*",
+      },
+      "devDependencies": {
+        "@f1/test-hub": "workspace:*",
       },
     },
     "plugins/speech": {
@@ -615,6 +615,12 @@
 
     "@f1/notifications": ["@f1/notifications@workspace:plugins/notifications"],
 
+    "@f1/orchestrator": ["@f1/orchestrator@workspace:plugins/orchestrator"],
+
+    "@f1/orchestrator-sdk": ["@f1/orchestrator-sdk@workspace:plugins/orchestrator/sdk"],
+
+    "@f1/pi": ["@f1/pi@workspace:plugins/pi"],
+
     "@f1/plugin-template": ["@f1/plugin-template@workspace:plugins/plugin-template"],
 
     "@f1/protocol": ["@f1/protocol@workspace:framework/protocol"],
@@ -622,6 +628,8 @@
     "@f1/sdk": ["@f1/sdk@workspace:framework/sdk"],
 
     "@f1/server": ["@f1/server@workspace:framework/server"],
+
+    "@f1/simple-harness": ["@f1/simple-harness@workspace:plugins/simple-harness"],
 
     "@f1/speech": ["@f1/speech@workspace:plugins/speech"],
 
@@ -650,14 +658,6 @@
     "@opentelemetry/api": ["@opentelemetry/api@1.9.1", "", {}, "sha512-gLyJlPHPZYdAk1JENA9LeHejZe1Ti77/pTeFm/nMXmQH/HFZlcS/O2XJB+L8fkbrNSqhdtlvjBVjxwUYanNH5Q=="],
 
     "@orchestrator/app": ["@orchestrator/app@workspace:apps/orchestrator"],
-
-    "@orchestrator/orchestrator": ["@orchestrator/orchestrator@workspace:apps/orchestrator/plugins/orchestrator"],
-
-    "@orchestrator/pi": ["@orchestrator/pi@workspace:apps/orchestrator/plugins/pi"],
-
-    "@orchestrator/sdk": ["@orchestrator/sdk@workspace:apps/orchestrator/sdk"],
-
-    "@orchestrator/simple-harness": ["@orchestrator/simple-harness@workspace:apps/orchestrator/plugins/simple-harness"],
 
     "@oxc-project/types": ["@oxc-project/types@0.163.0", "", {}, "sha512-qhrnX/CaAe5hmDfzReWpZifJ7hJ7hfR4ChsDF355GjyoQAJjB2wXy5aFvJqpNCu1sEevUO45REl7JgtF1X+y8w=="],
 

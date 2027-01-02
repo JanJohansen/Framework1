@@ -9,11 +9,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { clockText, type LiveObject } from "@f1/sdk";
 import { startTestHub } from "@f1/test-hub";
-import { until } from "@orchestrator/sdk/testing";
-import { startOrchestrator } from "../plugins/orchestrator/src/plugin-server/orchestrator.ts";
-import type { EntriesFound, LoggedEntry, TaskNote } from "../plugins/orchestrator/src/types/own-types.ts";
-import { startPiHarness } from "../plugins/pi/src/plugin-server/pi-harness.ts";
-import { startSimpleHarness } from "../plugins/simple-harness/src/plugin-server/simple-harness.ts";
+import { until } from "@f1/orchestrator-sdk/testing";
+import { startOrchestrator } from "../../../plugins/orchestrator/src/plugin-server/orchestrator.ts";
+import type { EntriesFound, LoggedEntry, TaskNote } from "../../../plugins/orchestrator/src/types/own-types.ts";
+import { startPiHarness } from "../../../plugins/pi/src/plugin-server/pi-harness.ts";
+import { startSimpleHarness } from "../../../plugins/simple-harness/src/plugin-server/simple-harness.ts";
 import { practiceAccess, startPracticeModels } from "./models.ts";
 import { practiceCommands, practices } from "./word-counter.ts";
 

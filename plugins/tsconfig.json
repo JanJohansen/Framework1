@@ -4,5 +4,7 @@
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
     "types": []
   },
-  "include": ["*/src/ui", "*/sdk/src", "../apps/*/plugins/*/src/ui", "../apps/*/ui/src"]
+  "include": ["*/src/ui", "*/sdk/src", "../apps/*/plugins/*/src/ui", "../apps/*/ui/src"],
+  // It runs in plugin servers, and is in the type check of those.
+  "exclude": ["orchestrator/sdk/src"]
 }

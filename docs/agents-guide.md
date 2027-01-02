@@ -1,6 +1,6 @@
 # Agents and teams in Agents 1
 
-How you set up a team of AI agents and work with it. The example is a small command line program that is made from an empty folder. Follow the steps in order the first time. What each part is and why is in the [design](design/orchestrator.md), and the terms are in the [glossary](../apps/orchestrator/GLOSSARY.md).
+How you set up a team of AI agents and work with it. The example is a small command line program that is made from an empty folder. Follow the steps in order the first time. What each part is and why is in the [design](design/orchestrator.md), and the terms are in the [glossary](../GLOSSARY.md#agents).
 
 ## What you set up
 

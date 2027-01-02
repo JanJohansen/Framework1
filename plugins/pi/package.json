@@ -1,0 +1,20 @@
+{
+  "name": "@f1/pi",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./plugin-server": "./src/plugin-server/main.ts"
+  },
+  "scripts": {
+    "test": "bun test --timeout 120000"
+  },
+  "dependencies": {
+    "@f1/model-providers-sdk": "workspace:*",
+    "@f1/sdk": "workspace:*",
+    "@f1/orchestrator-sdk": "workspace:*"
+  },
+  "devDependencies": {
+    "@f1/test-hub": "workspace:*"
+  }
+}

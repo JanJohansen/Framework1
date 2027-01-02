@@ -6,7 +6,9 @@ The page describes one design as it is now. What the owner has not agreed to yet
 
 ## An app of its own
 
-The orchestrator is a separate app, as Home 1 and the [print shop](framework-and-apps.md#the-print-shop) are, and not a part of Home 1. It is in `apps/orchestrator`, with its own name, look, plugins, port, data folder and process, so that either can be stopped or updated without the other. What they share is the framework and the generic plugins, such as Admin and the Explorer. They are in the same repo until it is [divided](framework-and-apps.md#several-repos-later).
+The orchestrator is a separate app, as Home 1 and the [print shop](framework-and-apps.md#the-print-shop) are, and not a part of Home 1. It is in `apps/orchestrator`, with its own name, look, port, data folder and process, so that either can be stopped or updated without the other. What they share is the framework and the generic plugins, such as Admin and the Explorer.
+
+The plugins with the agents, `orchestrator`, `pi` and `simple-harness`, are generic since 2027-01-02, and are in `plugins`. Home 1 can use them too, for [agents in flows](talking.md#agents-in-flows), and then has instances of its own. They are in the same repo until it is [divided](framework-and-apps.md#several-repos-later).
 
 ## The structure
 

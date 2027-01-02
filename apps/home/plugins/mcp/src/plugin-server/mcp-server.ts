@@ -1,6 +1,6 @@
 import { createMcpHandler, fromJsonSchema, McpServer, type McpHttpHandler } from "@modelcontextprotocol/server";
 import { mcpLevels, type McpAnswerAction, type McpAnswerChange, type McpLevel, type Client } from "@f1/sdk";
-import type { Tool } from "./tool.ts";
+import type { Tool } from "@f1/sdk/agent-tools";
 
 const aboutF1 = [
   "Home 1 is the owner's smart home, which runs on Framework1 (F1). Everything in it, such as lamps, sensors, rooms' devices, flows and dashboards, is an object with an ID, such as home-assistant/device/ceiling.",

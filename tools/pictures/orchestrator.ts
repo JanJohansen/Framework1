@@ -1,5 +1,5 @@
 import { writeFile } from "node:fs/promises";
-import { makePracticeRepo } from "../../apps/orchestrator/plugins/orchestrator/test/practice-repo.ts";
+import { makePracticeRepo } from "../../plugins/orchestrator/test/practice-repo.ts";
 import { makeAgent, startTestAgents, type TestAgents } from "../../apps/orchestrator/browser-test/agents.ts";
 import type { PictureTools } from "../pictures.ts";
 

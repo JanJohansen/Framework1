@@ -15,7 +15,7 @@
     "@f1/sdk": "workspace:*",
     "@f1/server": "workspace:*",
     "@f1/speech-sdk": "workspace:*",
-    "@orchestrator/sdk": "workspace:*"
+    "@f1/orchestrator-sdk": "workspace:*"
   },
   "devDependencies": {
     "@f1/audio": "workspace:*",

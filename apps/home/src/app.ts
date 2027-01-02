@@ -23,10 +23,10 @@ export default defineApp({
         // It has the settings of a plugin, which a developer may only read, and also the calls that make flows.
         objectRules: [{ object: "flow/engine", level: "change" }],
       },
-      // For those that use models, when an administrator has added the plugin Model providers.
-      plugin: { typeRules: [{ type: "model-providers.proxy", level: "change" }] },
+      // For when an administrator has added the plugins for agents: a flow sends something to an agent, and a harness gets a connection to the models.
+      plugin: { typeRules: [{ type: "orchestrator.member", level: "change" }, { type: "model-providers.proxy", level: "change" }] },
       // An agent could otherwise give itself more tools.
-      agent: { typeRules: [{ type: "mcp.agent", level: "read" }] },
+      agent: { typeRules: [{ type: "mcp.agent", level: "read" }, { type: "orchestrator.agent-definition", level: "read" }] },
     },
   },
   // The name of the image is from before F1 had apps. A home would stop getting new versions if it was changed.

@@ -36,16 +36,16 @@ export default definePluginUi({ fills: [fillTemplate(ObjectTemplate, { type: "th
     { id: "n3", x: 0, y: 330, type: "flow.toggle@1", settings: {} },
   ];
   const flow = await flows.wall.call("flow/engine:calls.create", { name: "Hall light" });
-  await flows.wall.call(`${flow}:calls.saveDraft`, { drawing: { nodes, links: [] } });
+  await flows.wall.call(`${flow}:calls.saveDraft`, { flowGraph: { nodes, links: [] } });
   await flows.wall.call(`${flow}:calls.deploy`);
-  // The lamp is also in another flow, with a link far from where the drawing begins.
+  // The lamp is also in another flow, with a link far from where the flow graph begins.
   const other = await flows.wall.call("flow/engine:calls.create", { name: "Night" });
   const linked = [
     { id: "far", x: 0, y: 0, type: "flow.toggle@1", settings: {} },
     { id: "from", x: 3000, y: 2000, type: "flow.toggle@1", settings: {}, name: "At night" },
     { id: "to", x: 3400, y: 2000, object: "wall/lamp", name: "Desk lamp" },
   ];
-  await flows.wall.call(`${other}:calls.saveDraft`, { drawing: { nodes: linked, links: [{ id: "l1", from: { node: "from", port: "outputs.on" }, to: { node: "to", port: "inputs.b" } }] } });
+  await flows.wall.call(`${other}:calls.saveDraft`, { flowGraph: { nodes: linked, links: [{ id: "l1", from: { node: "from", port: "outputs.on" }, to: { node: "to", port: "inputs.b" } }] } });
   await flows.wall.call(`${other}:calls.deploy`);
   await flows.page.click(".tree .name", "Hall light");
   await flows.page.waitFor(node("Thermometer"));
@@ -88,7 +88,7 @@ test("nothing is written where there is no input or no output", async () => {
   expect(cells.find(([name]: string[]) => name === "A")).toEqual(["A", expect.stringMatching(/./), ""]);
 });
 
-test("a lamp is turned on from there at once, without changing the drawing", async () => {
+test("a lamp is turned on from there at once, without changing the flow graph", async () => {
   const { page, asked } = flows;
   await page.click(`${part} .port [role=switch]`);
   await page.waitFor(`${node("Desk lamp")} .output .value`, "true");
@@ -96,7 +96,7 @@ test("a lamp is turned on from there at once, without changing the drawing", asy
   await page.waitFor(".toolbar .status", "Deployed");
 });
 
-test("the keys of the drawing do nothing while something in the object has the focus", async () => {
+test("the keys of the flow graph do nothing while something in the object has the focus", async () => {
   const { page, count } = flows;
   await page.evaluate(`document.querySelector("${part} .port [role=switch]").focus()`);
   for (const key of ["Delete", "ArrowRight"] as const) await page.press(key);
@@ -111,7 +111,7 @@ test("the next object has the same tab open, with the look that a plugin has mad
   const spacing = (selector: string) => page.evaluate(`getComputedStyle(document.querySelector(${JSON.stringify(selector)})).letterSpacing`);
   expect(await spacing(`${part} .own-top`)).toBe("3px");
   for (const selector of [".details h2", `${part} .hint`, `${node("Thermometer")} .head`]) expect(await spacing(selector)).not.toBe("3px");
-  await page.click(`${part} .look button`, "generic");
+  await page.click(`${part} .look button`, "default UI");
   await page.waitUntilGone(`${part} .own-top`);
 });
 
@@ -154,7 +154,7 @@ test("a link leads to where it is drawn, in another flow, and the link is select
   await page.waitFor(".details h2", "Link");
   await page.waitFor("[data-link=l1].selected");
   const isSeen = (title: string) => page.evaluate(`(() => { const box = document.querySelector(${JSON.stringify(node(title))}).getBoundingClientRect(); const around = document.querySelector("main .content").getBoundingClientRect(); return box.left >= around.left && box.right <= around.right && box.top >= around.top && box.bottom <= around.bottom; })()`);
-  // The drawing moves there after the link has been selected.
+  // The flow graph moves there after the link has been selected.
   while (!((await isSeen("At night")) && (await isSeen("Desk lamp")))) await Bun.sleep(20);
   expect(await isSeen("Toggle")).toBe(false);
   // The same from inside that flow, after the user has looked at something else.
@@ -170,7 +170,7 @@ test("a link leads to where it is drawn, in another flow, and the link is select
 const address = () => flows.page.evaluate("decodeURIComponent(location.hash)");
 const drawingPlace = () => flows.page.evaluate(`document.querySelector(".drawing").style.transform`);
 
-test("the back button returns to the same node, tab and part of the drawing, first in that flow and then in the one before", async () => {
+test("the back button returns to the same node, tab and part of the flow graph, first in that flow and then in the one before", async () => {
   const { page } = flows;
   // The second link was a step too, although it is in the same flow.
   await page.goBack();
@@ -191,7 +191,7 @@ test("the address has what is selected and seen, and shows the same when it is f
   await page.waitUntil("the node in the address", `location.hash.includes("selected=n2")`);
   await page.click('[aria-label="Back to 100 %"]');
   await page.click('[aria-label="Zoom out"]');
-  await page.waitUntil("the part of the drawing in the address", `location.hash.includes("seen=")`);
+  await page.waitUntil("the part of the flow graph in the address", `location.hash.includes("seen=")`);
   expect(await page.evaluate("history.length")).toBe(steps);
   const [copied, place] = [await address(), await drawingPlace()];
   await page.goTo("about:blank");

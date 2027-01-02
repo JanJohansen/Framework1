@@ -7,7 +7,7 @@ import { computed, effectScope, nextTick, onScopeDispose, ref, shallowRef, watch
 import { NodeTemplate } from "@f1/flow-sdk";
 import { momentText } from "@f1/sdk";
 import { Icon, ProgressText, ViewTemplate, useF1, useFills, useViewPath } from "@f1/sdk/vue";
-import { isBlock } from "../types/drawing.ts";
+import { isBlock } from "../types/flow-graph.ts";
 import type { ExportChoice } from "../types/export-file.ts";
 import { isScript } from "../types/script-types.ts";
 import DeployButton from "./DeployButton.vue";
@@ -85,7 +85,7 @@ const seenPath = computed(() => {
   if (!shown?.area.isShown.value) return undefined;
   return pathOf({ flow: shortIdOf(shown.flowId), selected: [...shown.selection.value], ...(shown.selectedNode.value && { tab: nodeTab.value }), isLarge: isLarge.value, seen: shown.area.seen.value });
 });
-/** In milliseconds. While the drawing is moved, the address waits until it stands still, since a browser allows only so many changes. */
+/** In milliseconds. While the flow graph is moved, the address waits until it stands still, since a browser allows only so many changes. */
 const addressPause = 200;
 let waiting: ReturnType<typeof setTimeout> | undefined;
 /** What this view has put in the address itself and has not got back yet. The user can have moved on meanwhile, and must not be taken back to it. */
@@ -203,7 +203,7 @@ const title = computed(() => (exists.value ? editor.value!.name.value : "Flows")
         <div v-if="editor.byAgent.value && mayChange" class="notice by-agent" role="status">
           <span>An agent deployed this flow {{ momentText(editor.byAgent.value.at, "minutes") }}.</span>
           <button type="button" :disabled="editor.isBusy.value" @click="editor.keepChange">Keep it</button>
-          <button type="button" :disabled="editor.isBusy.value" :title="editor.byAgent.value.hasBefore ? 'Deploys the version from before the agent changed it' : 'The flow stops, and its drawing becomes a draft'" @click="editor.bringBack">{{ editor.byAgent.value.hasBefore ? "Restore the previous version" : "Make it a draft again" }}</button>
+          <button type="button" :disabled="editor.isBusy.value" :title="editor.byAgent.value.hasBefore ? 'Deploys the version from before the agent changed it' : 'The flow stops, and its flow graph becomes a draft'" @click="editor.bringBack">{{ editor.byAgent.value.hasBefore ? "Restore the previous version" : "Make it a draft again" }}</button>
         </div>
       </div>
     </div>
@@ -244,7 +244,7 @@ const title = computed(() => (exists.value ? editor.value!.name.value : "Flows")
   pointer-events: auto;
 }
 
-/* The drawing can still be used between and beside them. */
+/* The flow graph can still be used between and beside them. */
 .notices {
   align-items: flex-start;
   display: flex;

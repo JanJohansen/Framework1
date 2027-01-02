@@ -5,7 +5,7 @@
  */
 import { computed, ref } from "vue";
 import { ChoiceControl } from "@f1/sdk/vue";
-import { isSameData, type BlockNode } from "../types/drawing.ts";
+import { isSameData, type BlockNode } from "../types/flow-graph.ts";
 import { contentOf, isChangedFrom, latestOf, readVersionName, nameOfVersion, scriptName, settingsOfOwnScript } from "../types/script-types.ts";
 import PanelSection from "./PanelSection.vue";
 import ScriptTypeForm from "./ScriptTypeForm.vue";

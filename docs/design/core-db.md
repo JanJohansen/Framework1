@@ -120,7 +120,7 @@ await f1.call("hue/lamp-3:calls.blink", { times: 3 });
 - **An owner writes [`announce`](framework-sdk.md#owning-objects)**, which sends a `set` and remembers the object, so that it can be announced again after a lost connection.
 - **A patch replaces a whole array**, and `null` can never be a value.
 - **`emit` is not a patch.** Patches may be combined into the latest value when a receiver is slow. Two presses of a doorbell must stay two.
-- **`call` covers call-outs too.** When an object uses its own call-out, the hub follows the link to the call at the other end.
+- **`call` covers outgoing calls too.** When an object uses its own outgoing call, the hub follows the link to the call at the other end.
 - **The client library applies patches to one reactive object**, so the UI in Vue updates by itself.
 
 ### When the object or its owner is not there

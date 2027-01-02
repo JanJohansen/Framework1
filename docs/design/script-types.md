@@ -23,7 +23,7 @@ interface TypePort { key: string; name: string; valueType: string; startsWith?: 
 - **The description is a sentence, and the notes are a longer text** about what the type does, how it works and what is good to know. They are the output `notes`, of at most 10,000 characters. They are about the type and not about a version, so writing them makes no new version, and takes effect without a deploy.
 - **The ID stays** when the type is renamed, as that of a flow does.
 
-## In a drawing
+## In a flow graph
 
 A node of a type has the type and version instead of the code:
 
@@ -50,10 +50,10 @@ See [ADR 0015](../decisions/0015-a-node-refers-to-a-version-of-a-script-type.md)
 
 An input of a block can have a default value, written in the panel on the right. It is used while nothing is linked to the input.
 
-- **It is in the drawing,** in `values`, so it takes effect when the flow is deployed.
+- **It is in the flow graph,** in `values`, so it takes effect when the flow is deployed.
 - **When the flow starts, the input has the default value,** and not one that a removed link left behind. A default value that is taken away leaves nothing behind either.
-- **The node in the drawing shows it** with a sign in front, such as `= 10`.
-- **A link takes over.** The default value is kept in the drawing, and is used again when the link is removed.
+- **The node in the flow graph shows it** with a sign in front, such as `= 10`.
+- **A link takes over.** The default value is kept in the flow graph, and is used again when the link is removed.
 - **A new node gets those of its type.** Changing them in the type later does not change nodes that exist, but an input that is new in a version comes with its value.
 - **Existing objects have none,** such as a lamp. A deploy would otherwise change things in the home by itself. "Set value" does it when something happens.
 
@@ -70,7 +70,7 @@ The list can be opened again from the type.
 
 ### What happens to a node that gets it
 
-- **Both drawings of its flow are changed,** the one that runs and the draft. Other changes in the draft stay undeployed. A flow without a draft does not get one.
+- **Both flow graphs of its flow are changed,** the one that runs and the draft. Other changes in the draft stay undeployed. A flow without a draft does not get one.
 - **Links follow a port that has another name,** since its `key` is the same. Links to a port that is gone are removed.
 - **The node keeps its values,** and the history of the ports that keep their names.
 - **The flow starts again,** as when it is deployed, so the script-local values of all its scripts are reinitialized. A disabled flow stays so.
@@ -86,12 +86,12 @@ When a port of a script gets another name, the code follows: `inputs.old` become
 
 ## Removing
 
-- **An old version** is removed when no drawing has it, neither one that runs, a draft, nor one that [can be brought back](flows.md#what-an-agent-deploys), and it is not the latest. The user chooses when, in the configuration of `flow/engine`:
+- **An old version** is removed when no flow graph has it, neither one that runs, a draft, nor one that [can be brought back](flows.md#what-an-agent-deploys), and it is not the latest. The user chooses when, in the configuration of `flow/engine`:
 
   | `removeOldVersions` | Old versions are removed |
   | --- | --- |
   | `onStart` (from the start) | When the flow engine starts. Undo, and what has been copied in an open page, still find them until then |
-  | `atOnce` | As soon as no drawing has them. Undo can then lead to a version that is gone, and the page says so |
+  | `atOnce` | As soon as no flow graph has them. Undo can then lead to a version that is gone, and the page says so |
   | `onDemand` | Only with the call `removeOldVersions` |
 
   The call can be used whatever is chosen. In the Explorer, the page of the flow engine has it as a button under Calls. The choice is under Configuration there, and also in Admin, with the [configuration of the plugin](../architecture.md#configuration-of-a-plugin).
@@ -102,7 +102,7 @@ When a port of a script gets another name, the code follows: `inputs.old` become
 | On | Call | Does |
 | --- | --- | --- |
 | `flow/engine` | `createScriptType` | Makes a type with its version 1, and returns its ID |
-| | `removeOldVersions` | Removes the versions that no drawing has, and returns how many |
+| | `removeOldVersions` | Removes the versions that no flow graph has, and returns how many |
 | A script type | `addVersion` | Saves a new version. It is refused with a `basedOn` that is not the latest, unless the user has said that it is meant |
 | | `updateNodes` | Gives the nodes in a list the latest version, and returns what went wrong for each flow |
 | | `change`, `remove` | Changes the name, description, notes or category, and removes the type |

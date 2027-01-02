@@ -2,7 +2,7 @@
 
 A dashboard is made for a format, such as 16:10 lying, and looks the same on every screen. The owner's idea, 2026-12-27, who approved the design and the answers below the same day.
 
-[Design](../../docs/design/dashboard-formats.md)
+[Design](../../docs/design/dashboard-aspect-ratios.md)
 
 ## Decisions
 

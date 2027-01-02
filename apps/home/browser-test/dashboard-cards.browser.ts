@@ -47,11 +47,11 @@ test("everything for a flow is found by the flow, and its graph is a graph on th
   const flow = (await other.call("flow/engine:calls.create", { name: "Warm water" } as never)) as string;
   const nodes = [{ id: "n1", x: 0, y: 0, object: pump }, { id: "n2", x: 300, y: 0, type: "flow.graph@1", settings: { seconds: "3600" }, name: "Warmth" }, { id: "n3", x: 0, y: 300, type: "flow.slider@1", settings: {}, name: "Wanted" }];
   const links = [{ id: "l1", from: { node: "n1", port: "outputs.temperature" }, to: { node: "n2", port: "inputs.value1" } }];
-  await other.call(`${flow}:calls.saveDraft` as never, { drawing: { nodes, links } } as never);
+  await other.call(`${flow}:calls.saveDraft` as never, { flowGraph: { nodes, links } } as never);
   await other.call(`${flow}:calls.deploy` as never, {} as never);
   // With only one flow, there would be nothing to choose.
   const second = (await other.call("flow/engine:calls.create", { name: "Garden" } as never)) as string;
-  await other.call(`${second}:calls.saveDraft` as never, { drawing: { nodes: [{ id: "n1", x: 0, y: 0, type: "flow.slider@1", settings: {}, name: "Watering" }], links: [] } } as never);
+  await other.call(`${second}:calls.saveDraft` as never, { flowGraph: { nodes: [{ id: "n1", x: 0, y: 0, type: "flow.slider@1", settings: {}, name: "Watering" }], links: [] } } as never);
   await other.call(`${second}:calls.deploy` as never, {} as never);
   const board = await make("Water", []);
   await goTo(`/${board.split("/")[1]}`);
@@ -79,7 +79,7 @@ test("a number can be a gauge, and a line shows where the screen ends while the 
   await page.waitFor(card("c1", ".value"), "24.5");
   expect(await page.evaluate(`document.querySelectorAll(".end").length`)).toBe(0);
   await page.click(".toolbar button", "Edit");
-  await page.waitFor(".end", "16:9, lying");
+  await page.waitFor(".end", "16:9, landscape");
   expect(await page.evaluate(`document.querySelectorAll(".end").length`)).toBe(1);
   await page.click(card("c1"));
   await page.choose('.right [aria-label="Shown as"]', "A gauge");

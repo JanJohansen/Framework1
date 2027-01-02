@@ -1,14 +1,14 @@
 <script setup lang="ts">
 /**
- * What is in the frame of one node: the look that a plugin has made for its type, or else the generic one, and what is wrong with it. The frame, moving, selecting,
+ * What is in the frame of one node: the look that a plugin has made for its type, or else the default UI, and what is wrong with it. The frame, moving, selecting,
  * resizing and linking are those of the drawing area.
  */
 import { computed } from "vue";
 import { NodeTemplate, type NodeInfo, type NodeSource } from "@f1/flow-sdk";
 import type { LiveObject } from "@f1/sdk";
-import { LevelSign, provideTemplateInside } from "@f1/sdk/vue";
+import { SeveritySign, provideTemplateInside } from "@f1/sdk/vue";
 import { completeSettings } from "../types/block-types.ts";
-import { isBlock, objectIdOf, type DrawnNode } from "../types/drawing.ts";
+import { isBlock, objectIdOf, type DrawnNode } from "../types/flow-graph.ts";
 import NodeContent from "./NodeContent.vue";
 import { provideNodeFrame } from "./node-frame.ts";
 import { moreHeight } from "../types/node-size.ts";
@@ -48,7 +48,7 @@ const info = computed((): NodeInfo => {
 /** What is linked to each input. It is found out only when a look asks for it, as a part of `info`. */
 const sources = computed(() => {
   const found: Record<string, NodeSource[]> = {};
-  const { nodes, links } = editor.drawing.value;
+  const { nodes, links } = editor.flowGraph.value;
   for (const { from, to } of links) {
     if (to.node !== node.id || !to.port.startsWith("inputs.")) continue;
     const source = nodes.find(({ id }) => id === from.node);
@@ -71,8 +71,8 @@ const sources = computed(() => {
     <!-- The canvas lets the buttons in here be pressed. A look can keep the ID of its object, so another object gets a new one. -->
     <div v-if="look" class="look" data-look><component :is="look.component" :key="`${look.key} ${info.objectId}`" :node="info" @failed="(reason: string) => editor.lookFailed(node, look!, reason)" /></div>
     <NodeContent v-else />
-    <span v-if="problem" class="problem" role="img" :aria-label="`Problem: ${problem}`" :title="problem"><LevelSign level="alarm" /></span>
-    <span v-else-if="warning" class="mistake" role="img" :aria-label="warning" :title="warning"><LevelSign level="warning" /></span>
+    <span v-if="problem" class="problem" role="img" :aria-label="`Problem: ${problem}`" :title="problem"><SeveritySign severity="alarm" /></span>
+    <span v-else-if="warning" class="mistake" role="img" :aria-label="warning" :title="warning"><SeveritySign severity="warning" /></span>
     <button v-if="view.hidden > 0 && !editor.isNarrow.value" type="button" class="quiet more" data-more :style="moreStyle" @click="editor.open.add(node.id)">{{ view.hidden }} more</button>
     <span v-else-if="view.hidden > 0" class="more" :style="moreStyle">{{ view.hidden }} more</span>
     <button v-else-if="editor.open.has(node.id) && !view.marksOnly && !editor.isNarrow.value" type="button" class="quiet more" :style="moreStyle" aria-label="Show fewer ports" title="Show fewer ports" @click="editor.open.delete(node.id)">−</button>

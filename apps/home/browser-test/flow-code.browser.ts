@@ -23,7 +23,7 @@ beforeAll(async () => {
     { id: "n3", x: 0, y: 260, type: "flow.script@1", name: "Second", settings },
   ];
   const flow = await flows.wall.call("flow/engine:calls.create", { name: "Hall light" });
-  await flows.wall.call(`${flow}:calls.saveDraft`, { drawing: { nodes, links: [] } });
+  await flows.wall.call(`${flow}:calls.saveDraft`, { flowGraph: { nodes, links: [] } });
   await flows.wall.call(`${flow}:calls.deploy`);
   await flows.page.click(".tree .name", "Hall light");
   await flows.page.waitFor(node("Desk lamp"));
@@ -217,7 +217,7 @@ test("in a narrower window, the log is below the code", async () => {
   await writeCode(page, good);
 });
 
-test("the code can be undone in the editor, and the keys of the drawing do nothing there", async () => {
+test("the code can be undone in the editor, and the keys of the flow graph do nothing there", async () => {
   const { page, count } = flows;
   await writeCode(page, wrong);
   await page.press("z", "Control");
@@ -227,7 +227,7 @@ test("the code can be undone in the editor, and the keys of the drawing do nothi
 });
 
 test("a port that gets another name is renamed in the code, and an example is inserted where the cursor is", async () => {
-  const { page, untilSaved, drawing } = flows;
+  const { page, untilSaved, flowGraph } = flows;
   await writeCode(page, "let first;\n\nfunction setup() {\n  outputs.total.value = 1;\n}\n");
   await page.type('[aria-label="Name of total"]', "sum");
   await page.press("Enter");
@@ -240,7 +240,7 @@ test("a port that gets another name is renamed in the code, and an example is in
   await pasteCode(page, " // here");
   await waitForCode(page, "let first;\noutputs.sum.value = 1; // here\n");
   await untilSaved();
-  expect((await drawing("draft")).nodes.find(({ id }) => id === "n1")!.settings).toMatchObject({ code: await page.evaluate(shownCode) });
+  expect((await flowGraph("draft")).nodes.find(({ id }) => id === "n1")!.settings).toMatchObject({ code: await page.evaluate(shownCode) });
 });
 
 test("everything can be read, in two themes", async () => {
@@ -269,7 +269,7 @@ test("on a phone, the code is in a plain field and cannot be changed", async () 
 });
 
 test("when the editor cannot be loaded, the plain field works", async () => {
-  const { page, untilSaved, drawing } = flows;
+  const { page, untilSaved, flowGraph } = flows;
   await page.block("*script-editor*");
   await page.reload();
   await page.click(`${node("Second")} .head`);
@@ -277,7 +277,7 @@ test("when the editor cannot be loaded, the plain field works", async () => {
   await page.waitUntil("the change", `document.querySelector(".details textarea").value.includes("plain")`);
   await untilSaved();
   await page.waitUntil("the draft to be saved", `document.querySelector(".toolbar .status").textContent === "Not deployed"`);
-  expect(JSON.stringify((await drawing("draft")).nodes)).toContain("log('plain')");
+  expect(JSON.stringify((await flowGraph("draft")).nodes)).toContain("log('plain')");
   // The browser says itself that the file was refused.
   page.problems.length = 0;
 });

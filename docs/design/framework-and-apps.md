@@ -7,7 +7,7 @@
 2026-12-29:
 
 - **The framework is** the protocol, the Core DB, the core and the SDK, and it makes no assumptions about the app.
-- **The main frame is a ready-made part** that an app can leave out or replace.
+- **The main frame is a built-in part** that an app can leave out or replace.
 - **An app has a name of its own.** The home automation app is called Home 1, or H1 for short, which is a working title. Its name, its icon and where its new versions come from belong to the app.
 - **Types that several plugins share go in a separate package** of the app that they are for, and not in the SDK of the framework.
 - **Admin is delivered with the framework, as a plugin,** so that it can be replaced.
@@ -211,7 +211,7 @@ A plugin says how the values of its own value types look:
 export const strength = defineValueType({ name: "pump.strength@1", valueType: { type: "number@1", min: 1, max: 5, step: 1 } });
 
 export default definePluginUi({
-  valueLooks: [defineValueLook(strength, { control: StrengthControl, text: (value) => `${value} of 5` })],
+  valueRenderers: [defineValueRenderer(strength, { control: StrengthControl, text: (value) => `${value} of 5` })],
 });
 ```
 

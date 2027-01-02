@@ -40,7 +40,7 @@ It is a type of card, a **group**. It is placed and resized like any other, and 
 
 ## Each object in it
 
-- **Each is a small card inside the group, drawn exactly as [a card of its own](dashboards.md#the-cards).** It has the look for its type, also that of a node in a flow, or else the generic one. For the whole group, one can choose the generic look.
+- **Each is a small card inside the group, drawn exactly as [a card of its own](dashboards.md#the-cards).** It has the look for its type, also that of a node in a flow, or else the default UI. For the whole group, one can choose the default UI.
 - **What each shows is chosen once for all of them,** as for one card: the heading, the body and the ports. The list has every port that any of them has, once for all objects that call it the same, and says how many have it when not all do. What is saved is therefore what the port is called on the page, and not its name, which Home Assistant makes different for each device. An object without a chosen port leaves it out, such as a lamp that cannot be dimmed.
 - **They all have the same size,** which is chosen for the group in the steps of the grid. As many as there is room for are beside each other.
 - **They are in the order of their names,** or by a tag with a heading for each of its values, such as the rooms, when that is chosen. What is without the tag comes last. Something with several values is below the first of them.

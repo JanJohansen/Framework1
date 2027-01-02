@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Where notifications come from. Which sources are enabled, the level of their notifications and the recipients are chosen here, which needs the access level Change to the source. */
+/** Where notifications come from. Which sources are enabled, the severity of their notifications and the recipients are chosen here, which needs the access level Change to the source. */
 import { computed, ref } from "vue";
 import { notificationSource, notificationSourceConfig } from "@f1/sdk";
 import { SwitchControl, useF1, type PageAccess } from "@f1/sdk/vue";
@@ -38,7 +38,7 @@ async function change(id: string, field: Field, value: unknown) {
     <p v-if="problem" class="refusal" role="alert">{{ problem }}</p>
     <table>
       <thead>
-        <tr><th>Name</th><th>Enabled</th><th>Level</th><th>Recipients</th></tr>
+        <tr><th>Name</th><th>Enabled</th><th>Severity</th><th>Recipients</th></tr>
       </thead>
       <tbody>
         <tr v-for="source in sources" :key="source.id">
@@ -48,7 +48,7 @@ async function change(id: string, field: Field, value: unknown) {
           </td>
           <td><SwitchControl :model-value="source.enabled" :disabled="!source.canChange" :label="`Enable ${source.name}`" @update:model-value="(value) => change(source.id, 'enabled', value)" /></td>
           <td>
-            <select :value="source.level" :disabled="!source.canChange" :aria-label="`Level of ${source.name}`" @change="change(source.id, 'level', chosenIn($event))">
+            <select :value="source.level" :disabled="!source.canChange" :aria-label="`Severity of ${source.name}`" @change="change(source.id, 'level', chosenIn($event))">
               <option v-for="choice in notificationSourceConfig.level.valueType.choices" :key="choice.value" :value="choice.value">{{ choice.name }}</option>
             </select>
           </td>

@@ -1,8 +1,8 @@
 import { computed, ref, shallowReactive, watch, type ComputedRef, type InjectionKey } from "vue";
 import type { AccessedObject, Scope } from "@f1/sdk";
 import type { AvailableFill, Offer, PluginUi } from "@f1/sdk/vue";
-import { fillsOf, offersOf, valueLooksOf } from "./plugin-fills.ts";
-import type { AvailableValueLook } from "./value-types.ts";
+import { fillsOf, offersOf, valueRenderersOf } from "./plugin-fills.ts";
+import type { AvailableValueRenderer } from "./value-types.ts";
 
 /** A plugin that has UI. It has either been loaded, or `problem` says why not. */
 export interface LoadedUi {
@@ -16,7 +16,7 @@ export interface LoadedUi {
   /** What other plugins can use of it. */
   readonly offers: readonly Offer[];
   /** How it shows the values of its value types. */
-  readonly valueLooks: readonly AvailableValueLook[];
+  readonly valueRenderers: readonly AvailableValueRenderer[];
   readonly problem?: string;
   /** Whether the plugin has got another UI since it was loaded here. The page keeps the one it has until it is loaded again. */
   readonly isOutdated: boolean;
@@ -41,7 +41,7 @@ interface Load {
   readonly ui?: PluginUi;
   readonly fills?: readonly AvailableFill[];
   readonly offers?: readonly Offer[];
-  readonly valueLooks?: readonly AvailableValueLook[];
+  readonly valueRenderers?: readonly AvailableValueRenderer[];
   readonly problem?: string;
 }
 
@@ -79,7 +79,7 @@ export function usePluginUis(f1: Scope): PluginUis {
     try {
       const module: { default?: PluginUi } = await import(/* @vite-ignore */ address);
       if (!module.default) throw new Error("The entry point of its UI must export the result of definePluginUi as its default");
-      result = { address, ui: module.default, fills: fillsOf(name, title, module.default), offers: offersOf(name, title, module.default), valueLooks: valueLooksOf(name, title, module.default) };
+      result = { address, ui: module.default, fills: fillsOf(name, title, module.default), offers: offersOf(name, title, module.default), valueRenderers: valueRenderersOf(name, title, module.default) };
     } catch (error) {
       console.error(`The UI of ${name} could not be loaded:`, error);
       result = { address, problem: `The UI could not be loaded. ${error instanceof Error ? error.message : error}` };
@@ -107,8 +107,8 @@ export function usePluginUis(f1: Scope): PluginUis {
     uis: computed(() =>
       found.value.flatMap(({ name, title, address, objects }) => {
         if (isOnItsWay(name)) return [];
-        const { ui, fills = [], offers = [], valueLooks = [], problem, address: loaded } = loads.get(name)!;
-        return [{ name, title, ui, fills, offers, valueLooks, problem, isOutdated: loaded !== address, objects }];
+        const { ui, fills = [], offers = [], valueRenderers = [], problem, address: loaded } = loads.get(name)!;
+        return [{ name, title, ui, fills, offers, valueRenderers, problem, isOutdated: loaded !== address, objects }];
       }),
     ),
     isInstalled: (wanted) => instances.value.some(({ name }) => name === wanted),

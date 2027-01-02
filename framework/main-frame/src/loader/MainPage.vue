@@ -22,7 +22,7 @@ import { useValueTypes } from "./value-types.ts";
 const f1 = useF1();
 const { uis, isLoaded, isInstalled } = usePluginUis(f1);
 const access = useAccess(f1);
-useValueTypes(f1, () => uis.value.flatMap(({ valueLooks }) => valueLooks));
+useValueTypes(f1, () => uis.value.flatMap(({ valueRenderers }) => valueRenderers));
 const { address, open, replace } = useAddress();
 const { needsReload, reload } = useReloading();
 

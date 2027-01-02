@@ -52,7 +52,7 @@ beforeAll(async () => {
     { id: "n3", x: 330, y: 260, type: "flow.script.step-counter@1", settings: {}, values: { step: 2 } },
   ];
   const links = [{ id: "l1", from: { node: "n1", port: "outputs.held" }, to: { node: "n2", port: "inputs.on" } }, { id: "l2", from: { node: "n1", port: "outputs.warmth" }, to: { node: "n3", port: "inputs.step" } }];
-  await wall.call("flow/hall-light:calls.saveDraft", { drawing: { nodes, links } });
+  await wall.call("flow/hall-light:calls.saveDraft", { flowGraph: { nodes, links } });
   await page.click(".tree .name", "Hall light");
   await page.waitFor(node("Desk lamp"));
   await page.evaluate(`(() => {
@@ -132,8 +132,8 @@ test("a file from another home is imported: missing devices are replaced, and a 
   await page.waitUntil("the new flow to be open", `location.hash === "#/flow/hall-light-2"`);
   await page.waitFor(`${node("Step counter 2")}`);
   await flows.untilLinks(2);
-  const drawing = ((await wall.get("flow/hall-light-2:outputs.draft")) as { value: any }).value;
-  expect(drawing.nodes.map(({ object, type }: any) => object ?? type)).toEqual(["wall/button", "wall/lamp", "flow.script.step-counter-2@1"]);
+  const flowGraph = ((await wall.get("flow/hall-light-2:outputs.draft")) as { value: any }).value;
+  expect(flowGraph.nodes.map(({ object, type }: any) => object ?? type)).toEqual(["wall/button", "wall/lamp", "flow.script.step-counter-2@1"]);
   await page.click(".toolbar button", "Deploy");
   await flows.untilDeployed();
 });
@@ -193,7 +193,7 @@ test("the window fits on a phone", async () => {
   await page.waitFor(`${dialog} .entry`);
   await page.resize(390, 844);
   await page.waitUntilGone(".handle");
-  // What is in the drawing follows its zoom.
+  // What is in the flow graph follows its zoom.
   expect((await findTooSmall(page)).filter((found) => !/^(port|quiet more) /.test(found))).toEqual([]);
   expect(await page.evaluate(`document.querySelector("dialog").scrollWidth <= document.querySelector("dialog").clientWidth`)).toBe(true);
 });

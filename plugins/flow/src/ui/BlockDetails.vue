@@ -4,7 +4,7 @@
  * instructions, and its log in a tab of its own. A script can be opened in a large window too, which has the same parts beside each other.
  */
 import { computed, nextTick, useTemplateRef } from "vue";
-import type { BlockNode } from "../types/drawing.ts";
+import type { BlockNode } from "../types/flow-graph.ts";
 import { completeSettings, type ScriptPort } from "../types/block-types.ts";
 import { isScript, readVersionName } from "../types/script-types.ts";
 import DefaultValues from "./DefaultValues.vue";

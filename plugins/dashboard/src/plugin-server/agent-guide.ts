@@ -1,31 +1,31 @@
-import { edge, formatsOf, type Format } from "../types/format.ts";
+import { edge, aspectRatiosOf, type AspectRatio } from "../types/aspect-ratio.ts";
 import { gap, leastSize, rowStep } from "../types/grid.ts";
 import { icons } from "../types/icons.ts";
 
 /** How many rows of the grid are seen without scrolling. */
-export const rowsOnScreen = ({ height }: Format) => Math.floor((height - 2 * edge + gap) / rowStep);
+export const rowsOnScreen = ({ height }: AspectRatio) => Math.floor((height - 2 * edge + gap) / rowStep);
 
-const formatLines = (["phone", "tablet", "computer"] as const).flatMap((screen) => formatsOf(screen).map((format) => `- ${screen}, ${format.name}: ${format.columns} columns, ${rowsOnScreen(format)} rows on the first screen`));
+const aspectRatioLines = (["phone", "tablet", "computer"] as const).flatMap((screen) => aspectRatiosOf(screen).map((aspectRatio) => `- ${screen}, ${aspectRatio.name}: ${aspectRatio.columns} columns, ${rowsOnScreen(aspectRatio)} rows on the first screen`));
 
 /** What an agent reads before it makes a dashboard. The examples are one card on each line, and a test saves them all. */
 export const dashboardGuide = `# Dashboards
 
-A dashboard is a page of cards that the user looks at and controls things with, such as on a tablet on the wall. It is made for one screen and format, and is made larger or smaller as a whole until it fits.
+A dashboard is a page of cards that the user looks at and controls things with, such as on a tablet on the wall. It is made for one screen and aspect ratio, and is made larger or smaller as a whole until it fits.
 
 ## How to work
 
 1. Find the real objects with find_objects, and read them with read_objects to see their outputs, inputs and calls. Never guess an ID or a port.
-2. Ask the user which screen it is for if you do not know. Take a tablet or a phone in the format that begins the list when they do not care.
+2. Ask the user which screen it is for if you do not know. Take a tablet or a phone in the aspect ratio that begins the list when they do not care.
 3. Save it with save_dashboard. All problems are said at once. Correct them, and save again.
 4. Give the user the address that you get. The dashboard is seen at once, and the user can bring back what was there before you changed it.
 
 To change one, read it with read_dashboard, keep the cards that are to stay with their keys, and send the whole list with the version that you read.
 
-## Screens and formats
+## Screens and aspect ratios
 
-The first format of each screen is the usual one. 16:10 is lying, and 10:16 is upright.
+The first aspect ratio of each screen is the usual one. 16:10 is landscape, and 10:16 is portrait.
 
-${formatLines.join("\n")}
+${aspectRatioLines.join("\n")}
 
 What is below the first screen is reached by scrolling, which a dashboard on a wall should not need.
 

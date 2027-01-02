@@ -1,7 +1,7 @@
 import { defineType, F1Error, insideFolder, keepTree, nameFrom, notificationsFrom, pluginConfiguration, treeCalls, type Client, type LiveObject } from "@f1/sdk";
 import { flowTypes } from "../types/flow-types.ts";
 import { flowTree, treeFromSaved } from "../types/flow-tree.ts";
-import type { Drawing } from "../types/drawing.ts";
+import type { FlowGraph } from "../types/flow-graph.ts";
 import { readExportFile } from "../types/export-file.ts";
 import type { TypeChoice } from "../types/import-plan.ts";
 import { typeFolder } from "../types/script-types.ts";
@@ -91,13 +91,13 @@ export async function startFlowEngine(f1: Client, times: Partial<ThreadTimes> = 
   }
 
   const slugOfFlow = (id: string) => id.slice(f1.name.length + 1);
-  function start(id: string, name: string, firstDraft?: Drawing) {
+  function start(id: string, name: string, firstDraft?: FlowGraph) {
     const removed = () => {
       flows.delete(id);
       tree.refresh();
-      drawingsChanged();
+      flowGraphsChanged();
     };
-    flows.set(id, startFlow({ f1, slug: slugOfFlow(id), name, firstDraft, saved, times: { ...usualThreadTimes, ...times }, findType: scriptTypes.find, drawingChanged: drawingsChanged, removed, stoppedBecause: (reason) => notifyStopped(id, reason) }));
+    flows.set(id, startFlow({ f1, slug: slugOfFlow(id), name, firstDraft, saved, times: { ...usualThreadTimes, ...times }, findType: scriptTypes.find, flowGraphChanged: flowGraphsChanged, removed, stoppedBecause: (reason) => notifyStopped(id, reason) }));
   }
   /** The ID that a new flow with the name gets. `others` are taken too. */
   function freeFlowId(name: string, others: ReadonlySet<string> = new Set()): string {
@@ -105,7 +105,7 @@ export async function startFlowEngine(f1: Client, times: Partial<ThreadTimes> = 
     return `${f1.name}/${freeSlug(name, "flow", isTaken)}`;
   }
   /** A version that somebody had can now be one that nobody has. */
-  function drawingsChanged() {
+  function flowGraphsChanged() {
     if (removesAtOnce) scriptTypes.removeOldVersions();
   }
   const refuseWhenStopped = () => {
@@ -114,7 +114,7 @@ export async function startFlowEngine(f1: Client, times: Partial<ThreadTimes> = 
 
   // First, since the flows begin to run with them.
   let removesAtOnce = false;
-  const scriptTypes = startScriptTypes({ f1, saved, flows: () => flows, versionAdded: drawingsChanged });
+  const scriptTypes = startScriptTypes({ f1, saved, flows: () => flows, versionAdded: flowGraphsChanged });
   for (const [id, { type, name }] of saved) if (type.includes(flowType.name)) start(id, name ?? id);
   const savedTree = treeFromSaved(saved.get(`${f1.name}/engine`)?.outputs.tree?.value);
   // A flow that is made later has nothing from before, also when it gets the name of one that has been removed.
@@ -158,7 +158,7 @@ export async function startFlowEngine(f1: Client, times: Partial<ThreadTimes> = 
         };
         const made = importFile({ file: readExportFile(file), inside, choices: (choices ?? {}) as Record<string, TypeChoice>, scriptTypes, tree: tree.read(), reserveFlow, startFlow: start });
         tree.change(made.tree);
-        drawingsChanged();
+        flowGraphsChanged();
         return { flows: made.flows };
       },
       // `tree` is made below, since it is shown on this object.

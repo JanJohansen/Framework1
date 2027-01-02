@@ -1,5 +1,5 @@
 import { F1Error, problemWithValue } from "@f1/sdk";
-import { isRecord, isSameData, type BlockNode } from "./drawing.ts";
+import { isRecord, isSameData, type BlockNode } from "./flow-graph.ts";
 import { blockTypeOf, completeSettings, problemWithSettings, scriptBlock, type BlockType, type FindBlockType, type ScriptPort, type Settings } from "./block-types.ts";
 
 /** What a script consists of: its ports and its code. The parts have the same names as the settings of a script. */

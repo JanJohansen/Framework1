@@ -1,7 +1,7 @@
 import { computed, onScopeDispose, reactive, watch } from "vue";
 import type { Scope } from "@f1/sdk";
 import { completeSettings } from "../types/block-types.ts";
-import { isBlock, type DrawnNode, type Drawing } from "../types/drawing.ts";
+import { isBlock, type DrawnNode, type FlowGraph } from "../types/flow-graph.ts";
 import { replaceInFlows, type Ports, type Replacement } from "./replace-object.ts";
 import type { Flows } from "./use-flows.ts";
 import type { ScriptTypes } from "./use-script-types.ts";
@@ -25,23 +25,23 @@ export function useOtherFlows(f1: Scope, flows: Flows, types: ScriptTypes, flowI
   const own = f1.scope();
   onScopeDispose(own.close);
 
-  const nodesWith = ({ nodes }: Drawing) => new Set(nodes.filter((node) => !isBlock(node) && node.object === object).map(({ id }) => id));
+  const nodesWith = ({ nodes }: FlowGraph) => new Set(nodes.filter((node) => !isBlock(node) && node.object === object).map(({ id }) => id));
   const using = computed(() =>
     [...flows.byId.value.values()].flatMap(({ id, name, draft, deployed, draftVersion }) => {
-      const drawing = draft ?? deployed;
-      return id !== flowId && drawing && nodesWith(drawing).size > 0 ? [{ id, name, drawing, draftVersion }] : [];
+      const flowGraph = draft ?? deployed;
+      return id !== flowId && flowGraph && nodesWith(flowGraph).size > 0 ? [{ id, name, flowGraph, draftVersion }] : [];
     }),
   );
   const links = computed(() =>
-    using.value.reduce((sum, { drawing }) => {
-      const nodes = nodesWith(drawing);
-      return sum + drawing.links.filter(({ from, to }) => nodes.has(from.node) || nodes.has(to.node)).length;
+    using.value.reduce((sum, { flowGraph }) => {
+      const nodes = nodesWith(flowGraph);
+      return sum + flowGraph.links.filter(({ from, to }) => nodes.has(from.node) || nodes.has(to.node)).length;
     }, 0),
   );
 
   /** The ports of the objects in these flows, which decide what the links can move to. `undefined` for one that does not exist. */
   const described = reactive(new Map<string, Ports | undefined>());
-  const needed = computed(() => [...new Set(using.value.flatMap(({ drawing }) => drawing.nodes.flatMap((node) => (isBlock(node) ? [] : [node.object]))))]);
+  const needed = computed(() => [...new Set(using.value.flatMap(({ flowGraph }) => flowGraph.nodes.flatMap((node) => (isBlock(node) ? [] : [node.object]))))]);
   watch(needed, (ids) => ids.filter((id) => !described.has(id)).forEach(async (id) => described.set(id, await own.describe(id).catch(() => undefined))), { immediate: true });
   function portsOfNode(node: DrawnNode): Ports | undefined {
     if (!isBlock(node)) return described.get(node.object) ?? node.described?.definition;
@@ -64,7 +64,7 @@ export function useOtherFlows(f1: Scope, flows: Flows, types: ScriptTypes, flowI
         using.value.map(async (flow) => {
           const { flows: [after], left } = replaceInFlows([flow], new Map([[object, by]]), portsOfNode, findValueType);
           try {
-            await f1.call(`${flow.id}:calls.saveDraft`, { drawing: after!.drawing, basedOn: flow.draftVersion });
+            await f1.call(`${flow.id}:calls.saveDraft`, { flowGraph: after!.flowGraph, basedOn: flow.draftVersion });
             return { name: flow.name, left };
           } catch (error) {
             return { name: flow.name, left: 0, problem: (error as Error).message };

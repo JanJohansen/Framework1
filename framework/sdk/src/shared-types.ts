@@ -18,7 +18,7 @@ export const rgbColor = defineValueType({
  * The types that F1 has a meaning for itself, whatever the app is about. Those that only the plugins of one app share are in the SDK of that app.
  */
 
-/** Something that people are told, for as long as it is current. F1 owns them all. `level` is a text, so that there can be more levels without a new version of the type. */
+/** Something that people are told, for as long as it is current. F1 owns them all. `level` is its severity, and a text, so that there can be more without a new version of the type. */
 export const notification = defineType({
   name: "notification@1",
   names: { one: "Notification", several: "Notifications" },
@@ -26,7 +26,7 @@ export const notification = defineType({
   outputs: {
     title: { portType: "state", valueType: "string@1", name: "Title" },
     text: { portType: "state", valueType: "string@1", name: "Text", description: "More about it. Missing when the title says it all" },
-    level: { portType: "state", valueType: "string@1", name: "Level", description: "How serious it is, such as information, warning or alarm" },
+    level: { portType: "state", valueType: "string@1", name: "Severity", description: "How serious it is, such as information, warning or alarm" },
     to: { portType: "state", valueType: { type: "list@1", items: "string@1" }, name: "To", description: "Who gets it, such as role:administrator" },
     source: { portType: "state", valueType: "string@1", name: "Source", description: "The ID of what it comes from" },
     sourceName: { portType: "state", valueType: "string@1", name: "Name of the source" },

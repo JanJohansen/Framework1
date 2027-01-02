@@ -27,7 +27,7 @@ Before this design: the Explorer is a plugin, it contains the [architecture view
 ### The selected object
 
 - **The Explorer knows nothing about where an object comes from,** such as Home Assistant. Names, order, headings and help texts come from the plugin that owns the object.
-- **This is the generic look.** A plugin can change, replace or add to it for its own types, as the [object UI design](object-ui.md) describes. The user can always see the generic look instead.
+- **This is the default UI.** A plugin can change, replace or add to it for its own types, as the [object UI design](object-ui.md) describes. The user can always see the default UI instead.
 - **It has the rest of the page**, beside the list. On a phone, one sees either the list or the object. In Architecture it is in the right panel, so that the drawing stays visible.
 - **Its top says what it is:** the name, whether it is online, its description, and a small button that shows it in Architecture.
 - **Below that are tabs,** as the owner decided 2026-12-26. The one that was open stays open when another object is selected. A tab with nothing in it is left out.

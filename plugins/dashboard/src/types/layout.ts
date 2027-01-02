@@ -1,5 +1,5 @@
 import { defineTree, F1Error, type Tree } from "@f1/sdk";
-import { findFormat, formatOf, formatsOf, isScreen, mostColumns, type Screen } from "./format.ts";
+import { findAspectRatio, aspectRatioOf, aspectRatiosOf, isScreen, mostColumns, type Screen } from "./aspect-ratio.ts";
 import { leastSize, overlaps, stepsBefore, type Box } from "./grid.ts";
 import { isIcon, type IconName } from "./icons.ts";
 import { isTarget } from "./page-link.ts";
@@ -8,7 +8,7 @@ import { isTarget } from "./page-link.ts";
 export interface Layout {
   /** The screen that it is made for. */
   readonly screen: Screen;
-  /** The name of the format of that screen, such as `16:10`, or `10:16` when it is upright. It decides how many columns there are. A layout from before formats has none, and `converted` adds it. */
+  /** The name of the aspect ratio of that screen, such as `16:10`, or `10:16` when it is portrait. It decides how many columns there are. A layout from before aspect ratios has none, and `converted` adds it. */
   readonly format: string;
   /** How many columns the places are counted in. A layout without it is from when the grid was coarser, and `converted` converts it. */
   readonly columns: number;
@@ -141,7 +141,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 const isText = (value: unknown): value is string => typeof value === "string" && value !== "";
 
 /**
- * The same dashboard as it is saved today. An earlier version had groups that knew only the tag `room`, one before that had no format, and one before that had a coarser
+ * The same dashboard as it is saved today. An earlier version had groups that knew only the tag `room`, one before that had no aspect ratio, and one before that had a coarser
  * grid and called the type of a card `kind`. The page needs it
  * too, since it can show what the plugin server has not converted yet.
  */
@@ -152,8 +152,8 @@ export function converted(layout: Layout): Layout {
     const { kind, ...rest } = card as Card & { readonly kind?: string };
     return { ...withPresentType(withTags(rest)), ...(kind !== undefined && { type: kind }), ...(isCoarse && finer(card)) } as Card;
   });
-  const format = formatOf(layout);
-  return { screen: layout.screen, format: format.name, columns: format.columns, cards };
+  const aspectRatio = aspectRatioOf(layout);
+  return { screen: layout.screen, format: aspectRatio.name, columns: aspectRatio.columns, cards };
 }
 /** A group from when it could only find a room and be divided by rooms. */
 interface GroupWithRooms {
@@ -188,18 +188,18 @@ export function readLayout(value: unknown): Layout {
   const { screen } = value;
   if (!isScreen(screen)) throw invalid("The screen must be phone, tablet or computer");
   // A page that was open before F1 was updated, and other programs, need not say it.
-  const format = value.format === undefined ? formatOf({ screen }) : findFormat(screen, value.format);
-  if (!format) throw invalid(`The format for this screen must be ${formatsOf(screen).map(({ name }) => name).join(", ")}`);
+  const aspectRatio = value.format === undefined ? aspectRatioOf({ screen }) : findAspectRatio(screen, value.format);
+  if (!aspectRatio) throw invalid(`The aspect ratio for this screen must be ${aspectRatiosOf(screen).map(({ name }) => name).join(", ")}`);
   if (value.cards.length > mostCards) throw invalid(`A dashboard can have at most ${mostCards} cards`);
-  const { columns } = format;
-  if (value.columns !== undefined && value.columns !== columns) throw invalid(`A dashboard in this format has ${columns} columns`);
+  const { columns } = aspectRatio;
+  if (value.columns !== undefined && value.columns !== columns) throw invalid(`A dashboard with this aspect ratio has ${columns} columns`);
   const cards = value.cards.map((card) => readCard(card, columns, value.columns === undefined));
   if (new Set(cards.map(({ key }) => key)).size < cards.length) throw invalid("Two cards have the same key");
   cards.forEach((card, index) => {
     const other = cards.slice(0, index).find((each) => overlaps(each, card));
     if (other) throw invalid(`The cards "${other.key}" and "${card.key}" overlap`);
   });
-  return { screen, format: format.name, columns, cards };
+  return { screen, format: aspectRatio.name, columns, cards };
 }
 
 function readCard(value: unknown, columns: number, isCoarse: boolean): Card {

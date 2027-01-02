@@ -64,3 +64,4 @@ By the owner, 2026-12-31, about the [evaluation](tickets/11-the-pages-as-a-user-
 | [21 A collapsed panel tells of new content](tickets/21-a-collapsed-panel-tells-of-new-content.md) | Done |
 | [22 Save only what has changed](tickets/22-save-only-what-has-changed.md) | Done |
 | [23 A number typed at a slider](tickets/23-a-number-typed-at-a-slider.md) | Done |
+| [24 Established terms instead of our own](tickets/24-established-terms-instead-of-our-own.md) | To be tried |

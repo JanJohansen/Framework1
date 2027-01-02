@@ -1,7 +1,7 @@
 import { computed, onScopeDispose, reactive, ref, shallowReactive, watch } from "vue";
 import type { LiveObject, Scope, Subscription, Tags } from "@f1/sdk";
 import { completeSettings } from "../types/block-types.ts";
-import { isBlock, type DrawnNode } from "../types/drawing.ts";
+import { isBlock, type DrawnNode } from "../types/flow-graph.ts";
 import { linkedObjects, type ExportFile } from "../types/export-file.ts";
 import { flowTree, type FlowTree } from "../types/flow-tree.ts";
 import { engineId } from "../types/flow-types.ts";
@@ -45,15 +45,15 @@ export function useImport(file: ExportFile, f1: Scope, types: ScriptTypes, start
     if (!objects.isLoaded.value) return [];
     return [...linked].filter(([id]) => !objects.all.data[id]).map(([id, { name }]) => {
       const { type = [], tags = {}, name: called = name } = file.objects[id] ?? {};
-      const using = file.flows.flatMap(({ name: flow, drawing }) => {
-        const nodes = new Set(drawing.nodes.filter((node) => !isBlock(node) && node.object === id).map((node) => node.id));
-        return nodes.size === 0 ? [] : [{ flow, links: drawing.links.filter(({ from, to }) => nodes.has(from.node) || nodes.has(to.node)).length }];
+      const using = file.flows.flatMap(({ name: flow, drawing: flowGraph }) => {
+        const nodes = new Set(flowGraph.nodes.filter((node) => !isBlock(node) && node.object === id).map((node) => node.id));
+        return nodes.size === 0 ? [] : [{ flow, links: flowGraph.links.filter(({ from, to }) => nodes.has(from.node) || nodes.has(to.node)).length }];
       });
       return { id, name: called, type, tags, flows: using.map(({ flow }) => flow), links: using.reduce((sum, { links }) => sum + links, 0) };
     });
   });
 
-  // The types of the file come first, since the drawings were made with them.
+  // The types of the file come first, since the flow graphs were made with them.
   const inFile = findBlockTypeIn(new Map(file.scriptTypes.map(({ slug, ...type }) => [slug, { id: `flow/${typeFolder}/${slug}`, notes: "", ...type }])));
   /** The ports of a node as it was where the file was made. */
   function portsOfNode(node: DrawnNode): Ports | undefined {
@@ -64,8 +64,9 @@ export function useImport(file: ExportFile, f1: Scope, types: ScriptTypes, start
 
   /** What comes in place of each missing device, by its ID. `undefined` is that the user wants none. */
   const replacements = shallowReactive(new Map<string, Replacement | undefined>());
+  const flows = file.flows.map(({ drawing, ...flow }) => ({ ...flow, flowGraph: drawing }));
   /** How many of the links of a missing device find no port on an object with these. */
-  const linksLeftBy = (id: string, definition: Ports) => replaceInFlows(file.flows, new Map([[id, { object: "", definition }]]), portsOfNode, findValueType).left;
+  const linksLeftBy = (id: string, definition: Ports) => replaceInFlows(flows, new Map([[id, { object: "", definition }]]), portsOfNode, findValueType).left;
   watch(
     missing,
     async (now) => {
@@ -99,8 +100,8 @@ export function useImport(file: ExportFile, f1: Scope, types: ScriptTypes, start
     /** Makes everything, and returns the IDs of the new flows. */
     async run(): Promise<readonly string[]> {
       const chosen = new Map([...replacements].flatMap(([id, by]) => (by ? [[id, by] as const] : [])));
-      const { flows } = replaceInFlows(file.flows, chosen, portsOfNode, findValueType);
-      const made = await f1.call(`${engineId}:calls.importFile`, { file: { ...file, flows }, scriptTypes: { ...typeChoices }, ...(inside.value !== "" && { inside: inside.value }) });
+      const replaced = replaceInFlows(flows, chosen, portsOfNode, findValueType).flows.map(({ flowGraph, ...flow }) => ({ ...flow, drawing: flowGraph }));
+      const made = await f1.call(`${engineId}:calls.importFile`, { file: { ...file, flows: replaced }, scriptTypes: { ...typeChoices }, ...(inside.value !== "" && { inside: inside.value }) });
       return (made as { flows: string[] }).flows;
     },
   };

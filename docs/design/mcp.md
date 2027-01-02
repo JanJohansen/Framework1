@@ -105,9 +105,9 @@ An agent works better with few tools that fit the task than with one for each ca
 
 | Tool | Does | Level |
 | --- | --- | --- |
-| `read_flow_guide` | How a drawing and a script are written, all blocks with their settings and ports, and examples | Look |
-| `read_flow` | The drawing that runs and the draft, whether it runs, errors, and the latest lines of the log | Look |
-| `check_flow` | Says all that is wrong with a drawing, and saves nothing | Look |
+| `read_flow_guide` | How a flow graph and a script are written, all blocks with their settings and ports, and examples | Look |
+| `read_flow` | The flow graph that runs and the draft, whether it runs, errors, and the latest lines of the log | Look |
+| `check_flow` | Says all that is wrong with a flow graph, and saves nothing | Look |
 | `save_flow_draft` | Makes a flow, or saves the draft of one | Make |
 | `read_script_type` | The notes, the ports and the code of the latest version of one, and the flows that use it | Look |
 | `save_script_type` | Makes a script type, or a new version of one, and writes its notes | Make |
@@ -121,7 +121,7 @@ What an agent writes, and what is checked, is in [the design of flows](flows.md#
 
 | Tool | Does | Level |
 | --- | --- | --- |
-| `read_dashboard_guide` | The formats, the grid, the types of cards and examples | Look |
+| `read_dashboard_guide` | The aspect ratios, the grid, the types of cards and examples | Look |
 | `read_dashboard` | What is on it | Look |
 | `save_dashboard` | Makes a dashboard, or changes one | Make |
 
@@ -144,7 +144,7 @@ How much it takes for each plugin:
 | Home Assistant, TeamSpeak, the plugin template, and most new ones | Nothing. Their objects, names, descriptions and units are enough |
 | One whose calls take simple arguments, such as text and numbers | A list of the calls, and a few lines of guide |
 | Dashboards | A guide to the cards and the grid, with examples, which is there |
-| Flows | The most: a guide to drawings and scripts, a list of blocks that is made from the blocks themselves, and the check |
+| Flows | The most: a guide to flow graphs and scripts, a list of blocks that is made from the blocks themselves, and the check |
 | History | Saved views can come later. Reading history is a common tool |
 
 ## What the other plugins need

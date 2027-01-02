@@ -119,7 +119,7 @@ watch(() => selected, () => requestAnimationFrame(() => lanes.value?.querySelect
 .ruler span { border-left: 1px solid var(--f1-line); color: var(--f1-quiet); font-size: var(--f1-text-small); padding-left: var(--f1-step); position: absolute; white-space: nowrap; }
 .lanes { align-self: flex-start; cursor: grab; flex: 1; min-height: 100%; min-width: 0; overflow: hidden; position: relative; touch-action: pan-y; }
 .lane { border-top: 1px solid var(--f1-line); box-sizing: border-box; height: 2.4rem; position: relative; }
-.entry { background: var(--type); border: 0; border-radius: 3px; color: var(--f1-on-level); font-size: var(--f1-text-small); font-weight: 550; height: 1.6rem; min-height: 0; overflow: hidden; padding: 0 var(--f1-step); position: absolute; text-align: left; text-overflow: ellipsis; top: 0.35rem; white-space: nowrap; }
+.entry { background: var(--type); border: 0; border-radius: 3px; color: var(--f1-on-severity); font-size: var(--f1-text-small); font-weight: 550; height: 1.6rem; min-height: 0; overflow: hidden; padding: 0 var(--f1-step); position: absolute; text-align: left; text-overflow: ellipsis; top: 0.35rem; white-space: nowrap; }
 .entry:hover:enabled { background: color-mix(in srgb, var(--type), white 30%); }
 .entry.selected { outline: 2px solid var(--f1-text); outline-offset: 1px; z-index: 1; }
 .entry.failed { border-bottom: 4px solid var(--f1-bad); }

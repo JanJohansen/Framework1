@@ -272,7 +272,7 @@ log.onChange(({ entries }) => ...);
 ### What an object has
 
 ```ts
-const { outputs, inputs, calls, callOuts, config } = await f1.describe("home-assistant/sensor.outside");
+const { outputs, inputs, calls, outgoingCalls, config } = await f1.describe("home-assistant/sensor.outside");
 ```
 
 `describe` puts together what the object's types and its own [`definition`](../architecture.md#definitions-on-objects) say. The look of a node, the property editor and the Explorer all use it.
@@ -384,7 +384,7 @@ provideTemplate(app, NodeTemplate, FlowNode);
 - **What is about a type is registered, and not placed.** `fillTemplate(NodeTemplate, { type: lamp, title: "Lamp", component: LampNode })` says that a component shows everything with this type. The plugin gives it to the page with [`fills`](#the-ui-of-a-plugin), and the owner of the template finds all of them with `useFills(NodeTemplate)`, in the order in which the plugins were installed. The [object UI](object-ui.md) in the Explorer and the [node UI](node-ui.md) in the flow editor are made with this. `looksFor(types, owner, fills)` gives those that fit, with the one to show first.
 - **`titleOfObject` is what a list calls an object:** its name, or else its ID. A browser that nobody has named is called what it says about itself, such as "Windows, Edge", since the name that it made up says nothing.
 - **The controls of the common look are templates too,** such as `SwitchControl` and `TabsControl`. The [main frame](main-frame.md) lists them.
-- **A plugin has [controls and texts of its own](framework-and-apps.md#controls-for-value-types)** for its value types, with `defineValueLook` in `valueLooks` of its UI.
+- **A plugin has [controls and texts of its own](framework-and-apps.md#controls-for-value-types)** for its value types, with `defineValueRenderer` in `valueRenderers` of its UI.
 - **Helpers for a plugin that makes controls or menus of its own:** `controlFor(valueType)` tells which control fits a value type, and `standardTypeOf` what it is based on, with its limits. On a page, both also know a value type of another plugin by its name. `valueText` writes a value as its plugin does, and `ownValueText` gives only what a plugin has made of it. `colorText` and `colorValue` change between a colour as F1 has it and as a browser does. `useClosingMenu` from `@f1/sdk/vue` closes a menu when the user clicks outside it or presses Escape.
 - **The plugin and the page meet through the name**, since each has its own copy of the SDK. A name without a version is refused.
 - **The editor knows the slots and properties.** What it must refuse is in `framework/main-frame/test/TemplatesCheck.vue`, which `bun run check` checks.

@@ -3,11 +3,11 @@ import { typeNamesIn, type LiveObject } from "@f1/sdk";
 import { problemWithPortName } from "../src/types/block-types.ts";
 import { changeType } from "../src/types/change-type.ts";
 import { replaceObject } from "../src/ui/replace-object.ts";
-import { isSameFlow, readDrawing, type DrawnNode, type Drawing } from "../src/types/drawing.ts";
-import { addLink, addNode, changeSetting, changeValue, copyParts, freeId, moveNodes, pasteParts, removeParts, resizeNode, showPort, hideUnlinked } from "../src/ui/edit-drawing.ts";
+import { isSameFlow, readFlowGraph, type DrawnNode, type FlowGraph } from "../src/types/flow-graph.ts";
+import { addLink, addNode, changeSetting, changeValue, copyParts, freeId, moveNodes, pasteParts, removeParts, resizeNode, showPort, hideUnlinked } from "../src/ui/edit-flow-graph.ts";
 import { grid } from "@f1/sdk/vue";
 import { headerHeight, rowHeight } from "../src/types/node-size.ts";
-import { genericLayout, placeOfPort, viewOf, type KnownObject } from "../src/ui/node-view.ts";
+import { defaultLayout, placeOfPort, viewOf, type KnownObject } from "../src/ui/node-view.ts";
 import { blockGroups, groupingsFor, objectGroups, usualGrouping, type Grouping } from "../src/ui/palette.ts";
 import { examplesFor, insertExample } from "../src/ui/script-help.ts";
 import { findBlockTypeIn } from "../src/types/script-types.ts";
@@ -19,10 +19,10 @@ const node = (id: string, x = 0, y = 0): DrawnNode => ({ id, x, y, type: "flow.t
 const lamp = (more: object = {}): DrawnNode => ({ id: "lamp", x: 100, y: 0, object: "home/lamp", ...more });
 const end = (text: string) => ({ node: text.slice(0, text.indexOf(".")), port: text.slice(text.indexOf(".") + 1) });
 const link = (id: string, from: string, to: string) => ({ id, from: end(from), to: end(to) });
-const drawing: Drawing = { nodes: [node("n1"), node("n2", 50), lamp()], links: [link("l1", "n1.outputs.on", "lamp.inputs.on")] };
+const flowGraph: FlowGraph = { nodes: [node("n1"), node("n2", 50), lamp()], links: [link("l1", "n1.outputs.on", "lamp.inputs.on")] };
 
 test("a new node gets a free ID and a place on the grid", () => {
-  const { drawing: changed, id } = addNode(drawing, { x: 13, y: 26, type: "flow.delay@1", settings: {} });
+  const { flowGraph: changed, id } = addNode(flowGraph, { x: 13, y: 26, type: "flow.delay@1", settings: {} });
   expect(id).toBe("n3");
   expect(changed.nodes.at(-1)).toEqual({ id: "n3", x: 20, y: 20, type: "flow.delay@1", settings: {} });
   expect(freeId({ nodes: [], links: [] }, "l")).toBe("l1");
@@ -30,49 +30,49 @@ test("a new node gets a free ID and a place on the grid", () => {
 
 test("an input that follows a state follows the new one instead, but takes any number of events", () => {
   const byState = (each: { from: { port: string } }) => each.from.port === "outputs.on";
-  const replaced = addLink(drawing, end("n2.outputs.on"), end("lamp.inputs.on"), true, byState);
+  const replaced = addLink(flowGraph, end("n2.outputs.on"), end("lamp.inputs.on"), true, byState);
   expect(replaced.links.map(({ from }) => from.node)).toEqual(["n2"]);
-  const added = addLink(drawing, end("n2.outputs.sent"), end("lamp.inputs.on"), false, byState);
+  const added = addLink(flowGraph, end("n2.outputs.sent"), end("lamp.inputs.on"), false, byState);
   expect(added.links).toHaveLength(2);
   expect(addLink(added, end("n2.outputs.sent"), end("lamp.inputs.on"), false, byState)).toBe(added);
 });
 
 test("nodes are moved together, and the links of a node are removed with it", () => {
-  expect(moveNodes(drawing, new Set(["n1", "n2"]), 14, 6).nodes.map(({ x, y }) => [x, y])).toEqual([[20, 0], [60, 0], [100, 0]]);
-  expect(removeParts(drawing, new Set(["n1"]))).toMatchObject({ nodes: [{ id: "n2" }, { id: "lamp" }], links: [] });
-  expect(removeParts(drawing, new Set(["l1"])).nodes).toHaveLength(3);
+  expect(moveNodes(flowGraph, new Set(["n1", "n2"]), 14, 6).nodes.map(({ x, y }) => [x, y])).toEqual([[20, 0], [60, 0], [100, 0]]);
+  expect(removeParts(flowGraph, new Set(["n1"]))).toMatchObject({ nodes: [{ id: "n2" }, { id: "lamp" }], links: [] });
+  expect(removeParts(flowGraph, new Set(["l1"])).nodes).toHaveLength(3);
 });
 
 test("a node is resized in steps of the grid, only as far as it was dragged, and gets the size that it has by itself back", () => {
-  const sizeOf = (changed: Drawing) => { const { width, height } = changed.nodes[0]!; return { width, height }; };
-  const wider = resizeNode(drawing, "n1", { width: 329 });
+  const sizeOf = (changed: FlowGraph) => { const { width, height } = changed.nodes[0]!; return { width, height }; };
+  const wider = resizeNode(flowGraph, "n1", { width: 329 });
   expect(sizeOf(wider)).toEqual({ width: 320, height: undefined });
   expect(sizeOf(resizeNode(wider, "n1", { height: 171 }))).toEqual({ width: 320, height: 180 });
-  expect(resizeNode(wider, "n1", undefined).nodes[0]).toEqual(drawing.nodes[0]!);
-  expect(resizeNode(drawing, "n1", { width: 0 }).nodes[0]!.width).toBe(20);
+  expect(resizeNode(wider, "n1", undefined).nodes[0]).toEqual(flowGraph.nodes[0]!);
+  expect(resizeNode(flowGraph, "n1", { width: 0 }).nodes[0]!.width).toBe(20);
 });
 
 test("a node has the size that it was given, but is never smaller than what is in it", () => {
-  const sizeOf = (more: object) => { const { width, height, least } = viewOf({ ...node("n1"), ...more }, drawing, undefined, false); return { width, height, least }; };
+  const sizeOf = (more: object) => { const { width, height, least } = viewOf({ ...node("n1"), ...more }, flowGraph, undefined, false); return { width, height, least }; };
   const own = sizeOf({});
   expect([own.width % grid, own.height % grid]).toEqual([0, 0]);
   expect(sizeOf({ width: 400, height: 300 })).toEqual({ width: 400, height: 300, least: own.least });
   expect(sizeOf({ width: 20, height: 20 })).toEqual(own);
 });
 
-test("a drawing with sizes that are no numbers is refused, and the size makes no other flow", () => {
+test("a flow graph with sizes that are no numbers is refused, and the size makes no other flow", () => {
   const sized = { nodes: [{ ...node("n1"), width: 300, height: 200, look: "generic" }], links: [] };
-  expect(readDrawing(sized)).toEqual(sized as Drawing);
-  expect(isSameFlow(sized as Drawing, { nodes: [node("n1")], links: [] })).toBe(true);
-  expect(() => readDrawing({ nodes: [{ ...node("n1"), width: "wide" }], links: [] })).toThrow("size");
+  expect(readFlowGraph(sized)).toEqual(sized as FlowGraph);
+  expect(isSameFlow(sized as FlowGraph, { nodes: [node("n1")], links: [] })).toBe(true);
+  expect(() => readFlowGraph({ nodes: [{ ...node("n1"), width: "wide" }], links: [] })).toThrow("size");
 });
 
 test("what is copied is put in with new IDs and the links between it", () => {
-  const { drawing: pasted, ids } = pasteParts(drawing, copyParts(drawing, new Set(["n1", "lamp"])), 40);
+  const { flowGraph: pasted, ids } = pasteParts(flowGraph, copyParts(flowGraph, new Set(["n1", "lamp"])), 40);
   expect(ids).toEqual(["n3", "n4"]);
   expect(pasted.nodes.slice(3)).toMatchObject([{ id: "n3", x: 40, y: 40 }, { id: "n4", x: 140, object: "home/lamp" }]);
   expect(pasted.links[1]).toEqual(link("l2", "n3.outputs.on", "n4.inputs.on"));
-  expect(copyParts(drawing, new Set(["n1"])).links).toEqual([]);
+  expect(copyParts(flowGraph, new Set(["n1"])).links).toEqual([]);
 });
 
 const layout = (more: object) => ({ hasHeading: true, marksOnly: false, hasBody: false, removed: [], minWidth: 0, minHeight: 0, ...more });
@@ -95,12 +95,12 @@ test("a body is below the ports and has the space that is left", () => {
 });
 
 test("a node of the flow has the ports that its settings give, and its links end at them", () => {
-  const view = viewOf({ id: "n1", x: 10, y: 20, type: "flow.and@1", settings: {} }, drawing, undefined, false);
+  const view = viewOf({ id: "n1", x: 10, y: 20, type: "flow.and@1", settings: {} }, flowGraph, undefined, false);
   expect(view).toMatchObject({ title: "And", subtitle: "", hidden: 0 });
   expect(view.inputs.map(({ label }) => label)).toEqual(["A", "B"]);
   expect(placeOfPort(view, "inputs.b")).toEqual({ x: 10, y: 20 + headerHeight + 1.5 * rowHeight });
   expect(placeOfPort(view, "outputs.result")).toEqual({ x: 10 + view.width, y: 20 + headerHeight + 0.5 * rowHeight });
-  expect(viewOf({ id: "n1", x: 0, y: 0, type: "flow.delay@1", settings: { onAfter: -1 } }, drawing, undefined, false).problem).toContain("Wait before it becomes true");
+  expect(viewOf({ id: "n1", x: 0, y: 0, type: "flow.delay@1", settings: { onAfter: -1 } }, flowGraph, undefined, false).problem).toContain("Wait before it becomes true");
 });
 
 test("a block with several inputs of the same type gets another one when the last one is taken, up to the most that it can have", () => {
@@ -122,7 +122,7 @@ test("a block with several inputs of the same type gets another one when the las
 
 test("any port of a block or a device can be hidden, unless it has a link", () => {
   const block = { ...node("n1"), hidden: ["calls.turnOff", "inputs.on", "outputs.on"] };
-  const view = viewOf(block, drawing, undefined, false);
+  const view = viewOf(block, flowGraph, undefined, false);
   expect([view.inputs.map(({ address }) => address), view.outputs.map(({ address }) => address)]).toEqual([["calls.toggle", "calls.turnOn"], ["outputs.on"]]);
   // The user has decided about it, so it is not among those that there are more of.
   expect(view.hidden).toBe(0);
@@ -133,19 +133,19 @@ test("any port of a block or a device can be hidden, unless it has a link", () =
 });
 
 test("a flow can hide every port without a link, whatever its nodes show, and then no node says that there are more", () => {
-  const hiding = (each: DrawnNode, links: Drawing, object?: KnownObject) => viewOf(each, { ...links, hidesUnlinked: true }, object, false);
-  expect(hiding(node("n1"), drawing)).toMatchObject({ inputs: [], outputs: [{ address: "outputs.on" }], hidden: 0 });
+  const hiding = (each: DrawnNode, links: FlowGraph, object?: KnownObject) => viewOf(each, { ...links, hidesUnlinked: true }, object, false);
+  expect(hiding(node("n1"), flowGraph)).toMatchObject({ inputs: [], outputs: [{ address: "outputs.on" }], hidden: 0 });
   expect(hiding(lamp({ shown: ["outputs.power"] }), { nodes: [], links: [] }, known(["on", "power", "energy"], ["inputs.on", "outputs.on"]))).toMatchObject({ inputs: [], outputs: [], hidden: 0 });
 });
 
 test("that a flow hides them is saved with it, is kept by every change, and does not start it again", () => {
-  const hiding = { ...drawing, hidesUnlinked: true as const };
-  expect(readDrawing(hiding)).toEqual(hiding);
-  expect(readDrawing({ ...drawing, hidesUnlinked: false })).toEqual(drawing);
-  expect(() => readDrawing({ ...drawing, hidesUnlinked: "yes" })).toThrow("true or false");
-  expect(isSameFlow(drawing, hiding)).toBe(true);
-  const script: Drawing = { ...hiding, nodes: [...hiding.nodes, { id: "s", x: 0, y: 0, type: "flow.script@1", settings: {} }] };
-  const changed = [removeParts(hiding, new Set(["n2"])), changeSetting(script, "s", "code", "1"), moveNodes(hiding, new Set(["n1"]), 20, 0), changeType(script, "s", "flow.script@1", {}, findBlockTypeIn(new Map())).drawing, replaceObject(hiding, new Set(["lamp"]), { object: "home/other", definition: {} }, () => undefined, () => undefined).drawing];
+  const hiding = { ...flowGraph, hidesUnlinked: true as const };
+  expect(readFlowGraph(hiding)).toEqual(hiding);
+  expect(readFlowGraph({ ...flowGraph, hidesUnlinked: false })).toEqual(flowGraph);
+  expect(() => readFlowGraph({ ...flowGraph, hidesUnlinked: "yes" })).toThrow("true or false");
+  expect(isSameFlow(flowGraph, hiding)).toBe(true);
+  const script: FlowGraph = { ...hiding, nodes: [...hiding.nodes, { id: "s", x: 0, y: 0, type: "flow.script@1", settings: {} }] };
+  const changed = [removeParts(hiding, new Set(["n2"])), changeSetting(script, "s", "code", "1"), moveNodes(hiding, new Set(["n1"]), 20, 0), changeType(script, "s", "flow.script@1", {}, findBlockTypeIn(new Map())).flowGraph, replaceObject(hiding, new Set(["lamp"]), { object: "home/other", definition: {} }, () => undefined, () => undefined).flowGraph];
   expect(changed.map(({ hidesUnlinked }) => hidesUnlinked)).toEqual([true, true, true, true, true]);
 });
 
@@ -159,7 +159,7 @@ test("choosing which ports are shown says only what differs from what the node s
 test("all ports without a link can be hidden at once, and then the node does not say that there are more", () => {
   const device = known(["on", "power", "energy"], ["inputs.on", "outputs.on"]);
   const links = [link("l1", "lamp.outputs.power", "n1.inputs.on")];
-  const drawn: Drawing = { nodes: [lamp({ shown: ["outputs.energy"] })], links };
+  const drawn: FlowGraph = { nodes: [lamp({ shown: ["outputs.energy"] })], links };
   const all = ["inputs.on", "outputs.on", "outputs.power", "outputs.energy"];
   const simple = hideUnlinked(drawn.nodes[0]!, all, new Set(["outputs.power"]));
   expect(simple).toEqual(lamp({ hidden: ["inputs.on", "outputs.on", "outputs.energy"] }));
@@ -175,17 +175,17 @@ test("what says that there are more ports is right below the last one, also in a
   // The button that shows fewer again has the same place below the ports.
   expect(viewed({}, true)).toMatchObject({ hidden: 0, moreTop: headerHeight + 3 * rowHeight });
   // A body uses the room that is left, and the text is then below it.
-  const withBody = viewOf(lamp({ height: 300 }), { nodes: [], links: [] }, known(["on", "power"], ["outputs.on"]), false, undefined, { ...genericLayout, hasBody: true, minHeight: 60 });
+  const withBody = viewOf(lamp({ height: 300 }), { nodes: [], links: [] }, known(["on", "power"], ["outputs.on"]), false, undefined, { ...defaultLayout, hasBody: true, minHeight: 60 });
   expect(withBody.moreTop).toBe(withBody.bodyTop + withBody.bodyHeight);
 });
 
 test("what is hidden follows a port of a script that gets another name, and does not start the flow again", () => {
   const ports = (name: string) => [{ name, valueType: "boolean@1" }];
-  const drawn: Drawing = { nodes: [{ id: "n1", x: 0, y: 0, type: "flow.script@1", settings: { inputs: ports("a") }, hidden: ["inputs.a", "outputs.log"] }], links: [] };
+  const drawn: FlowGraph = { nodes: [{ id: "n1", x: 0, y: 0, type: "flow.script@1", settings: { inputs: ports("a") }, hidden: ["inputs.a", "outputs.log"] }], links: [] };
   expect(changeSetting(drawn, "n1", "inputs", ports("first")).nodes[0]).toMatchObject({ hidden: ["inputs.first", "outputs.log"] });
-  expect(readDrawing(drawn)).toEqual(drawn);
+  expect(readFlowGraph(drawn)).toEqual(drawn);
   expect(isSameFlow(drawn, { ...drawn, nodes: [{ ...drawn.nodes[0]!, hidden: [] }] })).toBe(true);
-  expect(() => readDrawing({ nodes: [{ ...node("n1"), hidden: "all" }], links: [] })).toThrow("not a list of ports");
+  expect(() => readFlowGraph({ nodes: [{ ...node("n1"), hidden: "all" }], links: [] })).toThrow("not a list of ports");
 });
 
 const state = { portType: "state", valueType: "boolean@1" } as const;
@@ -206,7 +206,7 @@ test("a device shows its main ports, those that are linked, and those that the u
 
 test("the output error can be shown and linked on every node, and is hidden at first without being among those that there are more of", () => {
   const error = "outputs.error";
-  const outputsOf = (each: DrawnNode, object?: KnownObject, links: Drawing["links"] = [], isOpen = false) => viewOf(each, { nodes: [], links }, object, isOpen).outputs.map(({ address }) => address);
+  const outputsOf = (each: DrawnNode, object?: KnownObject, links: FlowGraph["links"] = [], isOpen = false) => viewOf(each, { nodes: [], links }, object, isOpen).outputs.map(({ address }) => address);
   const device = known(["on"], []);
   expect(outputsOf(lamp(), device)).toEqual(["outputs.on"]);
   expect(viewOf(lamp(), { nodes: [], links: [] }, device, false).hidden).toBe(0);
@@ -217,13 +217,13 @@ test("the output error can be shown and linked on every node, and is hidden at f
   expect(outputsOf(node("n1"))).toEqual(["outputs.on"]);
   const shown = { ...node("n1"), shown: [error] };
   expect(outputsOf(shown)).toEqual(["outputs.on", error]);
-  expect(readDrawing({ nodes: [shown], links: [] }).nodes).toEqual([shown]);
+  expect(readFlowGraph({ nodes: [shown], links: [] }).nodes).toEqual([shown]);
 });
 
 test("a device that is gone keeps the ports that are linked, and says that it is gone", () => {
-  const view = viewOf(lamp({ name: "Lamp" }), drawing, { isLoaded: true, mainPorts: new Set() }, false);
+  const view = viewOf(lamp({ name: "Lamp" }), flowGraph, { isLoaded: true, mainPorts: new Set() }, false);
   expect(view).toMatchObject({ title: "Lamp", problem: expect.stringContaining("It does not exist right now"), inputs: [{ address: "inputs.on", label: "On" }], outputs: [] });
-  expect(viewOf(lamp(), drawing, undefined, false).problem).toBeUndefined();
+  expect(viewOf(lamp(), flowGraph, undefined, false).problem).toBeUndefined();
 });
 
 test("values are short texts", () => {
@@ -235,12 +235,12 @@ test("values are short texts", () => {
   expect([splitDuration(300_000), splitDuration(90_000), splitDuration(0)]).toEqual([{ count: 5, unit: 60_000 }, { count: 90, unit: 1000 }, { count: 0, unit: 1000 }]);
 });
 
-const oneNode = (type: string, settings: Record<string, unknown>, ...links: [from: string, to: string][]): Drawing => ({
+const oneNode = (type: string, settings: Record<string, unknown>, ...links: [from: string, to: string][]): FlowGraph => ({
   nodes: [{ id: "n1", x: 0, y: 0, type: `flow.${type}@1`, settings }, { id: "n2", x: 0, y: 0, object: "home/lamp" }],
   links: links.map(([from, to], place) => ({ id: `l${place + 1}`, from: { node: from.startsWith("home.") ? "n2" : "n1", port: from.replace("home.", "") }, to: { node: to.startsWith("home.") ? "n2" : "n1", port: to.replace("home.", "") } })),
 });
-const settingsOf = ({ nodes }: Drawing) => (nodes[0] as { settings: unknown }).settings;
-const endsOf = ({ links }: Drawing) => links.map(({ from, to }) => `${from.port} > ${to.port}`);
+const settingsOf = ({ nodes }: FlowGraph) => (nodes[0] as { settings: unknown }).settings;
+const endsOf = ({ links }: FlowGraph) => links.map(({ from, to }) => `${from.port} > ${to.port}`);
 
 test("another type of value leaves out what does not fit it, and keeps the rest", () => {
   const compared = oneNode("compare", { valueType: "number@1", how: "above", with: 25 });
@@ -303,7 +303,7 @@ test("a node of a script type has settings only where it differs from its versio
   const find = findBlockTypeIn(new Map([["light", { id: "flow/script-types/light", name: "Light", description: "For a room", notes: "", category: "Rooms", versions: [version] }]]));
   const drawn = { ...oneNode("script.light", {}, ["home.outputs.on", "inputs.a"]) };
   drawn.nodes = [{ ...drawn.nodes[0]!, type: "flow.script.light@3" } as DrawnNode, drawn.nodes[1]!];
-  const viewed = (drawing: Drawing) => viewOf(drawing.nodes[0]!, drawing, undefined, false, find);
+  const viewed = (flowGraph: FlowGraph) => viewOf(flowGraph.nodes[0]!, flowGraph, undefined, false, find);
   expect(viewed(drawn)).toMatchObject({ title: "Light", subtitle: "Version 3", inputs: [{ label: "a" }] });
   const renamed = changeSetting(drawn, "n1", "inputs", [port("motion")], find);
   // The code of the type is not in the node, so it is copied when it changes.
@@ -329,7 +329,7 @@ test("objects are divided by a tag, their type, their plugin or nothing, and fou
 
 test("a default value is set and taken away, follows its port, and goes away when it no longer fits", () => {
   const ports = (...given: [name: string, valueType: string][]) => given.map(([name, valueType]) => ({ name, valueType }));
-  const valuesOf = ({ nodes }: Drawing) => (nodes[0] as { values?: unknown }).values;
+  const valuesOf = ({ nodes }: FlowGraph) => (nodes[0] as { values?: unknown }).values;
   const drawn = changeValue(changeValue(oneNode("script", { inputs: ports(["a", "number@1"], ["b", "boolean@1"]) }), "n1", "a", 5), "n1", "b", true);
   expect(valuesOf(drawn)).toEqual({ a: 5, b: true });
   expect(valuesOf(changeValue(drawn, "n1", "a", undefined))).toEqual({ b: true });
@@ -350,7 +350,7 @@ test("a default value is written as it is, and anything but a number or a text a
 
 test("a default value is seen on the node, but not while a link decides", () => {
   const compared = { ...oneNode("compare", {}).nodes[0]!, values: { value: 3 } } as DrawnNode;
-  const inputOf = (links: Drawing["links"]) => viewOf(compared, { nodes: [compared], links }, undefined, false).inputs[0]!;
+  const inputOf = (links: FlowGraph["links"]) => viewOf(compared, { nodes: [compared], links }, undefined, false).inputs[0]!;
   expect(inputOf([]).defaultValue).toBe(3);
   expect(inputOf([link("l1", "x.outputs.on", "n1.inputs.value")]).defaultValue).toBeUndefined();
 });

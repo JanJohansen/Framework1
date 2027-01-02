@@ -1,4 +1,4 @@
-import type { NotificationLevelName } from "@f1/protocol";
+import type { NotificationSeverityName } from "@f1/protocol";
 import { defineTemplate } from "./templates.ts";
 
 /**
@@ -30,7 +30,7 @@ export const IconButton = defineTemplate<{ icon: IconName; label: string; title?
  * How serious something is: a red triangle for an alarm or what fails, a yellow exclamation mark for a warning or what waits, and a green sign for information. The shapes are different too, for
  * those who do not see the colours. Its size follows the text. With `label`, a screen reader reads it. In the slot `badge` of `NavigationTemplate` it is on the corner of the icon.
  */
-export const LevelSign = defineTemplate<{ level: NotificationLevelName | (string & {}); label?: string }>("f1.level-sign@1");
+export const SeveritySign = defineTemplate<{ severity: NotificationSeverityName | (string & {}); label?: string }>("f1.severity-sign@1");
 
 /**
  * What fails, so that nobody overlooks it: a large red triangle and a red background, with a title and what is wrong. An ordinary `<p role="alert">` gets a smaller triangle and the same

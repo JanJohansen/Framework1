@@ -1,7 +1,7 @@
 /** How the made-up objects look in the Explorer and in a flow, and how their strengths are set and written everywhere. Each file shows something else that a plugin can do. */
 import { ObjectTemplate } from "@f1/explorer-sdk";
 import { NodeTemplate } from "@f1/flow-sdk";
-import { definePluginUi, defineValueLook, fillTemplate } from "@f1/sdk/vue";
+import { definePluginUi, defineValueRenderer, fillTemplate } from "@f1/sdk/vue";
 import { bell, strength, tank } from "../types/index.ts";
 import Bell from "./Bell.vue";
 import StrengthControl from "./StrengthControl.vue";
@@ -16,5 +16,5 @@ export default definePluginUi({
     fillTemplate(ObjectTemplate, { type: bell, title: "Bell", component: Bell }),
     fillTemplate(NodeTemplate, { type: tank, title: "Tank", size: { width: 280, height: 110 }, component: TankNode }),
   ],
-  valueLooks: [defineValueLook(strength, { control: StrengthControl, text: (value) => `${value} of ${strength.valueType.max}` })],
+  valueRenderers: [defineValueRenderer(strength, { control: StrengthControl, text: (value) => `${value} of ${strength.valueType.max}` })],
 });

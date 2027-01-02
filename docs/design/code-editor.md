@@ -55,7 +55,7 @@ The ports are described to TypeScript from the settings of the script, and again
 - **It is also shown at the node, and in the list of problems of the flow,** with the line and the text. When the node also has a problem, its sign is about that, and the list has both.
 - **It never stops a deploy.** The check is stricter than what is needed to run. A mistake in the code is therefore shown differently from a problem that does stop the flow.
 - **What was changed last is checked too,** also when the user goes to another node at once.
-- **It counts for the code and the ports that were checked.** When they are changed without the editor, such as by undoing in the drawing, nothing is said until the script is opened again.
+- **It counts for the code and the ports that were checked.** When they are changed without the editor, such as by undoing in the flow graph, nothing is said until the script is opened again.
 - **It is known only for scripts that have been opened** since the page was loaded, because the checker comes with the editor. A script that nobody opened says nothing about mistakes. When it runs, its errors are shown as before.
 
 ## Loading
@@ -69,8 +69,8 @@ The compiler of F1 does two things for this, which every plugin can use: a threa
 
 ## Keys and rights
 
-- **Ctrl+Z in the code undoes in the code.** Outside of it, it undoes in the drawing.
-- **The keys of the drawing do not work in the code,** such as Delete and Ctrl+C.
+- **Ctrl+Z in the code undoes in the code.** Outside of it, it undoes in the flow graph.
+- **The keys of the flow graph do not work in the code,** such as Delete and Ctrl+C.
 - **Ctrl+M decides whether Tab indents or leaves the code,** for those who use only the keyboard.
 - **With a role that may not change flows, or on a phone,** the code is in a plain field, and can be read and not changed. The editor is not loaded for it.
 - **It has the colours of the page,** light and dark.

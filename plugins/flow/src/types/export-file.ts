@@ -1,5 +1,5 @@
 import { F1Error, problemWithValue } from "@f1/sdk";
-import { emptyDrawing, isBlock, isRecord, readDrawing, type Drawing } from "./drawing.ts";
+import { emptyFlowGraph, isBlock, isRecord, readFlowGraph, type FlowGraph } from "./flow-graph.ts";
 import { withPresentBlocks } from "./earlier-blocks.ts";
 import { flowTree, type FlowTree, type FlowTreeItem } from "./flow-tree.ts";
 import { readDescription, type ObjectDescription } from "./object-description.ts";
@@ -16,7 +16,8 @@ export interface ExportedFlow {
   /** What it was where it was exported. It gets a new one when it is imported. */
   readonly id: string;
   readonly name: string;
-  readonly drawing: Drawing;
+  /** Its flow graph. The name is from the first version of the file, which users have saved. */
+  readonly drawing: FlowGraph;
 }
 
 export interface ExportedType {
@@ -49,7 +50,7 @@ export type ExportChoice = { readonly what: "flow"; readonly flow: string } | { 
 export interface Exportable {
   /** With every flow in it. */
   readonly tree: FlowTree;
-  readonly flows: ReadonlyMap<string, { readonly name: string; readonly deployed?: Drawing; readonly draft?: Drawing }>;
+  readonly flows: ReadonlyMap<string, { readonly name: string; readonly deployed?: FlowGraph; readonly draft?: FlowGraph }>;
   /** By their slugs. */
   readonly types: ReadonlyMap<string, ScriptType>;
 }
@@ -65,7 +66,7 @@ export function exportedParts(choice: ExportChoice, { tree, flows, types }: Expo
   const items = choice.what === "everything" ? tree : item ? [item] : [];
   const exported = flowsIn(items).flatMap((id): ExportedFlow[] => {
     const flow = flows.get(id);
-    return flow ? [{ id, name: flow.name, drawing: flow.draft ?? flow.deployed ?? emptyDrawing }] : [];
+    return flow ? [{ id, name: flow.name, drawing: flow.draft ?? flow.deployed ?? emptyFlowGraph }] : [];
   });
   if (choice.what === "everything") return { tree: items, flows: exported, scriptTypes: [...types.values()].map((type) => wanted(type, type.versions)) };
   const used = usedVersions(exported);
@@ -81,8 +82,8 @@ const flowsIn = (items: FlowTree): string[] => items.flatMap((item) => (isFolder
 /** The numbers of the versions of script types that the flows have, by the slugs of the types. */
 export function usedVersions(flows: readonly ExportedFlow[]): Map<string, Set<number>> {
   const used = new Map<string, Set<number>>();
-  for (const { drawing } of flows) {
-    for (const node of drawing.nodes) {
+  for (const { drawing: flowGraph } of flows) {
+    for (const node of flowGraph.nodes) {
       const version = isBlock(node) ? readVersionName(node.type) : undefined;
       if (version) used.set(version.slug, (used.get(version.slug) ?? new Set()).add(version.number));
     }
@@ -96,11 +97,11 @@ const isInFlows = (object: string, flows: readonly ExportedFlow[]) => flows.some
 /** The objects that the flows use and that exist without them, with their names, and the addresses of the ports that have links. */
 export function linkedObjects(flows: readonly ExportedFlow[]): Map<string, { name: string; ports: Set<string>; described?: ObjectDescription }> {
   const found = new Map<string, { name: string; ports: Set<string>; described?: ObjectDescription }>();
-  for (const { drawing } of flows) {
-    for (const node of drawing.nodes) {
+  for (const { drawing: flowGraph } of flows) {
+    for (const node of flowGraph.nodes) {
       if (isBlock(node) || isInFlows(node.object, flows)) continue;
       const object = found.get(node.object) ?? { name: node.name ?? node.object, ports: new Set<string>() };
-      for (const { from, to } of drawing.links) for (const end of [from, to]) if (end.node === node.id) object.ports.add(end.port);
+      for (const { from, to } of flowGraph.links) for (const end of [from, to]) if (end.node === node.id) object.ports.add(end.port);
       found.set(node.object, { ...object, ...(node.described && { described: node.described }) });
     }
   }
@@ -157,7 +158,7 @@ function about<Result>(what: string, read: () => Result): Result {
 function readFlow(value: unknown): ExportedFlow {
   if (!isRecord(value) || typeof value.id !== "string" || !value.id.includes("/")) throw invalid("There is a flow without an ID in the file");
   const name = nameIn(value, `The flow "${value.id}"`);
-  return { id: value.id, name, drawing: about(`The flow "${name}"`, () => withPresentBlocks(readDrawing(value.drawing))) };
+  return { id: value.id, name, drawing: about(`The flow "${name}"`, () => withPresentBlocks(readFlowGraph(value.drawing))) };
 }
 
 function readType(value: unknown): ExportedType {

@@ -2,7 +2,7 @@ import { defineType, type Client, type LiveObject } from "@f1/sdk";
 import { startTestHub, type HeldTimers, type TestHub } from "@f1/test-hub";
 import { startFlowEngine, type FlowEngine } from "../src/plugin-server/engine.ts";
 import type { ThreadTimes } from "../src/plugin-server/thread.ts";
-import type { DrawnLink, DrawnNode, BlockNode } from "../src/types/drawing.ts";
+import type { DrawnLink, DrawnNode, BlockNode } from "../src/types/flow-graph.ts";
 
 const switchType = defineType({
   name: "home.switch@1",
@@ -102,7 +102,7 @@ export async function startFlows({ file }: { file?: string } = {}): Promise<Runn
       return id;
     },
     async redraw(flow, nodes, links = []) {
-      await flows.browser.call(`${flow}:calls.saveDraft`, { drawing: { nodes: [...nodes, block(probe, "set-value")], links } });
+      await flows.browser.call(`${flow}:calls.saveDraft`, { flowGraph: { nodes: [...nodes, block(probe, "set-value")], links } });
       await flows.browser.call(`${flow}:calls.deploy`);
       await flows.settled();
     },

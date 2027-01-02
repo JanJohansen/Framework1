@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** The entry of Admin in the navigation. Its sign says from every page that a plugin fails, or else that something waits for an administrator. */
 import { computed } from "vue";
-import { Icon, LevelSign, NavigationTemplate } from "@f1/sdk/vue";
+import { Icon, SeveritySign, NavigationTemplate } from "@f1/sdk/vue";
 import { useAdministration } from "./use-administration.ts";
 
 const { waiting, failing, hasNewVersion, isLoaded } = useAdministration();
@@ -16,7 +16,7 @@ const texts = computed(() => [
   <NavigationTemplate title="Admin">
     <template #icon><Icon name="shield" /></template>
     <template v-if="isLoaded && texts.length > 0" #badge>
-      <LevelSign :level="failing.length > 0 ? 'alarm' : 'warning'" :label="texts.join('. ')" />
+      <SeveritySign :severity="failing.length > 0 ? 'alarm' : 'warning'" :label="texts.join('. ')" />
     </template>
   </NavigationTemplate>
 </template>

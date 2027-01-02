@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** What `PluginPart` of the SDK shows, wherever the main frame uses it: a part of a plugin, in a place where the styles of that plugin count. */
 import { computed, inject } from "vue";
-import { LevelSign, NavigationTemplate, usePage, type PluginPartName } from "@f1/sdk/vue";
+import { SeveritySign, NavigationTemplate, usePage, type PluginPartName } from "@f1/sdk/vue";
 import PluginPlace from "./PluginPlace.vue";
 import { loadedUisKey } from "./plugin-uis.ts";
 
@@ -19,6 +19,6 @@ const properties = computed(() => (part === "view" && page.address?.plugin === p
     <component :is="component" v-if="component" v-bind="properties" />
     <NavigationTemplate v-else-if="part === 'navigation'" :title="loaded.title" />
     <template v-if="$slots.failed" #failed="{ problem }"><slot name="failed" :problem="problem" /></template>
-    <template v-else-if="part === 'navigation'" #failed><NavigationTemplate :title="loaded.title"><template #badge><LevelSign level="alarm" label="Failed" /></template></NavigationTemplate></template>
+    <template v-else-if="part === 'navigation'" #failed><NavigationTemplate :title="loaded.title"><template #badge><SeveritySign severity="alarm" label="Failed" /></template></NavigationTemplate></template>
   </PluginPlace>
 </template>

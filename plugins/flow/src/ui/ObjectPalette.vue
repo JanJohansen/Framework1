@@ -17,7 +17,7 @@ const chosen = useRemembered<Grouping | "">("group-by", "");
 const choices = computed(() => groupingsFor(tags.value));
 const by = computed(() => choices.value.find(({ value }) => value === chosen.value)?.value ?? choices.value.find(({ value }) => value === usualGrouping(wording.groupBy))?.value ?? "type");
 const titleOfPlugin = (name: string) => all.data[`plugin/${name}`]?.name ?? name;
-/** The nodes of the open flow are in its drawing already. */
+/** The nodes of the open flow are in its flow graph already. */
 const isOfOthers = ({ id }: { id: string }) => !(editor && id.startsWith(`${editor.flowId}/`));
 const groups = computed(() => (isLoaded.value ? objectGroups(listed.value.filter(isOfOthers), by.value, search, titleOfPlugin, wording) : []));
 </script>

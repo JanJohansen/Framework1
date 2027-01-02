@@ -1,15 +1,15 @@
 <script setup lang="ts">
 /** One notification, in a popup or in the window of the bell. */
 import { momentText } from "@f1/sdk";
-import { LevelSign, type ShownNotification } from "@f1/sdk/vue";
+import { SeveritySign, type ShownNotification } from "@f1/sdk/vue";
 
 defineProps<{ notification: ShownNotification; refusal?: string }>();
 defineEmits<{ close: []; followed: [] }>();
 </script>
 
 <template>
-  <article class="notification" :data-level="notification.level.value" :style="{ '--level': `var(${notification.level.colour})` }">
-    <span class="sign"><LevelSign :level="notification.level.value" :label="notification.level.name" /></span>
+  <article class="notification" :data-severity="notification.severity.value" :style="{ '--severity': `var(${notification.severity.colour})` }">
+    <span class="sign"><SeveritySign :severity="notification.severity.value" :label="notification.severity.name" /></span>
     <div class="what">
       <a v-if="notification.leadsTo" :href="notification.leadsTo" class="title" @click="$emit('followed')">{{ notification.title }}</a>
       <strong v-else class="title">{{ notification.title }}</strong>
@@ -18,7 +18,7 @@ defineEmits<{ close: []; followed: [] }>();
       <small>{{ notification.sourceName }}, {{ momentText(notification.startedAt) }}</small>
       <p v-if="refusal" class="refusal" role="alert">{{ refusal }}</p>
     </div>
-    <button type="button" @click="$emit('close')">{{ notification.level.mustBeAcknowledged ? "Acknowledge" : "Close" }}</button>
+    <button type="button" @click="$emit('close')">{{ notification.severity.mustBeAcknowledged ? "Acknowledge" : "Close" }}</button>
   </article>
 </template>
 
@@ -27,7 +27,7 @@ defineEmits<{ close: []; followed: [] }>();
   align-items: start;
   background: var(--f1-card);
   border: 1px solid var(--f1-line);
-  border-left: 5px solid var(--level);
+  border-left: 5px solid var(--severity);
   border-radius: var(--f1-card-radius);
   color: var(--f1-text);
   display: flex;

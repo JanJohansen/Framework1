@@ -1,5 +1,5 @@
 import { F1Error, linkType, nameFrom, notificationsFrom, notificationSource, problemWithValue, defineType, replacingPatch, type Announcement, type LiveObject, type NotificationSource, type ObjectDefinition, type OwnedObject, type Scope } from "@f1/sdk";
-import { emptyDrawing, endsOfLink, isBlock, isSameData, isSameFlow, problemWithLinks, readDrawing, type Drawing, type BlockNode } from "../types/drawing.ts";
+import { emptyFlowGraph, endsOfLink, isBlock, isSameData, isSameFlow, problemWithLinks, readFlowGraph, type FlowGraph, type BlockNode } from "../types/flow-graph.ts";
 import { presentTypeOf, withPresentBlocks } from "../types/earlier-blocks.ts";
 import { changeType } from "../types/change-type.ts";
 import { flowTypes } from "../types/flow-types.ts";
@@ -23,23 +23,23 @@ export const flowType = defineType({
   name: flowTypes.flow,
   description: "A flow that a user has drawn, which runs on the server",
   outputs: {
-    deployed: { portType: "state", valueType: "json@1", description: "The deployed drawing" },
-    draft: { portType: "state", valueType: "json@1", description: "The draft. Missing when it is the same as the deployed drawing" },
+    deployed: { portType: "state", valueType: "json@1", description: "The deployed flow graph" },
+    draft: { portType: "state", valueType: "json@1", description: "The draft. Missing when it is the same as the deployed flow graph" },
     draftVersion: { portType: "state", valueType: "number@1", name: "Version of the draft", description: "It goes up each time the draft is changed" },
     running: { portType: "state", valueType: "boolean@1", description: "Whether the flow runs" },
-    deployedByAgent: { portType: "state", valueType: "json@1", name: "Deployed by an agent", description: "When an AI agent changed what runs, and the drawing before that. It is there until a user keeps it, deploys the flow or brings the drawing back" },
+    deployedByAgent: { portType: "state", valueType: "json@1", name: "Deployed by an agent", description: "When an AI agent changed what runs, and the flow graph before that. It is there until a user keeps it, deploys the flow or brings the flow graph back" },
     disabled: { portType: "state", valueType: "boolean@1", description: "Whether a user has disabled the flow, so that it does nothing until it is enabled again" },
   },
   calls: {
     saveDraft: {
       name: "Save the draft",
-      description: "Saves a drawing without running it, and returns its version",
-      arguments: { drawing: { valueType: "json@1" }, basedOn: { valueType: "number@1", description: "The version that was changed. A newer one is not overwritten", optional: true } },
+      description: "Saves a flow graph without running it, and returns its version",
+      arguments: { flowGraph: { valueType: "json@1" }, basedOn: { valueType: "number@1", description: "The version that was changed. A newer one is not overwritten", optional: true } },
       result: "number@1",
       accessLevel: "change",
     },
     deploy: { description: "Deploys the draft", accessLevel: "change" },
-    discardDraft: { name: "Discard the draft", description: "Discards the draft, and returns to the deployed drawing", accessLevel: "change" },
+    discardDraft: { name: "Discard the draft", description: "Discards the draft, and returns to the deployed flow graph", accessLevel: "change" },
     restart: { description: "Restarts the flow, such as after a script has stopped it", accessLevel: "change" },
     setDisabled: {
       name: "Disable or enable",
@@ -47,8 +47,8 @@ export const flowType = defineType({
       arguments: { value: { valueType: "boolean@1" } },
       accessLevel: "change",
     },
-    bringBack: { name: "Bring back", description: "Lets the drawing from before an agent deployed the flow run again. A flow that had none becomes a draft", accessLevel: "change" },
-    keepChange: { name: "Keep the change", description: "Keeps what an agent has deployed. The drawing before it is forgotten", accessLevel: "change" },
+    bringBack: { name: "Bring back", description: "Lets the flow graph from before an agent deployed the flow run again. A flow that had none becomes a draft", accessLevel: "change" },
+    keepChange: { name: "Keep the change", description: "Keeps what an agent has deployed. The flow graph before it is forgotten", accessLevel: "change" },
     rename: { arguments: { name: { valueType: "string@1" } }, accessLevel: "change" },
     remove: { description: "Removes the flow with everything that it has made", accessLevel: "change" },
   },
@@ -58,7 +58,7 @@ export const flowType = defineType({
 export interface DeployedByAgent {
   /** Milliseconds since 1970 in UTC. */
   readonly at: number;
-  readonly before?: Drawing;
+  readonly before?: FlowGraph;
 }
 
 /** What is different when an agent does something, and not a user. */
@@ -75,13 +75,13 @@ export interface FlowOptions {
   slug: string;
   name: string;
   /** What a new flow begins with, such as one from a file. */
-  firstDraft?: Drawing;
+  firstDraft?: FlowGraph;
   saved: SavedObjects;
   times: ThreadTimes;
   /** Finds the type of each block, also those that users have made. */
   findType: FindBlockType;
   /** What runs or the draft is another one now. */
-  drawingChanged(): void;
+  flowGraphChanged(): void;
   /** The flow has been removed. */
   removed(): void;
   /** The flow has stopped by itself, with the reason. Without one, that is over. */
@@ -91,10 +91,10 @@ export interface FlowOptions {
 /** One flow. It announces its own object and those of its nodes and links, and has a thread for the nodes. */
 export interface Flow {
   drawn(): DrawnFlow;
-  /** What a reader of the flow wants to know besides the drawings. */
+  /** What a reader of the flow wants to know besides the flow graphs. */
   state(): { readonly draftVersion: number; readonly isDisabled: boolean; readonly isRunning: boolean };
   /** Returns the version of the draft. Fails when it is newer than `basedOn`. Nothing else is checked before the flow is deployed. */
-  saveDraft(drawing: Drawing, basedOn?: number): number;
+  saveDraft(flowGraph: FlowGraph, basedOn?: number): number;
   /** What the scripts have written since the flow was last started, the oldest first and at most 100 lines. They are there also when a script has stopped the flow. */
   latestLines(): readonly LogLine[];
   /**
@@ -129,7 +129,7 @@ interface MadeLink {
 }
 
 /** Announces the flow and runs what was deployed. */
-export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, drawingChanged, removed, stoppedBecause }: FlowOptions): Flow {
+export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, flowGraphChanged, removed, stoppedBecause }: FlowOptions): Flow {
   const flowId = `${f1.name}/${slug}`;
   const nodes = new Map<string, MadeNode>();
   const links = new Map<string, MadeLink>();
@@ -147,17 +147,17 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
   let isOver = false;
 
   const { outputs: savedOutputs } = saved.get(flowId) ?? { outputs: {} as LiveObject["outputs"] };
-  const savedDrawing = (value: unknown) => (value === undefined ? undefined : withPresentBlocks(value as Drawing));
-  let deployed = savedDrawing(savedOutputs.deployed?.value);
-  let draft = firstDraft ?? savedDrawing(savedOutputs.draft?.value);
+  const savedFlowGraph = (value: unknown) => (value === undefined ? undefined : withPresentBlocks(value as FlowGraph));
+  let deployed = savedFlowGraph(savedOutputs.deployed?.value);
+  let draft = firstDraft ?? savedFlowGraph(savedOutputs.draft?.value);
   let draftVersion = (savedOutputs.draftVersion?.value as number | undefined) ?? 0;
   let isDisabled = savedOutputs.disabled?.value === true;
   let byAgent = savedOutputs.deployedByAgent?.value as DeployedByAgent | undefined;
-  if (byAgent?.before) byAgent = { ...byAgent, before: savedDrawing(byAgent.before) };
+  if (byAgent?.before) byAgent = { ...byAgent, before: savedFlowGraph(byAgent.before) };
   /** An agent often tries several times, and the user wants back what ran before the first one. */
-  const noteAgent = (before: Drawing | undefined) => (byAgent = byAgent ? { ...byAgent, at: Date.now() } : { at: Date.now(), ...(before && { before }) });
+  const noteAgent = (before: FlowGraph | undefined) => (byAgent = byAgent ? { ...byAgent, at: Date.now() } : { at: Date.now(), ...(before && { before }) });
   /** What each of these outputs has now, so that what a new value lacks is removed from it. A patch would otherwise keep that. */
-  const inOutputs: { deployed?: Drawing; draft?: Drawing; deployedByAgent?: DeployedByAgent } = { deployed, draft, deployedByAgent: byAgent };
+  const inOutputs: { deployed?: FlowGraph; draft?: FlowGraph; deployedByAgent?: DeployedByAgent } = { deployed, draft, deployedByAgent: byAgent };
   function replaced<Name extends keyof typeof inOutputs>(output: Name, value: (typeof inOutputs)[Name]) {
     const change = value === undefined ? null : { value: replacingPatch(inOutputs[output], value) };
     inOutputs[output] = value;
@@ -197,10 +197,10 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
       ...(byAgent && { deployedByAgent: { value: byAgent } }),
     },
     onCall: {
-      async saveDraft({ drawing: given, basedOn }, { from }) {
-        const drawing = readDrawing(given);
-        await requireUse(f1, from, { id: flowId, name }, [drawing]);
-        return saveDraft(drawing, basedOn);
+      async saveDraft({ flowGraph: given, basedOn }, { from }) {
+        const flowGraph = readFlowGraph(given);
+        await requireUse(f1, from, { id: flowId, name }, [flowGraph]);
+        return saveDraft(flowGraph, basedOn);
       },
       async deploy(_given, { from }) {
         await requireUse(f1, from, { id: flowId, name }, [deployed, draft]);
@@ -220,12 +220,12 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
       keepChange() {
         byAgent = undefined;
         flow.patch({ outputs: replaced("deployedByAgent", undefined) });
-        drawingChanged();
+        flowGraphChanged();
       },
       discardDraft() {
         draft = undefined;
         flow.patch({ outputs: { ...replaced("draft", undefined), draftVersion: { value: ++draftVersion } } });
-        drawingChanged();
+        flowGraphChanged();
       },
       restart: () => restart(),
       setDisabled: ({ value }) => setDisabled(value),
@@ -238,8 +238,8 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
         inTurn(async () => {
           await thread?.stop();
           isOver = true;
-          keepSource(emptyDrawing);
-          removeUnwanted(emptyDrawing);
+          keepSource(emptyFlowGraph);
+          removeUnwanted(emptyFlowGraph);
           stoppedBecause();
           flow.remove();
           removed();
@@ -247,11 +247,11 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
     },
   });
 
-  function saveDraft(drawing: Drawing, basedOn?: number): number {
+  function saveDraft(flowGraph: FlowGraph, basedOn?: number): number {
     if (basedOn !== undefined && basedOn !== draftVersion) throw new F1Error("conflict", `The flow has been changed in another window meanwhile. It was version ${basedOn}, and is now version ${draftVersion}`);
-    draft = drawing;
+    draft = flowGraph;
     flow.patch({ outputs: { ...replaced("draft", draft), draftVersion: { value: ++draftVersion } } });
-    drawingChanged();
+    flowGraphChanged();
     return draftVersion;
   }
 
@@ -259,7 +259,7 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
     inTurn(async () => {
       if (basedOn !== undefined && basedOn !== draftVersion) throw new F1Error("conflict", `The flow has been changed meanwhile. It was version ${basedOn}, and is now version ${draftVersion}`);
       const before = deployed;
-      const wanted = draft ?? deployed ?? emptyDrawing;
+      const wanted = draft ?? deployed ?? emptyFlowGraph;
       await letRun(wanted, () => {
         draft = undefined;
         if (isByAgent) noteAgent(before);
@@ -272,14 +272,14 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
    * Makes this what runs. Fails with the reason, and changes nothing, when it cannot. `changed` is called when it is sure, before
    * it runs, and returns what else is shown at the same moment, so that nobody sees the one without the other.
    */
-  async function letRun(wanted: Drawing, changed: () => object): Promise<void> {
+  async function letRun(wanted: FlowGraph, changed: () => object): Promise<void> {
     const problem = problemWith(wanted);
     if (problem !== undefined) throw new F1Error("invalid", problem);
     const isSame = deployed !== undefined && thread !== undefined && isSameFlow(deployed, wanted, (type, setting) => findType(type)?.onlySeen?.includes(setting) === true);
-    forgetDefaultValues(deployed ?? emptyDrawing, wanted);
+    forgetDefaultValues(deployed ?? emptyFlowGraph, wanted);
     deployed = wanted;
     flow.patch({ outputs: { ...replaced("deployed", deployed), ...changed() } });
-    drawingChanged();
+    flowGraphChanged();
     keepSource(wanted);
     if (!isSame && !isDisabled) await run(wanted);
   }
@@ -291,11 +291,11 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
     thread = undefined;
     draft ??= deployed;
     deployed = undefined;
-    keepSource(emptyDrawing);
-    removeUnwanted(emptyDrawing);
+    keepSource(emptyFlowGraph);
+    removeUnwanted(emptyFlowGraph);
     stoppedBecause();
     flow.patch({ outputs: { ...replaced("deployed", undefined), ...replaced("draft", draft), draftVersion: { value: ++draftVersion }, running: { value: false }, error: { value: [] }, ...changed() } });
-    drawingChanged();
+    flowGraphChanged();
   }
 
   const restart = () =>
@@ -313,22 +313,22 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
       if (!value && deployed) await run(deployed);
     });
 
-  /** What keeps the drawing from running, in words. */
-  function problemWith(drawing: Drawing): string | undefined {
-    for (const node of drawing.nodes) {
+  /** What keeps the flow graph from running, in words. */
+  function problemWith(flowGraph: FlowGraph): string | undefined {
+    for (const node of flowGraph.nodes) {
       if (!isBlock(node)) continue;
       const type = findType(node.type);
       if (!type) return missingTypeText(node.type);
       const problem = problemWithSettings(type, node.settings);
-      const wrong = problem ?? problemWithValues(node.values ?? {}, portsOfBlock(type, node, drawing, "running"));
+      const wrong = problem ?? problemWithValues(node.values ?? {}, portsOfBlock(type, node, flowGraph, "running"));
       if (wrong !== undefined) return `“${node.name ?? type.title}”: ${wrong}`;
     }
-    return problemWithLinks(flowId, drawing);
+    return problemWithLinks(flowId, flowGraph);
   }
 
-  /** Announces the source of the notifications when the drawing can send any, so that an administrator finds it before there is one. */
-  function keepSource(drawing: Drawing) {
-    const sends = drawing.nodes.some((node) => isBlock(node) && canSend(node, findType(node.type)));
+  /** Announces the source of the notifications when the flow graph can send any, so that an administrator finds it before there is one. */
+  function keepSource(flowGraph: FlowGraph) {
+    const sends = flowGraph.nodes.some((node) => isBlock(node) && canSend(node, findType(node.type)));
     if (sends) source ??= notificationsFrom(f1, `${slug}/notification-source`, { name, description: "Notifications from this flow" });
     else if (source) {
       source.remove().catch(report);
@@ -350,15 +350,15 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
     if (nodes.get(id)?.ports.outputs?.log) nodes.get(id)!.object!.patch({ outputs: { _subscriptions: { value: count } } });
   }
 
-  /** Makes the objects of the drawing, and starts its nodes. */
-  async function run(drawing: Drawing): Promise<void> {
+  /** Makes the objects of the flow graph, and starts its nodes. */
+  async function run(flowGraph: FlowGraph): Promise<void> {
     if (thread) await thread.stop();
     if (isOver) return;
-    removeUnwanted(drawing);
+    removeUnwanted(flowGraph);
     // Announcing a node ends what somebody follows for a moment, and `setup` can write in the log before it has begun again.
     const followed = [...wantedLogs];
-    const own = drawing.nodes.filter(isBlock).map((node) => announceNode(node, drawing));
-    const linkedLogs = own.map(({ id }) => id).filter((id) => nodes.get(id)!.ports.outputs?.log && drawing.links.some(({ from }) => from.node === id && from.port === "outputs.log"));
+    const own = flowGraph.nodes.filter(isBlock).map((node) => announceNode(node, flowGraph));
+    const linkedLogs = own.map(({ id }) => id).filter((id) => nodes.get(id)!.ports.outputs?.log && flowGraph.links.some(({ from }) => from.node === id && from.port === "outputs.log"));
     heldBack.clear();
     for (const id of linkedLogs) if (!wantedLogs.has(id)) heldBack.set(id, []);
     lines = [];
@@ -370,32 +370,32 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
     thread = ownThread;
     stoppedBecause();
     // Last, since the values that they carry are for the new nodes. One that is as it was does not repeat what it has carried, but tries again if it was stopped.
-    for (const link of drawing.links) {
-      const ends = endsOfLink(flowId, drawing, link)!;
-      const target = drawing.nodes.find(({ id }) => id === link.to.node);
+    for (const link of flowGraph.links) {
+      const ends = endsOfLink(flowId, flowGraph, link)!;
+      const target = flowGraph.nodes.find(({ id }) => id === link.to.node);
       const isOnlyRead = target !== undefined && isBlock(target) && findType(target.type)?.readsSources === true;
-      const object = f1.announce(`${slug}/${link.id}`, { type: [linkType], ...ends, persist: true, ...(isOnlyRead && { outputs: { disabled: { value: true } } }), tags: { flow: [flowId] }, name: `${nameOf(drawing, link.from.node, findType)} → ${nameOf(drawing, link.to.node, findType)}` });
+      const object = f1.announce(`${slug}/${link.id}`, { type: [linkType], ...ends, persist: true, ...(isOnlyRead && { outputs: { disabled: { value: true } } }), tags: { flow: [flowId] }, name: `${nameOf(flowGraph, link.from.node, findType)} → ${nameOf(flowGraph, link.to.node, findType)}` });
       links.set(link.id, { object, ...ends });
     }
     flow.patch({ outputs: { running: { value: true }, error: { value: [] } } });
   }
 
-  function removeUnwanted(drawing: Drawing) {
+  function removeUnwanted(flowGraph: FlowGraph) {
     const remove = (id: string, object: OwnedObject | undefined) => {
       if (object) object.remove();
       // It is left from before the restart, and has not been announced again.
       else f1.patch(`${flowId}/${id}`, null).catch((error) => console.error(`Flow plugin: ${flowId}/${id}: ${error.message}`));
     };
     for (const [id, made] of links) {
-      const link = drawing.links.find((each) => each.id === id);
-      const ends = link && endsOfLink(flowId, drawing, link);
+      const link = flowGraph.links.find((each) => each.id === id);
+      const ends = link && endsOfLink(flowId, flowGraph, link);
       // The ends of a link cannot be changed.
       if (ends && ends.from === made.from && ends.to === made.to) continue;
       links.delete(id);
       remove(id, made.object);
     }
     for (const [id, made] of nodes) {
-      const node = drawing.nodes.find((each) => each.id === id);
+      const node = flowGraph.nodes.find((each) => each.id === id);
       if (node && isBlock(node) && isSameType(node.type, made.type)) continue;
       nodes.delete(id);
       wantedLogs.delete(id);
@@ -406,7 +406,7 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
   }
 
   /** An input that had a default value and has it no longer does not keep it. What it gets from now on comes from a link, or from nobody. */
-  function forgetDefaultValues(before: Drawing, wanted: Drawing) {
+  function forgetDefaultValues(before: FlowGraph, wanted: FlowGraph) {
     for (const node of before.nodes.filter(isBlock)) {
       const now = wanted.nodes.find(({ id }) => id === node.id);
       const kept = now && isBlock(now) ? defaultValuesOf(wanted, now) : {};
@@ -421,14 +421,14 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
   }
 
   /** The node gets the values that it had, as far as they still fit. Default values are the same each time the flow starts. */
-  function announceNode(node: BlockNode, drawing: Drawing): StartedNode {
+  function announceNode(node: BlockNode, flowGraph: FlowGraph): StartedNode {
     const { id, type: typeName, name, settings: given } = node;
     const type = findType(typeName)!;
     const settings = completeSettings(type, given);
-    const ports = portsOfBlock(type, node, drawing, "running");
+    const ports = portsOfBlock(type, node, flowGraph, "running");
     const before = nodes.get(id);
     const { inputs: kept, outputs } = keepFitting(before, ports);
-    const inputs = { ...kept, ...defaultValuesOf(drawing, node) };
+    const inputs = { ...kept, ...defaultValuesOf(flowGraph, node) };
     const lines = typeName === logBlock ? (before?.lines ?? createKeptLines(settings.lines as number, (changes) => nodes.get(id)?.object?.patch({ outputs: { _lines: { value: changes } } }))) : undefined;
     const object = f1.announce(`${slug}/${id}`, announcementOf(type, name, ports, inputs, outputs, id, lines) as unknown as Announcement);
     nodes.set(id, { type: typeName, object, ports, inputs, outputs, ...(lines && { lines }) });
@@ -532,7 +532,7 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
   }
 
   if (deployed) keepSource(deployed);
-  if (!deployed) removeUnwanted(emptyDrawing);
+  if (!deployed) removeUnwanted(emptyFlowGraph);
   else if (!isDisabled) void run(deployed);
   return {
     drawn: () => ({ id: flowId, name, ...(deployed && { deployed }), ...(draft && { draft }), ...(byAgent?.before && { before: byAgent.before }) }),
@@ -545,11 +545,11 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
     updateNodes: (ids, typeName, { isByAgent } = {}) =>
       inTurn(async () => {
         const { slug: wanted } = readVersionName(typeName)!;
-        const updated = (drawing: Drawing) =>
+        const updated = (flowGraph: FlowGraph) =>
           ids.reduce((before, id) => {
             const node = before.nodes.find((each) => each.id === id);
-            return node && isBlock(node) && readVersionName(node.type)?.slug === wanted ? changeType(before, id, typeName, {}, findType).drawing : before;
-          }, drawing);
+            return node && isBlock(node) && readVersionName(node.type)?.slug === wanted ? changeType(before, id, typeName, {}, findType).flowGraph : before;
+          }, flowGraph);
         const [before, running] = [deployed, deployed && updated(deployed)];
         const isChanged = before !== undefined && running !== undefined && !isSameData(before, running);
         const problem = isChanged ? problemWith(running) : undefined;
@@ -565,7 +565,7 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
         // What was tried in the draft can be what runs now.
         if (draft && deployed && isSameData(draft, deployed)) draft = undefined;
         flow.patch({ outputs: { ...replaced("deployed", deployed), ...replaced("draft", draft), draftVersion: { value: ++draftVersion }, ...replaced("deployedByAgent", byAgent) } });
-        drawingChanged();
+        flowGraphChanged();
         if (deployed) keepSource(deployed);
         if (isChanged && !isDisabled) await run(running);
       }),
@@ -591,7 +591,7 @@ function canSend({ type: name, settings }: BlockNode, type: BlockType | undefine
 }
 
 /** What the user calls the node, or else what it is. */
-function nameOf({ nodes }: Drawing, id: string, findType: FindBlockType): string {
+function nameOf({ nodes }: FlowGraph, id: string, findType: FindBlockType): string {
   const node = nodes.find((each) => each.id === id)!;
   return node.name ?? (isBlock(node) ? (findType(node.type)?.title ?? node.type) : node.object);
 }

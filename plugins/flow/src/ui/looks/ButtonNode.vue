@@ -31,7 +31,7 @@ function begin({ button, clientX: x, clientY: y }: PointerEvent) {
   end();
   wasHeld = false;
   start = { x, y, waiting: setTimeout(() => ((isHeld = wasHeld = true), hold(true)), holdAfter) };
-  // The pointer can be let go of anywhere, and the drawing can have taken it.
+  // The pointer can be let go of anywhere, and the flow graph can have taken it.
   addEventListener("pointermove", move, true);
   for (const each of ["pointerup", "pointercancel"]) addEventListener(each, end, true);
   // Only that of the window. While capturing, those of everything on the page would come too.

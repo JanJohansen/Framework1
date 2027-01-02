@@ -80,7 +80,7 @@ Approved by the owner for now, 2026-12-28 and 2026-12-30:
 - **It may do what needs the access level Use:** inputs, and ordinary calls. No configuration, no tags, and nothing is removed.
 - **A new version of a script type keeps the permission of the node** when a user chooses the version, and not when an agent does.
 - **An object with the tag `protected` can be modified too.** Agents therefore cannot control a node that has the permission, or anything that leads to it, since they could reach the object through it.
-- **The panel lists the objects that the script has modified,** since the drawing has no links to them.
+- **The panel lists the objects that the script has modified,** since the flow graph has no links to them.
 - **`f1.patch` and `f1.call` come first.** `f1.announce` needs a design of its own: whose the objects are, what their IDs are, and what happens to them when the flow stops.
 
 The permission protects against mistakes. It is no protection against a script that wants to do harm, since a script can already [do whatever the computer lets it](flows.md), such as sending requests over the network.

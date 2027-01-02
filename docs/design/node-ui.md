@@ -52,7 +52,7 @@ export default definePluginUi({ fills: [fillTemplate(NodeTemplate, { type: lamp,
 - **A slot that is filled with nothing removes what is there,** as in the Explorer. So `<template #heading />` gives a node without a heading, and `<template #inputs />` one without inputs.
 - **A port that has a link is always there,** also when the look has removed it, so that the link has somewhere to end.
 - **The user can hide any other port,** as on [any node](flows.md#the-flow-editor). What a look has removed cannot be chosen.
-- **`node` and `body` get their `width` and `height`** in the pixels of the drawing. They do not change when the user zooms.
+- **`node` and `body` get their `width` and `height`** in the pixels of the flow graph. They do not change when the user zooms.
 - **The slot of a port gets `port`,** with its name, label, description and value.
 
 | Property | Is |
@@ -76,15 +76,15 @@ The property `node` is plain data that changes with the node:
 | In `node` | Is |
 | --- | --- |
 | `objectId`, `object` | The live object that the node shows. `object` is missing for a block that has not been deployed |
-| `name`, `settings` | As they are in the drawing now, also before they are deployed |
+| `name`, `settings` | As they are in the flow graph now, also before they are deployed |
 | `sources` | For each input that has links, the outputs that they come from: the address, a name that a user can read, and the value type |
-| `isSelected`, `canEdit` | Whether the node is selected, and whether the user can change the drawing. Somebody who cannot may still use a button in it |
+| `isSelected`, `canEdit` | Whether the node is selected, and whether the user can change the flow graph. Somebody who cannot may still use a button in it |
 
 ### Which look is shown
 
 - **The rule is that of the Explorer:** the most specific type, then the owner of the object, then the plugin that was installed first. The function moves to the framework SDK, so that there is one rule and not two.
-- **The user can choose the generic look,** or another one, in the tab "Node" of the panel on the right. The choice is saved in the drawing, since it is about this node.
-- **A look that fails is replaced by the generic one,** and the node says why.
+- **The user can choose the default UI,** or another one, in the tab "Node" of the panel on the right. The choice is saved in the flow graph, since it is about this node.
+- **A look that fails is replaced by the default UI,** and the node says why.
 - **Blocks of the flow plugin use the same way.** Graph is registered with `fillTemplate` like any other look, which shows that the template is enough for it.
 
 ### Clicks and dragging
@@ -102,7 +102,7 @@ The property `node` is plain data that changes with the node:
 - **A node never becomes smaller than what is in it.** If it gets more ports, it grows, and it returns to the size that the user chose when they are gone.
 - **What the space is used for:** the body gets all of it. A node without a body shows more of its labels and values when it is wider. When it is higher, there is only more room below the ports and "10 more".
 - **A double click on the corner** gives the node the size that it has by itself.
-- **`width` and `height` are saved in the drawing,** and are missing for a node that nobody has resized. They come along when it is copied and exported. Resizing is one step to undo, and deploying it does not start the flow again.
+- **`width` and `height` are saved in the flow graph,** and are missing for a node that nobody has resized. They come along when it is copied and exported. Resizing is one step to undo, and deploying it does not start the flow again.
 
 ## The blocks Button and Slider
 
@@ -114,7 +114,7 @@ They are in the category Controls, and are the two examples of the owner. Both w
 | Slider | A heading, and a slider that is as wide as the node | `value`, a number | The input `value`, which moves the slider |
 
 - **The settings of a slider** are the lowest and the highest value, the step and the unit. It begins at the lowest value, and keeps its value when F1 is started again.
-- **What is hidden is there all the same.** With the generic look, it can be linked, and it then stays visible.
+- **What is hidden is there all the same.** With the default UI, it can be linked, and it then stays visible.
 
 ## The block Graph
 
@@ -202,7 +202,7 @@ Some objects are made for a flow, such as a voice that speaks. The owner looked 
 <NewNodeTemplate title="Text to speech" description="Says a text" category="Audio" :picture="path" :make="makeTextToSpeech" />
 ```
 
-- **`make` makes the object** when the user clicks the entry or drops it in the drawing, and returns its `id` and the `name` of the node. The editor then puts it there, as any object. An entry can also return an object that is there already, such as this browser.
+- **`make` makes the object** when the user clicks the entry or drops it in the flow graph, and returns its `id` and the `name` of the node. The editor then puts it there, as any object. An entry can also return an object that is there already, such as this browser.
 - **It can say which ports the node shows** from the start, with `shown` and `hidden`, such as "Say" and not the model. The user can change it as on any node.
 - **When it fails,** the flow editor shows the reason.
 - **The object belongs to the plugin.** It is not removed with the node, or with a draft that is discarded, so the plugin has a place where it can be removed.

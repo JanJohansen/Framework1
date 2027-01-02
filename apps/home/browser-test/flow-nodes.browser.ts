@@ -31,7 +31,7 @@ const drag = async (selector: string, x: number, y: number) => {
 const untilAt100 = () => flows.page.click("button", "Back to 100 %");
 
 test("every node is resized by its corner in steps of the grid, and a double click gives it its own size back", async () => {
-  const { page, add, drawing, untilSaved } = flows;
+  const { page, add, flowGraph, untilSaved } = flows;
   await add("Blocks", "Toggle");
   await page.waitFor(node("Toggle"));
   await untilAt100();
@@ -42,7 +42,7 @@ test("every node is resized by its corner in steps of the grid, and a double cli
   const isAtEdge = `(() => { const [node, port] = [${JSON.stringify(node("Toggle"))}, ${JSON.stringify(port("Toggle", "outputs.on"))}].map((each) => document.querySelector(each).getBoundingClientRect()); return Math.abs(node.right - (port.left + port.width / 2)) < 1; })()`;
   expect(await page.evaluate(isAtEdge)).toBe(true);
   await untilSaved();
-  expect((await drawing("draft")).nodes[0]).toMatchObject({ width: own[0] + 60, height: own[1] + 40 });
+  expect((await flowGraph("draft")).nodes[0]).toMatchObject({ width: own[0] + 60, height: own[1] + 40 });
   await drag(`${node("Toggle")} .corner`, -400, -400);
   expect(await sizeOf("Toggle")).toEqual(own);
   await drag(`${node("Toggle")} .right`, 100, 60);
@@ -109,10 +109,10 @@ test("dragging the button moves it and does not press it, and a click also selec
   await page.waitFor(".details h2", "Button");
 });
 
-test("with the generic look, the input that the button hides is there, and it is saved", async () => {
+test("with the default UI, the input that the button hides is there, and it is saved", async () => {
   const { page, count } = flows;
   await openPanelTab(page, "Node");
-  await page.choose("#node-look", "Generic");
+  await page.choose("#node-look", "Default UI");
   await page.waitFor(port("Button", "calls.press"));
   await page.waitFor(`${node("Button")} .head`);
   await page.choose("#node-look", "Button");

@@ -1,14 +1,14 @@
 <script setup lang="ts">
 /**
  * What is inside the frame of a node: the heading, the ports with their values, and the body. This is what `NodeTemplate` shows, and a plugin can fill any of
- * its slots. Without slots, it is the generic look. What the slots do to the size of the node and the places of the ports is told to the editor, since the
+ * its slots. Without slots, it is the default UI. What the slots do to the size of the node and the places of the ports is told to the editor, since the
  * links end there.
  */
 import { computed, onBeforeUnmount, onMounted, onUpdated, useSlots } from "vue";
 import type { NodePort } from "@f1/flow-sdk";
 import { valueText } from "@f1/sdk";
 import { endKey, isFilled, TemplateSlot } from "@f1/sdk/vue";
-import { isBlock } from "../types/drawing.ts";
+import { isBlock } from "../types/flow-graph.ts";
 import NodeIcon from "./NodeIcon.vue";
 import { useNodeFrame } from "./node-frame.ts";
 import { headerHeight, rowHeight } from "../types/node-size.ts";
@@ -25,7 +25,7 @@ const view = computed(() => frame.view);
 /** The type of the link that fills each port. An event wins where there are several, since a state can be there only once. */
 const linkedAs = computed(() => {
   const types = new Map<string, PortType>();
-  for (const link of editor.drawing.value.links) {
+  for (const link of editor.flowGraph.value.links) {
     for (const end of [link.from, link.to]) if (end.node === node.value.id) types.set(end.port, editor.portTypeOf(link));
   }
   return types;

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { exportedParts, linkedObjects, readExportFile, type Exportable, type ExportFile } from "../src/types/export-file.ts";
-import type { Drawing, DrawnNode } from "../src/types/drawing.ts";
+import type { FlowGraph, DrawnNode } from "../src/types/flow-graph.ts";
 import type { FlowTree } from "../src/types/flow-tree.ts";
 import { planScriptTypes } from "../src/types/import-plan.ts";
 import type { ScriptType, ScriptVersion } from "../src/types/script-types.ts";
@@ -10,10 +10,10 @@ const version = (number: number, code = `// ${number}`): ScriptVersion => ({ num
 const type = (slug: string, ...versions: ScriptVersion[]): ScriptType => ({ id: `flow/script-types/${slug}`, name: slug.toUpperCase(), description: "", notes: "", category: "Lights", versions });
 const typeNode = (id: string, name: string): DrawnNode => ({ id, x: 0, y: 0, type: `flow.script.${name}`, settings: {} });
 const lamp: DrawnNode = { id: "lamp", x: 0, y: 0, object: "home/lamp", name: "Lamp" };
-const drawing = (...nodes: DrawnNode[]): Drawing => ({ nodes, links: [] });
+const flowGraph = (...nodes: DrawnNode[]): FlowGraph => ({ nodes, links: [] });
 
-const flows: Exportable["flows"] = new Map<string, { name: string; deployed?: Drawing; draft?: Drawing }>([
-  ["flow/a", { name: "A", deployed: drawing(typeNode("n1", "x@1")), draft: drawing(typeNode("n1", "x@2")) }],
+const flows: Exportable["flows"] = new Map<string, { name: string; deployed?: FlowGraph; draft?: FlowGraph }>([
+  ["flow/a", { name: "A", deployed: flowGraph(typeNode("n1", "x@1")), draft: flowGraph(typeNode("n1", "x@2")) }],
   ["flow/b", { name: "B", deployed: { nodes: [lamp, typeNode("n1", "y@1")], links: [{ id: "l1", from: { node: "n1", port: "outputs.on" }, to: { node: "lamp", port: "inputs.on" } }] } }],
   ["flow/c", { name: "C" }],
 ]);
@@ -39,7 +39,7 @@ test("a folder has all flows in it, a type its latest version, and a backup ever
   expect([backup.tree, backup.flows.length, versionsIn(backup)]).toEqual([tree, 3, ["x 1,2,3", "y 1", "z 4,5"]]);
 });
 
-const withLast: Exportable["flows"] = new Map([...flows, ["flow/c", { name: "C", draft: drawing({ id: "n5", x: 0, y: 0, object: "flow/a/n1" }, { ...lamp, id: "n9" }) }]]);
+const withLast: Exportable["flows"] = new Map([...flows, ["flow/c", { name: "C", draft: flowGraph({ id: "n5", x: 0, y: 0, object: "flow/a/n1" }, { ...lamp, id: "n9" }) }]]);
 test("what the flows use that exists without them is found, with the ports that have links", () => {
   const parts = exportedParts({ what: "everything" }, { ...all, flows: withLast }, true);
   // A block of another flow in the file comes with that flow.
@@ -81,8 +81,8 @@ test("a file that is not one, is newer or has something wrong is refused in word
   expect(problemWith({ format: "other" })).toContain("not a file that F1 has exported");
   expect(problemWith({ version: 2 })).toContain("newer version of F1");
   expect(problemWith({ flows: [{ id: "flow/a", name: "A", drawing: { nodes: [{ id: "n1" }], links: [] } }] })).toBe('The flow "A": The node "n1" has no place');
-  expect(problemWith({ flows: [{ id: "flow/a", name: " ", drawing: drawing() }] })).toContain("must have a name");
-  expect(problemWith({ flows: [{ id: "flow/a", name: "A", drawing: drawing() }, { id: "flow/a", name: "B", drawing: drawing() }] })).toContain("twice");
+  expect(problemWith({ flows: [{ id: "flow/a", name: " ", drawing: flowGraph() }] })).toContain("must have a name");
+  expect(problemWith({ flows: [{ id: "flow/a", name: "A", drawing: flowGraph() }, { id: "flow/a", name: "B", drawing: flowGraph() }] })).toContain("twice");
   expect(problemWith({ scriptTypes: [{ slug: "x", name: "X", versions: [] }] })).toContain("no versions");
   expect(problemWith({ scriptTypes: [{ slug: "X y", name: "X", versions: [version(1)] }] })).toContain("cannot be used");
   expect(problemWith({ scriptTypes: [{ slug: "x", name: "X", versions: [version(2), version(1)] }] })).toContain("in order");

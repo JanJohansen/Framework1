@@ -1,20 +1,20 @@
 import type { FindBlockType, ScriptPort, Settings } from "./block-types.ts";
 import { completeSettings } from "./block-types.ts";
-import { isBlock, type BlockNode, type DrawnEnd, type DrawnLink, type Drawing } from "./drawing.ts";
+import { isBlock, type BlockNode, type DrawnEnd, type DrawnLink, type FlowGraph } from "./flow-graph.ts";
 import { fittingValues, withValues } from "./default-values.ts";
 import { contentOf, type ScriptContent } from "./script-types.ts";
 
 /**
- * Gives a script another type, and returns the drawing with the links that it has lost. It is used when a node gets another version, when a script
+ * Gives a script another type, and returns the flow graph with the links that it has lost. It is used when a node gets another version, when a script
  * becomes a type, when it leaves the type again, and when its changes are discarded. `settings` are those that it has afterwards.
  *
  * Links and default values follow each port to the name that it has in the new type. A port is recognised by its key, or else by its name. An input that
  * is new comes with the value of the type, and everything else that the user has chosen for this node stays.
  */
-export function changeType(drawing: Drawing, id: string, typeName: string, settings: Settings, find: FindBlockType): { drawing: Drawing; lost: readonly DrawnLink[] } {
-  const node = drawing.nodes.find((each) => each.id === id);
+export function changeType(flowGraph: FlowGraph, id: string, typeName: string, settings: Settings, find: FindBlockType): { flowGraph: FlowGraph; lost: readonly DrawnLink[] } {
+  const node = flowGraph.nodes.find((each) => each.id === id);
   const type = find(typeName);
-  if (!node || !isBlock(node) || !type) return { drawing, lost: [] };
+  if (!node || !isBlock(node) || !type) return { flowGraph, lost: [] };
   const [before, after] = [contentOf(node, find), contentOf({ type: typeName, settings }, find)!];
   const names = {
     inputs: matchedNames(before?.inputs, after.inputs),
@@ -31,7 +31,7 @@ export function changeType(drawing: Drawing, id: string, typeName: string, setti
     return now === undefined ? undefined : now === name ? end : { ...end, port: `${part}.${now}` };
   };
   const lost: DrawnLink[] = [];
-  const links = drawing.links.flatMap((link) => {
+  const links = flowGraph.links.flatMap((link) => {
     const [from, to] = [moved(link.from), moved(link.to)];
     if (from && to) return [from === link.from && to === link.to ? link : { ...link, from, to }];
     lost.push(link);
@@ -42,7 +42,7 @@ export function changeType(drawing: Drawing, id: string, typeName: string, setti
   const known = new Set(names.inputs.values());
   const added = Object.entries(type.startsWithValues ?? {}).filter(([input]) => !known.has(input));
   const changed: BlockNode = withValues({ ...node, type: typeName, settings, ...(hidden && { hidden }) }, fittingValues(Object.fromEntries([...added, ...values]), type.ports(completeSettings(type, settings))));
-  return { drawing: { ...drawing, nodes: drawing.nodes.map((each) => (each === node ? changed : each)), links }, lost };
+  return { flowGraph: { ...flowGraph, nodes: flowGraph.nodes.map((each) => (each === node ? changed : each)), links }, lost };
 }
 
 /** The new name of each port that is still there, by its old one. When the old ports are not known, those with the same name are taken to be the same. */

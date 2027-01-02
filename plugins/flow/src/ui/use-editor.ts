@@ -4,9 +4,9 @@ import { chosenLook, createUndo, freePlace, grid, looksFor, useDrawingView, type
 import { portsOfBlock } from "../types/block-ports.ts";
 import type { Settings } from "../types/block-types.ts";
 import { changeType } from "../types/change-type.ts";
-import { emptyDrawing, isBlock, isSameData, type DrawnEnd, type DrawnLink, type DrawnNode, type Drawing } from "../types/drawing.ts";
+import { emptyFlowGraph, isBlock, isSameData, type DrawnEnd, type DrawnLink, type DrawnNode, type FlowGraph } from "../types/flow-graph.ts";
 import { contentOf, isScript } from "../types/script-types.ts";
-import { addLink, addNode, changeNode, changeSetting, changeValue, copyParts, hideAllUnlinked, moveNodes, pasteParts, removeParts, resizeNode, type NewNode } from "./edit-drawing.ts";
+import { addLink, addNode, changeNode, changeSetting, changeValue, copyParts, hideAllUnlinked, moveNodes, pasteParts, removeParts, resizeNode, type NewNode } from "./edit-flow-graph.ts";
 import { newNodes } from "./new-nodes.ts";
 import { isFollowed, placeOfPort, portOf, takesOnlyOne, viewOf, type NodeLayout, type NodeView, type PortView } from "./node-view.ts";
 import { definitionAt, fittingPorts, replaceObject, type Ports, type Replacement } from "./replace-object.ts";
@@ -22,7 +22,7 @@ const savePause = 500;
 export type Editor = ReturnType<typeof useEditor>;
 
 /**
- * One flow that is open in the editor: its drawing with all that a user can do to it, what is selected, what is seen, and what the objects in it say
+ * One flow that is open in the editor: its flow graph with all that a user can do to it, what is selected, what is seen, and what the objects in it say
  * right now. What the user changes is saved as the draft of the flow by itself, and nothing runs until `deploy`. Call it in an effect
  * scope of its own for each flow, which ends it. `page` is what the view got from `useF1`, `types` the script types, which all flows share, and `fills` what
  * the plugins have made for nodes.
@@ -40,19 +40,19 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
   const isConnected = computed(() => f1.connection === "connected" && flow.data?.online === true);
   const { mayEdit } = rights;
   const canEdit = computed(() => mayEdit.value && isConnected.value);
-  const deployed = computed(() => flow.data?.outputs.deployed?.value as Drawing | undefined);
-  const draft = computed(() => flow.data?.outputs.draft?.value as Drawing | undefined);
+  const deployed = computed(() => flow.data?.outputs.deployed?.value as FlowGraph | undefined);
+  const draft = computed(() => flow.data?.outputs.draft?.value as FlowGraph | undefined);
   /** Whoever can only look sees what runs. */
-  const onServer = computed(() => (mayEdit.value ? (draft.value ?? deployed.value) : (deployed.value ?? draft.value)) ?? emptyDrawing);
+  const onServer = computed(() => (mayEdit.value ? (draft.value ?? deployed.value) : (deployed.value ?? draft.value)) ?? emptyFlowGraph);
 
-  // The drawing, which is changed here first and then saved.
-  const undo = createUndo<Drawing>(emptyDrawing);
-  const drawing = shallowRef<Drawing>(emptyDrawing);
+  // The flow graph, which is changed here first and then saved.
+  const undo = createUndo<FlowGraph>(emptyFlowGraph);
+  const flowGraph = shallowRef<FlowGraph>(emptyFlowGraph);
   const steps = reactive({ canUndo: false, canRedo: false });
   const selection = shallowRef<ReadonlySet<string>>(new Set());
-  /** The drawing while something in it is being moved, which is a change only when the user lets go. */
-  const dragged = shallowRef<Drawing>();
-  const shown = computed(() => dragged.value ?? drawing.value);
+  /** The flow graph while something in it is being moved, which is a change only when the user lets go. */
+  const dragged = shallowRef<FlowGraph>();
+  const shown = computed(() => dragged.value ?? flowGraph.value);
   /** What the user is told, such as why something could not be saved. */
   const notice = ref("");
 
@@ -67,16 +67,16 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
   const isSaving = ref(false);
   let saving: ReturnType<typeof setTimeout> | undefined;
 
-  function show(next: Drawing) {
-    drawing.value = next;
+  function show(next: FlowGraph) {
+    flowGraph.value = next;
     Object.assign(steps, { canUndo: undo.canUndo, canRedo: undo.canRedo });
     const parts = new Set([...next.nodes, ...next.links].map(({ id }) => id));
     if ([...selection.value].some((id) => !parts.has(id))) selection.value = new Set([...selection.value].filter((id) => parts.has(id)));
   }
 
   /** Every change goes through here. Those with the same `group` that follow quickly are one step to undo. */
-  function change(next: Drawing, group?: string) {
-    if (!canEdit.value || next === drawing.value) return;
+  function change(next: FlowGraph, group?: string) {
+    if (!canEdit.value || next === flowGraph.value) return;
     undo.change(next, group);
     changed();
   }
@@ -100,10 +100,10 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
   }
   async function saveAll(): Promise<boolean> {
     while (isUnsaved.value) {
-      const sent = drawing.value;
+      const sent = flowGraph.value;
       try {
-        version = (await f1.call(`${flowId}:calls.saveDraft`, { drawing: sent, basedOn: version })) as number;
-        isUnsaved.value = drawing.value !== sent;
+        version = (await f1.call(`${flowId}:calls.saveDraft`, { flowGraph: sent, basedOn: version })) as number;
+        isUnsaved.value = flowGraph.value !== sent;
       } catch (error) {
         if (error instanceof F1Error && error.code === "conflict") {
           isUnsaved.value = false;
@@ -136,7 +136,7 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
       // What is changed here is compared when it is saved, and what is on its way can be older than what has been saved.
       if (!isFirst && (isUnsaved.value || running || latestVersion < version)) return;
       const isFromOthers = !isFirst && !isMyChange && mayEdit.value && latestVersion > version;
-      if (isFirst || !isSameData(latest, drawing.value)) takeOver(isFromOthers ? "The flow has been changed in another window" : "");
+      if (isFirst || !isSameData(latest, flowGraph.value)) takeOver(isFromOthers ? "The flow has been changed in another window" : "");
       version = latestVersion;
     },
     { immediate: true },
@@ -169,7 +169,7 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
     }
   }
 
-  const known = useKnownObjects(f1, () => drawing.value.nodes.flatMap((node) => (isBlock(node) ? [] : [node.object])));
+  const known = useKnownObjects(f1, () => flowGraph.value.nodes.flatMap((node) => (isBlock(node) ? [] : [node.object])));
   /** The nodes whose ports are all shown, until the flow is opened again. */
   const open = reactive(new Set<string>());
   const hidesUnlinked = computed(() => shown.value.hidesUnlinked === true);
@@ -199,7 +199,7 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
     return type.refuses(standardTypeOf(base).type);
   }
 
-  /** The ports of a node, as far as they are known. Those of a device that is gone are in the drawing when it came from a file. */
+  /** The ports of a node, as far as they are known. Those of a device that is gone are in the flow graph when it came from a file. */
   function portsOfNode(node: DrawnNode): Ports | undefined {
     if (!isBlock(node)) return known.get(node.object)?.described ?? node.described?.definition;
     const type = types.find(node.type);
@@ -231,13 +231,13 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
   function link(first: DrawnEnd, second: DrawnEnd) {
     if (whyNot(first, second) !== undefined) return;
     const [from, to] = portOf(views.value.get(first.node), first.port)?.side === "output" ? [first, second] : [second, first];
-    change(addLink(drawing.value, from, to, takesOnlyOne(portOf(views.value.get(from.node), from.port)?.portType, portOf(views.value.get(to.node), to.port)?.definition), (link) => isFollowed(portTypeOf(link))));
+    change(addLink(flowGraph.value, from, to, takesOnlyOne(portOf(views.value.get(from.node), from.port)?.portType, portOf(views.value.get(to.node), to.port)?.definition), (link) => isFollowed(portTypeOf(link))));
   }
   /** The node or link that is to be brought into view, a link with both of its nodes. */
   const wanted = shallowRef<string>();
   const wantedNodes = computed(() => {
-    const link = drawing.value.links.find(({ id }) => id === wanted.value);
-    return drawing.value.nodes.filter(({ id }) => (link ? id === link.from.node || id === link.to.node : id === wanted.value));
+    const link = flowGraph.value.links.find(({ id }) => id === wanted.value);
+    return flowGraph.value.nodes.filter(({ id }) => (link ? id === link.from.node || id === link.to.node : id === wanted.value));
   });
   /** A node gets its size when it is known which ports its object has. */
   const canReveal = computed(() => wanted.value !== undefined && area.isShown.value && wantedNodes.value.every((node) => isBlock(node) || known.get(node.object)?.isLoaded === true));
@@ -245,14 +245,14 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
     canReveal,
     (can) => {
       if (!can) return;
-      if (wantedNodes.value.length === 0) notice.value = "It is in what runs, but it has been removed from the drawing";
+      if (wantedNodes.value.length === 0) notice.value = "It is in what runs, but it has been removed from the flow graph";
       else {
         selection.value = new Set([wanted.value!]);
         area.show(new Set(wantedNodes.value.map(({ id }) => id)));
       }
       wanted.value = undefined;
     },
-    // After the drawing has been shown as a whole, which it is when it is opened.
+    // After the flow graph has been shown as a whole, which it is when it is opened.
     { flush: "post" },
   );
 
@@ -314,42 +314,42 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
     }
   }
 
-  let copied: { drawing: Drawing; times: number } | undefined;
+  let copied: { flowGraph: FlowGraph; times: number } | undefined;
   const select = (ids: Iterable<string>) => (selection.value = new Set(ids));
 
   const resized = (id: string, size: { width?: number; height?: number } | undefined) => {
     const least = views.value.get(id)?.least;
     const wanted = size && least && { ...(size.width !== undefined && { width: Math.max(size.width, least.width) }), ...(size.height !== undefined && { height: Math.max(size.height, least.height) }) };
-    return resizeNode(drawing.value, id, wanted);
+    return resizeNode(flowGraph.value, id, wanted);
   };
   /** What the drawing area asks for. */
   const actions = {
-    move: ({ x, y }) => void (dragged.value = moveNodes(drawing.value, selection.value, x, y)),
+    move: ({ x, y }) => void (dragged.value = moveNodes(flowGraph.value, selection.value, x, y)),
     resize: (id, size) => void (dragged.value = resized(id, size)),
     letGo() {
       const moved = dragged.value;
       dragged.value = undefined;
-      if (moved && !isSameData(moved, drawing.value)) change(moved);
+      if (moved && !isSameData(moved, flowGraph.value)) change(moved);
     },
     resetSize: (id) => change(resized(id, undefined)),
-    moveBy: (x, y) => change(moveNodes(drawing.value, selection.value, x, y), "nudge"),
+    moveBy: (x, y) => change(moveNodes(flowGraph.value, selection.value, x, y), "nudge"),
     resizeBy(x, y) {
-      let result = drawing.value;
+      let result = flowGraph.value;
       for (const id of selection.value) {
         const view = views.value.get(id);
         if (view) result = resizeNode(result, id, { ...(x !== 0 && { width: Math.max(view.least.width, view.width + x) }), ...(y !== 0 && { height: Math.max(view.least.height, view.height + y) }) });
       }
       change(result, "stretch");
     },
-    removeSelected: () => change(removeParts(drawing.value, selection.value)),
+    removeSelected: () => change(removeParts(flowGraph.value, selection.value)),
     copy() {
-      const parts = copyParts(drawing.value, selection.value);
-      if (parts.nodes.length > 0) copied = { drawing: parts, times: 0 };
+      const parts = copyParts(flowGraph.value, selection.value);
+      if (parts.nodes.length > 0) copied = { flowGraph: parts, times: 0 };
     },
     paste() {
       if (!copied || !canEdit.value) return;
-      const pasted = pasteParts(drawing.value, copied.drawing, ++copied.times * 2 * grid);
-      change(pasted.drawing);
+      const pasted = pasteParts(flowGraph.value, copied.flowGraph, ++copied.times * 2 * grid);
+      change(pasted.flowGraph);
       select(pasted.ids);
     },
     undo() {
@@ -387,7 +387,7 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
     isRunning: computed(() => flow.data?.outputs.running?.value === true),
     /** When an agent changed what runs, in milliseconds since 1970 in UTC, and whether something ran before that. Only there until the user has decided about it. */
     byAgent: computed(() => {
-      const change = flow.data?.outputs.deployedByAgent?.value as { at: number; before?: Drawing } | undefined;
+      const change = flow.data?.outputs.deployedByAgent?.value as { at: number; before?: FlowGraph } | undefined;
       return change && { at: change.at, hasBefore: change.before !== undefined };
     }),
     isDeployed: computed(() => deployed.value !== undefined),
@@ -405,26 +405,26 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
     isDeploying,
     notice,
     steps,
-    drawing: shown,
+    flowGraph: shown,
     views,
     selection,
     selectedNode: computed(() => (selection.value.size === 1 ? shown.value.nodes.find(({ id }) => selection.value.has(id)) : undefined)),
     selectedLink: computed(() => (selection.value.size === 1 ? shown.value.links.find(({ id }) => selection.value.has(id)) : undefined)),
-    /** What is seen of the drawing, and the link that is being drawn. */
+    /** What is seen of the flow graph, and the link that is being drawn. */
     area,
     actions,
-    /** Shows what an address says: what is selected, and which part of the drawing is seen. */
+    /** Shows what an address says: what is selected, and which part of the flow graph is seen. */
     goTo(selected: Iterable<string>, place: Seen | undefined) {
       wanted.value = undefined;
       select(selected);
-      if (area.isShown.value) show(drawing.value);
+      if (area.isShown.value) show(flowGraph.value);
       area.see(place);
     },
     known,
     open,
     hidesUnlinked,
     /** For the whole flow. Off, each node shows what has been chosen for it. */
-    hideAllUnlinked: (hides: boolean) => change(hideAllUnlinked(drawing.value, hides)),
+    hideAllUnlinked: (hides: boolean) => change(hideAllUnlinked(flowGraph.value, hides)),
     whyNot,
     portTypeOf,
     linkState,
@@ -432,7 +432,7 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
     problemOf,
     mistakeOf,
     looksOf,
-    /** The look to show now, or `undefined` for the generic one. */
+    /** The look to show now, or `undefined` for the default UI. */
     lookOf(node: DrawnNode): Look | undefined {
       const look = wantedLook(node);
       return failureOf(node, look) ? undefined : look;
@@ -443,10 +443,10 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
       const failure = failureOf(node, look);
       return failure && `The look “${look!.label}” cannot be shown. ${failure.reason}`;
     },
-    /** The look is saved in the drawing, since it is about this node. The one that fits best needs no saying. */
+    /** The look is saved in the flow graph, since it is about this node. The one that fits best needs no saying. */
     chooseLook(id: string, key: string) {
       failedLooks.delete(id);
-      change(changeNode(drawing.value, id, (node) => {
+      change(changeNode(flowGraph.value, id, (node) => {
         const { look: _, ...rest } = node;
         return (key === looksOf(node)[0]?.key ? rest : { ...rest, look: key }) as DrawnNode;
       }));
@@ -458,7 +458,7 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
     },
     /** Remembers what was found in the code that the node has now. */
     setMistakes(id: string, found: readonly Mistake[]) {
-      const node = drawing.value.nodes.find((each) => each.id === id);
+      const node = flowGraph.value.nodes.find((each) => each.id === id);
       const content = node && isBlock(node) && contentOf(node, types.find);
       if (content) mistakes.set(id, content, found);
     },
@@ -492,16 +492,16 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
     redo: actions.redo,
     removeSelected: actions.removeSelected,
 
-    /** Puts a new node in the drawing and selects it. Without a place, which is the middle of it in the drawing, it comes where there is room in what is seen. */
+    /** Puts a new node in the flow graph and selects it. Without a place, which is the middle of it in the flow graph, it comes where there is room in what is seen. */
     add(node: NewNode, place?: Place) {
-      const { width, height } = viewOf({ ...node, id: "new" } as DrawnNode, emptyDrawing, undefined, false, types.find);
+      const { width, height } = viewOf({ ...node, id: "new" } as DrawnNode, emptyFlowGraph, undefined, false, types.find);
       const wanted = place ?? area.middle();
       const corner = { x: wanted.x - width / 2, y: wanted.y - height / 2 };
-      const added = addNode(drawing.value, { ...node, ...(place ? corner : freePlace(corner, { width, height }, [...views.value.values()])) });
-      change(added.drawing);
+      const added = addNode(flowGraph.value, { ...node, ...(place ? corner : freePlace(corner, { width, height }, [...views.value.values()])) });
+      change(added.flowGraph);
       if (canEdit.value) select([added.id]);
     },
-    /** Lets another plugin make an object, and puts that in the drawing. `key` is that of the entry in `newNodes`. */
+    /** Lets another plugin make an object, and puts that in the flow graph. `key` is that of the entry in `newNodes`. */
     async addMade(key: string, place?: Place) {
       const entry = newNodes.get(key);
       if (!entry || !canEdit.value) return;
@@ -512,12 +512,12 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
         notice.value = `“${entry.title}” could not be made. ${(error as Error).message}`;
       }
     },
-    changeNode: (id: string, how: (node: DrawnNode) => DrawnNode, group?: string) => change(changeNode(drawing.value, id, how), group),
-    set: (id: string, name: string, value: unknown) => change(changeSetting(drawing.value, id, name, value, types.find), `${id}.${name}`),
+    changeNode: (id: string, how: (node: DrawnNode) => DrawnNode, group?: string) => change(changeNode(flowGraph.value, id, how), group),
+    set: (id: string, name: string, value: unknown) => change(changeSetting(flowGraph.value, id, name, value, types.find), `${id}.${name}`),
     /** Gives a script another type or version, or discards its changes. `settings` are what it differs in afterwards. */
-    changeType: (id: string, typeName: string, settings: Settings = {}) => change(changeType(drawing.value, id, typeName, settings, types.find).drawing),
+    changeType: (id: string, typeName: string, settings: Settings = {}) => change(changeType(flowGraph.value, id, typeName, settings, types.find).flowGraph),
     /** Sets the default value of an input, or takes it away with `undefined`. */
-    setDefault: (id: string, input: string, value: unknown) => change(changeValue(drawing.value, id, input, value), `${id}.values.${input}`),
+    setDefault: (id: string, input: string, value: unknown) => change(changeValue(flowGraph.value, id, input, value), `${id}.values.${input}`),
     /** Gives a node another size, or with `undefined` the one that it has by itself. */
     resize: (id: string, size: { width?: number; height?: number } | undefined) => change(resized(id, size)),
     /** The ports that an end of the link can be moved to. */
@@ -528,12 +528,12 @@ export function useEditor(flowId: string, page: Scope, types: ScriptTypes, fills
       const isTaken = (address: string) => shown.value.links.some((each) => each !== link && each.to.node === link.to.node && each.to.port === address && isFollowed(portTypeOf(each)));
       return ports && other ? fittingPorts(ports, which === "from" ? "output" : "input", other, findValueType, isTaken) : [];
     },
-    moveLinkEnd: (id: string, which: "from" | "to", port: string) => change({ ...drawing.value, links: drawing.value.links.map((link) => (link.id === id ? { ...link, [which]: { ...link[which], port } } : link)) }),
+    moveLinkEnd: (id: string, which: "from" | "to", port: string) => change({ ...flowGraph.value, links: flowGraph.value.links.map((link) => (link.id === id ? { ...link, [which]: { ...link[which], port } } : link)) }),
     /** How many links would find no port if the nodes showed an object with these ports. */
-    linksLeftBy: (ids: ReadonlySet<string>, definition: Ports) => replaceObject(drawing.value, ids, { object: "", definition }, portsOfNode, findValueType).left.length,
+    linksLeftBy: (ids: ReadonlySet<string>, definition: Ports) => replaceObject(flowGraph.value, ids, { object: "", definition }, portsOfNode, findValueType).left.length,
     /** Shows another object in the nodes, and moves their links to it. */
     replace(ids: ReadonlySet<string>, by: Replacement) {
-      const { drawing: replaced, left } = replaceObject(drawing.value, ids, by, portsOfNode, findValueType);
+      const { flowGraph: replaced, left } = replaceObject(flowGraph.value, ids, by, portsOfNode, findValueType);
       change(replaced);
       if (left.length > 0) notice.value = `${left.length === 1 ? "One link" : `${left.length} links`} found no port on “${by.name ?? by.object}”. Choose ports for what is marked, or remove it`;
     },

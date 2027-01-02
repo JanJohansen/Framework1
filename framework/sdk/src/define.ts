@@ -93,7 +93,7 @@ interface NamedValues {
 export type ValueTypeReference = keyof NamedValues | `${string}.${TypeName}` | ValueTypeOptions | OwnValueTypeOptions | ValueTypeDefinition;
 
 /**
- * A value type of a plugin with options, which the control from `defineValueLook` gets, such as `{ type: "audio.source@1", folder: "music/Jazz/" }`. An object uses it in its own `definition`, when its choices
+ * A value type of a plugin with options, which the control from `defineValueRenderer` gets, such as `{ type: "audio.source@1", folder: "music/Jazz/" }`. An object uses it in its own `definition`, when its choices
  * depend on something. F1 does not check values against the options.
  */
 export interface OwnValueTypeOptions {

@@ -10,7 +10,7 @@ import FilterChips from "./controls/FilterChips.vue";
 import FittingText from "./controls/FittingText.vue";
 import Icon from "./controls/Icon.vue";
 import IconButton from "./controls/IconButton.vue";
-import LevelSign from "./controls/LevelSign.vue";
+import SeveritySign from "./controls/SeveritySign.vue";
 import { ChoiceControl, ColorControl, SliderControl, SwitchControl } from "./controls/of-app.ts";
 import ProblemText from "./controls/ProblemText.vue";
 import ProgressText from "./controls/ProgressText.vue";
@@ -63,7 +63,7 @@ function showPlugins(f1: Client) {
   sdk.provideTemplate(app, sdk.ConfigurationEditor, ConfigurationEditor);
   sdk.provideTemplate(app, sdk.Icon, Icon);
   sdk.provideTemplate(app, sdk.IconButton, IconButton);
-  sdk.provideTemplate(app, sdk.LevelSign, LevelSign);
+  sdk.provideTemplate(app, sdk.SeveritySign, SeveritySign);
   sdk.provideTemplate(app, sdk.ProblemText, ProblemText);
   sdk.provideTemplate(app, sdk.ProgressText, ProgressText);
   sdk.provideTemplate(app, sdk.FittingText, FittingText);

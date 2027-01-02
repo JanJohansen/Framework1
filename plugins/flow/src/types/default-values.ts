@@ -1,14 +1,14 @@
 import { problemWithValue, type ObjectDefinition } from "@f1/sdk";
-import type { BlockNode, Drawing } from "./drawing.ts";
+import type { BlockNode, FlowGraph } from "./flow-graph.ts";
 
 /**
- * What the user has written for the inputs of a block, by their names. It is kept in the drawing, in `values`, and is used while nothing is linked to
+ * What the user has written for the inputs of a block, by their names. It is kept in the flow graph, in `values`, and is used while nothing is linked to
  * the input. Both the engine and the editor use these functions.
  */
 export type DefaultValues = Readonly<Record<string, unknown>>;
 
 /** The default values that count: those of inputs without a link. */
-export function defaultValuesOf({ links }: Drawing, { id, values = {} }: BlockNode): DefaultValues {
+export function defaultValuesOf({ links }: FlowGraph, { id, values = {} }: BlockNode): DefaultValues {
   const linked = new Set(links.flatMap(({ to }) => (to.node === id ? [to.port] : [])));
   return Object.fromEntries(Object.entries(values).filter(([name]) => !linked.has(`inputs.${name}`)));
 }

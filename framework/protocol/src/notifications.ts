@@ -2,10 +2,10 @@ import { administratorRole } from "./access.ts";
 import type { ConfigDefinition } from "./definitions.ts";
 
 /**
- * What a level of notifications is, which is the only place that says so: the page, the blocks in flows and the choices of an administrator are made from
- * `notificationLevels`. A new level is a new entry there.
+ * What a severity of notifications is, which is the only place that says so: the page, the blocks in flows and the choices of an administrator are made from
+ * `notificationSeverities`. A new severity is a new entry there.
  */
-export interface NotificationLevel {
+export interface NotificationSeverity {
   readonly value: string;
   readonly name: string;
   /** Such as `alarm`, which the ports of the blocks in flows are named after. */
@@ -22,22 +22,22 @@ export interface NotificationLevel {
 }
 
 /** From the least to the most serious. */
-export const notificationLevels = [
+export const notificationSeverities = [
   { value: "information", name: "Information", one: "information", several: "information", colour: "--f1-good", sign: { shape: "M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20z", mark: "M12 11.500v5.500M12 7.500h.01" }, popupFor: 8000 },
   { value: "warning", name: "Warning", one: "warning", several: "warnings", colour: "--f1-warning", sign: { shape: "M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20z", mark: "M12 6.500v6.500M12 17.200h.01" } },
   { value: "alarm", name: "Alarm", one: "alarm", several: "alarms", colour: "--f1-bad", sign: { shape: "M12 2.500L23 21.500H1z", mark: "M12 9.500v5.500M12 18.200h.01" }, mustBeAcknowledged: true },
-] as const satisfies readonly NotificationLevel[];
+] as const satisfies readonly NotificationSeverity[];
 
-export type NotificationLevelName = (typeof notificationLevels)[number]["value"];
+export type NotificationSeverityName = (typeof notificationSeverities)[number]["value"];
 
-/** What the level is. One that this program does not know, such as from a newer F1, is treated as a warning. */
-export function levelOf(name: unknown): NotificationLevel {
-  return notificationLevels.find(({ value }) => value === name) ?? notificationLevels[1];
+/** What the severity is. One that this program does not know, such as from a newer F1, is treated as a warning. */
+export function severityOf(name: unknown): NotificationSeverity {
+  return notificationSeverities.find(({ value }) => value === name) ?? notificationSeverities[1];
 }
 
-/** Whether the first level is more serious than the other. */
+/** Whether the first severity is more serious than the other. */
 export function isHigher(first: unknown, second: unknown): boolean {
-  const place = (name: unknown) => (notificationLevels as readonly NotificationLevel[]).indexOf(levelOf(name));
+  const place = (name: unknown) => (notificationSeverities as readonly NotificationSeverity[]).indexOf(severityOf(name));
   return place(first) > place(second);
 }
 
@@ -61,8 +61,8 @@ export interface NotificationGiven {
   readonly key?: string;
   readonly title: string;
   readonly text?: string;
-  /** `information` if it is left out. */
-  readonly level?: NotificationLevelName;
+  /** Its severity, `information` if it is left out. */
+  readonly level?: NotificationSeverityName;
   /** Everybody if it is left out. */
   readonly to?: readonly NotificationTarget[];
   /** The ID of the object that it is about. */
@@ -92,10 +92,10 @@ export interface LoggedNotification {
 }
 
 const asSent = { value: "as-sent", name: "The source decides" };
-/** What an administrator can choose for a source. It is a part of the object and not of its type, since a released type cannot get more levels. */
+/** What an administrator can choose for a source. It is a part of the object and not of its type, since a released type cannot get more severities. */
 export const notificationSourceConfig = {
   enabled: { valueType: "boolean@1", default: true, name: "Enabled", description: "Whether it can show notifications" },
-  level: { valueType: { type: "enum@1", choices: [asSent, ...notificationLevels.map(({ value, name }) => ({ value, name }))] }, default: asSent.value, name: "Level", description: "How serious its notifications are" },
+  level: { valueType: { type: "enum@1", choices: [asSent, ...notificationSeverities.map(({ value, name }) => ({ value, name }))] }, default: asSent.value, name: "Severity", description: "How serious its notifications are" },
   to: {
     valueType: { type: "enum@1", choices: [asSent, { value: "administrators", name: "Administrators" }, { value: "developers", name: "Developers" }, { value: "everybody", name: "Everybody" }] },
     default: asSent.value,

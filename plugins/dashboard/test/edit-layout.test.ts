@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { emptyLayout, converted, readLayout, type CardContent, type Layout } from "../src/types/layout.ts";
-import { addCard, changeCard, changeFormat, fitCard, moveCard, removeCard, rowsFor } from "../src/ui/edit-layout.ts";
+import { addCard, changeCard, changeAspectRatio, fitCard, moveCard, removeCard, rowsFor } from "../src/ui/edit-layout.ts";
 
 const lamp: CardContent = { type: "object", object: "hue/lamp" };
 const power: CardContent = { type: "value", object: "hue/plug", output: "power" };
@@ -26,13 +26,13 @@ test("a change removes what is no longer chosen", () => {
 
 test("a dashboard for a smaller screen has the cards placed again, and is still one that can be saved", () => {
   const layout = moveCard(added(emptyLayout, lamp, lamp, power), "c3", { x: 40, y: 0, width: 8, height: 8 });
-  const forPhone = changeFormat(layout, "phone");
+  const forPhone = changeAspectRatio(layout, "phone");
   expect(places(forPhone)).toEqual(["c1 0,0 12x12", "c2 0,12 12x12", "c3 0,24 8x8"]);
   expect(readLayout(forPhone)).toEqual(forPhone);
-  expect(places(changeFormat(layout, "computer", "16:10"))).toEqual(places(layout));
-  const upright = changeFormat(layout, "tablet", "10:16");
-  expect(upright).toMatchObject({ screen: "tablet", format: "10:16", columns: 20 });
-  expect(readLayout(upright)).toEqual(upright);
+  expect(places(changeAspectRatio(layout, "computer", "16:10"))).toEqual(places(layout));
+  const portrait = changeAspectRatio(layout, "tablet", "10:16");
+  expect(portrait).toMatchObject({ screen: "tablet", format: "10:16", columns: 20 });
+  expect(readLayout(portrait)).toEqual(portrait);
 });
 
 test("a new card has the size that its look says, in whole steps", () => {

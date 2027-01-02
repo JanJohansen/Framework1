@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** Chooses the object that comes in place of another one in the open flow, and in the other flows if the user wants it, in a window over the page. The links follow. */
 import { computed, ref } from "vue";
-import { isBlock, type ObjectNode } from "../types/drawing.ts";
+import { isBlock, type ObjectNode } from "../types/flow-graph.ts";
 import { tagsOf } from "@f1/sdk";
 import FlowWindow from "./FlowWindow.vue";
 import { linkedPorts } from "./node-view.ts";
@@ -18,10 +18,10 @@ const emit = defineEmits<{ close: [] }>();
 const objects = useObjectList(editor.f1);
 
 /** All nodes that show the same object. */
-const same = computed(() => editor.drawing.value.nodes.filter((each) => !isBlock(each) && each.object === node.object).map(({ id }) => id));
+const same = computed(() => editor.flowGraph.value.nodes.filter((each) => !isBlock(each) && each.object === node.object).map(({ id }) => id));
 const isEverywhere = ref(true);
 const ids = computed(() => new Set(isEverywhere.value ? same.value : [node.id]));
-const links = computed(() => editor.drawing.value.links.filter(({ from, to }) => ids.value.has(from.node) || ids.value.has(to.node)).length);
+const links = computed(() => editor.flowGraph.value.links.filter(({ from, to }) => ids.value.has(from.node) || ids.value.has(to.node)).length);
 const others = useOtherFlows(editor.f1, flows, editor.types, editor.flowId, node.object);
 const { using, isReady } = others;
 /** Whether it is replaced in the other flows too, which the user has to choose. */
@@ -32,7 +32,7 @@ const wanted = computed(() => {
   const tags = here ? tagsOf(here) : node.described?.tags;
   return { type: here?.type ?? node.described?.type ?? [], name: node.name, ...(tags && { tags }) };
 });
-const hasPorts = computed(() => linkedPorts(editor.drawing.value, node.id).size > 0);
+const hasPorts = computed(() => linkedPorts(editor.flowGraph.value, node.id).size > 0);
 
 function choose(by: Replacement) {
   editor.replace(ids.value, by);

@@ -4,18 +4,18 @@ How flows work: what a flow consists of, what runs it, and how it is edited. The
 
 ## What a flow is
 
-A flow is a live object of the plugin `flow`, such as `flow/evening-lights`, with the type `flow.flow@1`. It holds its **drawing**: which nodes there are, where they are and how they are linked. There are two of them:
+A flow is a live object of the plugin `flow`, such as `flow/evening-lights`, with the type `flow.flow@1`. It holds its **flow graph**: which nodes there are, where they are and how they are linked. There are two of them:
 
 | Output | Is |
 | --- | --- |
-| `deployed` | The drawing that runs |
-| `draft` | The drawing that is being edited. It is missing when nothing has been changed since the last deploy |
+| `deployed` | The flow graph that runs |
+| `draft` | The flow graph that is being edited. It is missing when nothing has been changed since the last deploy |
 | `draftVersion` | A number that goes up each time the draft is saved |
 | `running` | Whether the flow runs |
 | `disabled` | Whether a user has disabled the flow |
 
 ```ts
-interface Drawing {
+interface FlowGraph {
   nodes: DrawnNode[];
   links: { id: string; from: { node: string; port: string }; to: { node: string; port: string } }[];
 }
@@ -35,7 +35,7 @@ interface Placed { id: string; x: number; y: number; width?: number; height?: nu
 - **`described` is what an object was where the flow was [exported](export-and-import.md#devices-that-do-not-exist-here).** It is used while the object does not exist here.
 - **`values` has the [default values](script-types.md#default-values) of the inputs,** which are used while nothing is linked to them.
 
-**The drawing is what is saved, and everything else is made from it.** See [ADR 0013](../decisions/0013-a-flow-is-a-drawing-that-is-deployed.md).
+**The flow graph is what is saved, and everything else is made from it.** See [ADR 0013](../decisions/0013-a-flow-is-a-drawing-that-is-deployed.md).
 
 ### Calls
 
@@ -45,7 +45,7 @@ interface Placed { id: string; x: number; y: number; width?: number; height?: nu
 | | `addFolder`, `renameFolder`, `removeFolder` | What they say, in [the tree of flows](#the-tree-of-flows) |
 | | `moveInTree` | Moves a flow or a folder into a folder or to the top level, before something else there or last |
 | | `importFile` | Makes what is in a [file](export-and-import.md#importing) |
-| A flow | `saveDraft` | Saves the drawing as the draft. It is refused with a `basedOn` that is not the latest `draftVersion`, so that two browsers cannot overwrite each other |
+| A flow | `saveDraft` | Saves `flowGraph` as the draft. It is refused with a `basedOn` that is not the latest `draftVersion`, so that two browsers cannot overwrite each other |
 | | `deploy` | Lets the draft run |
 | | `discardDraft` | Goes back to what runs |
 | | `restart` | Starts it again, such as after a script has stopped it |
@@ -57,10 +57,10 @@ All of them need the [access level](access-control.md#access-levels) Change, sin
 
 ### Deploying
 
-1. The drawing is checked: every type of block is known, every setting fits, and every link leads to a node that is there. If something is wrong, nothing is changed, and the caller is told.
+1. The flow graph is checked: every type of block is known, every setting fits, and every link leads to a node that is there. If something is wrong, nothing is changed, and the caller is told.
 2. Links and nodes that are not in it any more are removed.
 3. New nodes are made, and those that were there keep their values.
-4. The thread of the flow starts again with the new drawing.
+4. The thread of the flow starts again with the new flow graph.
 5. New links are made. One that was there with the same two ends stays as it is, and so does not repeat what it has carried.
 
 When only something that is seen has changed, such as the place or the size of a node, or the time that a graph shows, nothing is started again.
@@ -89,7 +89,7 @@ type TreeItem =
 An [AI agent](mcp.md#flows-and-scripts) reads flows and saves drafts with the tools of `flow/mcp-tools`. It can deploy them only with the level [Run](mcp.md#run-and-control). Otherwise, nothing in the home changes before the user has pressed "Deploy".
 
 - **The guide is made from the blocks themselves,** in `agent-guide.ts` of the plugin, so that a new block or setting is in it without anybody having to think of it.
-- **An agent writes less than a drawing has.** A link is a text, such as `motion.outputs.on > wait.inputs.on`. A node that stays as it is needs only its ID, and a block only the settings that change.
+- **An agent writes less than a flow graph has.** A link is a text, such as `motion.outputs.on > wait.inputs.on`. A node that stays as it is needs only its ID, and a block only the settings that change.
 - **A new node gets a place by itself,** to the right of what it gets something from. The nodes that are there stay where the user has put them.
 - **The tools check more than deploying does:** that the objects are there, that every port of a link exists and fits the other one, and that the code of a script can be read. All that is wrong is said at once. Where the types in a script do not fit is still found only by [the editor](code-editor.md).
 - **An agent does not overwrite what somebody has changed meanwhile,** since it says in `basedOn` which version it has read.
@@ -97,10 +97,10 @@ An [AI agent](mcp.md#flows-and-scripts) reads flows and saves drafts with the to
 
 ### What an agent deploys
 
-When an agent has deployed a flow, or has given its nodes a new version of a script type, the flow says so above the drawing until an administrator has decided about it, also on a phone.
+When an agent has deployed a flow, or has given its nodes a new version of a script type, the flow says so above the flow graph until an administrator has decided about it, also on a phone.
 
-- **"Restore the previous version" lets the earlier drawing run again.** It is what ran before the agent began, however many times it has deployed since. It is in the output `deployedByAgent`, and the versions of script types that it needs are kept.
-- **"Make it a draft again" is there instead when nothing had run before.** The flow stops, and its drawing is the draft.
+- **"Restore the previous version" lets the earlier flow graph run again.** It is what ran before the agent began, however many times it has deployed since. It is in the output `deployedByAgent`, and the versions of script types that it needs are kept.
+- **"Make it a draft again" is there instead when nothing had run before.** The flow stops, and its flow graph is the draft.
 - **"Keep it" forgets the earlier one,** and so does deploying the flow.
 - **A draft that the user has begun meanwhile stays.**
 
@@ -140,8 +140,8 @@ The plugin server of `flow` is the **flow engine**. It has the connection to F1 
 | Slider | `value` | `value` | The lowest and the highest value, the step and the unit |
 | Graph | `value1` to `value4` | | How much time |
 | Log | `write`, and `clear` | | How the time is written, and how many lines are kept |
-| Send notification | `active`, `text`, `errors`, and `send` | `closed`, an event | The title, the text, the level and who gets it |
-| Notifications | | For each level, how many there are and an event when one arrives, and `list` | Only from one source |
+| Send notification | `active`, `text`, `errors`, and `send` | `closed`, an event | The title, the text, the severity and who gets it |
+| Notifications | | For each severity, how many there are and an event when one arrives, and `list` | Only from one source |
 | Script | Those that the user makes | Those that the user makes, and `log` | The ports and the code |
 
 - **Send notification and Notifications** are described with the [notifications](notifications.md#in-flows).
@@ -220,11 +220,11 @@ Every port is an object that is found by its name:
 - **When the flow starts, the inputs have their latest values,** but the functions run only when something new comes. What shall be right from the start is set in `setup`.
 - **The code outside of the hooks** runs before `setup`.
 - **An error says on which line it was.**
-- **It controls the rest of F1 only through its ports,** so the drawing shows what it affects. What it finds with `objects` can only be read. This is not a protection: the code can use everything in Bun, such as files and the network.
+- **It controls the rest of F1 only through its ports,** so the flow graph shows what it affects. What it finds with `objects` can only be read. This is not a protection: the code can use everything in Bun, such as files and the network.
 
 ## The flow editor
 
-The editor is the view of the plugin. Each flow has a web address of its own, such as `#/flow/evening-lights`, and without one the flow that was open last in the browser opens. After the flow comes what is seen of it, such as `#/flow/kitchen:selected=n1,l2:tab=about:seen=120,-80,75`: the selected nodes and links, the open tab of the panel, and the place in the drawing that is in the middle, with the zoom in percent. With `:window=large`, the selected script is open in the [large window](code-editor.md#two-places-for-the-same-code). The back button returns to all of it after a link in About has led to another place. The entry in the [navigation](main-frame.md) has the number of flows that have stopped.
+The editor is the view of the plugin. Each flow has a web address of its own, such as `#/flow/evening-lights`, and without one the flow that was open last in the browser opens. After the flow comes what is seen of it, such as `#/flow/kitchen:selected=n1,l2:tab=about:seen=120,-80,75`: the selected nodes and links, the open tab of the panel, and the place in the flow graph that is in the middle, with the zoom in percent. With `:window=large`, the selected script is open in the [large window](code-editor.md#two-places-for-the-same-code). The back button returns to all of it after a link in About has led to another place. The entry in the [navigation](main-frame.md) has the number of flows that have stopped.
 
 ```
 +----------------------+--------------------------------------+-----------+
@@ -246,7 +246,7 @@ The panel on the left has three tabs, as the owner decided 2026-12-25, each with
 
 The page opens the flow that was open last. When there is none, it shows all flows with how each is, those that have stopped first.
 
-"Discard" and "Deploy" are only there while the drawing is not what runs. Undo and Redo come after them, so that these never move.
+"Discard" and "Deploy" are only there while the flow graph is not what runs. Undo and Redo come after them, so that these never move.
 
 The browser remembers how the objects are divided, and which folders and groups are open. A search opens all that have something in them.
 
@@ -265,7 +265,7 @@ The browser remembers how the objects are divided, and which folders and groups 
 - **Live values are shown** beside the ports, for what runs. A link lights up when it carries something, and is red when it cannot, with the reason.
 - **A node of an existing object** shows its main ports, those that are linked, and those that the user has chosen. The main ports are those that its shared types describe, or the first three of each side when there are none. A button shows the rest.
 - **Any port can be hidden,** also a main one, and on a block as well as on a device, so that a flow looks simpler. The panel on the right has all of them to choose from. One with a link cannot be hidden, since the link must end somewhere. What the user has hidden is not counted in "10 more". One button hides all without a link, and another brings back those that the node shows by itself.
-- **"Hide unlinked ports" at the drawing** hides every port without a link on all nodes, whatever has been chosen for each. Turned off, each node shows its own choice again. It is saved with the flow, as the owner decided 2026-12-26, so it is the same in every browser, can be undone, and comes along in an exported file. As with a node that is moved, the flow is then "Not deployed", but it does not start again when it is deployed.
+- **"Hide unlinked ports" at the flow graph** hides every port without a link on all nodes, whatever has been chosen for each. Turned off, each node shows its own choice again. It is saved with the flow, as the owner decided 2026-12-26, so it is the same in every browser, can be undone, and comes along in an exported file. As with a node that is moved, the flow is then "Not deployed", but it does not start again when it is deployed.
 - **On the right is what is selected.** Its name is the headline, and a small pencil beside it turns it into a field. Below it is what the node is, such as "Room light, version 2" or "Light, Kitchen". The rest is in tabs, as the owner decided 2026-12-26:
 
   | Selected | Tabs |
@@ -276,7 +276,7 @@ The browser remembers how the objects are divided, and which folders and groups 
 
 - **The tab "Node" has a table of the ports,** with a checkbox to the left that shows the input on the node, and one to the right for the output. An input and an output with the same name share a row. Its heading has the buttons that hide all without a link and that go back to the usual ones. The look is a section below it.
 - **What removes or replaces the node is at the bottom,** apart from everything else, with the button that leads to the Explorer.
-- **Control and About are [the object as the Explorer shows it](explorer.md#in-other-plugins),** so a lamp can be turned on to try a flow, and its configuration changed. What is done there happens at once and is not a part of the drawing. A click on a value opens its history. A click on a link in About shows it where it is drawn, in whichever flow that is, selected and with both of its nodes in view.
+- **Control and About are [the object as the Explorer shows it](explorer.md#in-other-plugins),** so a lamp can be turned on to try a flow, and its configuration changed. What is done there happens at once and is not a part of the flow graph. A click on a value opens its history. A click on a link in About shows it where it is drawn, in whichever flow that is, selected and with both of its nodes in view.
 - **For a link, the panel says** where it goes from and to, and what it carried last. While nothing is selected, it is the flow: its name, whether it runs, and a list of all that is wrong in it.
 - **The settings of a block are arranged by what they mean.** `width` of a setting is `half` or `third` when it is to be beside others, such as the lowest value, the highest value and the step of a slider.
 - **The log of a script** is in its tab, from when the script was selected. What `setup` writes when the flow is deployed or started again is in it too.

@@ -28,6 +28,11 @@ F1 is a technical tool, and its users are developers and administrators first. T
 | Current size, expected size | Takes now, in the end |
 | Subscribes to it, receives the audio | Follows it, listens |
 | Offline | Does not answer |
+| Aspect ratio, landscape, portrait | Format, lying, upright |
+| Severity of a notification | Level, which is what a role has |
+| Flow graph | Drawing of a flow |
+| Default UI | Generic look |
+| Built-in | Ready-made |
 | Description, changes, comments, assigned to | What is wanted, what it changes, what has been said about it, has it |
 
 ## How it is written

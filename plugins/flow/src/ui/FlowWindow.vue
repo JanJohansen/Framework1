@@ -15,7 +15,7 @@ onBeforeUnmount(() => window.value?.close());
 </script>
 
 <template>
-  <!-- The keys of the drawing would otherwise work through the window. -->
+  <!-- The keys of the flow graph would otherwise work through the window. -->
   <dialog ref="window" class="card" :class="{ large }" data-own-keys :aria-labelledby="id" @close="emit('close')" @click.self="window!.close()">
     <div class="inside">
       <header>

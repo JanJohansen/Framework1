@@ -3,7 +3,7 @@ import type { NodeInfo, NodeSource } from "@f1/flow-sdk";
 import { labelOf, type Described, type LiveObject, type Subscription } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
 import { blockTypeOf, completeSettings } from "../../types/block-types.ts";
-import { endsOfLink, isBlock, type Drawing } from "../../types/drawing.ts";
+import { endsOfLink, isBlock, type FlowGraph } from "../../types/flow-graph.ts";
 import { pathOf } from "../flow-address.ts";
 
 /**
@@ -23,8 +23,8 @@ export function useCardNode(id: string, name: () => string | undefined) {
   const flow = ref<Subscription<LiveObject | undefined>>();
   watch(isInFlow, (is) => is && (flow.value ??= f1.subscribe(flowId) as Subscription<LiveObject | undefined>), { immediate: true });
 
-  const drawing = computed(() => flow.value?.data?.outputs.deployed?.value as Drawing | undefined);
-  const block = computed(() => drawing.value?.nodes.filter(isBlock).find((each) => each.id === nodeId));
+  const flowGraph = computed(() => flow.value?.data?.outputs.deployed?.value as FlowGraph | undefined);
+  const block = computed(() => flowGraph.value?.nodes.filter(isBlock).find((each) => each.id === nodeId));
   const settings = computed(() => {
     const type = block.value && blockTypeOf(block.value.type);
     return type ? completeSettings(type, block.value!.settings) : {};
@@ -33,9 +33,9 @@ export function useCardNode(id: string, name: () => string | undefined) {
   /** What is linked to each input, as addresses. */
   const linked = computed(() => {
     const found: Record<string, string[]> = {};
-    for (const link of drawing.value?.links ?? []) {
+    for (const link of flowGraph.value?.links ?? []) {
       if (link.to.node !== nodeId || !link.to.port.startsWith("inputs.")) continue;
-      const from = endsOfLink(flowId, drawing.value!, link)?.from;
+      const from = endsOfLink(flowId, flowGraph.value!, link)?.from;
       if (from !== undefined) (found[link.to.port.slice("inputs.".length)] ??= []).push(from);
     }
     return found;

@@ -2,7 +2,7 @@
 /** The main frame of F1: the top bar, the navigation, the view that is open, and the footer. It works also if every plugin fails. An app can have another one, so this one also knows only what `usePage` gives. */
 import { computed, provide, ref, shallowReactive, useTemplateRef, watch, watchEffect, watchPostEffect, type Component } from "vue";
 import { appFrom } from "@f1/sdk";
-import { Icon, LevelSign, NavigationTemplate, PluginPart, ProgressText, provideTemplateInside, StatusTemplate, ToolTemplate, useF1, usePage, ViewTemplate, type PluginOnPage, type PluginPartName } from "@f1/sdk/vue";
+import { Icon, SeveritySign, NavigationTemplate, PluginPart, ProgressText, provideTemplateInside, StatusTemplate, ToolTemplate, useF1, usePage, ViewTemplate, type PluginOnPage, type PluginPartName } from "@f1/sdk/vue";
 import { useRemembered } from "../remembered.ts";
 import AppLogo from "./AppLogo.vue";
 import BrowserHider from "./BrowserHider.vue";
@@ -116,7 +116,7 @@ watchEffect(() => (document.title = shownTitle.value === undefined ? app.title :
     <footer v-show="!isFullScreen">
       <ConnectionStatus />
       <PluginPart v-for="{ name, title } in withStatus" :key="name" :plugin="name" part="status">
-        <template #failed="{ problem }"><span class="failed" :title="problem"><LevelSign level="alarm" label="Failed" />{{ title }}</span></template>
+        <template #failed="{ problem }"><span class="failed" :title="problem"><SeveritySign severity="alarm" label="Failed" />{{ title }}</span></template>
       </PluginPart>
       <span ref="in-footer" class="in-footer" />
       <!-- In the corner, it is only there as long as there are current notifications. -->

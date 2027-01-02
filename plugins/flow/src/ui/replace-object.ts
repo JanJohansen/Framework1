@@ -1,7 +1,7 @@
 import { whyNotLinked, type LinkableOutput, type LinkableTarget } from "@f1/sdk";
-import { isBlock, isSameData, type DrawnEnd, type DrawnLink, type DrawnNode, type Drawing } from "../types/drawing.ts";
+import { isBlock, isSameData, type DrawnEnd, type DrawnLink, type DrawnNode, type FlowGraph } from "../types/flow-graph.ts";
 import type { Ports } from "../types/object-description.ts";
-import { withChosenPorts } from "./edit-drawing.ts";
+import { withChosenPorts } from "./edit-flow-graph.ts";
 import { errorPort, isFollowed, labelOf, portsOf, takesOnlyOne, type PortView } from "./node-view.ts";
 
 export type { Ports };
@@ -42,8 +42,8 @@ export function fittingPorts(ports: Ports, side: PortView["side"], other: Defini
  * that is called the same, or else to the only one that fits. `left` has the links that found none. They stay at the port that they had, so that the user
  * sees them and can choose one. `definitionOf` gives the ports of a node, as far as they are known.
  */
-export function replaceObject(drawing: Drawing, ids: ReadonlySet<string>, { object, name, definition }: Replacement, definitionOf: (node: DrawnNode) => Ports | undefined, findValueType?: FindValueType): { drawing: Drawing; left: readonly DrawnLink[] } {
-  const nodes = new Map(drawing.nodes.map((node) => [node.id, node]));
+export function replaceObject(flowGraph: FlowGraph, ids: ReadonlySet<string>, { object, name, definition }: Replacement, definitionOf: (node: DrawnNode) => Ports | undefined, findValueType?: FindValueType): { flowGraph: FlowGraph; left: readonly DrawnLink[] } {
+  const nodes = new Map(flowGraph.nodes.map((node) => [node.id, node]));
   const definitionAtEnd = (end: DrawnEnd) => {
     const node = nodes.get(end.node);
     return node && definitionAt(definitionOf(node), end);
@@ -51,7 +51,7 @@ export function replaceObject(drawing: Drawing, ids: ReadonlySet<string>, { obje
   const ports = portsOf(definition);
 
   /** The ends that have to move, each with what is known about the port that it had and about the port at the other end. */
-  const ends = drawing.links.flatMap((link) =>
+  const ends = flowGraph.links.flatMap((link) =>
     (["from", "to"] as const).filter((which) => ids.has(link[which].node)).map((which) => {
       const [before, other] = [definitionAtEnd(link[which]), definitionAtEnd(link[which === "from" ? "to" : "from"])];
       const label = (before as { name?: string } | undefined)?.name ?? labelOf(link[which].port.split(".")[1]!);
@@ -90,14 +90,14 @@ export function replaceObject(drawing: Drawing, ids: ReadonlySet<string>, { obje
   for (const [{ link, which, address }, port] of found) if (port !== address) moved.set(link, { ...(moved.get(link) ?? link), [which]: { ...link[which], port } });
   const addresses = new Set(ports.map(({ address }) => address));
   return {
-    drawing: {
-      ...drawing,
-      nodes: drawing.nodes.map((node) => {
+    flowGraph: {
+      ...flowGraph,
+      nodes: flowGraph.nodes.map((node) => {
         if (!ids.has(node.id) || isBlock(node)) return node;
         const kept = (ports: readonly string[] | undefined) => ports?.filter((address) => addresses.has(address));
         return withChosenPorts({ id: node.id, x: node.x, y: node.y, object, ...(name !== undefined && { name }) }, { shown: kept(node.shown), hidden: kept(node.hidden) });
       }),
-      links: drawing.links.map((link) => moved.get(link) ?? link),
+      links: flowGraph.links.map((link) => moved.get(link) ?? link),
     },
     left: [...new Set(ends.filter((end) => !found.has(end)).map(({ link }) => link))],
   };
@@ -107,21 +107,21 @@ export function replaceObject(drawing: Drawing, ids: ReadonlySet<string>, { obje
  * Replaces objects in all flows of a file, by the IDs that they have there. `left` counts the links that found no port. `definitionOf` gives the ports of a
  * node as it is in the file.
  */
-export function replaceInFlows<Flow extends { readonly drawing: Drawing }>(flows: readonly Flow[], replacements: ReadonlyMap<string, Replacement>, definitionOf: (node: DrawnNode) => Ports | undefined, findValueType?: FindValueType): { flows: Flow[]; left: number } {
+export function replaceInFlows<Flow extends { readonly flowGraph: FlowGraph }>(flows: readonly Flow[], replacements: ReadonlyMap<string, Replacement>, definitionOf: (node: DrawnNode) => Ports | undefined, findValueType?: FindValueType): { flows: Flow[]; left: number } {
   const here = new Map([...replacements.values()].map(({ object, definition }) => [object, definition]));
   // What has been replaced already has the ports of the new one.
   const definitionNow = (node: DrawnNode) => (isBlock(node) ? undefined : here.get(node.object)) ?? definitionOf(node);
   let left = 0;
   const changed = flows.map((flow) => {
-    let { drawing } = flow;
+    let { flowGraph } = flow;
     for (const [object, by] of replacements) {
-      const ids = new Set(drawing.nodes.flatMap((node) => (!isBlock(node) && node.object === object ? [node.id] : [])));
+      const ids = new Set(flowGraph.nodes.flatMap((node) => (!isBlock(node) && node.object === object ? [node.id] : [])));
       if (ids.size === 0) continue;
-      const result = replaceObject(drawing, ids, by, definitionNow, findValueType);
-      drawing = result.drawing;
+      const result = replaceObject(flowGraph, ids, by, definitionNow, findValueType);
+      flowGraph = result.flowGraph;
       left += result.left.length;
     }
-    return { ...flow, drawing };
+    return { ...flow, flowGraph };
   });
   return { flows: changed, left };
 }

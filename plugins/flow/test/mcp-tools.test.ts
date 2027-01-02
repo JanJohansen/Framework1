@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mcpTools, type McpAnswer, type McpTool, type LiveObject } from "@f1/sdk";
 import { blockTypes } from "../src/types/block-types.ts";
-import type { BlockNode, Drawing } from "../src/types/drawing.ts";
+import type { BlockNode, FlowGraph } from "../src/types/flow-graph.ts";
 import { latestOf, type ScriptType, type ScriptVersion } from "../src/types/script-types.ts";
 import { problemOf, startFlows, type RunningFlows } from "./running-flows.ts";
 
@@ -19,7 +19,7 @@ async function use(name: string, given: object = {}): Promise<McpAnswer> {
   return (await flows.browser.call(`${id}:calls.${call}`, given as never)) as McpAnswer;
 }
 const refusal = (name: string, given: object) => problemOf(use(name, given));
-const draftOf = async (flow: string) => (await flows.object(flow)).outputs.draft!.value as Drawing;
+const draftOf = async (flow: string) => (await flows.object(flow)).outputs.draft!.value as FlowGraph;
 const nodes = [{ id: "switch", object: "home/switch" }, { id: "wait", type: "flow.delay@1", name: "Five minutes", settings: { offAfter: 300_000 } }, { id: "lamp", object: "home/lamp" }];
 const links = ["switch.outputs.on > wait.inputs.on", "wait.outputs.on > lamp.inputs.on"];
 
@@ -62,11 +62,11 @@ test("a flow is made as a draft that does nothing, with the nodes beside each ot
   const { outputs } = await flows.object("flow/hall-light");
   expect(outputs).toMatchObject({ running: { value: false }, draftVersion: { value: 1 } });
   expect(outputs.deployed).toBeUndefined();
-  const drawing = await draftOf("flow/hall-light");
-  const [source, wait, lamp] = drawing.nodes;
+  const flowGraph = await draftOf("flow/hall-light");
+  const [source, wait, lamp] = flowGraph.nodes;
   expect(source).toMatchObject({ name: "Switch" });
   expect(source!.x < wait!.x && wait!.x < lamp!.x).toBe(true);
-  expect(drawing.links).toEqual([{ id: "l1", from: { node: "switch", port: "outputs.on" }, to: { node: "wait", port: "inputs.on" } }, { id: "l2", from: { node: "wait", port: "outputs.on" }, to: { node: "lamp", port: "inputs.on" } }]);
+  expect(flowGraph.links).toEqual([{ id: "l1", from: { node: "switch", port: "outputs.on" }, to: { node: "wait", port: "inputs.on" } }, { id: "l2", from: { node: "wait", port: "outputs.on" }, to: { node: "lamp", port: "inputs.on" } }]);
   await flows.browser.call("flow/hall-light:calls.deploy");
   await flows.untilIs("flow/hall-light:outputs.running.value", true);
 });
@@ -75,7 +75,7 @@ test("a draft is changed without losing what the agent does not mention", async 
   await use("save_flow_draft", { name: "Hall light", nodes, links });
   const before = await draftOf("flow/hall-light");
   const moved = { ...before, nodes: before.nodes.map((node) => (node.id === "wait" ? { ...node, x: 700, y: 300, width: 400, hidden: ["calls.pulse"] } : node)) };
-  await flows.browser.call("flow/hall-light:calls.saveDraft", { drawing: moved });
+  await flows.browser.call("flow/hall-light:calls.saveDraft", { flowGraph: moved });
   const { text } = await use("read_flow", { id: "flow/hall-light" });
   expect(text).toContain("version 2");
   expect(text).toContain(links[0]!);
@@ -109,7 +109,7 @@ test("all that is wrong is said at once, and nothing is saved", async () => {
 
 test("an agent does not overwrite a draft that somebody has changed meanwhile", async () => {
   await use("save_flow_draft", { name: "Hall light", nodes, links });
-  await flows.browser.call("flow/hall-light:calls.saveDraft", { drawing: { nodes: [], links: [] } });
+  await flows.browser.call("flow/hall-light:calls.saveDraft", { flowGraph: { nodes: [], links: [] } });
   expect(await refusal("save_flow_draft", { id: "flow/hall-light", basedOn: 1, nodes, links })).toContain("now version 2");
   expect(await refusal("save_flow_draft", { id: "flow/hall-light", nodes, links })).toContain("basedOn");
   expect(await refusal("save_flow_draft", { id: "flow/nothing", basedOn: 1, nodes, links })).toContain("no flow");
@@ -161,7 +161,7 @@ test("a script type is made and used in a flow, and a new version changes no nod
   const [first, second] = await typeNow();
   // What was not mentioned stays, and a port with the same name is the same port, so that its links follow it.
   expect(second).toMatchObject({ number: 2, inputs: [{ key: first!.inputs[0]!.key, name: "value" }, { name: "times", startsWith: 3 }], outputs: first!.outputs });
-  expect(((await flows.object("flow/twice")).outputs.deployed!.value as Drawing).nodes[1] as BlockNode).toMatchObject({ type: "flow.script.doubling@1" });
+  expect(((await flows.object("flow/twice")).outputs.deployed!.value as FlowGraph).nodes[1] as BlockNode).toMatchObject({ type: "flow.script.doubling@1" });
 });
 
 test("an agent writes and reads the notes of a script type, and notes alone make no new version", async () => {

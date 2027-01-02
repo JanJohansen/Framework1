@@ -77,13 +77,13 @@ Plain elements get the look by themselves, as [today](main-frame.md#common-look)
 | --- | --- |
 | `IconButton` | An action with only an icon. It needs a label, which is also its tooltip |
 | `Icon` | One of the icons of F1 by its name, so that a plugin does not draw its own pencil. A plugin can still give a drawing |
-| `LevelSign` | How serious something is: the red triangle or the yellow exclamation mark, alone or on the corner of an icon |
+| `SeveritySign` | How serious something is: the red triangle or the yellow exclamation mark, alone or on the corner of an icon |
 | `ProblemText` | What fails, with the large triangle and the red background |
 | `ProgressText` | [What takes time](#progress), such as "Generating" |
 | `VideoPicture` | The [video of a camera](video.md#the-picture-on-a-page), which it receives only while it is seen |
 | `FittingText` | A value and its unit, as large as its place allows. It measures the text, since a style cannot do that for "false" and "21.5" alike |
 
-- **The signs come from the list of [notification levels](notifications.md#levels),** which has a colour and an icon for each. The icon of a warning becomes the exclamation mark, and that of an alarm the triangle, so that a popup, the bell and the navigation all say it alike. The shapes are different, for those who do not see the colours.
+- **The signs come from the list of [notification severities](notifications.md#severities),** which has a colour and an icon for each. The icon of a warning becomes the exclamation mark, and that of an alarm the triangle, so that a popup, the bell and the navigation all say it alike. The shapes are different, for those who do not see the colours.
 - **The sign in the navigation** is given by the plugin with the slot `badge`, as today. Admin shows the triangle when a plugin fails, and the exclamation mark when a client waits or there is a new version.
 - **The lists to choose from** have the look of F1 in Edge and Chrome. A browser that cannot do it shows its own list, and everything works there too.
 - **A line of text that says what fails** needs no component: a `<p role="alert">` gets a small triangle and the red background by itself.

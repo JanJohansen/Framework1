@@ -21,7 +21,7 @@ const emit = defineEmits<{ open: [flow: string]; removed: [flow: string]; export
 const tabs = { flows: "Flows", blocks: "Blocks", objects: "Objects" } as const;
 type Tab = keyof typeof tabs;
 const chosen = defineModel<Tab>("tab", { required: true });
-/** Whoever can only look has nothing to put in the drawing. */
+/** Whoever can only look has nothing to put in the flow graph. */
 const tab = computed<Tab>(() => (mayEdit ? chosen.value : "flows"));
 provideTemplateInside(NewNodeTemplate, NewNode);
 const makers = useFills(NewNodeTemplate);

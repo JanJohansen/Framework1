@@ -182,7 +182,7 @@ test("the user can choose another look or the generic one, for all objects with 
   await page.choose(".look select", "Mine");
   await page.waitFor(".mine", "All of it is mine: 5");
   expect(await isThere(".object .port")).toBe(false);
-  await page.choose(".look select", "Generic");
+  await page.choose(".look select", "Default UI");
   await page.waitFor(".object .port", "Reset");
   await page.waitFor(".object .port", "Secret");
   expect(await tabs()).toContain("Links");
@@ -198,7 +198,7 @@ test("the user can choose another look or the generic one, for all objects with 
 test("with only one look, there is a button for the generic one", async () => {
   await open("Boiler");
   await page.waitFor(".mine");
-  await page.click(".look button", "generic");
+  await page.click(".look button", "default UI");
   await page.waitFor(".object .port", "Outdoor");
   await page.click(".look button", "Boiler");
   await page.waitFor(".mine");

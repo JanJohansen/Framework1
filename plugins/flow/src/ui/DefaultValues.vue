@@ -3,7 +3,7 @@
 import { computed, ref } from "vue";
 import { standardTypeOf, type AnyValueType } from "@f1/sdk";
 import { ChoiceControl } from "@f1/sdk/vue";
-import type { BlockNode } from "../types/drawing.ts";
+import type { BlockNode } from "../types/flow-graph.ts";
 import { linkedPorts, type PortView } from "./node-view.ts";
 import PanelSection from "./PanelSection.vue";
 import type { Editor } from "./use-editor.ts";
@@ -12,7 +12,7 @@ import { defaultValueFrom, defaultValueText } from "./value-text.ts";
 const { node, ports, editor } = defineProps<{ node: BlockNode; ports: readonly PortView[]; editor: Editor }>();
 
 const inputs = computed(() => {
-  const linked = linkedPorts(editor.drawing.value, node.id);
+  const linked = linkedPorts(editor.flowGraph.value, node.id);
   return ports
     .filter(({ address, definition, portType }) => address.startsWith("inputs.") && definition !== undefined && portType !== "stream")
     .map(({ address, label, valueType }) => ({ name: address.slice("inputs.".length), label, type: standardTypeOf(valueType as AnyValueType).type, isLinked: linked.has(address) }));

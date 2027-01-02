@@ -7,7 +7,7 @@ import { findUnreadable } from "@f1/browser-test";
 let flows: FlowHome;
 const dialog = "dialog[open]";
 const state = (valueType = "boolean@1") => ({ portType: "state", valueType });
-const linksOf = async () => (await flows.drawing("draft")).links.map(({ from, to }) => [from, to].map((end) => Object.values(end).join(".")).join(" > "));
+const linksOf = async () => (await flows.flowGraph("draft")).links.map(({ from, to }) => [from, to].map((end) => Object.values(end).join(".")).join(" > "));
 
 beforeAll(async () => {
   flows = await startFlowHome();
@@ -24,7 +24,7 @@ beforeAll(async () => {
     { id: "l2", from: { node: "n1", port: "outputs.held" }, to: { node: "n3", port: "inputs.on" } },
   ];
   await wall.call("flow/engine:calls.create", { name: "Hall light" });
-  await wall.call("flow/hall-light:calls.saveDraft", { drawing: { nodes, links } });
+  await wall.call("flow/hall-light:calls.saveDraft", { flowGraph: { nodes, links } });
   await page.click(".tree .name", "Hall light");
   await page.waitFor(`${node("Old lamp")} .head`, "Attic");
 });
@@ -59,7 +59,7 @@ test("a link that finds no port is marked, and another port can be chosen for it
   await page.click(`${dialog} .entry`, "Plug");
   await page.waitFor(".notice", "One link found no port on “Plug”");
   expect([await count(node("Plug")), await count(node("Spot"))]).toEqual([1, 1]);
-  // A click beside the drawing shows the flow, with everything that is wrong in it.
+  // A click beside the flow graph shows the flow, with everything that is wrong in it.
   await page.press("Escape");
   await page.click('[aria-label="Problems"] button', "“Plug” has no such port");
   await page.choose('.details select[aria-label="Another port on Plug"]', "Light");
@@ -109,7 +109,7 @@ test("a device is replaced in the other flows too, in their drafts", async () =>
   const nodes = [{ id: "n1", x: 0, y: 0, object: "wall/button", name: "Wall button" }, { id: "n2", x: 330, y: 0, object: "wall/spot", name: "Spot" }];
   const links = [{ id: "l1", from: { node: "n1", port: "outputs.held" }, to: { node: "n2", port: "inputs.on" } }];
   for (const name of ["Garden", "Kitchen", "Empty"]) await wall.call("flow/engine:calls.create", { name });
-  for (const flow of ["garden", "kitchen"]) await wall.call(`flow/${flow}:calls.saveDraft` as never, { drawing: { nodes, links } } as never);
+  for (const flow of ["garden", "kitchen"]) await wall.call(`flow/${flow}:calls.saveDraft` as never, { flowGraph: { nodes, links } } as never);
   await wall.call("flow/garden:calls.deploy" as never);
   await page.click('[data-node="n2"] .head');
   await page.click(".details button", "Replace …");

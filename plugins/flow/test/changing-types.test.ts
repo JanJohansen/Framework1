@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test";
-import type { BlockNode, Drawing } from "../src/types/drawing.ts";
+import type { BlockNode, FlowGraph } from "../src/types/flow-graph.ts";
 import { changeType } from "../src/types/change-type.ts";
 import { contentFrom, findBlockTypeIn, isChangedFrom, readVersionName, type ScriptType, type ScriptVersion, type TypePort } from "../src/types/script-types.ts";
 import { usesOf } from "../src/types/type-uses.ts";
 
-// What happens to a drawing when a node gets another version of its type, or becomes one, or leaves it.
+// What happens to a flow graph when a node gets another version of its type, or becomes one, or leaves it.
 const port = (key: string, name = key, more: object = {}): TypePort => ({ key, name, valueType: "number@1", ...more });
 const version = (number: number, more: Partial<ScriptVersion>): ScriptVersion => ({ number, madeAt: 0, inputs: [], calls: [], outputs: [], events: [], code: `// ${number}`, ...more });
 const light: ScriptType = {
@@ -21,12 +21,12 @@ const light: ScriptType = {
 const find = findBlockTypeIn(new Map([["light", light]]));
 const end = (text: string) => ({ node: text.slice(0, text.indexOf(".")), port: text.slice(text.indexOf(".") + 1) });
 const link = (id: string, from: string, to: string) => ({ id, from: end(from), to: end(to) });
-const drawn = (more: Partial<BlockNode> = {}): Drawing => ({
+const drawn = (more: Partial<BlockNode> = {}): FlowGraph => ({
   nodes: [{ id: "n1", x: 0, y: 0, type: "flow.script.light@1", settings: {}, ...more }, { id: "lamp", x: 0, y: 0, object: "home/lamp" }],
   links: [link("l1", "lamp.outputs.on", "n1.inputs.motion"), link("l2", "lamp.outputs.on", "n1.inputs.old"), link("l3", "n1.outputs.level", "lamp.inputs.level"), link("l4", "n1.outputs.log", "lamp.inputs.text")],
 });
-const endsOf = ({ links }: Drawing) => links.map(({ from, to }) => `${from.port} > ${to.port}`);
-const nodeIn = ({ nodes }: Drawing) => nodes[0] as BlockNode;
+const endsOf = ({ links }: FlowGraph) => links.map(({ from, to }) => `${from.port} > ${to.port}`);
+const nodeIn = ({ nodes }: FlowGraph) => nodes[0] as BlockNode;
 
 test("the name of a type says which version it is", () => {
   expect(readVersionName("flow.script.room-light-2@13")).toEqual({ slug: "room-light-2", number: 13 });
@@ -37,28 +37,28 @@ test("the name of a type says which version it is", () => {
 });
 
 test("another version keeps the links and default values of ports with other names, and those of ports that are gone are lost", () => {
-  const { drawing, lost } = changeType(drawn({ values: { motion: 1, minutes: 30, old: 2 } }), "n1", "flow.script.light@2", {}, find);
-  expect(endsOf(drawing)).toEqual(["outputs.on > inputs.movement", "outputs.brightness > inputs.level", "outputs.log > inputs.text"]);
+  const { flowGraph, lost } = changeType(drawn({ values: { motion: 1, minutes: 30, old: 2 } }), "n1", "flow.script.light@2", {}, find);
+  expect(endsOf(flowGraph)).toEqual(["outputs.on > inputs.movement", "outputs.brightness > inputs.level", "outputs.log > inputs.text"]);
   expect(lost.map(({ id }) => id)).toEqual(["l2"]);
   // An input that is new comes with the value of the type, and the others keep what the user has chosen for this place.
-  expect(nodeIn(drawing)).toMatchObject({ type: "flow.script.light@2", settings: {}, values: { movement: 1, minutes: 30, lowest: 15 } });
-  const back = changeType(drawing, "n1", "flow.script.light@1", {}, find);
-  expect(endsOf(back.drawing)).toEqual(["outputs.on > inputs.motion", "outputs.level > inputs.level", "outputs.log > inputs.text"]);
+  expect(nodeIn(flowGraph)).toMatchObject({ type: "flow.script.light@2", settings: {}, values: { movement: 1, minutes: 30, lowest: 15 } });
+  const back = changeType(flowGraph, "n1", "flow.script.light@1", {}, find);
+  expect(endsOf(back.flowGraph)).toEqual(["outputs.on > inputs.motion", "outputs.level > inputs.level", "outputs.log > inputs.text"]);
 });
 
 test("discarding the changes of a node brings its links back to the names of its version", () => {
   const settings = { inputs: [{ ...port("motion"), name: "moved" }, { name: "extra", valueType: "number@1" }] };
   const changed = { ...drawn({ settings }), links: [link("l1", "lamp.outputs.on", "n1.inputs.moved"), link("l2", "lamp.outputs.on", "n1.inputs.extra")] };
   expect(isChangedFrom(nodeIn(changed), find)).toBe(true);
-  const { drawing, lost } = changeType(changed, "n1", "flow.script.light@1", {}, find);
-  expect(endsOf(drawing)).toEqual(["outputs.on > inputs.motion"]);
+  const { flowGraph, lost } = changeType(changed, "n1", "flow.script.light@1", {}, find);
+  expect(endsOf(flowGraph)).toEqual(["outputs.on > inputs.motion"]);
   expect(lost).toHaveLength(1);
-  expect(isChangedFrom(nodeIn(drawing), find)).toBe(false);
+  expect(isChangedFrom(nodeIn(flowGraph), find)).toBe(false);
 });
 
 test("when the version that a node had is gone, its ports are found by their names", () => {
-  const { drawing } = changeType(drawn({ type: "flow.script.light@0" }), "n1", "flow.script.light@1", {}, find);
-  expect(endsOf(drawing)).toEqual(endsOf(drawn()));
+  const { flowGraph } = changeType(drawn({ type: "flow.script.light@0" }), "n1", "flow.script.light@1", {}, find);
+  expect(endsOf(flowGraph)).toEqual(endsOf(drawn()));
 });
 
 test("what a new version is made of keeps the keys, and the values that new nodes begin with", () => {

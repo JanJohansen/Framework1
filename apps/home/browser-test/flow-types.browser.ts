@@ -32,7 +32,7 @@ beforeAll(async () => {
   const links = [{ id: "l1", from: { node: "n1", port: "outputs.pressed" }, to: { node: "n2", port: "calls.press" } }];
   for (const name of ["Hall light", "Kitchen"]) {
     const flow = await wall.call("flow/engine:calls.create", { name });
-    await wall.call(`${flow}:calls.saveDraft`, { drawing: name === "Kitchen" ? { nodes: nodes.slice(0, 1), links: [] } : { nodes, links } });
+    await wall.call(`${flow}:calls.saveDraft`, { flowGraph: name === "Kitchen" ? { nodes: nodes.slice(0, 1), links: [] } : { nodes, links } });
     await wall.call(`${flow}:calls.deploy`);
   }
   await page.waitFor(".tree .name", "Kitchen");
@@ -120,7 +120,7 @@ test("a type can be renamed, and is not removed while a flow has it", async () =
   await page.click("[role=tab]", "Blocks");
   await page.click('[aria-label="About the type Pulse counter"]');
   await page.waitFor(`${dialog} h2`, "Pulse counter");
-  // Delete belongs to the window, and not to the drawing behind it.
+  // Delete belongs to the window, and not to the flow graph behind it.
   await page.press("Delete");
   await page.click(`${dialog} .close`);
   // A node without a name of its own is called what its type is called.
@@ -166,9 +166,9 @@ test("a node whose version is gone says so, and another can be chosen", async ()
   await untilDeployed();
   // Nothing has version 3 now, and 1 is only in what undo goes back to.
   await wall.call("flow/engine:calls.removeOldVersions");
-  await wall.call("flow/kitchen:calls.saveDraft", { drawing: { nodes: [{ id: "n2", x: 330, y: 0, type: "flow.script.step-counter@1", settings: {} }], links: [] } });
-  // The drawing before has two nodes, and a problem of its own.
-  await page.waitUntil("the new drawing", `document.querySelectorAll("[data-node]").length === 1 && document.querySelector("[data-node] .problem") !== null`);
+  await wall.call("flow/kitchen:calls.saveDraft", { flowGraph: { nodes: [{ id: "n2", x: 330, y: 0, type: "flow.script.step-counter@1", settings: {} }], links: [] } });
+  // The flow graph before has two nodes, and a problem of its own.
+  await page.waitUntil("the new flow graph", `document.querySelectorAll("[data-node]").length === 1 && document.querySelector("[data-node] .problem") !== null`);
   await page.click("[data-node] .head");
   await page.waitFor(`${part} select`);
   await page.choose(`${part} select`, "4");
@@ -196,8 +196,8 @@ test("on a phone everything is large enough for a finger, and can be read", asyn
   await page.resize(390, 844);
   await page.waitUntilGone(".toolbar button", "Undo");
   // A phone shows what runs, and not the draft with one node, also when the draft was being saved as the page became narrow.
-  await page.waitUntil("the drawing that runs", `document.querySelectorAll("[data-node]").length === 2`);
-  // The drawing can be enlarged with two fingers, and its ports with it.
+  await page.waitUntil("the flow graph that runs", `document.querySelectorAll("[data-node]").length === 2`);
+  // The flow graph can be enlarged with two fingers, and its ports with it.
   const tooSmall = async () => (await findTooSmall(page)).filter((found) => !found.startsWith("port "));
   expect(await tooSmall()).toEqual([]);
   await page.click("button", "Show all");

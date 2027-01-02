@@ -4,7 +4,7 @@ import { notificationSource } from "./shared-types.ts";
 
 /**
  * Something that notifications come from, such as "Low batteries". Get one with `notificationsFrom`, which announces an object for it, where an administrator can
- * disable it, and choose the level and the recipients. Then use `show`, and `end` when its cause is gone.
+ * disable it, and choose the severity and the recipients. Then use `show`, and `end` when its cause is gone.
  */
 export interface NotificationSource {
   /** The ID of its object. */

@@ -88,7 +88,7 @@ test("a control that cannot be drawn is replaced by that of F1, whether it is of
   try {
     const { uiFile } = await writePlugin(folder, "ui", { "index.ts": 'import { defineAppUi } from "@f1/sdk/vue";\nimport Broken from "./Broken.vue";\nexport default defineAppUi({ controls: { switch: Broken } });\n', "Broken.vue": broken("No switch today") });
     const levels = await writePlugin(folder, "levels", {
-      "index.ts": 'import Broken from "./Broken.vue";\nexport default { valueLooks: [{ valueType: "test-administrator.level@1", control: Broken, text: () => { throw new Error("No words"); } }] };\n',
+      "index.ts": 'import Broken from "./Broken.vue";\nexport default { valueRenderers: [{ valueType: "test-administrator.level@1", control: Broken, text: () => { throw new Error("No words"); } }] };\n',
       "Broken.vue": broken("No level today"),
     });
     // It has another UI under the same name, which would otherwise replace the one that another test is using.

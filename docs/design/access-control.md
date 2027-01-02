@@ -272,7 +272,7 @@ A call that is not here needs Use.
 - **Waiting clients are approved as guests** unless another role is chosen.
 - **When F1 gets the roles,** the client of an external AI agent gets the role Agent, other administrators stay administrators, installed plugins get the role Plugin, and all others become guests. Administrators get one notification with their names.
 - **`administrator`, `setAdministrator` and the argument of `approve` remain** on `client@1` for older programs. They say and set the role Administrator.
-- **Refused objects are asked for with a call,** `refusedObjects` of `f1/roles`. The plugin Flow uses it before an agent saves or deploys a drawing.
+- **Refused objects are asked for with a call,** `refusedObjects` of `f1/roles`. The plugin Flow uses it before an agent saves or deploys a flow graph.
 
 ### What it does not solve
 

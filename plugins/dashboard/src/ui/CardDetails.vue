@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** What can be changed about the selected card: its name, which parts or which value it shows, and its look when a plugin has made one. */
 import { computed, ref, watch } from "vue";
-import { ChoiceControl, genericLook } from "@f1/sdk/vue";
+import { ChoiceControl, defaultUi } from "@f1/sdk/vue";
 import { longestName, type Card, type ObjectCard, type ValueCard } from "../types/layout.ts";
 import type { PartsOfCard } from "./card-parts.ts";
 import type { CardChange } from "./edit-layout.ts";
@@ -17,7 +17,7 @@ const looksOf = useCardLooks();
 
 const usualName = computed(() => object.value?.name ?? card.object);
 const looks = computed(() => (card.type === "object" && object.value ? looksOf(object.value) : []));
-const lookChoices = computed(() => [...looks.value.map(({ key, label }) => ({ value: key, name: label })), { value: genericLook, name: "Generic" }]);
+const lookChoices = computed(() => [...looks.value.map(({ key, label }) => ({ value: key, name: label })), { value: defaultUi, name: "Default UI" }]);
 const look = computed(() => (card.type === "object" && lookChoices.value.some(({ value }) => value === card.look) ? card.look : lookChoices.value[0]!.value));
 
 const outputs = computed(() => ports.value.filter(({ output }) => output !== undefined).map(({ name, label }) => ({ value: name, name: label })));

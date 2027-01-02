@@ -1,7 +1,7 @@
 import { defineComponent, h, type Component } from "vue";
 import type { AvailableFill, Offer, PluginUi } from "@f1/sdk/vue";
 import PluginPlace from "./PluginPlace.vue";
-import type { AvailableValueLook } from "./value-types.ts";
+import type { AvailableValueRenderer } from "./value-types.ts";
 
 /** What a plugin shows in the templates of others, ready to be shown there. To be called once for each UI, since a component that is made again starts again. */
 export function fillsOf(plugin: string, title: string, { fills = [] }: PluginUi): AvailableFill[] {
@@ -14,8 +14,8 @@ export function offersOf(plugin: string, title: string, { offers = [] }: PluginU
 }
 
 /** How a plugin shows the values of its value types. To be called once for each UI, as `fillsOf`. */
-export function valueLooksOf(plugin: string, title: string, { valueLooks = [] }: PluginUi): AvailableValueLook[] {
-  return valueLooks.map(({ control, ...look }) => ({ ...look, plugin, ...(control && { control: inPlaceOf(plugin, title, control) }) }));
+export function valueRenderersOf(plugin: string, title: string, { valueRenderers = [] }: PluginUi): AvailableValueRenderer[] {
+  return valueRenderers.map(({ control, ...look }) => ({ ...look, plugin, ...(control && { control: inPlaceOf(plugin, title, control) }) }));
 }
 
 /**

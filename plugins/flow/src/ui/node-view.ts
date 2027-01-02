@@ -1,6 +1,6 @@
 import { headerHeight, moreHeight, rowHeight, usualWidth } from "../types/node-size.ts";
 import { tagValues, type Described, type LinkableOutput, type LinkableTarget, type LiveObject } from "@f1/sdk";
-import { isBlock, type DrawnNode, type Drawing } from "../types/drawing.ts";
+import { isBlock, type DrawnNode, type FlowGraph } from "../types/flow-graph.ts";
 import { portsOfBlock } from "../types/block-ports.ts";
 import { blockTypeOf, problemWithSettings, type FindBlockType } from "../types/block-types.ts";
 import { isChangedFrom, missingTypeText, readVersionName } from "../types/script-types.ts";
@@ -17,7 +17,7 @@ export const takesOnlyOne = (portType: string | undefined, input: LinkableOutput
 
 /** One port as it is drawn on a node. */
 export interface PortView {
-  /** As in the drawing, such as `outputs.on`. */
+  /** As in the flow graph, such as `outputs.on`. */
   readonly address: string;
   readonly label: string;
   readonly description?: string;
@@ -69,7 +69,7 @@ export interface NodeLayout {
   readonly minHeight: number;
 }
 
-export const genericLayout: NodeLayout = { hasHeading: true, marksOnly: false, hasBody: false, removed: [], minWidth: 0, minHeight: 0 };
+export const defaultLayout: NodeLayout = { hasHeading: true, marksOnly: false, hasBody: false, removed: [], minWidth: 0, minHeight: 0 };
 
 /** What is known about an object that exists without the flow. */
 export interface KnownObject {
@@ -122,20 +122,20 @@ export function portsOf({ inputs = {}, outputs = {}, calls = {} }: Partial<Descr
 }
 
 /** The addresses of the ports of a node that have a link. */
-export function linkedPorts({ links }: Drawing, id: string): Set<string> {
+export function linkedPorts({ links }: FlowGraph, id: string): Set<string> {
   return new Set(links.flatMap(({ from, to }) => [...(from.node === id ? [from.port] : []), ...(to.node === id ? [to.port] : [])]));
 }
 
 /** What a node looks like. `known` is about its object, for a node that the flow does not make, and `isOpen` says that the user wants to see all ports. */
-export function viewOf(node: DrawnNode, drawing: Drawing, known: KnownObject | undefined, isOpen: boolean, find: FindBlockType = blockTypeOf, layout: NodeLayout = genericLayout): NodeView {
-  const linked = linkedPorts(drawing, node.id);
+export function viewOf(node: DrawnNode, flowGraph: FlowGraph, known: KnownObject | undefined, isOpen: boolean, find: FindBlockType = blockTypeOf, layout: NodeLayout = defaultLayout): NodeView {
+  const linked = linkedPorts(flowGraph, node.id);
   /** What the look has removed is there while it has a link. */
   const kept = (ports: readonly PortView[]) => ports.filter(({ address }) => linked.has(address) || !(layout.removed.includes(address) || layout.removed.includes(address.slice(0, address.indexOf(".")))));
-  const isHidden = (address: string) => !isOpen && (drawing.hidesUnlinked === true || node.hidden?.includes(address) === true);
+  const isHidden = (address: string) => !isOpen && (flowGraph.hidesUnlinked === true || node.hidden?.includes(address) === true);
   if (isBlock(node)) {
     const type = find(node.type);
-    const described = type ? portsOfBlock(type, node, drawing, "drawn") : {};
-    const defaults = defaultValuesOf(drawing, node);
+    const described = type ? portsOfBlock(type, node, flowGraph, "drawn") : {};
+    const defaults = defaultValuesOf(flowGraph, node);
     const ports = portsOf(described as Partial<Described>).map((port): PortView => {
       const input = port.address.replace(/^inputs\./, "");
       return port.side === "input" && port.portType === "state" && Object.hasOwn(defaults, input) ? { ...port, defaultValue: defaults[input] } : port;
@@ -213,7 +213,7 @@ function sized(node: DrawnNode, title: string, subtitle: string, ports: readonly
   };
 }
 
-/** Where the middle of a port is in the drawing. */
+/** Where the middle of a port is in the flow graph. */
 export function placeOfPort(view: NodeView, address: string): Place | undefined {
   const isAt = (port: PortView) => port.address === address;
   const isInput = view.inputs.some(isAt);

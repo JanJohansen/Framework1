@@ -47,7 +47,7 @@ export interface Look extends AvailableFill {
 }
 
 /** What the user can choose instead of the look of a plugin. */
-export const genericLook = "generic";
+export const defaultUi = "generic";
 
 /**
  * The looks that fit something with these types, with the one to show first. The types are in the order of the object, with the most specific first. Of several
@@ -64,7 +64,7 @@ export function looksFor(types: readonly string[], owner: string, fills: readonl
 
 /** The look to show when the user has chosen this key. `undefined` is the generic one. A plugin whose look was chosen can be gone, and then it is as if nothing was chosen. */
 export function chosenLook(looks: readonly Look[], chosen: string | undefined): Look | undefined {
-  return chosen === genericLook ? undefined : (looks.find(({ key }) => key === chosen) ?? looks[0]);
+  return chosen === defaultUi ? undefined : (looks.find(({ key }) => key === chosen) ?? looks[0]);
 }
 
 /** Where the page puts them. The name stays the same, since each plugin has its own copy of this code. */

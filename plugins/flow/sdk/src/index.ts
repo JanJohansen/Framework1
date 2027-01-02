@@ -26,12 +26,12 @@ export interface NodeInfo {
   readonly object?: LiveObject;
   /** What the user calls the node. */
   readonly name: string;
-  /** Those of a block, as they are in the drawing, also before it is deployed. Those that nobody has changed are there too. */
+  /** Those of a block, as they are in the flow graph, also before it is deployed. Those that nobody has changed are there too. */
   readonly settings: Readonly<Record<string, unknown>>;
   /** The outputs that are linked to each input, by the name of the input. Only for inputs that have a link. */
   readonly sources: Readonly<Record<string, readonly NodeSource[]>>;
   readonly isSelected: boolean;
-  /** Whether the user can change the drawing. Somebody who cannot may still use what is in it. */
+  /** Whether the user can change the flow graph. Somebody who cannot may still use what is in it. */
   readonly canEdit: boolean;
 }
 
@@ -47,7 +47,7 @@ export interface NodePort {
   readonly value?: unknown;
 }
 
-/** In the pixels of the drawing, which do not change when the user zooms. */
+/** In the pixels of the flow graph, which do not change when the user zooms. */
 export type NodeSpace = { width: number; height: number };
 
 /**
@@ -58,7 +58,7 @@ export type NodeSpace = { width: number; height: number };
  *       <template #inputs />
  *     </NodeTemplate>
  *
- * Left out, a slot has the generic look, and one that is filled with nothing is removed. A port that has a link is always there. Dragging what is in a slot
+ * Left out, a slot has the default UI, and one that is filled with nothing is removed. A port that has a link is always there. Dragging what is in a slot
  * moves the node, also when it is a button, while fields, sliders and what has the attribute `data-own-pointer` keep the pointer for themselves.
  * What scrolls has the attribute `data-own-wheel`, since the wheel would otherwise zoom.
  * The component itself gets the property `node`, which is a `NodeInfo`.
@@ -117,7 +117,7 @@ export interface NewNodeObject {
  *
  *     <NewNodeTemplate title="Text to speech" description="Says a text" category="Audio" :make="makeTextToSpeech" />
  *
- * `make` is called when the user has clicked the entry or dropped it in the drawing. When it fails, the flow editor shows the reason. The object belongs to the plugin, and is
+ * `make` is called when the user has clicked the entry or dropped it in the flow graph. When it fails, the flow editor shows the reason. The object belongs to the plugin, and is
  * still there when the node is removed. The component is there while the list is, and what else it shows is not seen.
  */
 export const NewNodeTemplate = defineTemplate<{

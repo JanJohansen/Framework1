@@ -57,7 +57,7 @@ export function shownPorts(ports: readonly CardPort[], chosen: readonly string[]
   return ports.filter((port) => !port.isAside && port.name !== contactPort && isPresent(port, object)).slice(0, usualCount);
 }
 
-/** What the look of a card does with the ports. The generic one does nothing. */
+/** What the look of a card does with the ports. The default UI does nothing. */
 export interface PortsOfLook {
   /** It shows something of its own for the port. */
   isMade(port: CardPort): boolean;

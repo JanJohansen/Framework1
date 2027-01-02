@@ -1,18 +1,18 @@
-import { isBlock, isRecord, readDrawing, type DrawnLink, type DrawnNode, type Drawing } from "../types/drawing.ts";
+import { isBlock, isRecord, readFlowGraph, type DrawnLink, type DrawnNode, type FlowGraph } from "../types/flow-graph.ts";
 
 /**
- * How an AI agent writes a drawing. It has less to write than what is saved: a link is a text, a node that stays needs only its ID, and nobody has to
+ * How an AI agent writes a flow graph. It has less to write than what is saved: a link is a text, a node that stays needs only its ID, and nobody has to
  * think of where the nodes are.
  */
-export interface GivenDrawing {
+export interface GivenFlowGraph {
   readonly nodes: readonly unknown[];
   /** Such as `low.outputs.on > pump.inputs.on`. */
   readonly links: readonly string[];
 }
 
 /** What could be read. `unplaced` are the nodes that need a place, which have 0, 0. */
-export interface ReadDrawing {
-  readonly drawing: Drawing;
+export interface ReadFlowGraph {
+  readonly flowGraph: FlowGraph;
   readonly unplaced: ReadonlySet<string>;
   readonly problems: readonly string[];
 }
@@ -21,8 +21,8 @@ const seenParts = ["width", "height", "look", "hidden", "shown"] as const;
 const nodeParts = new Set(["id", "x", "y", "name", "object", "type", "settings", "values", ...seenParts]);
 const partList = "id, name, object, type, settings, values, x and y";
 
-/** `before` is the drawing that is changed. What the agent does not mention of a node that stays is as it was, such as where the user has put it. */
-export function readGivenDrawing({ nodes: givenNodes, links: givenLinks }: GivenDrawing, before: Drawing = { nodes: [], links: [] }): ReadDrawing {
+/** `before` is the flow graph that is changed. What the agent does not mention of a node that stays is as it was, such as where the user has put it. */
+export function readGivenFlowGraph({ nodes: givenNodes, links: givenLinks }: GivenFlowGraph, before: FlowGraph = { nodes: [], links: [] }): ReadFlowGraph {
   const problems: string[] = [];
   const unplaced = new Set<string>();
   const nodes: DrawnNode[] = [];
@@ -46,7 +46,7 @@ export function readGivenDrawing({ nodes: givenNodes, links: givenLinks }: Given
     if (node.x === undefined || node.y === undefined) unplaced.add(id);
     const complete = { ...node, x: node.x ?? 0, y: node.y ?? 0 };
     try {
-      nodes.push(readDrawing({ nodes: [complete], links: [] }).nodes[0]!);
+      nodes.push(readFlowGraph({ nodes: [complete], links: [] }).nodes[0]!);
     } catch (error) {
       problems.push((error as Error).message);
     }
@@ -69,7 +69,7 @@ export function readGivenDrawing({ nodes: givenNodes, links: givenLinks }: Given
     usedIds.add(id);
     links.push({ id, ...ends });
   }
-  return { drawing: { nodes, links, ...(before.hidesUnlinked && { hidesUnlinked: true }) }, unplaced, problems };
+  return { flowGraph: { nodes, links, ...(before.hidesUnlinked && { hidesUnlinked: true }) }, unplaced, problems };
 }
 
 /** What a node is to be. `undefined` when it is neither an object nor a block, and there is none before it. */
@@ -91,8 +91,8 @@ function merged(given: Record<string, unknown>, before: DrawnNode): Record<strin
 
 export const textOfLink = ({ from, to }: Pick<DrawnLink, "from" | "to">) => `${from.node}.${from.port} > ${to.node}.${to.port}`;
 
-/** The drawing as an agent writes it, with one node or link on each line. How the nodes look is left out, since it stays by itself. */
-export function linesOfDrawing({ nodes, links }: Drawing): string[] {
+/** The flow graph as an agent writes it, with one node or link on each line. How the nodes look is left out, since it stays by itself. */
+export function linesOfFlowGraph({ nodes, links }: FlowGraph): string[] {
   const hidden = new Set<string>([...seenParts, "described"]);
   const shown = (node: DrawnNode) => JSON.stringify(Object.fromEntries(Object.entries(node).filter(([part]) => !hidden.has(part))));
   return ["Nodes:", ...nodes.map(shown), "Links:", ...links.map(textOfLink)];

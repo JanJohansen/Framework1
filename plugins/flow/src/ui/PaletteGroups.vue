@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Groups of what can be put in the drawing. Each entry is dragged into the drawing, or clicked. While something is searched for, all groups are open. */
+/** Groups of what can be put in the flow graph. Each entry is dragged into the flow graph, or clicked. While something is searched for, all groups are open. */
 import { computed } from "vue";
 import NodeIcon from "./NodeIcon.vue";
 import type { PaletteEntry, PaletteGroup } from "./palette.ts";

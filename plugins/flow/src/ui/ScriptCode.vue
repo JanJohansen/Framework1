@@ -66,7 +66,7 @@ defineExpose({ insert, focus: () => editor.value?.focus(), hasFocus: () => edito
 
 <template>
   <div class="code">
-    <!-- The keys of the drawing would otherwise work in the code. -->
+    <!-- The keys of the flow graph would otherwise work in the code. -->
     <div v-show="editor" ref="place" class="editor" data-own-keys data-own-look></div>
     <textarea v-if="!editor" :id="id" ref="plain" spellcheck="false" wrap="off" :disabled="disabled || !mayEdit" :aria-label="label" :value="code()" @focus="enterPlain" @input="(event) => emit('change', (event.target as HTMLTextAreaElement).value)"></textarea>
   </div>

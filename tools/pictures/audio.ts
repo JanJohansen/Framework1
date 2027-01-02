@@ -43,8 +43,8 @@ export default async function followSteps({ page, home, owner, takePicture }: Pi
   async function deploy(name: string, nodes: object[], links: [string, string][]) {
     const flow = await call("flow/engine:calls.create", { name });
     const end = (text: string) => ({ node: text.slice(0, text.indexOf(".")), port: text.slice(text.indexOf(".") + 1) });
-    const drawing = { nodes: nodes.map((node, place) => ({ x: (place % 3) * 340, y: Math.floor(place / 3) * 300, ...node })), links: links.map(([from, to], place) => ({ id: `l${place}`, from: end(from), to: end(to) })) };
-    await call(`${flow}:calls.saveDraft`, { drawing });
+    const flowGraph = { nodes: nodes.map((node, place) => ({ x: (place % 3) * 340, y: Math.floor(place / 3) * 300, ...node })), links: links.map(([from, to], place) => ({ id: `l${place}`, from: end(from), to: end(to) })) };
+    await call(`${flow}:calls.saveDraft`, { flowGraph });
     await call(`${flow}:calls.deploy`);
     return flow as string;
   }

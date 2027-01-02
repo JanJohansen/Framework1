@@ -28,7 +28,7 @@ interface ExportFile {
   version: 1;
   madeAt: number;
   tree: TreeItem[];                               // folders, and the flows in them
-  flows: { id: string; name: string; drawing: Drawing }[];
+  flows: { id: string; name: string; drawing: FlowGraph }[];
   scriptTypes: { slug: string; name: string; description: string; notes?: string; category: string; versions: ScriptVersion[] }[];
   /** What the flows use that exists without them, such as lamps, by ID. */
   objects: Record<string, { name: string; type: string[]; tags?: Record<string, string[]>; definition: Definition }>;
@@ -57,7 +57,7 @@ There are two examples. [low-batteries.f1.json](../../plugins/flow/examples/low-
 
 The IDs of devices differ from home to home. **A device is replaced as a whole, and its links follow**, so that no link has to be drawn again:
 
-- **The flow is always imported whole.** A device that does not exist is a node in the drawing all the same, with its name, its ports and all its links, and is marked as missing. The node keeps the description from the file, in `described`, so that it can be drawn, replaced and exported again.
+- **The flow is always imported whole.** A device that does not exist is a node in the flow graph all the same, with its name, its ports and all its links, and is marked as missing. The node keeps the description from the file, in `described`, so that it can be drawn, replaced and exported again.
 - **The window of the import lists all missing devices,** with a suggestion for each: the only one here with the same name and type, or else none. The user can choose another one, or none, and do it later in the flow.
 - **A device that is used in several places** is chosen once in the window, and then replaced in all of them.
 

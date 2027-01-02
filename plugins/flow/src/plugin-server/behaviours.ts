@@ -1,4 +1,4 @@
-import { isHigher, levelOf, notificationLevels, type NotificationGiven, type ObjectDefinition } from "@f1/sdk";
+import { isHigher, severityOf, notificationSeverities, type NotificationGiven, type ObjectDefinition } from "@f1/sdk";
 import type { Settings } from "../types/block-types.ts";
 import type { NodeF1 } from "./node-f1.ts";
 import { isScheduled, untilNextMinute } from "./schedule.ts";
@@ -36,7 +36,7 @@ const shortPress = 200;
 const longestText = 2000;
 
 /**
- * What the ready-made blocks do, by the names of their types in `block-types.ts`. Each function starts a block, with the values that it had before, and
+ * What the built-in blocks do, by the names of their types in `block-types.ts`. Each function starts a block, with the values that it had before, and
  * returns what happens later. Only a script is made elsewhere, in `script.ts`.
  */
 export const behaviours: Readonly<Record<string, (context: NodeContext) => Behaviour>> = {
@@ -151,7 +151,7 @@ export const behaviours: Readonly<Record<string, (context: NodeContext) => Behav
         if (notification.data[id] !== undefined) return;
         notification.cancel();
         watched.delete(id);
-        if (isOnce || isActive() || levelOf(level).mustBeAcknowledged) emit("closed", true);
+        if (isOnce || isActive() || severityOf(level).mustBeAcknowledged) emit("closed", true);
       });
       await notification.ready;
     }
@@ -170,7 +170,7 @@ export const behaviours: Readonly<Record<string, (context: NodeContext) => Behav
       const list = [...current.values()].sort((first, second) => (second.startedAt as number) - (first.startedAt as number));
       if (Bun.deepEquals(list, outputs.list)) return;
       set("list", list);
-      for (const { value, several } of notificationLevels) set(several, list.filter(({ level }) => levelOf(level).value === value).length);
+      for (const { value, several } of notificationSeverities) set(several, list.filter(({ level }) => severityOf(level).value === value).length);
     };
     let isReady = false;
     let willShow = false;
@@ -197,7 +197,7 @@ export const behaviours: Readonly<Record<string, (context: NodeContext) => Behav
         current.set(id, { id, ...values });
         showSoon();
         // Those that were there when the flow started are not new.
-        if (isReady && (!before || isHigher(values.level, before.level))) emit(`${levelOf(values.level).one}Arrived`, values.title);
+        if (isReady && (!before || isHigher(values.level, before.level))) emit(`${severityOf(values.level).one}Arrived`, values.title);
       }
     });
     void f1.run(async () => {

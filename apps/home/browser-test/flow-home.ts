@@ -14,20 +14,20 @@ export interface FlowHome {
   count(selector: string): Promise<number>;
   placeOf(selector: string): Promise<{ x: number; y: number }>;
   /** What the server has of the flow `hall-light`. */
-  drawing(which: "draft" | "deployed"): Promise<SavedDrawing>;
+  flowGraph(which: "draft" | "deployed"): Promise<SavedFlowGraph>;
   untilDeployed(): Promise<void>;
   /** Until the draft is on the server. */
   untilSaved(): Promise<void>;
   untilLinks(count: number): Promise<void>;
   /** Makes a flow at the top of the tree, which is then open. */
   create(name: string): Promise<void>;
-  /** Puts something in the drawing from its tab on the left, with a click. */
+  /** Puts something in the flow graph from its tab on the left, with a click. */
   add(tab: "Blocks" | "Objects", title: string): Promise<void>;
   /** Draws a link with the mouse. */
   link(from: string, to: string): Promise<void>;
 }
 
-export interface SavedDrawing {
+export interface SavedFlowGraph {
   nodes: { id: string; x: number; y: number; name?: string; settings?: object; shown?: string[]; hidden?: string[] }[];
   links: { id: string; from: object; to: object }[];
 }
@@ -42,7 +42,7 @@ export const waitForCode = (page: Page, part: string) => page.waitUntil(`the cod
 /** Selects all that a script has, and pastes something else, since typing would also make the brackets that the editor adds by itself. */
 export async function writeCode(page: Page, code: string): Promise<void> {
   await page.click(".monaco-editor .overflow-guard");
-  // The keys would otherwise be those of the drawing.
+  // The keys would otherwise be those of the flow graph.
   await page.waitUntil("the code to have the focus", `!!document.activeElement.closest(".monaco-editor")`);
   await page.press("a", "Control");
   await pasteCode(page, code);
@@ -92,7 +92,7 @@ export async function startFlowHome(options?: TestHomeOptions): Promise<FlowHome
     asked,
     count: (selector) => page.evaluate(`document.querySelectorAll(${JSON.stringify(selector)}).length`),
     placeOf: (selector) => page.evaluate(`(({ x, y }) => ({ x, y }))(document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect())`),
-    drawing: async (which) => ((await wall.get(`flow/hall-light:outputs.${which}`)) as { value: SavedDrawing }).value,
+    flowGraph: async (which) => ((await wall.get(`flow/hall-light:outputs.${which}`)) as { value: SavedFlowGraph }).value,
     async untilDeployed() {
       await untilStatus("Deployed");
       // The status changes before what ran earlier has stopped, and that would still get what a test does next.

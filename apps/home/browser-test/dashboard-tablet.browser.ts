@@ -92,7 +92,7 @@ test("a card shows the same on a screen that is touched, and no row is cut off",
 test("a finger that moves sideways reads the graph of a flow all the way, and one that moves down scrolls", async () => {
   const flow = (await other.call("flow/engine:calls.create", { name: "Warmth" } as never)) as string;
   const nodes = [{ id: "stove", x: 0, y: 0, type: "object", object: stove }, { id: "graph", x: 300, y: 0, type: "flow.graph@1", settings: { seconds: "3600" }, name: "Graph" }];
-  await other.call(`${flow}:calls.saveDraft` as never, { drawing: { nodes, links: [{ id: "l1", from: { node: "stove", port: "outputs.warm" }, to: { node: "graph", port: "inputs.value1" } }] } } as never);
+  await other.call(`${flow}:calls.saveDraft` as never, { flowGraph: { nodes, links: [{ id: "l1", from: { node: "stove", port: "outputs.warm" }, to: { node: "graph", port: "inputs.value1" } }] } } as never);
   await other.call(`${flow}:calls.deploy` as never, {} as never);
   const id = await make("tablet", 32, [{ key: "graph", type: "object", object: `${flow}/graph`, x: 0, y: 0, width: 32, height: 20 }, object("low", 0, 80, 10, ["on"])]);
   await page.goTo(`${home.address}/#/${id}`);

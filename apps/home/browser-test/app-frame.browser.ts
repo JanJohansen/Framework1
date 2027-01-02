@@ -136,7 +136,7 @@ test("the header about a full disk is above it", async () => {
 });
 
 test("a plugin that could not be loaded has an entry that leads to the reason", async () => {
-  await page.waitFor(".entry .level-sign[data-level=alarm]");
+  await page.waitFor(".entry .severity-sign[data-severity=alarm]");
   await page.click(".entry a", "failing");
   await page.waitFor("[role=alert]", "failing does not work as it should");
   await takeProblems(page);

@@ -60,7 +60,7 @@ for (const { key, file } of themes) {
     const pairs = [
       ...["frame", "surface", "card", "raised", "selected"].flatMap((behind) => texts.map((text) => [text, behind])),
       ["on-accent", "accent"],
-      ...["good", "warning", "bad"].map((level) => ["on-level", level]),
+      ...["good", "warning", "bad"].map((severity) => ["on-severity", severity]),
     ];
     const tooWeak = pairs.flatMap(([text, behind]) => {
       const measured = contrast(colours.get(text!)!, colours.get(behind!)!);

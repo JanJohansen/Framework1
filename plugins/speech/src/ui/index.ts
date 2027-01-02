@@ -1,7 +1,7 @@
 /** The UI of the Speech plugin: the page where voices and snippets are made and the models are installed, what other plugins use to hear and to speak, and the blocks for flows. */
 import { ObjectTemplate } from "@f1/explorer-sdk";
 import { NewNodeTemplate } from "@f1/flow-sdk";
-import { definePluginUi, defineValueLook, fillTemplate, offerTemplate } from "@f1/sdk/vue";
+import { definePluginUi, defineValueRenderer, fillTemplate, offerTemplate } from "@f1/sdk/vue";
 import { ReadAloud, TalkButton } from "@f1/speech-sdk";
 import { describedModel } from "../types/catalog.ts";
 import { hearingModels, speakingModels, textToSpeech, textToSpeechId, voiceId } from "../types/index.ts";
@@ -28,6 +28,6 @@ export default definePluginUi({
     fillTemplate(NewNodeTemplate, { type: textToSpeech, title: "Speech", component: SpeechBlocks }),
     fillTemplate(ObjectTemplate, { type: textToSpeech, title: "Text to speech", component: TextToSpeechLook }),
   ],
-  valueLooks: [defineValueLook(voiceId, { control: VoiceControl, text: voiceText }), defineValueLook(textToSpeechId, { control: TextToSpeechControl, text: textToSpeechText }), ...[speakingModels, hearingModels].map((type) => defineValueLook(type, { control: ModelOrderControl, text: modelsText }))],
+  valueRenderers: [defineValueRenderer(voiceId, { control: VoiceControl, text: voiceText }), defineValueRenderer(textToSpeechId, { control: TextToSpeechControl, text: textToSpeechText }), ...[speakingModels, hearingModels].map((type) => defineValueRenderer(type, { control: ModelOrderControl, text: modelsText }))],
   offers: [offerTemplate(TalkButton, Talk), offerTemplate(ReadAloud, ReadAloudButton)],
 });

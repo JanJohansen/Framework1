@@ -21,7 +21,7 @@ test("a new flow is made with a name, and is empty", async () => {
   expect(await page.evaluate("location.hash")).toBe("#/flow/hall-light");
 });
 
-test("blocks and objects are found by searching, and come into the drawing with a click", async () => {
+test("blocks and objects are found by searching, and come into the flow graph with a click", async () => {
   const { page, placeOf, add } = flows;
   await page.click("[role=tab]", "Blocks");
   await page.waitFor(".group", "Logic");
@@ -85,7 +85,7 @@ test("while a link is drawn, the ports that match light up, the others are dimme
 });
 
 test("a link is made by dragging in either direction, or with a click on each port", async () => {
-  const { page, drawing, untilSaved, untilLinks, link } = flows;
+  const { page, flowGraph, untilSaved, untilLinks, link } = flows;
   await link(port("Wall button", "outputs.pressed"), port("Toggle", "calls.toggle"));
   await untilLinks(1);
   await link(port("Desk lamp", "inputs.on"), port("Toggle", "outputs.on"));
@@ -95,7 +95,7 @@ test("a link is made by dragging in either direction, or with a click on each po
   await page.click(port("Toggle", "inputs.on"));
   await untilLinks(3);
   await untilSaved();
-  expect((await drawing("draft")).links.map(({ from, to }) => [from, to])).toEqual([
+  expect((await flowGraph("draft")).links.map(({ from, to }) => [from, to])).toEqual([
     [{ node: "n2", port: "outputs.pressed" }, { node: "n1", port: "calls.toggle" }],
     [{ node: "n1", port: "outputs.on" }, { node: "n3", port: "inputs.on" }],
     [{ node: "n3", port: "outputs.on" }, { node: "n1", port: "inputs.on" }],
@@ -135,7 +135,7 @@ test("several are selected by dragging with Shift, and are copied with the links
   const { page, count } = flows;
   await page.click("button", "Show all");
   await page.standStill();
-  // From the upper left corner of the drawing, which is empty.
+  // From the upper left corner of the flow graph, which is empty.
   await page.evaluate(`(() => {
     const canvas = document.querySelector(".canvas");
     const { left, top, right, bottom } = canvas.getBoundingClientRect();
@@ -155,7 +155,7 @@ test("several are selected by dragging with Shift, and are copied with the links
   await page.waitUntil("three nodes", `document.querySelectorAll("[data-node]").length === 3`);
 });
 
-test("the drawing is moved and zoomed, with the mouse and with the buttons, and Show all brings everything back", async () => {
+test("the flow graph is moved and zoomed, with the mouse and with the buttons, and Show all brings everything back", async () => {
   const { page } = flows;
   // Its label for screen readers has a number too.
   const untilZoom = (percent: number) => page.waitUntil(`a zoom of ${percent} %`, `document.querySelector(".percent").textContent.trim() === "${percent} %"`);

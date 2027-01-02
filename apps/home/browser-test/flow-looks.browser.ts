@@ -70,7 +70,7 @@ test("a port that the look has removed is there while it has a link", async () =
   const { page, add, link, untilLinks } = flows;
   await page.click(`${node("Desk lamp")} .own-body`);
   await openPanelTab(page, "Node");
-  await page.choose("#node-look", "Generic");
+  await page.choose("#node-look", "Default UI");
   await page.waitFor(port("Desk lamp", "inputs.text"));
   await add("Blocks", "Script");
   await page.click("button", "Show all");
@@ -97,7 +97,7 @@ test("a node that is given another object begins its look again", async () => {
   wall.announce("spare", { type: ["lamp@1"], name: "Spare lamp", definition: { inputs: { on: { portType: "state", valueType: "boolean@1" } } } } as never);
   await page.click("[role=tab]", "Flows");
   await create("Moved");
-  const save = (object: string) => wall.call("flow/moved:calls.saveDraft", { drawing: { nodes: [{ id: "n1", x: 0, y: 0, object, name: "The lamp" }, { id: "n2", x: 0, y: 300, object: "wall/spare", name: "The spare" }], links: [] } });
+  const save = (object: string) => wall.call("flow/moved:calls.saveDraft", { flowGraph: { nodes: [{ id: "n1", x: 0, y: 0, object, name: "The lamp" }, { id: "n2", x: 0, y: 300, object: "wall/spare", name: "The spare" }], links: [] } });
   await save("wall/lamp");
   await page.waitFor(`${node("The lamp")} .own-body[title="wall/lamp"]`);
   // The page knows the other lamp already, so there is no moment without a look.
@@ -110,7 +110,7 @@ test("a look that fails is replaced by the generic one, and the node and the pan
   const { page, count, wall, create } = flows;
   await page.click("[role=tab]", "Flows");
   await create("Broken");
-  await wall.call("flow/broken:calls.saveDraft", { drawing: { nodes: [{ id: "n1", x: 0, y: 0, object: "wall/lamp", name: "Desk lamp" }, { id: "n2", x: 0, y: 300, object: "wall/lamp", name: "It must fail" }], links: [] } });
+  await wall.call("flow/broken:calls.saveDraft", { flowGraph: { nodes: [{ id: "n1", x: 0, y: 0, object: "wall/lamp", name: "Desk lamp" }, { id: "n2", x: 0, y: 300, object: "wall/lamp", name: "It must fail" }], links: [] } });
   await page.waitFor(`${node("It must fail")} .head`);
   await page.waitFor(`${node("It must fail")} .mistake`);
   await page.waitFor(`${node("Desk lamp")} .own-body`);

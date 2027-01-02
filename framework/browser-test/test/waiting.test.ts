@@ -23,6 +23,8 @@ test.skipIf(!hasBrowser)("a link on two lines is clicked, and after one wait in 
   await Bun.write(join(folder, "program.ts"), program);
   const running = Bun.spawn([process.execPath, join(folder, "program.ts"), folder], { env: { ...process.env, F1_TEST_WAIT: "300" }, stdout: "pipe", stderr: "inherit" });
   const lines = (await running.stdout.text()).trim().split("\n");
-  await rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+  // Its output ends a moment before the program does, and Windows removes no folder that something still uses.
+  await running.exited;
+  while (!(await rm(folder, { recursive: true, force: true }).then(() => true, () => false))) await Bun.sleep(25);
   expect(lines).toEqual(["#there", "Waited 0.3 seconds for .first. The page shows:", "Not waited for .second, since an earlier wait in this part has run into its limit: .first"]);
 });

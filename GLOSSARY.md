@@ -143,9 +143,9 @@ _Avoid_: Fast value, lazy value
 A request made to a live object, which can return a result. As a port, it is an input: something others can ask the object to do.
 _Avoid_: Callee, method, command, action
 
-**Call-out**:
+**Outgoing call**:
 An output through which a live object makes calls to another object.
-_Avoid_: Caller, outgoing call
+_Avoid_: Call-out, caller
 
 **Stream input**:
 A port through which a live object receives continuous data, such as audio, video or telemetry.
@@ -166,19 +166,19 @@ _Avoid_: Ring, cycle, circle
 ## Flows
 
 **Flow**:
-A live object that holds a drawing of nodes and links, and runs it on the server.
-_Avoid_: Program, automation, rule, graph
+A live object that holds a [flow graph](#flows) of nodes and links, and runs it on the server.
+_Avoid_: Program, automation, rule
 
-**Drawing**:
-Which nodes a flow has, where they are, what their settings are and how they are linked. A flow can have two: the one that runs and the draft.
-_Avoid_: Layout, diagram, canvas
+**Flow graph**:
+Which nodes a flow has, where they are, what their settings are and how they are linked. A flow can have two: the one that runs and the draft. Always with the word "flow", since a graph alone is a plotted curve, such as in the block Graph. Exported files call it `drawing`.
+_Avoid_: Drawing, layout, diagram, canvas
 
 **Draft**:
-The drawing that is being edited. It changes nothing that runs.
+The flow graph that is being edited. It changes nothing that runs.
 _Avoid_: Working copy, unsaved changes
 
 **Deploy**:
-To let the draft of a flow run in place of the drawing that ran before.
+To let the draft of a flow run in place of the flow graph that ran before.
 _Avoid_: Save, publish, activate
 
 **Tree of flows**:
@@ -197,9 +197,9 @@ _Avoid_: Folder, group, kind
 What a flow makes itself, such as a toggle, a delay or a script. It is a node in the flow like everything else there, but its object exists only because the flow has it. A lamp is not a block.
 _Avoid_: Own node, operator, function, component, module
 
-**Ready-made block**:
+**Built-in block**:
 A block that comes with F1, such as a toggle or a delay.
-_Avoid_: Built-in block
+_Avoid_: Ready-made block
 
 **Script**:
 A block whose ports and code the user writes.
@@ -230,7 +230,7 @@ A variable at the top level of a script, which its functions share. It is reinit
 _Avoid_: Global, shared value
 
 **Block setting**:
-What the user has decided about a block. It is a part of the drawing, so it takes effect when the flow is deployed, unlike configuration.
+What the user has decided about a block. It is a part of the flow graph, so it takes effect when the flow is deployed, unlike configuration.
 _Avoid_: Configuration, option, parameter
 
 **Flow engine**:
@@ -324,7 +324,7 @@ What an administrator has done to a client that waited for approval. It cannot a
 _Avoid_: Blocked, denied, rejected, banned
 
 **Disabled**:
-Kept from doing anything by an administrator until it is enabled again. A disabled client keeps its approval, a disabled plugin stays installed, and a disabled flow keeps its drawing.
+Kept from doing anything by an administrator until it is enabled again. A disabled client keeps its approval, a disabled plugin stays installed, and a disabled flow keeps its flow graph.
 _Avoid_: Blocked, banned, paused, inactive
 
 **Revoke**:
@@ -363,12 +363,12 @@ _Avoid_: Release, upgrade, patch
 A message to people, such as that a battery is low. It is current until it is closed or its cause is gone, and is then in the notification log.
 _Avoid_: Message, alert, toast
 
-**Level**:
-How serious a notification is: information, warning or alarm.
-_Avoid_: Severity, priority
+**Severity**:
+How serious a notification is: information, warning or alarm. In code and saved data, a notification has it in `level`.
+_Avoid_: Level (see [access level](#clients-and-plugins)), priority
 
 **Source**:
-What notifications come from, such as one flow. An administrator can disable it, and choose its level and recipients.
+What notifications come from, such as one flow. An administrator can disable it, and choose its severity and recipients.
 _Avoid_: Channel, sender
 
 **Acknowledge**:
@@ -443,7 +443,7 @@ The plugin in `plugins/plugin-template`, which one copies to begin a new plugin.
 _Avoid_: Demo, demo plugin, example plugin
 
 **Main frame**:
-What is always on the page whichever plugin is shown: the top bar, the navigation column, the panels and the footer. Plugins place their UI in it. F1 has one, and an app can have another.
+What is always on the page whichever plugin is shown: the top bar, the sidebar, the panels and the footer. Plugins place their UI in it. F1 has one, and an app can have another.
 _Avoid_: Shell, layout, workbench
 
 **Page loader**:
@@ -451,16 +451,16 @@ The program that starts in the browser and is the same for all apps. It connects
 _Avoid_: Shell, bootstrap, host page
 
 **View**:
-What a plugin shows in the main frame when its entry in the navigation column is selected.
+What a plugin shows in the main frame when its entry in the sidebar is selected.
 _Avoid_: Page, screen, tab
 
 **Dashboard**:
 A page that a user has put together from cards.
 _Avoid_: Panel, overview, home page
 
-**Format**:
-The width and the height of a screen to each other, such as 16:10 lying, which a dashboard is made for. Its resolution is something else.
-_Avoid_: Aspect ratio, resolution, orientation
+**Aspect ratio**:
+The width and the height of a screen to each other, such as 16:10, which a dashboard is made for. Its orientation is landscape or portrait, and its resolution is something else. A saved dashboard has both in `format`, such as `10:16`.
+_Avoid_: Format, resolution, lying, upright
 
 **Card**:
 One thing on a dashboard, such as a device with its controls, a value, a saved view or a heading.
@@ -498,13 +498,13 @@ _Avoid_: Node view, node template
 What a plugin provides for viewing and configuring a live object, wherever the object is shown.
 _Avoid_: Property panel, inspector
 
-**Generic look**:
+**Default UI**:
 How an object is shown when no plugin has said anything about it. The user can always choose it.
-_Avoid_: Default UI, fallback
+_Avoid_: Generic look, fallback
 
-**Value look**:
+**Value renderer**:
 What a plugin says about how the values of one of its value types are set and written, wherever they are shown.
-_Avoid_: Editor, formatter, renderer
+_Avoid_: Value look, editor, formatter
 
 **Fill**:
 What a plugin gives F1 to say that a component of it fills a template, for objects with a certain type.

@@ -1,5 +1,5 @@
 import { computed, reactive, shallowReactive, watch } from "vue";
-import { isForRole, isHigher, levelOf, notification } from "@f1/sdk";
+import { isForRole, isHigher, severityOf, notification } from "@f1/sdk";
 import { useAccess, useF1, type Notifications, type ShownNotification } from "@f1/sdk/vue";
 
 /**
@@ -16,12 +16,12 @@ export function useNotifications(): Notifications {
       .flatMap(({ id, outputs }): ShownNotification[] => {
         const { title, text, level, to, sourceName, leadsTo, startedAt, endedAt } = outputs as Record<string, { value?: unknown } | undefined>;
         if (access.role === undefined || !isForRole((to?.value ?? []) as string[], access.role)) return [];
-        return [{ id, title: title?.value as string, text: text?.value as string | undefined, level: levelOf(level?.value), sourceName: sourceName?.value as string, leadsTo: leadsTo?.value as string | undefined, startedAt: startedAt?.value as number, endedAt: endedAt?.value as number | undefined }];
+        return [{ id, title: title?.value as string, text: text?.value as string | undefined, severity: severityOf(level?.value), sourceName: sourceName?.value as string, leadsTo: leadsTo?.value as string | undefined, startedAt: startedAt?.value as number, endedAt: endedAt?.value as number | undefined }];
       })
-      .sort((first, second) => Number(isHigher(second.level.value, first.level.value)) - Number(isHigher(first.level.value, second.level.value)) || second.startedAt - first.startedAt),
+      .sort((first, second) => Number(isHigher(second.severity.value, first.severity.value)) - Number(isHigher(first.severity.value, second.severity.value)) || second.startedAt - first.startedAt),
   );
 
-  /** The level that each had when it was last seen, since one that becomes more serious gets a popup again. */
+  /** The severity that each had when it was last seen, since one that becomes more serious gets a popup again. */
   const seen = new Map<string, string>();
   const withPopup = shallowReactive(new Set<string>());
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
@@ -29,18 +29,18 @@ export function useNotifications(): Notifications {
   let isFirst = true;
 
   function goLater(id: string) {
-    const popupFor = current.value.find((each) => each.id === id)?.level.popupFor;
+    const popupFor = current.value.find((each) => each.id === id)?.severity.popupFor;
     clearTimeout(timers.get(id));
     if (popupFor !== undefined) timers.set(id, setTimeout(() => withPopup.delete(id), popupFor));
   }
 
   function look() {
     const now = current.value;
-    for (const { id, level } of now) {
+    for (const { id, severity } of now) {
       const before = seen.get(id);
-      seen.set(id, level.value);
-      if (before !== undefined && !isHigher(level.value, before)) continue;
-      if (isFirst && level.popupFor !== undefined) continue;
+      seen.set(id, severity.value);
+      if (before !== undefined && !isHigher(severity.value, before)) continue;
+      if (isFirst && severity.popupFor !== undefined) continue;
       withPopup.add(id);
       goLater(id);
     }

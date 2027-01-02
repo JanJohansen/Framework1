@@ -2,7 +2,7 @@ import { computed, effectScope, onScopeDispose, ref, shallowReactive, shallowRef
 import { appFrom, type Described, type LiveObject, type Scope, type Subscription } from "@f1/sdk";
 import type { KnownObject } from "./node-view.ts";
 
-/** The objects that a drawing refers to, with their values and what they are described as. Each is followed only while the drawing has it. */
+/** The objects that a flow graph refers to, with their values and what they are described as. Each is followed only while the flow graph has it. */
 export interface KnownObjects {
   /** What a node needs to be drawn. It changes when the object does, but not with every value. */
   get(id: string): KnownObject | undefined;

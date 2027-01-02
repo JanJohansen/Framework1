@@ -1,15 +1,15 @@
 <script setup lang="ts">
 /**
- * The cards of a dashboard in their grid. All of it is drawn at the size of its format, and then made larger or smaller until it fills the width. When that would make it far too
+ * The cards of a dashboard in their grid. All of it is drawn at the size of its aspect ratio, and then made larger or smaller until it fills the width. When that would make it far too
  * small, the cards are placed again in the order that they are read, and on a phone below each other.
  *
  * While the dashboard is edited, the cards cannot be used. One is selected with a click, moved by dragging it and resized by its corner, or with the arrow keys, and with Alt
- * for the size. The others are always where they would be if the card was let go where it is. The dashboard is then a sheet in its format, with a line where the screen ends.
+ * for the size. The others are always where they would be if the card was let go where it is. The dashboard is then a sheet in its aspect ratio, with a line where the screen ends.
  *
  * A group is as high as it needs to be, and the cards below it make room. Their places are those that are seen here, and `edit-layout.ts` turns them into those that are saved.
  */
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
-import { edge, formatOf, titleOf } from "../types/format.ts";
+import { edge, aspectRatioOf, titleOf } from "../types/aspect-ratio.ts";
 import { gap, inOrder, laidOut, rowHeight, rowStep, stepsBefore, type Box } from "../types/grid.ts";
 import type { Card, Layout } from "../types/layout.ts";
 import BoardCard from "./BoardCard.vue";
@@ -37,16 +37,16 @@ const observer = new ResizeObserver((entries) => {
 onMounted(() => [outside.value!, scroller.value!].forEach((element) => observer.observe(element)));
 onBeforeUnmount(() => observer.disconnect());
 
-const format = computed(() => formatOf(layout));
+const aspectRatio = computed(() => aspectRatioOf(layout));
 /** What is seen around the sheet in the editor, in pixels. */
 const margin = 16;
-/** What the name of the format needs below the sheet. */
+/** What the name of the aspect ratio needs below the sheet. */
 const nameHeight = 28;
 const fitting = computed(() => {
-  if (isEditing) return fittingToEdit(format.value, { width: innerWidth.value - 2 * margin, height: room.value.height - margin - nameHeight });
+  if (isEditing) return fittingToEdit(aspectRatio.value, { width: innerWidth.value - 2 * margin, height: room.value.height - margin - nameHeight });
   // Whether the cards are placed again must not depend on the scroll bar, since that could take it away again, and so on for ever.
-  const inAll = fittingFor(format.value, room.value.width);
-  return inAll.isPlacedAgain ? { ...inAll, width: innerWidth.value } : { ...inAll, scale: innerWidth.value / format.value.width };
+  const inAll = fittingFor(aspectRatio.value, room.value.width);
+  return inAll.isPlacedAgain ? { ...inAll, width: innerWidth.value } : { ...inAll, scale: innerWidth.value / aspectRatio.value.width };
 });
 const columns = computed(() => fitting.value.columns);
 const isStacked = computed(() => fitting.value.isStacked);
@@ -72,7 +72,7 @@ const emptyRows = 16;
 const height = computed(() => {
   if (isStacked.value) return undefined;
   const bottom = sizeOf(Math.max(1, ...cards.value.map((card) => card.y + card.height)), rowHeight);
-  return isEditing ? Math.max(bottom, format.value.height) + emptyRows * rowStep : heightWith(bottom, format.value);
+  return isEditing ? Math.max(bottom, aspectRatio.value.height) + emptyRows * rowStep : heightWith(bottom, aspectRatio.value);
 });
 /** Rounded down, since a part of a pixel would be enough for a scroll bar. */
 const sizeSeen = computed(() => ({ width: `${fitting.value.width * fitting.value.scale}px`, ...(height.value !== undefined && { height: `${Math.floor(height.value * fitting.value.scale)}px` }) }));
@@ -81,7 +81,7 @@ const scrolls = computed(() => {
   if (isStacked.value) return "auto";
   // There is always room below the sheet.
   if (isEditing) return "scroll";
-  const scale = fitting.value.isPlacedAgain ? 1 : room.value.width / format.value.width;
+  const scale = fitting.value.isPlacedAgain ? 1 : room.value.width / aspectRatio.value.width;
   return Math.floor(height.value! * scale) > room.value.height ? "scroll" : "hidden";
 });
 
@@ -148,7 +148,7 @@ function press(event: KeyboardEvent, card: Card) {
     <div ref="scroller" class="scroller" :class="{ 'around-sheet': isEditing }" :style="{ overflowY: scrolls, '--margin': `${margin}px` }" @pointerdown.self="selected = undefined">
       <div class="size-seen" :style="sizeSeen">
         <div class="sheet" :style="{ width: `${fitting.width}px`, height: height === undefined ? undefined : `${height}px`, padding: `${edge}px`, '--scale': fitting.scale, scale: fitting.scale === 1 ? undefined : fitting.scale }">
-          <div v-if="isEditing" class="first-screen" :style="{ height: `${format.height}px` }"></div>
+          <div v-if="isEditing" class="first-screen" :style="{ height: `${aspectRatio.height}px` }"></div>
           <div
             ref="frame"
             class="grid"
@@ -179,7 +179,7 @@ function press(event: KeyboardEvent, card: Card) {
               </div>
             </template>
           </div>
-          <div v-if="isEditing" class="end" :style="{ top: `${format.height}px` }"><span>{{ titleOf(format) }}</span></div>
+          <div v-if="isEditing" class="end" :style="{ top: `${aspectRatio.height}px` }"><span>{{ titleOf(aspectRatio) }}</span></div>
         </div>
       </div>
     </div>
@@ -199,7 +199,7 @@ function press(event: KeyboardEvent, card: Card) {
   position: absolute;
 }
 
-/* What is around it is darker than the sheet in the editor, so that one sees the format. */
+/* What is around it is darker than the sheet in the editor, so that one sees the aspect ratio. */
 .around-sheet {
   background: var(--f1-frame);
 }

@@ -63,7 +63,7 @@ test("a guest has Dashboards and Notifications, and the addresses of other pages
 test("a guest sees the values of a protected object without controls, and presses a button that starts a flow with it", async () => {
   const flow = (await other.call("flow/engine:calls.create", { name: "Alarm" } as never)) as string;
   const nodes = [{ id: "button", x: 0, y: 0, type: "flow.button@2", settings: {}, name: "Panic" }, { id: "siren", x: 300, y: 0, object: siren }];
-  await other.call(`${flow}:calls.saveDraft` as never, { drawing: { nodes, links: [{ id: "l1", from: { node: "button", port: "outputs.clicked" }, to: { node: "siren", port: "calls.sound" } }] } } as never);
+  await other.call(`${flow}:calls.saveDraft` as never, { flowGraph: { nodes, links: [{ id: "l1", from: { node: "button", port: "outputs.clicked" }, to: { node: "siren", port: "calls.sound" } }] } } as never);
   await other.call(`${flow}:calls.deploy` as never, {} as never);
   const view = (await other.call("history/views:calls.create", { name: "Loudness", view: { shown: [{ object: siren, output: "volume" }], period: { length: 3_600_000 } } } as never)) as string;
   const place = (key: string, x: number, more: object) => ({ key, x, y: 0, width: 12, height: 12, ...more });

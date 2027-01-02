@@ -1,15 +1,15 @@
 import type { FindBlockType } from "./block-types.ts";
 import { changeType } from "./change-type.ts";
-import { isBlock, type BlockNode, type Drawing } from "./drawing.ts";
+import { isBlock, type BlockNode, type FlowGraph } from "./flow-graph.ts";
 import { contentOf, isChangedFrom, isSameContent, latestOf, nameOfVersion, readVersionName, slugOf, type ScriptType } from "./script-types.ts";
 
-/** A flow with its drawings, as far as they exist. `before` is what ran before an agent deployed the flow, and can come back. */
+/** A flow with its flow graphs, as far as they exist. `before` is what ran before an agent deployed the flow, and can come back. */
 export interface DrawnFlow {
   readonly id: string;
   readonly name: string;
-  readonly deployed?: Drawing;
-  readonly draft?: Drawing;
-  readonly before?: Drawing;
+  readonly deployed?: FlowGraph;
+  readonly draft?: FlowGraph;
+  readonly before?: FlowGraph;
 }
 
 /** A node that has a version of a script type, and what would happen to it if it got the latest one. */
@@ -36,9 +36,9 @@ export function usesOf(type: ScriptType, flows: readonly DrawnFlow[], find: Find
   return flows.flatMap(({ id: flow, name: flowName, deployed, draft }) => {
     const [running, drafted] = [nodesWith(type, deployed), nodesWith(type, draft)];
     return [...new Set([...running.keys(), ...drafted.keys()])].map((id): TypeUse => {
-      const places = [[deployed, running.get(id)] as const, [draft, drafted.get(id)] as const].flatMap(([drawing, node]) => (drawing && node ? [{ drawing, node }] : []));
+      const places = [[deployed, running.get(id)] as const, [draft, drafted.get(id)] as const].flatMap(([flowGraph, node]) => (flowGraph && node ? [{ flowGraph, node }] : []));
       const numbers = places.map(({ node }) => readVersionName(node.type)!.number);
-      const lost = places.filter(({ node }) => node.type !== newest).flatMap(({ drawing }) => changeType(drawing, id, newest, {}, find).lost.map(({ from, to }) => nameOfPort(from.node === id ? from.port : to.port)));
+      const lost = places.filter(({ node }) => node.type !== newest).flatMap(({ flowGraph }) => changeType(flowGraph, id, newest, {}, find).lost.map(({ from, to }) => nameOfPort(from.node === id ? from.port : to.port)));
       const isChanged = places.some(({ node }) => isChangedFrom(node, find) && !isLike(node, latest.number));
       const version = (node: BlockNode | undefined) => node && readVersionName(node.type)!.number;
       return {
@@ -62,9 +62,9 @@ export function usesOf(type: ScriptType, flows: readonly DrawnFlow[], find: Find
   }
 }
 
-function nodesWith({ id }: ScriptType, drawing: Drawing | undefined): Map<string, BlockNode> {
+function nodesWith({ id }: ScriptType, flowGraph: FlowGraph | undefined): Map<string, BlockNode> {
   const slug = slugOf(id);
-  return new Map((drawing?.nodes ?? []).flatMap((node) => (isBlock(node) && readVersionName(node.type)?.slug === slug ? [[node.id, node]] : [])));
+  return new Map((flowGraph?.nodes ?? []).flatMap((node) => (isBlock(node) && readVersionName(node.type)?.slug === slug ? [[node.id, node]] : [])));
 }
 
 const nameOfPort = (address: string) => address.slice(address.indexOf(".") + 1);

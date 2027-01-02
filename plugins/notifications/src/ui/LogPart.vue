@@ -3,7 +3,7 @@
 import { ref, watch } from "vue";
 import { momentText, notification, type LoggedNotification } from "@f1/sdk";
 import { ProgressText, useF1 } from "@f1/sdk/vue";
-import LevelMark from "./LevelMark.vue";
+import SeverityMark from "./SeverityMark.vue";
 
 const f1 = useF1();
 const current = f1.subscribe({ type: notification });
@@ -38,7 +38,7 @@ function endOf({ endedAt, closedAt, closedBy, isOngoing }: LoggedNotification): 
     <p v-else-if="logged.length === 0">The log is empty. Every notification is kept here, also after it is closed.</p>
     <ul v-if="logged">
       <li v-for="each in logged" :key="each.id">
-        <LevelMark :level="each.level" />
+        <SeverityMark :severity="each.level" />
         <div class="what">
           <strong>{{ each.title }}</strong>
           <p v-if="each.text" class="text">{{ each.text }}</p>

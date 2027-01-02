@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import type { OutgoingStream } from "@f1/sdk";
-import type { Drawing } from "../src/types/drawing.ts";
+import type { FlowGraph } from "../src/types/flow-graph.ts";
 import { withPresentBlocks } from "../src/types/earlier-blocks.ts";
 import { linked, block, probe, problemOf, startFlows, theLamp, theSwitch, type RunningFlows } from "./running-flows.ts";
 
@@ -14,7 +14,7 @@ beforeEach(async () => {
 afterEach(() => flows.stop());
 
 const create = (name: string) => flows.browser.call("flow/engine:calls.create", { name }) as Promise<string>;
-const save = (flow: string, drawing: unknown, basedOn?: number) => flows.browser.call(`${flow}:calls.saveDraft`, { drawing, ...(basedOn !== undefined && { basedOn }) });
+const save = (flow: string, flowGraph: unknown, basedOn?: number) => flows.browser.call(`${flow}:calls.saveDraft`, { flowGraph, ...(basedOn !== undefined && { basedOn }) });
 const deploy = (flow: string) => flows.browser.call(`${flow}:calls.deploy`);
 /** What the engine and the flows have announced, without what is always there for agents. */
 const flowObjects = async () => Object.keys(await flows.browser.get({ owner: "flow" })).filter((id) => !id.endsWith(`/${probe}`) && !["flow/mcp-tools", "flow/engine/stopped-flows"].includes(id)).sort();
@@ -47,16 +47,16 @@ test("a draft changes nothing until it is deployed, and is then gone", async () 
 
 test("a flow that no longer hides the ports without a link shows them also when it has been deployed", async () => {
   const flow = await create("Test");
-  const drawingOf = async (which: "draft" | "deployed") => (await flows.object(flow)).outputs[which]?.value;
+  const flowGraphOf = async (which: "draft" | "deployed") => (await flows.object(flow)).outputs[which]?.value;
   const shown = { nodes: [theSwitch], links: [] };
   await save(flow, { ...shown, hidesUnlinked: true });
   await deploy(flow);
-  expect(await drawingOf("deployed")).toMatchObject({ hidesUnlinked: true });
+  expect(await flowGraphOf("deployed")).toMatchObject({ hidesUnlinked: true });
   await save(flow, { ...shown, hidesUnlinked: true });
   await save(flow, shown);
-  expect(await drawingOf("draft")).not.toHaveProperty("hidesUnlinked");
+  expect(await flowGraphOf("draft")).not.toHaveProperty("hidesUnlinked");
   await deploy(flow);
-  expect(await drawingOf("deployed")).not.toHaveProperty("hidesUnlinked");
+  expect(await flowGraphOf("deployed")).not.toHaveProperty("hidesUnlinked");
 });
 
 test("a draft can be discarded, and one that is based on an old version is refused", async () => {
@@ -70,19 +70,19 @@ test("a draft can be discarded, and one that is based on an old version is refus
   expect(await problemOf(save(flow, { nodes: [], links: [] }, 2))).toContain("another window");
 });
 
-test("a drawing that cannot run is refused in words, and what runs goes on", async () => {
+test("a flow graph that cannot run is refused in words, and what runs goes on", async () => {
   const flow = await flows.runFlow([theSwitch, theLamp], linked("source.on > lamp.on"));
-  const tryDrawing = async (nodes: unknown[], links: unknown[] = []) => {
+  const tryFlowGraph = async (nodes: unknown[], links: unknown[] = []) => {
     await save(flow, { nodes, links });
     return deploy(flow).then(
       () => "deployed",
       (error: Error) => error.message,
     );
   };
-  expect(await tryDrawing([block("n1", "teapot")])).toContain('no type of block with the name "flow.teapot@1"');
-  expect(await tryDrawing([block("n1", "delay", { onAfter: -1 })])).toContain("“Delay”: Wait before it becomes true: -1 is below");
-  expect(await tryDrawing([theSwitch], linked("source.on > lamp.on"))).toContain("a node that is not there");
-  expect(await tryDrawing([block("n1", "script", { outputs: [{ name: "a b", valueType: "number@1" }] })])).toContain('"a b" cannot be the name of a port');
+  expect(await tryFlowGraph([block("n1", "teapot")])).toContain('no type of block with the name "flow.teapot@1"');
+  expect(await tryFlowGraph([block("n1", "delay", { onAfter: -1 })])).toContain("“Delay”: Wait before it becomes true: -1 is below");
+  expect(await tryFlowGraph([theSwitch], linked("source.on > lamp.on"))).toContain("a node that is not there");
+  expect(await tryFlowGraph([block("n1", "script", { outputs: [{ name: "a b", valueType: "number@1" }] })])).toContain('"a b" cannot be the name of a port');
   expect(await problemOf(save(flow, { nodes: [{ id: "n1" }], links: [] }))).toContain("no place");
   expect(await problemOf(save(flow, { nodes: [theLamp, theLamp], links: [] }))).toContain('two nodes or links with the ID "lamp"');
   flows.home.switch.patch({ outputs: { on: { value: true } } });
@@ -105,7 +105,7 @@ test("deploying removes and makes what differs, and leaves the rest alone", asyn
   await flows.untilIs(`${flow}/n3:outputs.on.value`, true);
 });
 
-test("moving a node on the drawing starts nothing again", async () => {
+test("moving a node on the flow graph starts nothing again", async () => {
   const startedCode = "function setup() { outputs.started.value = Math.random(); }";
   const flow = await flows.runFlow([block("n1", "script", { outputs: [{ name: "started", valueType: "number@1" }], code: startedCode })]);
   const readStarted = () => flows.read(`${flow}/n1:outputs.started.value`);
@@ -132,7 +132,7 @@ test("only an administrator can do anything to a flow", async () => {
   const guest = await flows.hub.connect("guest", { secret: "third", onWaiting: () => void flows.browser.call("client/guest:calls.approve") });
   expect(await problemOf(guest.call("flow/engine:calls.create", { name: "Mine" }))).toContain("needs the access level Change");
   for (const call of ["deploy", "discardDraft", "restart", "remove", "setDisabled"]) expect(await problemOf(guest.call(`${flow}:calls.${call}`, call === "setDisabled" ? { value: true } : undefined))).toContain("needs the access level Change");
-  expect(await problemOf(guest.call(`${flow}:calls.saveDraft`, { drawing: { nodes: [], links: [] } }))).toContain("needs the access level Change");
+  expect(await problemOf(guest.call(`${flow}:calls.saveDraft`, { flowGraph: { nodes: [], links: [] } }))).toContain("needs the access level Change");
   expect(await guest.get(flow)).toMatchObject({ name: "Test" });
 });
 
@@ -210,11 +210,11 @@ test("after F1 has been started again, everything runs as before, and only what 
 
 test("a flow with the earlier button, whose output was an event, has the present one and does the same", async () => {
   const flow = await flows.runFlow([block("n1", "button@2"), theLamp], linked("n1.clicked > lamp.blink()"));
-  const drawing = (await flows.read(`${flow}:outputs.deployed.value`)) as Drawing;
+  const flowGraph = (await flows.read(`${flow}:outputs.deployed.value`)) as FlowGraph;
   const earlier = {
-    ...drawing,
-    nodes: drawing.nodes.map((node) => (node.id === "n1" ? { ...node, type: "flow.button@1", hidden: ["outputs.pressed"] } : node)),
-    links: [{ ...drawing.links[0]!, from: { node: "n1", port: "outputs.pressed" } }],
+    ...flowGraph,
+    nodes: flowGraph.nodes.map((node) => (node.id === "n1" ? { ...node, type: "flow.button@1", hidden: ["outputs.pressed"] } : node)),
+    links: [{ ...flowGraph.links[0]!, from: { node: "n1", port: "outputs.pressed" } }],
   };
   await flows.restartEngine(async () => {
     const before = await flows.hub.connect("flow", { secret: "made-up" });
@@ -223,8 +223,8 @@ test("a flow with the earlier button, whose output was an event, has the present
     before.close();
   });
   await flows.untilIs(`${flow}:outputs.running.value`, true);
-  const present = drawing.nodes.map((node) => (node.id === "n1" ? { ...node, hidden: ["outputs.clicked"] } : node));
-  expect(await flows.read(`${flow}:outputs.deployed.value`)).toEqual({ ...drawing, nodes: present });
+  const present = flowGraph.nodes.map((node) => (node.id === "n1" ? { ...node, hidden: ["outputs.clicked"] } : node));
+  expect(await flows.read(`${flow}:outputs.deployed.value`)).toEqual({ ...flowGraph, nodes: present });
   await flows.settled();
   expect(flows.asked).toEqual([]);
   await flows.browser.call(`${flow}/n1:calls.press`);
@@ -245,11 +245,11 @@ test("a flow with a link to the earlier input of a browser has one to its announ
   flows.home.client.announce("voice", { type: ["made-up.voice@1"], definition: { outputs: { audio: { portType: "stream", valueType: { type: "audio@1", formats: [{ audio: "made-up" }] } } } }, onStreamOutput: { audio: (outgoing) => void sources.push(outgoing) } });
   const nodes = [{ id: "voice", object: "home/voice", x: 0, y: 0 }, { id: "wall", object: "wall/sound", x: 300, y: 0 }];
   const flow = await flows.runFlow(nodes, linked("voice.audio > wall.announcement"));
-  const drawing = (await flows.read(`${flow}:outputs.deployed.value`)) as Drawing;
-  const [link] = drawing.links;
+  const flowGraph = (await flows.read(`${flow}:outputs.deployed.value`)) as FlowGraph;
+  const [link] = flowGraph.links;
   const earlier = {
-    ...drawing,
-    nodes: drawing.nodes.map((node) => (node.id === "wall" ? { ...node, shown: ["inputs.speaker"], hidden: ["outputs.isTalking"] } : node)),
+    ...flowGraph,
+    nodes: flowGraph.nodes.map((node) => (node.id === "wall" ? { ...node, shown: ["inputs.speaker"], hidden: ["outputs.isTalking"] } : node)),
     links: [{ ...link!, to: { node: "wall", port: "inputs.speaker" } }],
   };
   await flows.restartEngine(async () => {
@@ -262,14 +262,14 @@ test("a flow with a link to the earlier input of a browser has one to its announ
     before.close();
   });
   await flows.untilIs(`${flow}:outputs.running.value`, true);
-  const present = { ...drawing, nodes: drawing.nodes.map((node) => (node.id === "wall" ? { ...node, shown: ["inputs.announcement"], hidden: ["outputs.isTalking"] } : node)) };
+  const present = { ...flowGraph, nodes: flowGraph.nodes.map((node) => (node.id === "wall" ? { ...node, shown: ["inputs.announcement"], hidden: ["outputs.isTalking"] } : node)) };
   for (const which of ["deployed", "draft"]) expect(await flows.read(`${flow}:outputs.${which}.value`)).toEqual(present);
   expect((await flows.object(`${flow}/${link!.id}`)).to).toBe("wall/sound:inputs.announcement");
   await flows.untilIs(`${flow}/${link!.id}:outputs.error.value`, []);
   sources.at(-1)!.send(new TextEncoder().encode("Dinner"));
   while (pieces.length === 0) await Bun.sleep(1);
   expect(pieces).toEqual(["Dinner"]);
-  expect(withPresentBlocks(present as Drawing)).toBe(present as Drawing);
+  expect(withPresentBlocks(present as FlowGraph)).toBe(present as FlowGraph);
 });
 
 test("a flow with the earlier block for all, any or none has And and Or instead, and an input that nothing is linked to does not count", async () => {
@@ -281,11 +281,11 @@ test("a flow with the earlier block for all, any or none has And and Or instead,
   await flows.untilIs(`${flow}/none:outputs.result.value`, false);
   await flows.settled();
   expect(await results()).toEqual([true, true, false]);
-  const drawing = (await flows.read(`${flow}:outputs.deployed.value`)) as Drawing;
+  const flowGraph = (await flows.read(`${flow}:outputs.deployed.value`)) as FlowGraph;
   // What an earlier version of the plugin has saved. All was what a new one had, so it was not always written.
   const earlier = {
-    ...drawing,
-    nodes: drawing.nodes.map((node) => (names.includes(node.id) ? { ...node, type: "flow.combine@1", settings: { all: { count: 3 }, any: { how: "any" }, none: { how: "none" } }[node.id] } : node)),
+    ...flowGraph,
+    nodes: flowGraph.nodes.map((node) => (names.includes(node.id) ? { ...node, type: "flow.combine@1", settings: { all: { count: 3 }, any: { how: "any" }, none: { how: "none" } }[node.id] } : node)),
   };
   await flows.restartEngine(async () => {
     const before = await flows.hub.connect("flow", { secret: "made-up" });
@@ -295,7 +295,7 @@ test("a flow with the earlier block for all, any or none has And and Or instead,
   });
   await flows.untilIs(`${flow}:outputs.running.value`, true);
   await flows.settled();
-  for (const which of ["deployed", "draft"]) expect(await flows.read(`${flow}:outputs.${which}.value`)).toEqual(drawing);
+  for (const which of ["deployed", "draft"]) expect(await flows.read(`${flow}:outputs.${which}.value`)).toEqual(flowGraph);
   expect((await flows.object(`${flow}/any`)).type).toEqual(["flow.or@1"]);
   // The links have nothing new to carry, so the inputs must have been kept.
   expect(await results()).toEqual([true, true, false]);
@@ -332,7 +332,7 @@ test("a default value that is taken away leaves nothing behind, also when the fl
   expect(await flows.read(`${flow}/n1:inputs.value.value`)).toBeUndefined();
   await flows.redraw(flow, [compared({ value: 4 })]);
   await flows.browser.call(`${flow}:calls.setDisabled`, { value: true });
-  await flows.browser.call(`${flow}:calls.saveDraft`, { drawing: { nodes: [compared()], links: [] } });
+  await flows.browser.call(`${flow}:calls.saveDraft`, { flowGraph: { nodes: [compared()], links: [] } });
   await flows.browser.call(`${flow}:calls.deploy`);
   await flows.browser.call(`${flow}:calls.setDisabled`, { value: false });
   expect(await flows.read(`${flow}/n1:inputs.value.value`)).toBeUndefined();
@@ -341,8 +341,8 @@ test("a default value that is taken away leaves nothing behind, also when the fl
 test("a default value that does not fit its input is refused in words", async () => {
   const flow = (await flows.browser.call("flow/engine:calls.create", { name: "Test" })) as string;
   const tryValues = async (values: unknown) => {
-    const drawing = { nodes: [{ ...block("n1", "compare"), values }], links: [] };
-    return problemOf(flows.browser.call(`${flow}:calls.saveDraft`, { drawing }).then(() => flows.browser.call(`${flow}:calls.deploy`)));
+    const flowGraph = { nodes: [{ ...block("n1", "compare"), values }], links: [] };
+    return problemOf(flows.browser.call(`${flow}:calls.saveDraft`, { flowGraph }).then(() => flows.browser.call(`${flow}:calls.deploy`)));
   };
   expect(await tryValues({ value: "warm" })).toBe('“Compare”: the default value of Value: "warm" is not a number');
   expect(await tryValues({ other: 1 })).toBe('“Compare”: there is a default value for "other", which is not an input');

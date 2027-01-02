@@ -2,7 +2,7 @@
 import { PushToTalkButton } from "@f1/audio-sdk";
 import { ObjectTemplate } from "@f1/explorer-sdk";
 import { NewNodeTemplate, NodeTemplate } from "@f1/flow-sdk";
-import { definePluginUi, defineValueLook, fillTemplate, offerTemplate } from "@f1/sdk/vue";
+import { definePluginUi, defineValueRenderer, fillTemplate, offerTemplate } from "@f1/sdk/vue";
 import { audioBrowser, audioSource, globalPushToTalk, serverFolder, sourceFolder, speakerGroup } from "../types/index.ts";
 import AudioBlocks from "./AudioBlocks.vue";
 import AudioNavigation from "./AudioNavigation.vue";
@@ -25,6 +25,6 @@ export default definePluginUi({
     fillTemplate(NodeTemplate, { type: globalPushToTalk, title: "Push to talk", component: RouterNode }),
     fillTemplate(ObjectTemplate, { type: speakerGroup, title: "Speaker group", component: SpeakerGroupLook }),
   ],
-  valueLooks: [defineValueLook(audioSource, { control: AudioSourceControl, text: sourceText }), defineValueLook(sourceFolder, { control: SourceFolderControl, text: folderText }), defineValueLook(serverFolder, { control: ServerFolderControl })],
+  valueRenderers: [defineValueRenderer(audioSource, { control: AudioSourceControl, text: sourceText }), defineValueRenderer(sourceFolder, { control: SourceFolderControl, text: folderText }), defineValueRenderer(serverFolder, { control: ServerFolderControl })],
   offers: [offerTemplate(PushToTalkButton, Button)],
 });

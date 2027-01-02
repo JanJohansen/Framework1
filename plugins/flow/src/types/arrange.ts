@@ -1,5 +1,5 @@
 /** Gives nodes a place that nobody has placed, so that a flow can be described without thinking of where things are. */
-import type { DrawnLink } from "./drawing.ts";
+import type { DrawnLink } from "./flow-graph.ts";
 
 interface Size {
   readonly width: number;

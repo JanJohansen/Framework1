@@ -38,8 +38,8 @@ const chooseWav = (name: string, seconds: number) =>
 async function deploy(name: string, nodes: object[], links: [string, string][]): Promise<string> {
   const flow = (await administrator.call("flow/engine:calls.create", { name })) as string;
   const end = (text: string) => ({ node: text.slice(0, text.indexOf(".")), port: text.slice(text.indexOf(".") + 1) });
-  const drawing = { nodes: nodes.map((node, place) => ({ x: place * 400, y: 0, ...node })), links: links.map(([from, to], place) => ({ id: `l${place}`, from: end(from), to: end(to) })) };
-  await administrator.call(`${flow}:calls.saveDraft`, { drawing });
+  const flowGraph = { nodes: nodes.map((node, place) => ({ x: place * 400, y: 0, ...node })), links: links.map(([from, to], place) => ({ id: `l${place}`, from: end(from), to: end(to) })) };
+  await administrator.call(`${flow}:calls.saveDraft`, { flowGraph });
   await administrator.call(`${flow}:calls.deploy`, {});
   return flow;
 }

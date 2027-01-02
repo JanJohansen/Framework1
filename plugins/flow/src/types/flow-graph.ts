@@ -8,7 +8,7 @@ export { isRecord, isSameData } from "./plain-data.ts";
  * What a user has drawn: which nodes a flow has, where they are, and how they are linked. It is the only thing that is saved of a flow besides the
  * values, and the engine makes all objects from it. Both the engine and the editor use it.
  */
-export interface Drawing {
+export interface FlowGraph {
   readonly nodes: readonly DrawnNode[];
   readonly links: readonly DrawnLink[];
   /** No node shows a port without a link, whatever has been chosen for it. Left out when each node shows its own choice. */
@@ -40,7 +40,7 @@ export interface ObjectNode extends Placed {
   readonly described?: ObjectDescription;
 }
 
-/** A block in the drawing: a node that the flow makes itself, such as a toggle. */
+/** A block in the flow graph: a node that the flow makes itself, such as a toggle. */
 export interface BlockNode extends Placed {
   /** The name of its type, such as `flow.toggle@1`. */
   readonly type: string;
@@ -63,7 +63,7 @@ export interface DrawnLink {
   readonly to: DrawnEnd;
 }
 
-export const emptyDrawing: Drawing = { nodes: [], links: [] };
+export const emptyFlowGraph: FlowGraph = { nodes: [], links: [] };
 
 export const isBlock = (node: DrawnNode): node is BlockNode => "type" in node;
 
@@ -71,16 +71,16 @@ export const isBlock = (node: DrawnNode): node is BlockNode => "type" in node;
 export const objectIdOf = (flowId: string, node: DrawnNode): string => (isBlock(node) ? `${flowId}/${node.id}` : node.object);
 
 /** The two addresses of a link of this flow, or `undefined` when a node is missing. */
-export function endsOfLink(flowId: string, { nodes }: Drawing, { from, to }: DrawnLink): { from: string; to: string } | undefined {
+export function endsOfLink(flowId: string, { nodes }: FlowGraph, { from, to }: DrawnLink): { from: string; to: string } | undefined {
   const source = nodes.find(({ id }) => id === from.node);
   const target = nodes.find(({ id }) => id === to.node);
   return source && target && { from: `${objectIdOf(flowId, source)}:${from.port}`, to: `${objectIdOf(flowId, target)}:${to.port}` };
 }
 
-/** Reads a drawing that somebody has sent, and refuses one that cannot be drawn. What it means is checked when it is deployed. */
-export function readDrawing(value: unknown): Drawing {
-  if (!isRecord(value) || !Array.isArray(value.nodes) || !Array.isArray(value.links)) throw invalid('A drawing has "nodes" and "links"');
-  if (value.hidesUnlinked !== undefined && typeof value.hidesUnlinked !== "boolean") throw invalid("Whether a drawing hides the ports without a link is true or false");
+/** Reads a flow graph that somebody has sent, and refuses one that cannot be drawn. What it means is checked when it is deployed. */
+export function readFlowGraph(value: unknown): FlowGraph {
+  if (!isRecord(value) || !Array.isArray(value.nodes) || !Array.isArray(value.links)) throw invalid('A flow graph has "nodes" and "links"');
+  if (value.hidesUnlinked !== undefined && typeof value.hidesUnlinked !== "boolean") throw invalid("Whether a flow graph hides the ports without a link is true or false");
   const taken = new Set<string>();
   const idOf = (part: unknown): string => {
     const id = isRecord(part) ? part.id : undefined;
@@ -127,10 +127,10 @@ export function readDrawing(value: unknown): Drawing {
   return { nodes, links, ...(value.hidesUnlinked === true && { hidesUnlinked: true }) };
 }
 
-/** What is wrong with the links of a drawing, in words. Whether their ports match is something that F1 finds out, since the objects can change. */
-export function problemWithLinks(flowId: string, drawing: Drawing): string | undefined {
-  for (const link of drawing.links) {
-    const ends = endsOfLink(flowId, drawing, link);
+/** What is wrong with the links of a flow graph, in words. Whether their ports match is something that F1 finds out, since the objects can change. */
+export function problemWithLinks(flowId: string, flowGraph: FlowGraph): string | undefined {
+  for (const link of flowGraph.links) {
+    const ends = endsOfLink(flowId, flowGraph, link);
     if (!ends) return `The link "${link.id}" leads to a node that is not there`;
     try {
       readLinkEnds(ends.from, ends.to);
@@ -145,9 +145,9 @@ export function problemWithLinks(flowId: string, drawing: Drawing): string | und
  * Whether the two do the same, so that only places, sizes, names of existing objects and what is shown differ. `isOnlySeen` tells which settings of a type
  * of block make no difference to what it does.
  */
-export function isSameFlow(first: Drawing, second: Drawing, isOnlySeen: (type: string, setting: string) => boolean = () => false): boolean {
+export function isSameFlow(first: FlowGraph, second: FlowGraph, isOnlySeen: (type: string, setting: string) => boolean = () => false): boolean {
   const settingsOf = ({ type, settings }: BlockNode) => inOrder(settings).filter(([name]) => !isOnlySeen(type, name));
-  const work = ({ nodes, links }: Drawing) => {
+  const work = ({ nodes, links }: FlowGraph) => {
     const working = nodes.map((node) => (isBlock(node) ? { id: node.id, name: node.name, type: node.type, settings: settingsOf(node), values: inOrder(node.values ?? {}) } : { id: node.id, object: node.object }));
     return JSON.stringify([byId(working), byId(links.map(({ id, from, to }) => ({ id, from: [from.node, from.port], to: [to.node, to.port] })))]);
   };

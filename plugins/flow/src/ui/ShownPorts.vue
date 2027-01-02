@@ -5,8 +5,8 @@
  */
 import { computed } from "vue";
 import { valueText } from "@f1/sdk";
-import { isBlock, type DrawnNode } from "../types/drawing.ts";
-import { hideUnlinked, showPort, withChosenPorts } from "./edit-drawing.ts";
+import { isBlock, type DrawnNode } from "../types/flow-graph.ts";
+import { hideUnlinked, showPort, withChosenPorts } from "./edit-flow-graph.ts";
 import { errorPort, linkedPorts, portsOf, viewOf, type PortView } from "./node-view.ts";
 import PanelSection from "./PanelSection.vue";
 import { pairsOf } from "./port-rows.ts";
@@ -17,7 +17,7 @@ const { node, editor } = defineProps<{ node: DrawnNode; editor: Editor; /** Whet
 const known = computed(() => (isBlock(node) ? undefined : editor.known.get(node.object)));
 const ports = computed(() => (isBlock(node) ? editor.allPortsOf(node) : portsOf(known.value?.described ?? {})));
 const rows = computed(() => pairsOf(ports.value));
-const linked = computed(() => linkedPorts(editor.drawing.value, node.id));
+const linked = computed(() => linkedPorts(editor.flowGraph.value, node.id));
 /** Those that the node shows as long as the user has not chosen anything. */
 const usual = computed(() => {
   if (isBlock(node)) return new Set(ports.value.map(({ address }) => address).filter((address) => address !== errorPort));
@@ -44,7 +44,7 @@ const descriptionsOf = (both: readonly PortView[]) => [...new Set(both.flatMap((
       <button v-if="isChosen" type="button" title="Shows the ports that a new node would show" :disabled="!editor.canEdit.value" @click="editor.changeNode(node.id, (now) => withChosenPorts(now, {}))">Show the usual</button>
       <button type="button" title="Hides every port without a link" :disabled="!editor.canEdit.value || !isAnyLeft" @click="hideAll">Hide unlinked</button>
     </template>
-    <p v-if="editor.hidesUnlinked.value" class="hint">The flow hides all ports without a link now, so what you choose here is seen when “Hide unlinked ports” is turned off below the drawing.</p>
+    <p v-if="editor.hidesUnlinked.value" class="hint">The flow hides all ports without a link now, so what you choose here is seen when “Hide unlinked ports” is turned off below the flow graph.</p>
     <div role="table" aria-label="Shown on the node">
       <div class="row head" role="row"><span role="columnheader">Inputs</span><span role="columnheader">Port</span><span role="columnheader">Outputs</span></div>
       <div v-for="{ label, input, output } in rows" :key="(input ?? output)!.address" class="row port" role="row" :class="{ off: ![input, output].some((port) => port && isShown(port)) }">

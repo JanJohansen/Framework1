@@ -36,7 +36,7 @@ afterAll(async () => {
 const nameOf = (browser: Page): Promise<string> => browser.evaluate(`localStorage.getItem("f1.name")`);
 const waitingList = "[aria-label='Waiting for approval'] li";
 /** The sign of Admin in the navigation, which says why it is there. */
-const sign = (level: string, text: string) => `nav a .badge [data-level=${level}][aria-label*="${text}"]`;
+const sign = (level: string, text: string) => `nav a .badge [data-severity=${level}][aria-label*="${text}"]`;
 const clientRows = "[aria-label=Clients] tbody tr";
 const pluginRows = "[aria-label=Plugins] tbody tr";
 /** How a switch is, by its label for screen readers. */

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /** The current notifications. Closing one here closes it on every page. */
 import { computed, reactive } from "vue";
-import { isForRole, isHigher, levelOf, momentText, notification } from "@f1/sdk";
+import { isForRole, isHigher, severityOf, momentText, notification } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
-import LevelMark from "./LevelMark.vue";
+import SeverityMark from "./SeverityMark.vue";
 
 const { role } = defineProps<{ /** The ID of the role of this browser, once it is known. */ role: string | undefined }>();
 const f1 = useF1();
@@ -33,8 +33,8 @@ async function close(id: string) {
   delete refusals[id];
   await f1.call("f1/notifications:calls.close", { id }).catch((error: Error) => (refusals[id] = error.message));
 }
-const closeAll = () => Promise.all(current.value.filter(({ level }) => !levelOf(level).mustBeAcknowledged).map(({ id }) => close(id)));
-const canCloseAll = computed(() => current.value.filter(({ level }) => !levelOf(level).mustBeAcknowledged).length > 1);
+const closeAll = () => Promise.all(current.value.filter(({ level }) => !severityOf(level).mustBeAcknowledged).map(({ id }) => close(id)));
+const canCloseAll = computed(() => current.value.filter(({ level }) => !severityOf(level).mustBeAcknowledged).length > 1);
 </script>
 
 <template>
@@ -43,7 +43,7 @@ const canCloseAll = computed(() => current.value.filter(({ level }) => !levelOf(
     <p v-if="current.length === 0">No current notifications. What needs you is shown here until it is over.</p>
     <ul>
       <li v-for="each in current" :key="each.id">
-        <LevelMark :level="each.level" />
+        <SeverityMark :severity="each.level" />
         <div class="what">
           <a v-if="each.leadsTo" :href="each.leadsTo"><strong>{{ each.title }}</strong></a>
           <strong v-else>{{ each.title }}</strong>
@@ -51,7 +51,7 @@ const canCloseAll = computed(() => current.value.filter(({ level }) => !levelOf(
           <small>{{ each.sourceName }}, since {{ momentText(each.startedAt) }}<template v-if="each.endedAt">, ended {{ momentText(each.endedAt) }}</template></small>
           <p v-if="refusals[each.id]" class="refusal" role="alert">{{ refusals[each.id] }}</p>
         </div>
-        <button type="button" @click="close(each.id)">{{ levelOf(each.level).mustBeAcknowledged ? "Acknowledge" : "Close" }}</button>
+        <button type="button" @click="close(each.id)">{{ severityOf(each.level).mustBeAcknowledged ? "Acknowledge" : "Close" }}</button>
       </li>
     </ul>
     <p v-if="canCloseAll"><button type="button" @click="closeAll">Close all but alarms</button></p>

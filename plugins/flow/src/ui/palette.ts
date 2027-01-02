@@ -3,10 +3,10 @@ import type { Wording } from "./candidates.ts";
 import { readVersionName } from "../types/script-types.ts";
 import { categoryOrder, type BlockType } from "../types/block-types.ts";
 import { withValues } from "../types/default-values.ts";
-import type { NewNode } from "./edit-drawing.ts";
+import type { NewNode } from "./edit-flow-graph.ts";
 import type { NewNodeEntry } from "./new-nodes.ts";
 
-/** Something that can be put in the drawing: a block, an existing object, or an object that is made then. */
+/** Something that can be put in the flow graph: a block, an existing object, or an object that is made then. */
 export interface PaletteEntry {
   readonly key: string;
   readonly title: string;
@@ -20,7 +20,7 @@ export interface PaletteEntry {
   readonly scriptType?: string;
   /** The picture of what another plugin makes. */
   readonly picture?: string;
-  /** What is put in the drawing. Missing for what is made first. */
+  /** What is put in the flow graph. Missing for what is made first. */
   readonly node?: NewNode;
   /** The key of the entry in `newNodes` that makes the object. */
   readonly makes?: string;

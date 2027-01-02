@@ -1,5 +1,5 @@
 /** What a user does to a dashboard while editing it. Each function gives a new layout, and changes nothing in the one that it is given. */
-import { edge, formatOf, type Format, type Screen } from "../types/format.ts";
+import { edge, aspectRatioOf, type AspectRatio, type Screen } from "../types/aspect-ratio.ts";
 import { firstFreePlace, gap, laidOut, leastSize, movedTo, rowStep, type Box } from "../types/grid.ts";
 import type { Card, CardContent, Layout } from "../types/layout.ts";
 import { grown, ungrown, type RowsNeeded } from "./growing.ts";
@@ -27,19 +27,19 @@ export interface NewLook {
 }
 
 /** In pixels. From one column to the next, before the dashboard is made larger or smaller. */
-const columnStep = ({ width, columns }: Format) => (width - 2 * edge + gap) / columns;
+const columnStep = ({ width, columns }: AspectRatio) => (width - 2 * edge + gap) / columns;
 
 /** How large a card is when it is new. A look that does not say anything about it is taken for something large, such as a drawing. */
 export function usualSize(content: CardContent, layout: Pick<Layout, "screen" | "format">, look?: NewLook): Pick<Box, "width" | "height"> {
-  const format = formatOf(layout);
-  const { columns } = format;
+  const aspectRatio = aspectRatioOf(layout);
+  const { columns } = aspectRatio;
   if (content.type === "heading") return { width: columns, height: 4 };
   if (content.type === "group") return { width: columns, height: 6 };
   if (content.type === "page-link") return { width: 8, height: 4 };
   if (content.type === "value") return { width: 8, height: 8 };
   if (look?.size) {
     const stepsFor = (length: number, step: number) => Math.max(leastSize, Math.ceil((length + gap) / step));
-    return { width: Math.min(columns, stepsFor(look.size.width, columnStep(format))), height: stepsFor(look.size.height, rowStep) };
+    return { width: Math.min(columns, stepsFor(look.size.width, columnStep(aspectRatio))), height: stepsFor(look.size.height, rowStep) };
   }
   return look ? { width: Math.min(24, columns), height: 20 } : { width: layout.screen === "phone" ? 16 : 12, height: 12 };
 }
@@ -83,8 +83,8 @@ export function changeCard(layout: Layout, key: string, change: CardChange): Lay
   return { ...layout, cards: layout.cards.map((card) => (card.key === key ? changed(card) : card)) };
 }
 
-/** Without a format, it is the one that the screen begins with. With at least as many columns, everything stays where it is. */
-export function changeFormat({ columns: before, cards }: Layout, screen: Screen, wanted?: string): Layout {
-  const { name, columns } = formatOf({ screen, ...(wanted !== undefined && { format: wanted }) });
+/** Without an aspect ratio, it is the one that the screen begins with. With at least as many columns, everything stays where it is. */
+export function changeAspectRatio({ columns: before, cards }: Layout, screen: Screen, wanted?: string): Layout {
+  const { name, columns } = aspectRatioOf({ screen, ...(wanted !== undefined && { format: wanted }) });
   return { screen, format: name, columns, cards: columns < before ? laidOut(cards, columns) : cards };
 }

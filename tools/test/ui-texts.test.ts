@@ -16,6 +16,15 @@ const replacedTerms: readonly (readonly [RegExp, string])[] = [
   [/Nobody listens/, "no subscriber"],
   [/["'>`](It d|D)oes not answer["'<`]/, "offline"],
   [/those of F1 \(/, "system objects"],
+  [/["'>`](Lying|Upright)["'<`]|, (lying|upright)\b/, "landscape or portrait"],
+  [/label="Format"|>\s*Format\b/, "aspect ratio"],
+  [/`Level of \$|highest level is/, "severity"],
+  [/\b(a|its|the|deployed) drawing (of the flow|without|before|from|becomes)|\bdeployed drawing\b|\b(below|removed from) the drawing\b|Drawing of the flow/, "flow graph"],
+  [/ready-made/i, "built-in"],
+  [/generic look/i, "default UI"],
+  [/\bvalue looks?\b/i, "value renderer"],
+  [/\bcall-outs?\b/i, "outgoing call"],
+  [/navigation column/i, "sidebar"],
 ];
 
 const files = ["framework", "plugins", "apps"].flatMap((folder) => filesIn("**/src/**/*.{ts,vue}", folder).map((file) => `${folder}/${file.replace(`${folder}/`, "")}`));

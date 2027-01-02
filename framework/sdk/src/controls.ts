@@ -1,4 +1,4 @@
-import type { NotificationLevelName } from "@f1/protocol";
+import type { NotificationSeverityName } from "@f1/protocol";
 import type { Choice } from "./define.ts";
 import type { Box, Place } from "./drawing-geometry.ts";
 import type { DrawingLine, DrawingRegion, DrawingView } from "./drawing-view.ts";
@@ -33,7 +33,7 @@ export const ChoiceControl = defineTemplate<ControlProperties<string> & { choice
 export const ColorControl = defineTemplate<ControlProperties<RgbColor>>("f1.color@1");
 
 /**
- * The control that fits a value type: the one that a plugin has made for it with `defineValueLook`, one of the others, or a box for a number or a text. There is a new value for each letter that is typed in a text,
+ * The control that fits a value type: the one that a plugin has made for it with `defineValueRenderer`, one of the others, or a box for a number or a text. There is a new value for each letter that is typed in a text,
  * and `controlFor` tells whether it is one. What is typed can be something that does not fit the type, which `problemWithValue` finds.
  */
 export const ValueControl = defineTemplate<ControlProperties<unknown> & { valueType: AnyValueType }>("f1.value@1");
@@ -44,7 +44,7 @@ export interface Tab {
   readonly name: string;
   /** What is seen when the mouse rests on it. */
   readonly hint?: string;
-  readonly sign?: NotificationLevelName;
+  readonly sign?: NotificationSeverityName;
 }
 
 /**
@@ -52,7 +52,7 @@ export interface Tab {
  *
  *     <TabsControl v-model="tab" label="Parts of the lamp" :tabs="[{ value: 'control', name: 'Control' }]">…</TabsControl>
  *
- * With `sign`, a tab has the sign of a level, such as "warning" when something in it waits for the user.
+ * With `sign`, a tab has the sign of a severity, such as "warning" when something in it waits for the user.
  */
 export const TabsControl = defineTemplate<{ label: string; tabs: readonly Tab[]; modelValue?: string; "onUpdate:modelValue"?: (value: string) => void }, { default: {} }>("f1.tabs@1");
 

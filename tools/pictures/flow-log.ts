@@ -16,7 +16,7 @@ export default async function followSteps({ page, home, owner, takePicture }: Pi
     { id: "dated", x: 320, y: 280, width: 480, height: 240, type: "flow.log@1", name: "With the date", settings: { time: "utc" } },
   ];
   const links = ["log", "dated"].map((to) => ({ id: `l${to}`, from: { node: "find", port: "outputs.log" }, to: { node: to, port: "calls.write" } }));
-  await owner.call(`${flow}:calls.saveDraft`, { drawing: { nodes: nodes("milliseconds"), links } });
+  await owner.call(`${flow}:calls.saveDraft`, { flowGraph: { nodes: nodes("milliseconds"), links } });
   await owner.call(`${flow}:calls.deploy`);
   await page.goTo(`${home.address}/#/${flow}:selected=log`);
   await page.waitFor('[data-node="log"] .box', "wraps");

@@ -1,6 +1,6 @@
 import { computed, ref } from "vue";
 import { compareNames, type Scope } from "@f1/sdk";
-import type { Drawing } from "../types/drawing.ts";
+import type { FlowGraph } from "../types/flow-graph.ts";
 import { flowTypes } from "../types/flow-types.ts";
 
 export interface ListedFlow {
@@ -13,8 +13,8 @@ export interface ListedFlow {
   readonly draftVersion: number;
   readonly problem?: string;
   /** What runs, and what is being edited, where there is one. */
-  readonly deployed?: Drawing;
-  readonly draft?: Drawing;
+  readonly deployed?: FlowGraph;
+  readonly draft?: FlowGraph;
 }
 
 /** What needs the user first, and what does nothing on purpose last. */
@@ -34,7 +34,7 @@ export function useFlows(f1: Scope) {
       new Map(
         Object.values(flows.data).map(({ id, name = id, outputs }): [string, ListedFlow] => {
           const problem = (outputs?.error?.value as string[] | undefined)?.[0];
-          const [deployed, draft] = [outputs?.deployed?.value as Drawing | undefined, outputs?.draft?.value as Drawing | undefined];
+          const [deployed, draft] = [outputs?.deployed?.value as FlowGraph | undefined, outputs?.draft?.value as FlowGraph | undefined];
           const isDeployed = deployed !== undefined;
           const isDisabled = outputs?.disabled?.value === true;
           const status = isDisabled ? "Disabled" : !isDeployed ? "Not deployed" : outputs?.running?.value === true ? "Runs" : "Stopped";

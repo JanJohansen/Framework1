@@ -21,14 +21,14 @@ The main frame is what is always on the page, whichever plugin is shown. Plugins
 +----------------------------------------------------------------------------+
 ```
 
-The top bar has the logo, the title and toolbar of the open view, and the icons that plugins always show there, such as a search. Below it are the navigation column, the left panel, the content and the right panel. The footer shows the connection, what plugins always show, and what the open view shows. `<<` hides the names in the navigation, so that only the icons are left.
+The top bar has the logo, the title and toolbar of the open view, and the icons that plugins always show there, such as a search. Below it are the sidebar, the left panel, the content and the right panel. The footer shows the connection, what plugins always show, and what the open view shows. `<<` hides the names in the navigation, so that only the icons are left.
 
 ## Decided by the owner
 
 2026-12-23:
 
 - **The frame belongs to F1** and is not a plugin. It works even if every plugin fails.
-- **A navigation column** on the far left selects the view of a plugin, or the admin page, as in VS Code. A plugin gives its icon and title.
+- **A sidebar** on the far left selects the view of a plugin, or the admin page, as in VS Code. A plugin gives its icon and title.
 - **A left and a right panel**, which a view fills when it needs them. The user can resize and collapse them. The button for each is on its edge, or at that edge of the page when it is hidden, so that the title and the tabs never move. The right one is beside the scroll bar of the content. On a narrow screen, both are in the top bar. The owner asked for it, 2026-12-31 and 2027-01-01.
 - **What a panel shows is up to the view.** The right panel is not always the property editor.
 - **A footer** shows the connection and the status of different things. At its right is the bell of the [notifications](notifications.md#on-the-page), whose popups are in a corner of the page. Both belong to the frame, so they work also when a plugin fails. On a phone, the footer is only there while something is wrong, and the bell is in the top bar.
@@ -175,7 +175,7 @@ The code of the page loader is in `framework/main-frame/src/loader`, and that of
 | Has a value type of its own that needs another control | [Says how it looks](framework-and-apps.md#controls-for-value-types), and `ValueControl` uses it in all plugins |
 | Has several parts, or divides something into tabs | Uses `TabsControl` from `@f1/sdk/vue`, with `label`, `tabs` and `v-model`. The parts of a view are in the slot `toolbar`, and are then beside the title. A tab can have a sign |
 | Has a list that can be filtered | Uses `FilterChips` from `@f1/sdk/vue`, with `filters` and `v-model:chosen`. See [filters](look.md#filters) |
-| Has an icon, a button with only an icon, a sign of how serious something is, or something that fails | Uses [the components](look.md#components) `Icon`, `IconButton`, `LevelSign` and `ProblemText` |
+| Has an icon, a button with only an icon, a sign of how serious something is, or something that fails | Uses [the components](look.md#components) `Icon`, `IconButton`, `SeveritySign` and `ProblemText` |
 | Does something that can take longer than 1 second | Shows [`ProgressText`](look.md#progress) meanwhile |
 | Has something that the user organises in folders | Uses `TreeControl` from `@f1/sdk/vue`. See [a tree of folders](framework-sdk.md#a-tree-of-folders) |
 | Has something that is drawn as nodes with lines between them | Uses `DrawingArea` from `@f1/sdk/vue`. See the [drawing area](drawing-area.md) |

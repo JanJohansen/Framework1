@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Says whether what is drawn is what runs. It is in the bar above the drawing, and in the window with the code of a script. */
+/** Says whether what is drawn is what runs. It is in the bar above the flow graph, and in the window with the code of a script. */
 import { ProgressText } from "@f1/sdk/vue";
 import type { Editor } from "./use-editor.ts";
 

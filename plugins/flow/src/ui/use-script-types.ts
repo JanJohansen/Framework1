@@ -1,7 +1,7 @@
 import { computed, ref, watch } from "vue";
 import type { Scope } from "@f1/sdk";
 import { categoryOrder } from "../types/block-types.ts";
-import type { BlockNode } from "../types/drawing.ts";
+import type { BlockNode } from "../types/flow-graph.ts";
 import { engineId, flowTypes } from "../types/flow-types.ts";
 import { blockTypeOfVersion, contentFrom, findBlockTypeIn, latestOf, nameOfVersion, slugOf, type ScriptType, type ScriptVersion } from "../types/script-types.ts";
 import { usesOf, type TypeUse } from "../types/type-uses.ts";
@@ -9,7 +9,7 @@ import type { Flows } from "./use-flows.ts";
 
 export type ScriptTypes = ReturnType<typeof useScriptTypes>;
 
-/** All script types, with where they are used and what can be done to them. Call it in `setup`. `flows` has the drawings in which they are. */
+/** All script types, with where they are used and what can be done to them. Call it in `setup`. `flows` has the flow graphs in which they are. */
 export function useScriptTypes(f1: Scope, flows: Flows) {
   const objects = f1.subscribe({ type: flowTypes.scriptType }, ["outputs"]);
   const bySlug = computed(

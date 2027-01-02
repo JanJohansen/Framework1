@@ -96,7 +96,7 @@ A program reacts to `code`, and a person reads `message`.
 | `not-allowed` | The client may not do this |
 | `invalid` | The message has the wrong form |
 | `conflict` | It clashes with something that exists, such as a second link to a state input, or cannot be done now, such as disabling the last administrator |
-| `not-linked` | A call-out has no link |
+| `not-linked` | An outgoing call has no link |
 | `failed` | The owner tried to carry out the call, and it failed |
 | `result-unknown` | The connection to the owner was lost during a call |
 | `timeout` | The time limit set by the caller has passed. Comes from the caller's own client library |
@@ -368,7 +368,7 @@ A link is an object, and the hub carries the data across every link, also betwee
 }
 ```
 
-- **Any client can create links** under its own name. The flow engine makes those of its flows from their [drawings](flows.md#what-a-flow-is).
+- **Any client can create links** under its own name. The flow engine makes those of its flows from their [flow graphs](flows.md#what-a-flow-is).
 - **`from` and `to` cannot be changed.** Another link is a new object.
 - **The tag `links` holds the IDs of both objects**, so that a normal query finds everything that is linked to a lamp. F1 adds it. If queries can later search `from` and `to` directly, the tag is no longer needed.
 - **The output `value` is what the link carried last.** F1 sets it, together with `error`.
@@ -383,10 +383,10 @@ A link is an object, and the hub carries the data across every link, also betwee
 | Input | Links it can have |
 | --- | --- |
 | State | One from a state, or any number from events. The latest value applies |
-| Call | Any number, from events and, when they are built, call-outs |
+| Call | Any number, from events and, when they are built, outgoing calls |
 | Stream | One, or any number when the input [accepts several senders](#a-stream-input-with-several-senders) |
 
-A call-out has exactly one link. A second one is refused with `conflict`. Of two links from states to the same input, the first counts, and the other has an `error`.
+An outgoing call has exactly one link. A second one is refused with `conflict`. Of two links from states to the same input, the first counts, and the other has an `error`.
 
 **Loops.** Objects can be linked in a loop, such as a lamp and a node that follow each other. One that comes to rest is fine. A link in a loop that carries more than 100 times in a second is stopped, and its `error` says so. It starts again when it is announced again.
 

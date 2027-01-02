@@ -1,13 +1,13 @@
 <script setup lang="ts">
 /**
- * Lets the user choose how the object looks, when a plugin has made a look for it. With one, there is a small button that shows the generic look and
- * the other one in turn. With several, there is a list with all of them. A look that could not be shown is replaced by the generic one, and the reason is here.
+ * Lets the user choose how the object looks, when a plugin has made a look for it. With one, there is a small button that shows the default UI and
+ * the other one in turn. With several, there is a list with all of them. A look that could not be shown is replaced by the default UI, and the reason is here.
  */
-import { genericLook, type Look } from "@f1/sdk/vue";
+import { defaultUi, type Look } from "@f1/sdk/vue";
 
 defineProps<{
   uis: readonly Look[];
-  /** The one that is chosen. `undefined` is the generic look. */
+  /** The one that is chosen. `undefined` is the default UI. */
   chosen: Look | undefined;
   /** Why the chosen one is not shown. */
   problem?: string;
@@ -18,14 +18,14 @@ const emit = defineEmits<{ choose: [key: string] }>();
 <template>
   <div class="look">
     <p v-if="problem !== undefined && chosen" role="alert">“{{ chosen.label }}” cannot be shown. {{ problem }}</p>
-    <button v-if="uis.length === 1" type="button" class="quiet" title="How it is shown" @click="emit('choose', chosen && problem === undefined ? genericLook : uis[0]!.key)">
-      {{ problem !== undefined ? "Try again" : chosen ? "Show the generic look" : `Show “${uis[0]!.label}”` }}
+    <button v-if="uis.length === 1" type="button" class="quiet" title="How it is shown" @click="emit('choose', chosen && problem === undefined ? defaultUi : uis[0]!.key)">
+      {{ problem !== undefined ? "Try again" : chosen ? "Show the default UI" : `Show “${uis[0]!.label}”` }}
     </button>
     <label v-else>
       Look
-      <select :value="chosen?.key ?? genericLook" @change="emit('choose', ($event.target as HTMLSelectElement).value)">
+      <select :value="chosen?.key ?? defaultUi" @change="emit('choose', ($event.target as HTMLSelectElement).value)">
         <option v-for="{ key, label } in uis" :key="key" :value="key">{{ label }}</option>
-        <option :value="genericLook">Generic</option>
+        <option :value="defaultUi">Default UI</option>
       </select>
     </label>
   </div>

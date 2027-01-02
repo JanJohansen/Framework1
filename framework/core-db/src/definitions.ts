@@ -28,7 +28,7 @@ export const portParts = Object.keys(singulars) as PortPart[];
 
 /** What a call can need. Reading needs no call. */
 const callLevels = ["use", "change", "administer"];
-const notBuilt = ["callOuts"];
+const notBuilt = ["outgoingCalls"];
 type Refuse = (problem: string) => F1Error;
 
 /** Checks the definition of a type or of a single object, and leaves out the parts that nobody knows. */

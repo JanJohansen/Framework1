@@ -28,7 +28,7 @@
   --f1-warning: #ffc857;
   --f1-bad: #ff8a80;
   /* The text on them, such as the mark in a sign. */
-  --f1-on-level: #16181d;
+  --f1-on-severity: #16181d;
   /* Behind what every user must see whatever else is on the page, such as that the disk is full, and the text on it. A strong red in every theme. */
   --f1-alarm: #b3141d;
   --f1-on-alarm: #ffffff;

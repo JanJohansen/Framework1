@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** A card with an object, in the look that a plugin has made for its type, or else in the generic one. The look of a node in a flow is shown by the flow plugin. */
+/** A card with an object, in the look that a plugin has made for its type, or else in the default UI. The look of a node in a flow is shown by the flow plugin. */
 import { computed, ref } from "vue";
 import { CardTemplate } from "@f1/dashboard-sdk";
 import { NodeOnCard } from "@f1/flow-sdk";

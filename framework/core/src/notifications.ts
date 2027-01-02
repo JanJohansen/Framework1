@@ -1,5 +1,5 @@
 import { isDiskFull, type CoreDb } from "@f1/core-db";
-import { F1Error, isForRole, isHigher, levelOf, notificationLevels, notificationSourceConfig, ownerOf, roles, type LoggedNotification, type LiveObject, type NotificationGiven } from "@f1/protocol";
+import { F1Error, isForRole, isHigher, severityOf, notificationSeverities, notificationSourceConfig, ownerOf, roles, type LoggedNotification, type LiveObject, type NotificationGiven } from "@f1/protocol";
 import type { Hub } from "./hub.ts";
 import { logProblem } from "./log-problem.ts";
 import { callsOn, definitionOf, type AskedBy, type OwnCalls, type WriteNow } from "./own-calls.ts";
@@ -15,7 +15,7 @@ const mostLogged = 2000;
 /** How many of one source can be current, so that a sender with a mistake cannot fill every page. */
 const mostOfSource = 100;
 
-/** One that is current. `sent` is what the sender said, since an administrator can change the level and who gets it at any time. */
+/** One that is current. `sent` is what the sender said, since an administrator can change the severity and who gets it at any time. */
 interface Current {
   readonly id: string;
   readonly source: string;
@@ -62,7 +62,7 @@ const showArguments = {
   key: { valueType: reference, optional: true, description: "Identifies the notification within its source while its cause lasts. The same key changes the notification. Without one, it stays until somebody closes it" },
   title: { valueType: { type: text, maxLength: 200 } },
   text: { valueType: { type: text, maxLength: 2000 }, optional: true },
-  level: { valueType: { type: "enum@1", choices: notificationLevels.map(({ value, name }) => ({ value, name })) }, optional: true, description: "Information if it is left out" },
+  level: { valueType: { type: "enum@1", choices: notificationSeverities.map(({ value, name }) => ({ value, name })) }, optional: true, name: "Severity", description: "Information if it is left out" },
   to: { valueType: { type: "list@1", items: text }, optional: true, description: "The recipients: role:administrator, role:developer, which administrators also get, or role:everybody. Everybody if it is left out" },
   about: { valueType: reference, optional: true, description: "The ID of the object that it is about" },
   leadsTo: { valueType: reference, optional: true, description: "A place in Framework1, such as #/admin" },
@@ -83,7 +83,7 @@ export async function startNotifications({ hub, coreDb }: { hub: Hub; coreDb: Co
     const values = Object.entries({ title, text, level, to, source, sourceName, about, leadsTo, startedAt, endedAt }).filter(([, value]) => value !== undefined);
     return { type: ["notification@1"], name: title, outputs: Object.fromEntries(values.map(([name, value]) => [name, { value }])) };
   };
-  const counts = () => Object.fromEntries(notificationLevels.map(({ value, several }) => [several, { value: [...current.values()].filter(({ level }) => level === value).length }]));
+  const counts = () => Object.fromEntries(notificationSeverities.map(({ value, several }) => [several, { value: [...current.values()].filter(({ level }) => level === value).length }]));
   const ownObject = () => ({ type: ["notifications@1"], name: "Notifications", outputs: counts(), calls: callsOn(calls) });
 
   /** Whether the disk was full when something was to be saved. */
@@ -182,7 +182,7 @@ export async function startNotifications({ hub, coreDb }: { hub: Hub; coreDb: Co
   async function end(source: string, isOver: (key: string) => boolean, write: WriteNow) {
     for (const each of [...current.values()]) {
       if (each.source !== source || each.sent.key === undefined || !isOver(each.sent.key)) continue;
-      if (!levelOf(each.level).mustBeAcknowledged) await moveToLog(each, {}, write);
+      if (!severityOf(each.level).mustBeAcknowledged) await moveToLog(each, {}, write);
       else if (each.endedAt === undefined) await put({ ...each, endedAt: Date.now() }, write);
     }
     await endClosed((each) => each.source === source && isOver(each.key!));
@@ -261,7 +261,7 @@ export async function startNotifications({ hub, coreDb }: { hub: Hub; coreDb: Co
     }
   });
 
-  const outputs = Object.fromEntries(notificationLevels.map(({ name, several }) => [several, { portType: "state", valueType: "number@1", name: several === "information" ? name : `${name}s`, description: "How many there are now" }]));
+  const outputs = Object.fromEntries(notificationSeverities.map(({ name, several }) => [several, { portType: "state", valueType: "number@1", name: several === "information" ? name : `${name}s`, description: "How many there are now" }]));
   hub.answerCalls(notificationsId, calls);
   await hub.announce("type/notifications@1", { type: ["type@1"], description: "The current notifications, and the calls to show, end and close them", definition: { outputs, calls: definitionOf(calls) } });
   await hub.announce(notificationsId, ownObject());

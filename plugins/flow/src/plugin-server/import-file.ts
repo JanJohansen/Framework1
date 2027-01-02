@@ -1,5 +1,5 @@
 import { F1Error } from "@f1/sdk";
-import { isBlock, type Drawing, type DrawnNode } from "../types/drawing.ts";
+import { isBlock, type FlowGraph, type DrawnNode } from "../types/flow-graph.ts";
 import type { ExportFile } from "../types/export-file.ts";
 import { flowTree, type FlowTree } from "../types/flow-tree.ts";
 import { planScriptTypes, type TypeChoice } from "../types/import-plan.ts";
@@ -16,7 +16,7 @@ export interface ImportOptions {
   tree: FlowTree;
   /** The ID that a new flow with the name gets. It is another one each time. */
   reserveFlow(name: string): string;
-  startFlow(id: string, name: string, draft: Drawing): void;
+  startFlow(id: string, name: string, draft: FlowGraph): void;
 }
 
 /**
@@ -42,7 +42,7 @@ export function importFile({ file, inside, choices, scriptTypes, tree, reserveFl
     const { name: _, ...described } = object;
     return { ...node, described };
   }
-  for (const { id, name, drawing } of file.flows) startFlow(ids.get(id)!, name, { ...drawing, nodes: drawing.nodes.map(nodeHere) });
+  for (const { id, name, drawing: flowGraph } of file.flows) startFlow(ids.get(id)!, name, { ...flowGraph, nodes: flowGraph.nodes.map(nodeHere) });
 
   const { freeFolder, insertItem, isFolder } = flowTree;
   let result = tree;

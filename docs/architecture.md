@@ -122,13 +122,13 @@ The objects that represent types are the exception. The `definition` of `type/la
 
 **From the project owner.** An object's inputs and outputs are its ports. Each port has a port type (state, event, call or stream) and carries data of a value type.
 
-In code, an object's call inputs are found in `calls` and its call outputs in `callOuts`. Both are named from the object's own point of view: calls are made **to** it, and call-outs are made **from** it.
+In code, an object's call inputs are found in `calls` and its call outputs in `outgoingCalls`. Both are named from the object's own point of view: calls are made **to** it, and outgoing calls are made **from** it.
 
 | Port type | As an output | As an input | A new subscriber receives |
 | --- | --- | --- | --- |
 | State | The actual value, published by the owner | The requested value, which others ask the owner to apply | The current value |
 | Event | Something happened, with data if needed | None, see [Events and calls](#events-and-calls) | Nothing earlier, unless [history](design/core-db.md#history) is requested |
-| Call | A call-out: the object calls another object | A call: others call this object | Not applicable |
+| Call | An outgoing call: the object calls another object | A call: others call this object | Not applicable |
 | Stream | Continuous data the object delivers | Continuous data the object receives | Data from now on |
 
 ![Table of port types. State, stream and call have inputs and outputs. Event has only outputs.](images/ports.svg)
@@ -155,21 +155,21 @@ Two consequences to be aware of:
 | State | State | The input follows the output. It gets the current value at once, and then each new value. |
 | Event | State | The event sets the input once, and the input keeps the value as its state. |
 | Event | Call | The event makes the call. Its data becomes the arguments, and the result is discarded. |
-| Call-out | Call | The call-out makes the call and gets the result. It is linked to exactly one call. |
+| Outgoing call | Call | The outgoing call makes the call and gets the result. It is linked to exactly one call. |
 | Stream | Stream | The input receives each value. The source runs only while it has a receiver. |
 
 ### Events and calls
 
 Events and calls are different as outputs, but only calls are inputs ([ADR 0002](decisions/0002-calls-are-the-only-way-to-receive-events.md)). What differs is who decides where it goes, and what it means if nobody is there:
 
-| | Event output | Call-out |
+| | Event output | Outgoing call |
 | --- | --- | --- |
 | Who chooses the receiver | The receivers, by linking to it | The object that makes the call |
 | Number of receivers | None, one or many | Exactly one |
 | Nobody there | Normal | An error |
 | Examples | A doorbell is pressed | A door is told to unlock |
 
-An object that receives something cannot tell, and need not know, whether an event or a call-out caused it. There are therefore three port types for inputs (state, call, stream) and four for outputs (state, event, call-out, stream).
+An object that receives something cannot tell, and need not know, whether an event or an outgoing call caused it. There are therefore three port types for inputs (state, call, stream) and four for outputs (state, event, outgoing call, stream).
 
 ### Value types
 
@@ -239,7 +239,7 @@ A plugin gives a value type a name of its own when it is used in many places: `c
 
 ### Base types
 
-**From the project owner.** Every object can have these fields, whatever its type: `id`, `type`, `name`, `description`, `tags`, `userTags`, `owner`, `online`, `persist`, `definition`, `config`, `recording`, `inputs`, `outputs`, `calls` and `callOuts`. Every object also has the state output [`error`](design/protocol.md#inputs-calls-and-errors-on-objects), an array of strings.
+**From the project owner.** Every object can have these fields, whatever its type: `id`, `type`, `name`, `description`, `tags`, `userTags`, `owner`, `online`, `persist`, `definition`, `config`, `recording`, `inputs`, `outputs`, `calls` and `outgoingCalls`. Every object also has the state output [`error`](design/protocol.md#inputs-calls-and-errors-on-objects), an array of strings.
 
 **The `name` is optional.** The Explorer and the flow editor show it instead of the ID if the object has one. The ID can still be seen.
 
@@ -556,7 +556,7 @@ What the drawings show:
 
 **Proposed.**
 
-- The generic look and property editor are always available, so a plugin without any UI code is still usable.
+- The default UI and property editor are always available, so a plugin without any UI code is still usable.
 - A plugin supplies custom Vue components **per type**. If several of an object's types have a custom look, the first in its `type` list is used. The property editor instead shows one section per type.
 - Custom components receive the object through the client library, so they share subscriptions like everything else.
 - Plugins are built separately, so their components must be loaded at runtime, and they may be built with different versions of Vue. This [has been tried and works](research/README.md#1-vue-versions-across-plugins).

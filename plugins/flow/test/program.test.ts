@@ -27,7 +27,7 @@ test("the program runs the flows that were saved, and an error that a script doe
   const loud = block("n2", "script", { code: `function setup() { queueMicrotask(() => { throw new Error("Loud"); }); }` });
   const fine = block("n3", "script", { outputs: [{ name: "works", valueType: "boolean@1" }], code: `async function setup() { await new Promise((resolve) => setTimeout(resolve, 20)); outputs.works.value = true; }` });
   const flow = await flows.browser.call("flow/engine:calls.create", { name: "Test" });
-  await flows.browser.call(`${flow}:calls.saveDraft`, { drawing: { nodes: [lost, loud, fine], links: [] } });
+  await flows.browser.call(`${flow}:calls.saveDraft`, { flowGraph: { nodes: [lost, loud, fine], links: [] } });
   await run();
   await flows.browser.call(`${flow}:calls.deploy`);
   await flows.untilIs(`${flow}/n1:outputs.error.value`, ["Line 2: Lost"]);

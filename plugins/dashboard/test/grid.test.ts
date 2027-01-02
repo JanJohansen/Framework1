@@ -66,6 +66,6 @@ test("as many columns as there is room for, but never more than the dashboard is
   expect([1400, 850, 600, 300, 100].map((width) => columnsFor(48, width))).toEqual([48, 48, 32, 16, 16]);
   expect([1400, 600, 390].map((width) => columnsFor(32, width))).toEqual([32, 32, 16]);
   expect([1400, 390].map((width) => columnsFor(16, width))).toEqual([16, 16]);
-  // One that is made for an upright tablet has its cards below each other on a phone.
+  // One that is made for a portrait tablet has its cards below each other on a phone.
   expect(columnsFor(20, 390)).toBe(16);
 });

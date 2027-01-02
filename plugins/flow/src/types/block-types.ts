@@ -1,4 +1,4 @@
-import { notificationLevels, problemWithValue, type Choice, type ConfigFieldDefinition, type ObjectDefinition, type ValueTypeReference } from "@f1/sdk";
+import { notificationSeverities, problemWithValue, type Choice, type ConfigFieldDefinition, type ObjectDefinition, type ValueTypeReference } from "@f1/sdk";
 
 export type Settings = Readonly<Record<string, unknown>>;
 /** A setting, described like the configuration of an object. `width` is how much of a row in the panel it needs, so that those that belong together are beside each other. */
@@ -27,7 +27,7 @@ export interface BlockType {
   readonly onlySeen?: readonly string[];
   /** The fields can depend on what has been set, since what a value is compared with has the type of that value. */
   settings(given: Settings): SettingFields;
-  /** Gets settings that are complete, and gives all ports that the block can have. Those of a block in a drawing are found with `portsOfBlock`. */
+  /** Gets settings that are complete, and gives all ports that the block can have. Those of a block in a flow graph are found with `portsOfBlock`. */
   ports(settings: Settings): ObjectDefinition;
   /** Inputs of the same type, which come one by one as they are needed, in this order. `least` are there from the beginning. */
   readonly growing?: { readonly inputs: readonly string[]; readonly least: number };
@@ -272,7 +272,7 @@ const sendNotification: BlockType = {
   settings: () => ({
     title: { name: "Title", valueType: { type: "string@1", maxLength: 200 }, default: "Notification from a flow" },
     text: { name: "Text", description: "Is not used when the input has one", valueType: { type: "string@1", maxLength: 2000, multiline: true }, default: "" },
-    level: { name: "Level", description: "Information goes away from the corner by itself. An alarm stays until somebody acknowledges it", valueType: choice(Object.fromEntries(notificationLevels.map(({ value, name }) => [value, name]))), default: "warning", width: "half" },
+    level: { name: "Severity", description: "Information goes away from the corner by itself. An alarm stays until somebody acknowledges it", valueType: choice(Object.fromEntries(notificationSeverities.map(({ value, name }) => [value, name]))), default: "warning", width: "half" },
     to: { name: "Recipients", valueType: choice({ everybody: "Everybody", developers: "Developers and administrators", administrators: "Administrators" }), default: "everybody", width: "half" },
   }),
   ports: () => ({
@@ -297,9 +297,9 @@ const listNotifications: BlockType = {
   }),
   ports: () => ({
     outputs: {
-      // A new level gets its own ports.
+      // A new severity gets its own ports.
       ...Object.fromEntries(
-        notificationLevels.flatMap(({ name, one, several }) => [
+        notificationSeverities.flatMap(({ name, one, several }) => [
           [several, { portType: "state" as const, valueType: "number@1", name: one === several ? name : `${name}s`, description: "How many there are now" }],
           [`${one}Arrived`, { portType: "event" as const, valueType: "string@1", name: `${name} arrived`, description: "Carries the title" }],
         ]),

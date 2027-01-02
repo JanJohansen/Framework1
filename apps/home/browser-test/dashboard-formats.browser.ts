@@ -4,7 +4,7 @@ import type { Client, LiveObject } from "@f1/sdk";
 import type { Page } from "@f1/browser-test";
 import { startTestHome, waitForEntries, type TestHome } from "./home.ts";
 
-// A dashboard is made for a format, and is larger or smaller as a whole on other screens.
+// A dashboard is made for an aspect ratio, and is larger or smaller as a whole on other screens.
 let home: TestHome;
 let page: Page;
 let other: Client;
@@ -35,7 +35,7 @@ const barWidth = (): Promise<number> => page.evaluate(`(() => { const scroller =
 // The last row that is wholly on the first screen of a tablet: 12 + 45 * 17 + 9 = 786 of 800 pixels.
 const fullTablet = [heading("top", 0, 0, 32), heading("last", 0, 42, 32)];
 
-test("the same format looks the same with every resolution, and its first screen does not scroll", async () => {
+test("the same aspect ratio looks the same with every resolution, and its first screen does not scroll", async () => {
   const id = await make("tablet", "16:10", 32, fullTablet);
   const seen: number[][] = [];
   for (const width of [1920, 1280, 1000]) {
@@ -75,22 +75,22 @@ test("a dashboard that is only a little higher than the screen does not go back 
   }
 });
 
-test("the editor shows a sheet in the format, and a new format is saved", async () => {
+test("the editor shows a sheet with the aspect ratio, and a new one is saved", async () => {
   await page.resize(1500, 900);
   const id = await make("tablet", "16:10", 32, [heading("a", 24, 0, 8)]);
   await show(id);
   await page.click(".toolbar button", "Edit");
-  await page.waitFor(".end", "16:10, lying");
+  await page.waitFor(".end", "16:10, landscape");
   const proportion = async () => {
     const { left, top, right, bottom } = await placeOf(".first-screen");
     return Math.round(((right - left) / (bottom - top)) * 100) / 100;
   };
   expect(await proportion()).toBe(1.6);
-  await page.choose('.right [aria-label="Direction"]', "Upright");
-  await page.waitFor(".end", "16:10, upright");
+  await page.choose('.right [aria-label="Orientation"]', "Portrait");
+  await page.waitFor(".end", "16:10, portrait");
   expect(await proportion()).toBe(0.63);
-  await page.choose('.right [aria-label="Format"]', "4:3");
-  await page.waitFor(".end", "4:3, upright");
+  await page.choose('.right [aria-label="Aspect ratio"]', "4:3");
+  await page.waitFor(".end", "4:3, portrait");
   expect(await proportion()).toBe(0.75);
   await page.click(".toolbar button", "Save");
   await page.waitFor(".toolbar button", "Edit");

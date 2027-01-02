@@ -19,7 +19,7 @@ beforeAll(async () => {
     { id: "l2", from: { node: "n2", port: "outputs.on" }, to: { node: "n3", port: "inputs.on" } },
   ];
   const flow = await flows.wall.call("flow/engine:calls.create", { name: "Hall light" });
-  await flows.wall.call(`${flow}:calls.saveDraft`, { drawing: { nodes, links } });
+  await flows.wall.call(`${flow}:calls.saveDraft`, { flowGraph: { nodes, links } });
   await flows.wall.call(`${flow}:calls.deploy`);
   await flows.page.click(".tree .name", "Hall light");
   await flows.page.waitFor(node("Desk lamp"));
@@ -45,14 +45,14 @@ test("the ports of a toggle are listed on the right, and their values when it ru
 });
 
 test("an input has a default value while nothing is linked to it, and the node shows it", async () => {
-  const { page, drawing, untilSaved, untilDeployed, add } = flows;
+  const { page, flowGraph, untilSaved, untilDeployed, add } = flows;
   await add("Blocks", "Compare");
   await openPanelTab(page, "Settings");
   await page.type('[aria-label="Default value of Value"]', "7");
   await page.press("Enter");
   await page.waitFor(`${node("Compare")} .input .value`, "= 7");
   await untilSaved();
-  expect((await drawing("draft")).nodes.at(-1)).toMatchObject({ values: { value: 7 } });
+  expect((await flowGraph("draft")).nodes.at(-1)).toMatchObject({ values: { value: 7 } });
   await page.type('[aria-label="Default value of Value"]', " ");
   await page.press("Enter");
   await page.waitUntil("the default value to be gone", `document.querySelector(${JSON.stringify(`${node("Compare")} .input .value`)}).textContent === ""`);
@@ -63,7 +63,7 @@ test("an input has a default value while nothing is linked to it, and the node s
 });
 
 test("a time is written in 24 hours whatever the browser speaks, and what is no time is taken back", async () => {
-  const { page, drawing, untilSaved, untilDeployed, add } = flows;
+  const { page, flowGraph, untilSaved, untilDeployed, add } = flows;
   await add("Blocks", "Schedule");
   await openPanelTab(page, "Settings");
   const field = `document.querySelector('[aria-label="From"]')`;
@@ -78,13 +78,13 @@ test("a time is written in 24 hours whatever the browser speaks, and what is no 
   await write("6 PM");
   await page.waitUntil("the time before", `${field}.value === "18:30"`);
   await untilSaved();
-  expect((await drawing("draft")).nodes.at(-1)!.settings).toMatchObject({ from: "18:30" });
+  expect((await flowGraph("draft")).nodes.at(-1)!.settings).toMatchObject({ from: "18:30" });
   await page.click(".toolbar button", "Discard");
   await untilDeployed();
 });
 
 test("settings are changed on the right, and what is wrong is said in words", async () => {
-  const { page, drawing, untilSaved, add } = flows;
+  const { page, flowGraph, untilSaved, add } = flows;
   await add("Blocks", "Compare");
   await page.waitFor('[aria-label="This"]');
   // It has not been deployed yet.
@@ -97,7 +97,7 @@ test("settings are changed on the right, and what is wrong is said in words", as
   await page.waitFor('input[type="text"][aria-label="This"]');
   await page.type('[aria-label="This"]', "party");
   await untilSaved();
-  expect((await drawing("draft")).nodes.at(-1)!.settings).toEqual({ valueType: "string@1", with: "party" });
+  expect((await flowGraph("draft")).nodes.at(-1)!.settings).toEqual({ valueType: "string@1", with: "party" });
   await renameSelected(page, "node", "Is it a party?");
   await page.waitFor(node("Is it a party?"));
   await add("Blocks", "Script");
@@ -118,7 +118,7 @@ test("settings are changed on the right, and what is wrong is said in words", as
   await page.click(".toolbar button", "Deploy");
   await page.waitFor(".notice", "below the lowest value");
   // The one before still runs.
-  expect((await drawing("deployed")).nodes).toHaveLength(3);
+  expect((await flowGraph("deployed")).nodes).toHaveLength(3);
 });
 
 /** Its fifth line fails when it is called. */
@@ -158,7 +158,7 @@ test("a script has ports and code, writes in its log, and says on which line it 
 });
 
 test("an object shows its main ports and those with a link, a button shows the rest, and the user can choose others", async () => {
-  const { page, count, drawing, untilSaved } = flows;
+  const { page, count, flowGraph, untilSaved } = flows;
   await page.click(`${node("Desk lamp")} .head`);
   expect(await count(port("Desk lamp", "inputs.b"))).toBe(0);
   await page.click(`${node("Desk lamp")} button`, "1 more");
@@ -169,12 +169,12 @@ test("an object shows its main ports and those with a link, a button shows the r
   await page.click(shownBox("B, input"));
   await page.waitFor(port("Desk lamp", "inputs.b"));
   await untilSaved();
-  expect((await drawing("draft")).nodes.find(({ name }) => name === "Desk lamp")).toMatchObject({ shown: ["inputs.b"] });
+  expect((await flowGraph("draft")).nodes.find(({ name }) => name === "Desk lamp")).toMatchObject({ shown: ["inputs.b"] });
 });
 
 test("any port can be hidden, also of a block, but not one with a link", async () => {
-  const { page, count, drawing, untilSaved } = flows;
-  const ofLamp = async () => (await drawing("draft")).nodes.find(({ name }) => name === "Desk lamp");
+  const { page, count, flowGraph, untilSaved } = flows;
+  const ofLamp = async () => (await flowGraph("draft")).nodes.find(({ name }) => name === "Desk lamp");
   expect(await count(port("Desk lamp", "outputs.on"))).toBe(1);
   await page.click(shownBox("On, output"));
   await page.waitUntilGone(port("Desk lamp", "outputs.on"));
@@ -204,11 +204,11 @@ test("one button hides all ports without a link, and another brings back the usu
   await page.click(`${node("Desk lamp")} .head`);
 });
 
-test("a checkbox at the drawing hides the ports without a link on all nodes, whatever has been chosen for each", async () => {
-  const { page, count, drawing } = flows;
+test("a checkbox at the flow graph hides the ports without a link on all nodes, whatever has been chosen for each", async () => {
+  const { page, count, flowGraph } = flows;
   // What the test before this one changed last.
   await flows.untilSaved();
-  const before = await drawing("draft");
+  const before = await flowGraph("draft");
   const hide = ".corner input[type=checkbox]";
   const shown = await count("[data-port]");
   await page.click(hide);
@@ -220,20 +220,20 @@ test("a checkbox at the drawing hides the ports without a link on all nodes, wha
   expect(await count(`${shownBox("On, output")}:checked`)).toBe(1);
   // It is a part of the flow, so that every browser shows it, and it can be undone.
   await flows.untilSaved();
-  expect(await drawing("draft")).toEqual({ ...before, hidesUnlinked: true } as never);
+  expect(await flowGraph("draft")).toEqual({ ...before, hidesUnlinked: true } as never);
   await page.click('[aria-label="Undo"]');
   await page.waitUntil("all as before", `document.querySelectorAll("[data-port]").length === ${shown}`);
   expect(await page.evaluate(`document.querySelector("${hide}").checked`)).toBe(false);
 });
 
 test("discarding goes back to what runs, and a change from another browser is noticed", async () => {
-  const { page, wall, count, drawing, untilDeployed } = flows;
+  const { page, wall, count, flowGraph, untilDeployed } = flows;
   await page.click(".toolbar button", "Discard");
   await untilDeployed();
   await page.waitUntilGone(port("Desk lamp", "inputs.b"));
   expect(await count(".notice")).toBe(0);
-  const now = await drawing("deployed");
-  await wall.call("flow/hall-light:calls.saveDraft", { drawing: { nodes: now.nodes.map((each) => (each.name === "Desk lamp" ? { ...each, name: "Other lamp" } : each)), links: now.links } });
+  const now = await flowGraph("deployed");
+  await wall.call("flow/hall-light:calls.saveDraft", { flowGraph: { nodes: now.nodes.map((each) => (each.name === "Desk lamp" ? { ...each, name: "Other lamp" } : each)), links: now.links } });
   await page.waitFor(".notice", "changed in another window");
   await page.waitFor(node("Other lamp"));
   await page.click(".toolbar button", "Discard");
@@ -254,7 +254,7 @@ test("a link says what it carried, and the keys work also when the button that w
 });
 
 test("on a phone, a flow can be looked at and moved around, but not changed", async () => {
-  const { page, count, placeOf, drawing, untilDeployed } = flows;
+  const { page, count, placeOf, flowGraph, untilDeployed } = flows;
   await page.click(".toolbar button", "Discard");
   await untilDeployed();
   await page.resize(390, 800);
@@ -267,14 +267,14 @@ test("on a phone, a flow can be looked at and moved around, but not changed", as
   await page.holdMouse(`${node("Toggle")} .head`);
   await page.moveMouse({ x: 40, y: 40 });
   await page.letGoOfMouse();
-  const [toggle, now] = [await placeOf(node("Toggle")), await drawing("deployed")];
+  const [toggle, now] = [await placeOf(node("Toggle")), await flowGraph("deployed")];
   expect([Math.round(toggle.x - before.x), Math.round(toggle.y - before.y)]).toEqual([40, 40]);
-  expect(await drawing("deployed")).toEqual(now);
+  expect(await flowGraph("deployed")).toEqual(now);
   expect(await findTooSmall(page)).toEqual([]);
   const zoom = async () => parseInt(await page.evaluate(`document.querySelector(".percent").textContent`));
   const small = await zoom();
   await page.pinch(".canvas", 2);
-  await page.waitUntil("the drawing to be twice as large", `Math.abs(parseInt(document.querySelector(".percent").textContent) - ${small * 2}) <= 2`);
+  await page.waitUntil("the flow graph to be twice as large", `Math.abs(parseInt(document.querySelector(".percent").textContent) - ${small * 2}) <= 2`);
   await page.resize(1440, 860);
   await page.waitFor(".toolbar button", "Undo");
 });

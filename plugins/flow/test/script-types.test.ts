@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { pluginConfiguration } from "@f1/sdk";
-import type { BlockNode, DrawnLink } from "../src/types/drawing.ts";
+import type { BlockNode, DrawnLink } from "../src/types/flow-graph.ts";
 import type { ScriptVersion } from "../src/types/script-types.ts";
 import { block, linked, problemOf, startFlows, theLamp, theSwitch, type RunningFlows } from "./running-flows.ts";
 
@@ -84,7 +84,7 @@ test("the chosen nodes get the latest version, in what runs and in the draft, an
   const other = await flows.runFlow([typed("n1", 1, { values: { level: 1 } })], [], "Other");
   flows.home.switch.patch({ outputs: { level: { value: 3 } } });
   await flows.untilIs(product(flow), 30);
-  await flows.browser.call(`${flow}:calls.saveDraft`, { drawing: { nodes: [...nodes, block("n9", "toggle"), block("probe", "set-value")], links: linked("source.level > n1.level", "n1.product > lamp.level") } });
+  await flows.browser.call(`${flow}:calls.saveDraft`, { flowGraph: { nodes: [...nodes, block("n9", "toggle"), block("probe", "set-value")], links: linked("source.level > n1.level", "n1.product > lamp.level") } });
   const before = await flows.read(`${flow}:outputs.draftVersion.value`);
   await addVersion(type, 1, content(100, { inputs: [{ ...input("amount"), key: "level" }, { ...input("extra"), key: "extra" }], code: content(100).code.replaceAll("inputs.level", "inputs.amount") }));
   expect(await give(type, [flow, "n1"])).toEqual([]);
@@ -144,7 +144,7 @@ test("a flow with a type or a version that does not exist is refused in words", 
   const flow = (await flows.browser.call("flow/engine:calls.create", { name: "Script types" })) as string;
   // It must not be taken for the place where the types are.
   expect(flow).toBe("flow/script-types-2");
-  const tryNode = async (node: BlockNode, links: DrawnLink[] = []) => problemOf(flows.browser.call(`${flow}:calls.saveDraft`, { drawing: { nodes: [node], links } }).then(() => flows.browser.call(`${flow}:calls.deploy`)));
+  const tryNode = async (node: BlockNode, links: DrawnLink[] = []) => problemOf(flows.browser.call(`${flow}:calls.saveDraft`, { flowGraph: { nodes: [node], links } }).then(() => flows.browser.call(`${flow}:calls.deploy`)));
   expect(await tryNode(typed("n1", 4))).toContain('Version 4 of the script type "times" does not exist');
 });
 
@@ -162,7 +162,7 @@ test("only an administrator can make and change types", async () => {
   for (const [id, call, given] of refused) expect(await problemOf(guest.call(`${id}:calls.${call}`, given as never))).toContain("needs the access level Change");
 });
 
-test("types are there after a restart, and old versions that no drawing has are then removed", async () => {
+test("types are there after a restart, and old versions that no flow graph has are then removed", async () => {
   await flows.stop();
   const folder = await mkdtemp(`${tmpdir()}/f1-script-types-`);
   flows = await startFlows({ file: `${folder}/f1.db` });
@@ -170,7 +170,7 @@ test("types are there after a restart, and old versions that no drawing has are 
     const type = await make();
     const flow = await flows.runFlow([typed("n1", 1, { values: { level: 2 } })]);
     for (const basedOn of [1, 2, 3]) await addVersion(type, basedOn);
-    await flows.browser.call(`${flow}:calls.saveDraft`, { drawing: { nodes: [typed("n1", 3)], links: [] } });
+    await flows.browser.call(`${flow}:calls.saveDraft`, { flowGraph: { nodes: [typed("n1", 3)], links: [] } });
     expect(await versionsOf(type)).toEqual([1, 2, 3, 4]);
     await flows.restartAll();
     await flows.untilIs(product(flow), 20);

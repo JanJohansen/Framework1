@@ -62,7 +62,7 @@ export default async function followSteps({ page, home, owner, takePicture }: Pi
     { id: "empty", x: 800, y: 0, type: "flow.video@1", settings: {} },
   ];
   const links = cameras.map((id) => ({ id: `l${id}`, from: { node: id, port: "outputs.video" }, to: { node: `see${id}`, port: "inputs.video" } }));
-  await owner.call(`${flow}:calls.saveDraft`, { drawing: { nodes, links } });
+  await owner.call(`${flow}:calls.saveDraft`, { flowGraph: { nodes, links } });
   await owner.call(`${flow}:calls.deploy`);
   const cards = [...cameras.map((id) => `office/${id}`), `${flow}/seegarden`].map((object, index) => ({ key: `c${index}`, x: (index % 3) * 4, y: Math.floor(index / 3) * 5, width: 4, height: 5, type: "object", object }));
   const board = (await owner.call("dashboard/dashboards:calls.create", { name: "Cameras", layout: { screen: "computer", cards } } as never)) as string;

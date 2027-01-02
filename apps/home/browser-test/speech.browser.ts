@@ -197,8 +197,8 @@ test("speech is made in the flow editor, among the blocks, and its voice is chos
   while ((await value("speech/text-to-speech/text-to-speech-2", "voice")) !== "speech/voice/anna") await Bun.sleep(5);
   await page.waitFor(".details", "Model state");
   await page.waitFor(".details", "Load model");
-  // The generic look knows nothing of speech, and has the same choice.
-  await page.click(".details button", "Show the generic look");
+  // The default UI knows nothing of speech, and has the same choice.
+  await page.click(".details button", "Show the default UI");
   await page.waitUntil("the voice to be chosen in the list", `document.querySelector('.details select[aria-label="Voice"]')?.selectedOptions[0]?.text === "Anna, calm"`);
   await page.choose('.details select[aria-label="Voice"]', "The model’s own");
   while ((await value("speech/text-to-speech/text-to-speech-2", "voice")) !== "") await Bun.sleep(5);

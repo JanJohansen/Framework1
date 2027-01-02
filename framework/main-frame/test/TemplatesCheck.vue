@@ -4,7 +4,7 @@ one is refused. It shows that the editor knows the properties and slots of a tem
 -->
 <script setup lang="ts">
 import { ref } from "vue";
-import { ChoiceControl, defineTemplate, FittingText, Icon, IconButton, LevelSign, NavigationTemplate, ProblemText, ProgressText, SliderControl, StatusTemplate, SwitchControl, TabsControl, TemplateSlot, ToolTemplate, TreeControl, ValueControl, type TreeActions, ViewTemplate } from "@f1/sdk/vue";
+import { ChoiceControl, defineTemplate, FittingText, Icon, IconButton, SeveritySign, NavigationTemplate, ProblemText, ProgressText, SliderControl, StatusTemplate, SwitchControl, TabsControl, TemplateSlot, ToolTemplate, TreeControl, ValueControl, type TreeActions, ViewTemplate } from "@f1/sdk/vue";
 
 const NodeTemplate = defineTemplate<{ title?: string; isWide?: boolean }, { heading: { selected: boolean }; default: {} }>("flow.node@1");
 const rightOpen = ref(false);
@@ -44,7 +44,7 @@ const expectText = (text: string) => text;
 
   <Icon name="rename" />
   <IconButton icon="remove" label="Remove" is-danger @click="isOn = false" />
-  <LevelSign level="warning" label="Look at it" />
+  <SeveritySign severity="warning" label="Look at it" />
   <ProblemText title="It does not answer" text="The bridge is off" />
   <FittingText text="21.5" unit="°C" />
   <ProgressText text="Generating" />

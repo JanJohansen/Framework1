@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import type { BlockNode, Drawing } from "../src/types/drawing.ts";
+import type { BlockNode, FlowGraph } from "../src/types/flow-graph.ts";
 import type { ScriptVersion } from "../src/types/script-types.ts";
 import { block, linked, problemOf, startFlows, theLamp, theSwitch, type RunningFlows } from "./running-flows.ts";
 
@@ -36,7 +36,7 @@ const file = (more: object = {}) => ({
   ...more,
 });
 const importFile = (given: unknown = file(), more: object = {}) => flows.browser.call("flow/engine:calls.importFile", { file: given, ...more }) as Promise<{ flows: string[] }>;
-const draftOf = async (flow: string) => (await flows.read(`${flow}:outputs.draft.value`)) as Drawing;
+const draftOf = async (flow: string) => (await flows.read(`${flow}:outputs.draft.value`)) as FlowGraph;
 const tree = () => flows.read("flow/engine:outputs.tree.value");
 const versionsOf = async (type: string) => ((await flows.read(`${type}:outputs.versions.value`)) as ScriptVersion[]).map(({ number }) => number);
 const typesIn = async (flow: string) => (await draftOf(flow)).nodes.flatMap((node) => ("type" in node ? [node.type] : []));

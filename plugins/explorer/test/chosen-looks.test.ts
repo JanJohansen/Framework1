@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { genericLook, looksFor, type AvailableFill } from "@f1/sdk/vue";
+import { defaultUi, looksFor, type AvailableFill } from "@f1/sdk/vue";
 import { chooseLook, lookFor } from "../src/ui/chosen-looks.ts";
 
 const fill = (plugin: string, type: string, title = `${type} by ${plugin}`): AvailableFill => ({ template: "explorer.object@1", plugin, type, title, component: {} });
@@ -22,7 +22,7 @@ test("a title that two have says which plugin it is from", () => {
   expect(looks.map(({ label }) => label)).toEqual(["Lamp (hue)", "Lamp (acme)", "Large lamp"]);
 });
 
-test("the choice of the user counts for all objects with the same types, also the generic look, until the chosen look is gone", () => {
+test("the choice of the user counts for all objects with the same types, also the default UI, until the chosen look is gone", () => {
   const types = ["hue.lamp@1", "light@1"];
   const looks = looksFor(types, "hue", [fill("hue", "hue.lamp@1"), fill("acme", "light@1")]);
   expect(lookFor(types, looks)).toBe(looks[0]);
@@ -30,6 +30,6 @@ test("the choice of the user counts for all objects with the same types, also th
   expect(lookFor(["hue.lamp@1", "light@1"], looks)).toBe(looks[1]);
   expect(lookFor(["light@1"], looks)).toBe(looks[0]);
   expect(lookFor(types, looks.slice(0, 1))).toBe(looks[0]);
-  chooseLook(types, genericLook);
+  chooseLook(types, defaultUi);
   expect(lookFor(types, looks)).toBeUndefined();
 });

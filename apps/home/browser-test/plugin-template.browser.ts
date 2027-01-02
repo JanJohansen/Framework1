@@ -52,8 +52,8 @@ test("a value that is refused does not stay in the control, and the reason is sh
   await page.waitUntil("the mode is as before", `document.querySelector(".panel select").selectedOptions[0].textContent === "Filling"`);
 });
 
-test("the generic look has everything", async () => {
-  await page.choose(".look select", "Generic");
+test("the default UI has everything", async () => {
+  await page.choose(".look select", "Default UI");
   await page.waitFor(".object .port", "Service code");
   await page.waitFor(".object .port", "Full power");
   expect(await page.evaluate(`[...document.querySelectorAll(".object [role=table] .head strong")].map((heading) => heading.textContent)`)).toEqual(["Control", "Readings", "Settings"]);

@@ -15,7 +15,7 @@ beforeAll(async () => {
   other = await home.connectAdministrator();
   flow = (await other.call("flow/engine:calls.create", { name: "Warm water" } as never)) as string;
   const nodes = [{ id: "n1", x: 0, y: 0, type: "flow.button@2", settings: {}, name: "Boost" }, { id: "n2", x: 0, y: 300, type: "flow.slider@1", settings: { min: 10, max: 30, unit: "°C" }, name: "Wanted" }];
-  await other.call(`${flow}:calls.saveDraft` as never, { drawing: { nodes, links: [] } } as never);
+  await other.call(`${flow}:calls.saveDraft` as never, { flowGraph: { nodes, links: [] } } as never);
   await other.call(`${flow}:calls.deploy` as never, {} as never);
   page = await home.openAsAdministrator();
   // A page that has just come opens its first entry, which would replace an address that is given before that.
@@ -77,7 +77,7 @@ test("a device of any plugin has the look of its node, and one can choose the ge
   await page.waitFor(card("c1", ".wanted"), "65 %");
   await page.click(".toolbar button", "Edit");
   await page.click(card("c1"));
-  await page.choose('.right [aria-label="Look"]', "Generic");
+  await page.choose('.right [aria-label="Look"]', "Default UI");
   await page.waitFor(card("c1", ".port"));
   await page.waitUntilGone(card("c1", ".level"));
   await page.click(".toolbar button", "Save");

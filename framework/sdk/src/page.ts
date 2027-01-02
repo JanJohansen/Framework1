@@ -1,5 +1,5 @@
 import { getCurrentInstance, inject, provide } from "vue";
-import type { NotificationLevel } from "@f1/protocol";
+import type { NotificationSeverity } from "@f1/protocol";
 import { defineTemplate } from "./templates.ts";
 
 /** What a main frame can show of a plugin, with `PluginPart`. */
@@ -28,7 +28,7 @@ export interface ShownNotification {
   readonly id: string;
   readonly title: string;
   readonly text?: string;
-  readonly level: NotificationLevel;
+  readonly severity: NotificationSeverity;
   readonly sourceName: string;
   readonly leadsTo?: string;
   readonly startedAt: number;

@@ -2,7 +2,7 @@
 /** Tabs with what is in the open one below them. The arrow keys go from tab to tab, and only the open one is reached with the Tab key, as everywhere. */
 import { nextTick } from "vue";
 import type { Tab } from "@f1/sdk/vue";
-import LevelSign from "./LevelSign.vue";
+import SeveritySign from "./SeveritySign.vue";
 
 const { tabs, modelValue } = defineProps<{ label: string; tabs: readonly Tab[]; modelValue?: string }>();
 const emit = defineEmits<{ "update:modelValue": [value: string] }>();
@@ -21,7 +21,7 @@ async function step(event: KeyboardEvent) {
 
 <template>
   <div class="tabs" role="tablist" data-frame :aria-label="label" @keydown="step">
-    <button v-for="{ value, name, hint, sign } in tabs" :key="value" type="button" role="tab" class="quiet" :title="hint" :aria-selected="value === modelValue" :tabindex="value === modelValue ? 0 : -1" @click="emit('update:modelValue', value)">{{ name }}<LevelSign v-if="sign" :level="sign" /></button>
+    <button v-for="{ value, name, hint, sign } in tabs" :key="value" type="button" role="tab" class="quiet" :title="hint" :aria-selected="value === modelValue" :tabindex="value === modelValue ? 0 : -1" @click="emit('update:modelValue', value)">{{ name }}<SeveritySign v-if="sign" :severity="sign" /></button>
   </div>
   <div v-if="$slots.default" class="open" role="tabpanel" :aria-label="tabs.find(({ value }) => value === modelValue)?.name"><slot /></div>
 </template>

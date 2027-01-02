@@ -1,6 +1,6 @@
 import { defineType, F1Error, nameFrom, type OwnedObject, type Scope } from "@f1/sdk";
 import type { FindBlockType } from "../types/block-types.ts";
-import { isBlock } from "../types/drawing.ts";
+import { isBlock } from "../types/flow-graph.ts";
 import { flowTypes } from "../types/flow-types.ts";
 import { freeTypeName, type PlannedType, type TypeChoice } from "../types/import-plan.ts";
 import { findBlockTypeIn, latestOf, longestNotes, nameOfVersion, nextVersion, readContent, readVersionName, slugOf, typeFolder, type ScriptContent, type ScriptType, type ScriptVersion } from "../types/script-types.ts";
@@ -76,7 +76,7 @@ export interface ScriptTypes {
    * here, by the name that it has in the flows of the file.
    */
   importType(planned: PlannedType, choice: TypeChoice | undefined): ReadonlyMap<string, string>;
-  /** Removes the versions that no drawing has, except the latest of each type. Returns how many there were. */
+  /** Removes the versions that no flow graph has, except the latest of each type. Returns how many there were. */
   removeOldVersions(): number;
 }
 
@@ -187,8 +187,8 @@ export function startScriptTypes({ f1, saved, flows, versionAdded }: ScriptTypes
       return new Map(given.versions.map((version) => [nameOfVersion(given.slug, version.number), nameOfVersion(slug, same.get(version.number) ?? addVersion(slug, version))]));
     },
     removeOldVersions() {
-      const drawings = drawnFlows().flatMap(({ deployed, draft, before }) => [deployed, draft, before]);
-      const used = new Set(drawings.flatMap((drawing) => (drawing?.nodes ?? []).flatMap((node) => (isBlock(node) && readVersionName(node.type) ? [node.type] : []))));
+      const flowGraphs = drawnFlows().flatMap(({ deployed, draft, before }) => [deployed, draft, before]);
+      const used = new Set(flowGraphs.flatMap((flowGraph) => (flowGraph?.nodes ?? []).flatMap((node) => (isBlock(node) && readVersionName(node.type) ? [node.type] : []))));
       let count = 0;
       for (const [slug, made] of types) {
         const { versions } = made.type;

@@ -4,7 +4,7 @@ import { computed } from "vue";
 import { momentText, valueText } from "@f1/sdk";
 import { ChoiceControl } from "@f1/sdk/vue";
 import { blockTypeOf } from "../types/block-types.ts";
-import { isBlock, type DrawnEnd, type DrawnLink } from "../types/drawing.ts";
+import { isBlock, type DrawnEnd, type DrawnLink } from "../types/flow-graph.ts";
 import { labelOf, portOf } from "./node-view.ts";
 import type { Editor } from "./use-editor.ts";
 
@@ -24,7 +24,7 @@ const isStream = computed(() => portOf(viewAt(link.from), link.from.port)?.portT
 const isOpen = computed(() => editor.linkState(link).carried?.value === true);
 /** Whoever looks at the block reads the source, and the link carries nothing. */
 const isOnlyRead = computed(() => {
-  const target = editor.drawing.value.nodes.find(({ id }) => id === link.to.node);
+  const target = editor.flowGraph.value.nodes.find(({ id }) => id === link.to.node);
   return target !== undefined && isBlock(target) && blockTypeOf(target.type)?.readsSources === true;
 });
 const carried = computed(() => {

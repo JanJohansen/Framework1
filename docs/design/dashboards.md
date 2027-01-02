@@ -27,8 +27,8 @@ The plugin is called `dashboard`. Its plugin server keeps the dashboards, which 
 ```ts
 interface Layout {
   screen: "phone" | "tablet" | "computer";
-  format: string; // Such as "16:10", or "10:16" when it is upright
-  columns: number; // What the format has
+  format: string; // Such as "16:10", or "10:16" when it is portrait
+  columns: number; // What the aspect ratio has
   cards: Card[];
 }
 type Card = { key: string; x: number; y: number; width: number; height: number } & (
@@ -43,12 +43,12 @@ type Card = { key: string; x: number; y: number; width: number; height: number }
 - **All the calls need the access level Change,** which developers have. What a card controls needs Use on that object, as everywhere else. A card for an object that may only be read shows the values without controls, and why.
 - **The number of a dashboard that is removed is not used again,** since an address that somebody has kept would otherwise lead to another one.
 - **The plugin server refuses a layout that is wrong,** such as cards that overlap or are outside the grid.
-- **A layout without `format`** is from before dashboards had one, and gets the format that its screen begins with.
+- **A layout without `format`** is from before dashboards had one, and gets the aspect ratio that its screen begins with.
 - **A layout without `columns`** is from when the grid was four times as coarse, before 2026-12-27. The type of a card was called `kind` at first. The plugin server and the page both convert such a dashboard, so it looks the same, also one from an old backup.
 
 ## The grid
 
-A dashboard is made for a [format](dashboard-formats.md), such as 16:10 lying, which decides how many columns it has. It is made larger or smaller as a whole until it fills the width.
+A dashboard is made for an [aspect ratio](dashboard-aspect-ratios.md), such as 16:10 landscape, which decides how many columns it has. It is made larger or smaller as a whole until it fills the width.
 
 - **A step is 17 pixels down, and about 40 across, or 25 on a phone,** before the dashboard is made larger or smaller. Cards are placed and sized in whole steps, with 8 pixels between them. While editing, every fourth step has a line.
 - **The smallest card is 3 steps wide and high,** which is 43 pixels high. That is enough for a button. A card of up to 4 rows leaves out its heading, so that there is room for what is used on it.
@@ -83,7 +83,7 @@ A dashboard is made for a [format](dashboard-formats.md), such as 16:10 lying, w
 - **The headline of the right panel says what the card is:** an object, a flow node, a value, a heading, a page link or a group. Below it is where that belongs, such as "Warmth, in the flow Warm water".
 - **One chooses what a card with an object shows:** the heading, the body when its look has one, and each port. What the look has removed cannot be chosen. A look that fills the whole card is one part, so there is nothing to choose. "As from the start" gives back what the look begins with.
 - **A new card is as high as it needs to be,** and is put in the first place with room for it. "Fit to its content" in its details gives one that is there already the height that it needs.
-- **The dashboard is a sheet in its [format](dashboard-formats.md#editing),** with a line where the screen ends.
+- **The dashboard is a sheet with its [aspect ratio](dashboard-aspect-ratios.md#editing),** with a line where the screen ends.
 - **Dragging a card moves it, and dragging its corner resizes it.** With the keyboard, the arrow keys move the card, Alt and the arrow keys resize it, and Delete removes it.
 - **Nothing changes for others before "Save".** What is not saved is kept as long as the page is not loaded again, so one can look something up elsewhere in F1. The browser asks before the page is closed while the dashboard is being edited, and not when one has gone elsewhere in F1.
 - **If somebody else has saved meanwhile,** the page says so, and Save replaces it.

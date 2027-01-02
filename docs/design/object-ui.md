@@ -2,7 +2,7 @@
 
 How a plugin decides what its own objects look like in the Explorer. The owner has decided [the rules](../../plan/5.4-object-ui-from-plugins/spec.md#decisions). The names and details here were chosen by the assistant while the owner was away, 2026-12-24. Terms are defined in the [glossary](../../GLOSSARY.md).
 
-A plugin that does nothing gets the [generic look](explorer.md#the-selected-object). One that wants something else fills a [template](framework-sdk.md#templates), one tab at a time:
+A plugin that does nothing gets the [default UI](explorer.md#the-selected-object). One that wants something else fills a [template](framework-sdk.md#templates), one tab at a time:
 
 ```vue
 <!-- HeatPump.vue -->
@@ -43,7 +43,7 @@ This has a tab "Control" of its own, with three of the ports in the usual table,
 | `debug` | Debug |
 
 - **A slot that is left out is the generic tab.** One that is filled with nothing removes the tab, so `<template #links />` hides the links, and a `v-if` in it can do so for a while.
-- **A slot can add a tab that the generic look leaves out,** such as Configuration on an object that has none.
+- **A slot can add a tab that the default UI leaves out,** such as Configuration on an object that has none.
 - **The top with the name is always generic,** and so are the messages about an object that is offline or gone.
 - **Every slot gets `object`,** which is the object as it is now.
 - **The component gets the `id` of the object,** and can also use the object as any other program does, with `useF1`.
@@ -52,9 +52,9 @@ This has a tab "Control" of its own, with three of the ports in the usual table,
 
 - **A UI is for an object type,** and not for a single object. The first type in the list of the object that has one decides, since the [most specific type is first](core-db.md).
 - **Of several for the same type,** that of the owner of the object is first, and then the plugin that was installed first.
-- **The user can always see the generic look.** With one UI, there is a small button for it. With several, a small list has all of them and "Generic".
+- **The user can always see the default UI.** With one UI, there is a small button for it. With several, a small list has all of them and "Default UI".
 - **The choice is for all objects with the same types,** and lasts until the page is loaded again. It is not saved, so that a UI that was once turned off does not stay forgotten.
-- **One that cannot be shown is replaced by the generic look,** and a line above it says why. If it fails later, such as after a click, it stays, with the text above it. It can wait for something before it is drawn, with `await` in its `setup`.
+- **One that cannot be shown is replaced by the default UI,** and a line above it says why. If it fails later, such as after a click, it stays, with the text above it. It can wait for something before it is drawn, with `await` in its `setup`.
 - **What the plugin cannot change** is the choice itself and the [history window](explorer.md#the-history-of-an-output).
 
 ## What a plugin can build with
@@ -94,7 +94,7 @@ This has a tab "Control" of its own, with three of the ports in the usual table,
 
 | Object | Look | Shows |
 | --- | --- | --- |
-| Made-up tank | "Tank" | A tab "Control" of its own with some of the ports in the usual table, no tab "Links", and the rest generic. Its ports also show the heading for [settings](core-db.md#settings) in the generic look |
+| Made-up tank | "Tank" | A tab "Control" of its own with some of the ports in the usual table, no tab "Links", and the rest generic. Its ports also show the heading for [settings](core-db.md#settings) in the default UI |
 | | "Control panel" | A look that is entirely its own, with the controls of F1 and a history graph. It shows what the owner refuses, such as another mode while the pump is at full power |
 | Made-up bell | "Bell" | A large button and a list of when it was pressed in the tab "Control", and a generic tab "Configuration" with a value that it refuses: an empty greeting |
 

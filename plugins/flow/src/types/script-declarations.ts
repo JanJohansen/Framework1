@@ -1,4 +1,4 @@
-import { notificationLevels } from "@f1/sdk";
+import { notificationSeverities } from "@f1/sdk";
 import { problemWithPortName, type ScriptPort, type Settings } from "./block-types.ts";
 
 /**
@@ -160,7 +160,7 @@ interface Notification {
   title: string;
   text?: string;
   /** "information" if it is left out. */
-  level?: ${notificationLevels.map(({ value }) => `"${value}"`).join(" | ")};
+  level?: ${notificationSeverities.map(({ value }) => `"${value}"`).join(" | ")};
   /** Everybody if it is left out. Administrators also get what is for developers. */
   to?: readonly ("role:administrator" | "role:developer" | "role:everybody")[];
   /** The ID of the object that it is about. */

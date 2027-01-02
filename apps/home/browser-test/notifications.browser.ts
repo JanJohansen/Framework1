@@ -36,11 +36,11 @@ const count = (which: Page) => which.evaluate(`document.querySelectorAll("${popu
 
 test("a popup is in the lower right corner, and closing it closes it on every page", async () => {
   await source.show({ key: "front", title: "The front door is open", level: "warning", leadsTo: "#/explorer" });
-  await Promise.all([page.waitFor(`${popup}[data-level=warning]`, "The front door is open"), tablet.waitFor(popup, "The front door is open")]);
+  await Promise.all([page.waitFor(`${popup}[data-severity=warning]`, "The front door is open"), tablet.waitFor(popup, "The front door is open")]);
   const { right, bottom } = await page.evaluate(`(({ right, bottom }) => ({ right: innerWidth - right, bottom: innerHeight - bottom }))(document.querySelector("${popup}").getBoundingClientRect())`);
   expect(right).toBeLessThan(20);
   expect(bottom).toBeLessThan(60);
-  await page.waitFor(`${bell}[data-level=warning]`, "1");
+  await page.waitFor(`${bell}[data-severity=warning]`, "1");
   expect(await findUnreadable(page)).toEqual([]);
   await tablet.click(`${popup} button`, "Close");
   await Promise.all([page.waitUntilGone(popup), tablet.waitUntilGone(popup)]);
@@ -101,12 +101,12 @@ test("at most three popups are shown, with the most serious first, and an alarm 
   await source.show({ key: "smoke", title: "Smoke in the kitchen", level: "alarm" });
   await page.waitFor(".popups .more", "2 more");
   expect(await count(page)).toBe(3);
-  await page.waitFor(`${popup}:first-child[data-level=alarm]`, "Smoke in the kitchen");
-  await page.waitFor(`${bell}[data-level=alarm]`, "5");
+  await page.waitFor(`${popup}:first-child[data-severity=alarm]`, "Smoke in the kitchen");
+  await page.waitFor(`${bell}[data-severity=alarm]`, "5");
   expect(await findUnreadable(page)).toEqual([]);
   await source.end();
   // Its cause is gone, and somebody must still have seen it.
-  await page.waitFor(`${popup}[data-level=alarm]`, "Ended");
+  await page.waitFor(`${popup}[data-severity=alarm]`, "Ended");
   expect(await count(page)).toBe(1);
   await page.click(`${popup} button`, "Acknowledge");
   await page.waitUntilGone(popup);
@@ -117,9 +117,9 @@ test("information goes away by itself and stays in the notification center", asy
   // A popup under the mouse stays.
   await page.moveMouse({ x: 700, y: 300 });
   await source.show({ title: "The post has come" });
-  await page.waitFor(`${popup}[data-level=information]`, "The post has come");
+  await page.waitFor(`${popup}[data-severity=information]`, "The post has come");
   await page.waitUntilGone(popup);
-  await page.click(`${bell}[data-level=information]`);
+  await page.click(`${bell}[data-severity=information]`);
   await page.waitFor(".bell .window", "The post has come");
   await page.click(".bell .window a", "Notification center");
   await page.waitFor("main [aria-label='Current notifications'] li", "The post has come");
@@ -138,10 +138,10 @@ test("the log says who closed each one, and the tab is in the address", async ()
 
 test("an administrator chooses what a source does, and a guest can only look", async () => {
   await page.click("[aria-label=Part] button", "Sources");
-  await page.choose("select[aria-label='Level of Doors']", "Alarm");
-  await page.waitUntil("the choice to be saved", `document.querySelector("select[aria-label='Level of Doors']").value === "alarm"`);
+  await page.choose("select[aria-label='Severity of Doors']", "Alarm");
+  await page.waitUntil("the choice to be saved", `document.querySelector("select[aria-label='Severity of Doors']").value === "alarm"`);
   await source.show({ key: "back", title: "The back door is open" });
-  await page.waitFor(`${popup}[data-level=alarm]`, "The back door is open");
+  await page.waitFor(`${popup}[data-severity=alarm]`, "The back door is open");
   await page.click("[role=switch][aria-label='Enable Doors']");
   await page.waitUntilGone(popup);
   expect(await source.show({ title: "Nobody sees this" })).toBeNull();

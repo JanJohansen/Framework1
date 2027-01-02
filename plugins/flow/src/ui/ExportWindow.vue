@@ -24,7 +24,7 @@ const everything = computed(() => {
   const all = new Map([...flows.byId.value].map(([id, flow]) => [id, flow]));
   // What was changed just now is perhaps not saved yet.
   const open = editor?.hasDraft.value ? all.get(editor.flowId) : undefined;
-  if (open) all.set(open.id, { ...open, draft: editor!.drawing.value });
+  if (open) all.set(open.id, { ...open, draft: editor!.flowGraph.value });
   return { tree: flowTree.withLeaves((engine.data?.outputs.tree?.value ?? []) as FlowTree, [...all.keys()]), flows: all, types: types.bySlug.value };
 });
 const withTypes = ref(true);
@@ -44,7 +44,7 @@ const content = computed(() => {
   return [exported.length > 0 && countText(exported.length, "flow"), scriptTypes.length > 0 && countText(scriptTypes.length, "script type")].filter(Boolean).join(" and ") || "Nothing";
 });
 
-/** What F1 says about each object that the flows use. One that is not here now is described as the drawing says, as far as it does. */
+/** What F1 says about each object that the flows use. One that is not here now is described as the flow graph says, as far as it does. */
 async function describeObjects(): Promise<Record<string, ExportedObject>> {
   const described = [...linkedObjects(parts.value.flows)].map(async ([id, { name: called, ports, described: before }]): Promise<[string, ExportedObject]> => {
     const [object, definition] = await Promise.all([f1.get(id).catch(() => undefined) as Promise<LiveObject | undefined>, f1.describe(id).catch(() => undefined)]);

@@ -2,7 +2,7 @@
 /** What can be changed about a group: what it finds, what is left out of it, and what is the same for everything that it shows. */
 import { computed } from "vue";
 import { inWords, tagValues } from "@f1/sdk";
-import { ChoiceControl, genericLook } from "@f1/sdk/vue";
+import { ChoiceControl, defaultUi } from "@f1/sdk/vue";
 import { leastSize } from "../types/grid.ts";
 import { longestName, mostSteps, type GroupCard, type GroupEach } from "../types/layout.ts";
 import type { PartsOfCard } from "./card-parts.ts";
@@ -71,7 +71,7 @@ const nameFrom = (event: Event) => (event.target as HTMLInputElement).value.trim
         <label class="field">Height <input type="number" :min="leastSize" :max="mostSteps" :value="card.each.height" @input="(event) => resize('height', event)" @blur="(event) => restore('height', event)" /></label>
       </div>
       <p>In the steps of the grid. Four steps are from one line to the next.</p>
-      <label v-if="hasLooks || card.each.look" class="check"><input type="checkbox" :checked="card.each.look === genericLook" @change="(event) => changeEach({ look: isChecked(event) ? genericLook : undefined, ports: undefined, hides: undefined })" /> The generic look for all</label>
+      <label v-if="hasLooks || card.each.look" class="check"><input type="checkbox" :checked="card.each.look === defaultUi" @change="(event) => changeEach({ look: isChecked(event) ? defaultUi : undefined, ports: undefined, hides: undefined })" /> The default UI for all</label>
     </fieldset>
     <PartsChooser v-if="parts" is-for-all :chosen="card.each" :parts="parts" @change="({ ports, hides }) => changeEach({ ports, hides })" />
     <button type="button" class="danger" @click="emit('remove')">Remove the group</button>

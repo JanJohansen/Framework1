@@ -1,13 +1,13 @@
 import { mcpTools, defineType, F1Error, momentText, type McpAnswer, type McpTool, type Client, type LiveObject } from "@f1/sdk";
 import { placesFor } from "../types/arrange.ts";
 import { problemsWithSettings, scriptBlock, type FindBlockType } from "../types/block-types.ts";
-import { emptyDrawing, isBlock, isSameFlow, type DrawnNode, type Drawing } from "../types/drawing.ts";
+import { emptyFlowGraph, isBlock, isSameFlow, type DrawnNode, type FlowGraph } from "../types/flow-graph.ts";
 import { headerHeight, moreHeight, rowHeight, usualWidth } from "../types/node-size.ts";
 import { latestOf, longestNotes, nameOfVersion, portLists, slugOf, typeFolder, type ScriptType, type ScriptVersion } from "../types/script-types.ts";
 import { usesOf } from "../types/type-uses.ts";
-import { linesOfDrawing, readGivenDrawing, type GivenDrawing } from "./agent-drawing.ts";
+import { linesOfFlowGraph, readGivenFlowGraph, type GivenFlowGraph } from "./agent-flow-graph.ts";
 import { flowGuide } from "./agent-guide.ts";
-import { lookUpNodes, problemsWithDrawing, type KnownNode } from "./check-drawing.ts";
+import { lookUpNodes, problemsWithFlowGraph, type KnownNode } from "./check-flow-graph.ts";
 import type { Flow } from "./flow.ts";
 import { requireUse } from "./require-use.ts";
 import type { ScriptTypes } from "./script-types.ts";
@@ -33,7 +33,7 @@ const tools: McpTool[] = [
 ];
 
 const nameValue = { type: "string@1", maxLength: 80 } as const;
-const drawingArguments = {
+const flowGraphArguments = {
   nodes: { valueType: { type: "list@1", items: "json@1" }, description: 'All the nodes, such as {"id":"pump","object":"acme/pump"} and {"id":"wait","type":"flow.delay@1","settings":{"offAfter":300000}}' },
   links: { valueType: { type: "list@1", items: "string@1" }, description: 'All the links, such as "wait.outputs.on > pump.inputs.on"' },
 } as const;
@@ -54,7 +54,7 @@ const mcpToolsType = defineType({
     check: {
       name: "Check a flow",
       description: "Says all that is wrong with the nodes and links of a flow, and saves nothing",
-      arguments: { id: { valueType: "string@1", description: "The flow that they are a change of, if any", optional: true }, ...drawingArguments },
+      arguments: { id: { valueType: "string@1", description: "The flow that they are a change of, if any", optional: true }, ...flowGraphArguments },
       result: "json@1",
     },
     save: {
@@ -64,7 +64,7 @@ const mcpToolsType = defineType({
         id: { valueType: "string@1", description: "The flow to change. Leave it out to make a new one", optional: true },
         basedOn: { valueType: "number@1", description: "The version that you have read, when you change one. It is not saved if somebody has changed it since", optional: true },
         name: { valueType: nameValue, description: "What a new flow is called. One that exists keeps its name", optional: true },
-        ...drawingArguments,
+        ...flowGraphArguments,
       },
       result: "json@1",
       accessLevel: "change",
@@ -140,13 +140,13 @@ export function startMcpTools({ f1, flows, scriptTypes, create }: ForAgentsOptio
   const flowOf = (id: string): Flow => flows.get(id) ?? fail("not-found", `There is no flow "${id}"`);
   const typeOf = (id: string): ScriptType => scriptTypes.all().get(slugOf(id)) ?? fail("not-found", `There is no script type "${id}"`);
   /** What an agent changes: the draft, or what runs when there is none. */
-  const latestDrawing = ({ deployed, draft }: ReturnType<Flow["drawn"]>) => draft ?? deployed ?? emptyDrawing;
+  const latestFlowGraph = ({ deployed, draft }: ReturnType<Flow["drawn"]>) => draft ?? deployed ?? emptyFlowGraph;
 
-  async function read(given: GivenDrawing, id: string | undefined): Promise<{ drawing: Drawing; problems: string[] }> {
-    const { drawing, unplaced, problems } = readGivenDrawing(given, id === undefined ? undefined : latestDrawing(flowOf(id).drawn()));
-    const known = await lookUpNodes(f1, drawing, find);
-    const all = [...problems, ...(await problemsWithDrawing(f1, drawing, known, find))];
-    return { drawing: withPlaces(drawing, unplaced, known, find), problems: all };
+  async function read(given: GivenFlowGraph, id: string | undefined): Promise<{ flowGraph: FlowGraph; problems: string[] }> {
+    const { flowGraph, unplaced, problems } = readGivenFlowGraph(given, id === undefined ? undefined : latestFlowGraph(flowOf(id).drawn()));
+    const known = await lookUpNodes(f1, flowGraph, find);
+    const all = [...problems, ...(await problemsWithFlowGraph(f1, flowGraph, known, find))];
+    return { flowGraph: withPlaces(flowGraph, unplaced, known, find), problems: all };
   }
 
   /** The errors that F1 shows on the flow, its nodes and its links. */
@@ -200,8 +200,8 @@ export function startMcpTools({ f1, flows, scriptTypes, create }: ForAgentsOptio
             `${name} (${id}), version ${draftVersion}. ${state}`,
             ...(errors.length > 0 ? ["Errors:", ...errors.map((error) => `- ${error}`)] : []),
             ...(isChanged ? ["", deployed ? "The draft, which has not been deployed. This is what you change:" : "The draft:"] : [""]),
-            ...linesOfDrawing(latestDrawing({ id, name, deployed, draft })),
-            ...(isChanged && deployed ? ["", "What was deployed, which is different:", ...linesOfDrawing(deployed)] : []),
+            ...linesOfFlowGraph(latestFlowGraph({ id, name, deployed, draft })),
+            ...(isChanged && deployed ? ["", "What was deployed, which is different:", ...linesOfFlowGraph(deployed)] : []),
             ...(logs.length > 0 ? ["", "The latest lines in the logs of the scripts:", ...logs.map(({ node, ts, line }) => `${momentText(ts)} ${nameOf(node)}: ${line}`)] : []),
           ].join("\n"),
         };
@@ -219,11 +219,11 @@ export function startMcpTools({ f1, flows, scriptTypes, create }: ForAgentsOptio
         // What the agent has not mentioned is taken from the latest draft, so it must be the one that the agent has read.
         const { draftVersion } = flow?.state() ?? {};
         if (flow && basedOn !== draftVersion) fail("conflict", `The flow has been changed meanwhile. You have read version ${basedOn}, and it is now version ${draftVersion}. Read it again`);
-        const { drawing, problems } = await read({ nodes, links }, id);
+        const { flowGraph, problems } = await read({ nodes, links }, id);
         if (problems.length > 0) fail("invalid", `Nothing was saved. ${textOfProblems(problems)}`);
-        await requireUse(f1, from, { id: id ?? `${f1.name}/new`, name: flow?.drawn().name ?? name! }, [drawing]);
+        await requireUse(f1, from, { id: id ?? `${f1.name}/new`, name: flow?.drawn().name ?? name! }, [flowGraph]);
         const saved = id ?? create(name!);
-        const version = flowOf(saved).saveDraft(drawing, basedOn);
+        const version = flowOf(saved).saveDraft(flowGraph, basedOn);
         const called = flowOf(saved).drawn().name;
         return { text: `The draft of the flow ${called} is saved as ${saved}, version ${version}. It does nothing until it is deployed. The user does that on the page with Deploy, or you do it with deploy_flow if you have that tool and the user has asked for it`, changed: { name: called, link: `#/${saved}` } };
       },
@@ -356,12 +356,12 @@ function sizeOf(node: DrawnNode, known: KnownNode | undefined, find: FindBlockTy
 }
 
 /** Gives a place to the nodes that have none, and to an object the name that it has now, so that it can be drawn when it is gone. */
-function withPlaces({ nodes, ...drawing }: Drawing, unplaced: ReadonlySet<string>, known: ReadonlyMap<string, KnownNode>, find: FindBlockType): Drawing {
+function withPlaces({ nodes, ...flowGraph }: FlowGraph, unplaced: ReadonlySet<string>, known: ReadonlyMap<string, KnownNode>, find: FindBlockType): FlowGraph {
   const sizes = new Map(nodes.map((node) => [node.id, { ...sizeOf(node, known.get(node.id), find), x: node.x, y: node.y }]));
   const sizesOf = (isWanted: (id: string) => boolean) => new Map([...sizes].filter(([id]) => isWanted(id)));
-  const places = placesFor(sizesOf((id) => unplaced.has(id)), sizesOf((id) => !unplaced.has(id)), drawing.links);
+  const places = placesFor(sizesOf((id) => unplaced.has(id)), sizesOf((id) => !unplaced.has(id)), flowGraph.links);
   return {
-    ...drawing,
+    ...flowGraph,
     nodes: nodes.map((node) => {
       const name = isBlock(node) ? undefined : (node.name ?? known.get(node.id)?.name);
       return { ...node, ...places.get(node.id), ...(name !== undefined && { name }) };

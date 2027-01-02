@@ -3,7 +3,7 @@
 import { computed, ref, watch } from "vue";
 import type { History } from "@f1/sdk";
 import { useCanOpenView, useOpenView } from "@f1/sdk/vue";
-import { objectIdOf, type BlockNode } from "../types/drawing.ts";
+import { objectIdOf, type BlockNode } from "../types/flow-graph.ts";
 import { portOf } from "./node-view.ts";
 import PanelSection from "./PanelSection.vue";
 import type { Editor } from "./use-editor.ts";
@@ -13,7 +13,7 @@ const openView = useOpenView();
 const canOpenExplorer = useCanOpenView("explorer");
 
 const sources = computed(() => {
-  const { nodes, links } = editor.drawing.value;
+  const { nodes, links } = editor.flowGraph.value;
   return links.flatMap(({ from, to }) => {
     const source = nodes.find(({ id }) => id === from.node);
     const view = editor.views.value.get(from.node);

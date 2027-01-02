@@ -1,6 +1,6 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
 import { colorText, colorValue, controlFor, defineValueType, ownValueText, rgbColor, standardTypeOf, valueText, valueTypeText } from "@f1/sdk";
-import { defineValueLook, ownControlOf, provideValueTypes, type KnownValueType } from "@f1/sdk/vue";
+import { defineValueRenderer, ownControlOf, provideValueTypes, type KnownValueType } from "@f1/sdk/vue";
 
 const endings: (() => void)[] = [];
 afterEach(() => endings.splice(0).forEach((end) => end()));
@@ -44,7 +44,7 @@ test("two value types that are based on each other do not stop the page", () => 
 
 test("a plugin decides how its value type is set and written, also for those that are based on it", () => {
   const level = defineValueType({ name: "acme.level@1", valueType: { type: "number@1", min: 1, max: 5 } });
-  const look = defineValueLook(level, { control: {}, text: (value) => `${value.toFixed()} of 5` });
+  const look = defineValueRenderer(level, { control: {}, text: (value) => `${value.toFixed()} of 5` });
   provide({ "acme.level@1": look as KnownValueType, "acme.noise@1": { valueType: "acme.level@1" } });
   for (const valueType of [level, "acme.level@1", "acme.noise@1"] as const) {
     expect(controlFor(valueType)).toBe("own");

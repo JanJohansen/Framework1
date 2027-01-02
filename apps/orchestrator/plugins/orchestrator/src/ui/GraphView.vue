@@ -139,7 +139,7 @@ marker path { fill: var(--f1-border); }
 small { color: var(--f1-quiet); }
 .given { font-weight: 550; }
 .given, small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.travel { animation: travel 1.5s ease-in-out both; background: var(--f1-series-7); border-radius: 100vmax; color: var(--f1-on-level); font-weight: 700; left: 0; min-width: 1.1rem; padding: calc(var(--f1-step) * 0.5) calc(var(--f1-step) * 2); pointer-events: none; position: absolute; text-align: center; top: 0; }
+.travel { animation: travel 1.5s ease-in-out both; background: var(--f1-series-7); border-radius: 100vmax; color: var(--f1-on-severity); font-weight: 700; left: 0; min-width: 1.1rem; padding: calc(var(--f1-step) * 0.5) calc(var(--f1-step) * 2); pointer-events: none; position: absolute; text-align: center; top: 0; }
 @keyframes travel {
   from { transform: translate(var(--x1), var(--y1)) translate(-50%, -50%); }
   to { transform: translate(var(--x2), var(--y2)) translate(-50%, -50%); }

@@ -129,7 +129,7 @@ test("a flow and a folder are renamed, and removing a folder leaves what is in i
   await untilNames("Home", "-Lights", "-Warmth", "-Other");
   await choose("Warmth", "Remove");
   await page.click(".tree .asking button", "Keep it");
-  // The keys of the drawing are not for what is chosen in the tree.
+  // The keys of the flow graph are not for what is chosen in the tree.
   await page.click(".tree .name", "Lights");
   await page.press("Delete");
   await choose("Warmth", "Remove");

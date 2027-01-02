@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Lets the whole flow run as it is drawn. It is only there while that is not what runs already. It is in the bar above the drawing, and in the window with the code of a script. */
+/** Lets the whole flow run as it is drawn. It is only there while that is not what runs already. It is in the bar above the flow graph, and in the window with the code of a script. */
 import type { Editor } from "./use-editor.ts";
 
 const { editor } = defineProps<{ editor: Editor }>();

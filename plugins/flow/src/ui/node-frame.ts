@@ -1,5 +1,5 @@
 import { inject, provide, type InjectionKey } from "vue";
-import type { DrawnNode } from "../types/drawing.ts";
+import type { DrawnNode } from "../types/flow-graph.ts";
 import type { NodeView, PortView } from "./node-view.ts";
 import type { Editor } from "./use-editor.ts";
 

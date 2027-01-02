@@ -10,12 +10,12 @@ const emit = defineEmits<{ /** The user is sure. */ remove: [] }>();
 const isAsking = ref(false);
 
 const problems = computed(() => [
-  ...editor.drawing.value.nodes.flatMap((node) => {
+  ...editor.flowGraph.value.nodes.flatMap((node) => {
     const title = editor.views.value.get(node.id)!.title;
     const [text, mistake] = [editor.problemOf(node), editor.mistakeOf(node)];
     return [...(text === undefined ? [] : [{ id: node.id, title, text, isMistake: false }]), ...(mistake === undefined ? [] : [{ id: node.id, title, text: `Mistake in the code. ${mistake}`, isMistake: true }])];
   }),
-  ...editor.drawing.value.links.flatMap((link) => {
+  ...editor.flowGraph.value.links.flatMap((link) => {
     const { problem } = editor.linkState(link);
     return problem === undefined ? [] : [{ id: link.id, title: `Link to ${editor.views.value.get(link.to.node)?.title ?? link.to.node}`, text: problem, isMistake: false }];
   }),

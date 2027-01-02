@@ -2,7 +2,7 @@ import type { Seen } from "@f1/sdk/vue";
 
 /**
  * What the web address says about the flow editor: which flow is open, and after that what one sees of it, such as
- * `kitchen:selected=n1,l2:tab=about:seen=120,-80,75`. That is the nodes and links that are selected, the open tab of the panel, and the place in the drawing
+ * `kitchen:selected=n1,l2:tab=about:seen=120,-80,75`. That is the nodes and links that are selected, the open tab of the panel, and the place in the flow graph
  * that is in the middle of the window, with the zoom in percent. With `window=large`, the selected script is open in the large window. What is left out is as when the flow is opened: nothing is selected, and all of it is seen.
  */
 export interface FlowPlace {

@@ -28,7 +28,7 @@ export default async function followSteps({ page, home, owner, takePicture }: Pi
       { id: "slider", x: 0, y: 420, type: "flow.slider@1", settings: { unit: "°C" }, name: "Wanted" },
       { id: "button", x: 380, y: 330, type: "flow.button@2", settings: {}, name: "Boost" },
     ];
-    await owner.call(`${flow}:calls.saveDraft`, { drawing: { nodes, links: [] } });
+    await owner.call(`${flow}:calls.saveDraft`, { flowGraph: { nodes, links: [] } });
     await owner.call(`${flow}:calls.deploy`, {});
     const waiting = await (home as TestHome).openPage();
     await waiting.waitFor("h1", "Waiting for approval");

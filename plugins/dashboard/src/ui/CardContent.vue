@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * What is on the card of an object: its name, and its ports with their controls. This is what `CardTemplate` shows, and a plugin can fill any of its slots.
- * Without slots, it is the generic look.
+ * Without slots, it is the default UI.
  */
 import { computed, onBeforeUnmount, onMounted, onUpdated, ref, useSlots, useTemplateRef, watch } from "vue";
 import type { CardPortInfo } from "@f1/dashboard-sdk";
@@ -66,7 +66,7 @@ const rowsOf = (): Row[] =>
     return { port, ...(own && { own }) };
   });
 
-/** What is drawn now. The switch is in the heading of the generic look when it is one of the ports that are shown, and has no row of its own then. */
+/** What is drawn now. The switch is in the heading of the default UI when it is one of the ports that are shown, and has no row of its own then. */
 function drawn(): { rows: Row[]; toggle?: CardPort } {
   const rows = shown.isLoaded.value ? rowsOf() : [];
   const port = isGeneric.value && !isHidden("heading") && shown.whyNotUsed.value === undefined ? switchOf(shown.ports.value) : undefined;

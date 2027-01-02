@@ -3,13 +3,13 @@ import { shallowReactive } from "vue";
 import { chosenLook, type Look } from "@f1/sdk/vue";
 
 /**
- * What the user has chosen for each list of types: the key of a look, or `genericLook`. It is not saved, so that a look that was once turned off does
+ * What the user has chosen for each list of types: the key of a look, or `defaultUi`. It is not saved, so that a look that was once turned off does
  * not stay forgotten.
  */
 const chosenLooks = shallowReactive(new Map<string, string>());
 const placeOf = (types: readonly string[]) => types.join(" ");
 
-/** The look to show now for objects with these types. `undefined` is the generic one. */
+/** The look to show now for objects with these types. `undefined` is the default UI. */
 export function lookFor(types: readonly string[], looks: readonly Look[]): Look | undefined {
   return chosenLook(looks, chosenLooks.get(placeOf(types)));
 }

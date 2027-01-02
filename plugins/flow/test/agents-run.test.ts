@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mcpTools, type McpAnswer, type Client, type McpTool } from "@f1/sdk";
-import type { Drawing } from "../src/types/drawing.ts";
+import type { FlowGraph } from "../src/types/flow-graph.ts";
 import { problemOf, startFlows, type RunningFlows } from "./running-flows.ts";
 
 // What an agent with the level Run does with flows, and how the user takes it back.
@@ -27,8 +27,8 @@ const hall = "flow/hall-light";
 const nodes = [{ id: "switch", object: "home/switch" }, { id: "invert", type: "flow.or@1" }, { id: "lamp", object: "home/lamp" }];
 const links = ["switch.outputs.on > invert.inputs.a", "invert.outputs.result > lamp.inputs.on"];
 const draw = (more: object = {}) => use("save_flow_draft", { name: "Hall light", nodes, links, ...more });
-/** The nodes of a drawing of the flow, in short form. */
-const nodesOf = async (which: "deployed" | "draft") => ((await flows.read(`${hall}:outputs.${which}.value`)) as Drawing | undefined)?.nodes.map(({ id }) => id).filter((id) => id !== "probe");
+/** The nodes of a flow graph of the flow, in short form. */
+const nodesOf = async (which: "deployed" | "draft") => ((await flows.read(`${hall}:outputs.${which}.value`)) as FlowGraph | undefined)?.nodes.map(({ id }) => id).filter((id) => id !== "probe");
 const byAgent = () => flows.read(`${hall}:outputs.deployedByAgent.value`);
 
 test("an agent deploys the draft that it has read, and is told how it goes", async () => {
@@ -137,7 +137,7 @@ test("an agent gives nodes a new version of a script type, and the user takes it
   const { text, did } = await use("give_script_version", { id, nodes: [`${hall}/twice`] });
   expect(text).toContain("new");
   expect(did).toEqual({ name: "Doubling", link: "#/explorer/flow/script-types/doubling", what: "Version 2 given to Hall light" });
-  const typeOfTwice = async () => ((await flows.read(`${hall}:outputs.deployed.value`)) as Drawing).nodes.find((node) => node.id === "twice");
+  const typeOfTwice = async () => ((await flows.read(`${hall}:outputs.deployed.value`)) as FlowGraph).nodes.find((node) => node.id === "twice");
   expect(await typeOfTwice()).toMatchObject({ type: "flow.script.doubling@2" });
   await ask("bringBack");
   expect(await typeOfTwice()).toMatchObject({ type: "flow.script.doubling@1" });

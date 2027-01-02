@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * How an object looks: its header, and tabs for what can be controlled, its configuration, what is linked to it, what is known of it, and its debug ports.
- * This is what `ObjectTemplate` shows, and a plugin can fill a slot with something else for a whole tab. Without slots, it is the generic look.
+ * This is what `ObjectTemplate` shows, and a plugin can fill a slot with something else for a whole tab. Without slots, it is the default UI.
  *
  * In the panel of another plugin, which has tabs of its own, it is either the ports alone, or the rest below each other. The subscribers
  * are left out there, since they are about F1 and not about what the user does in that plugin.

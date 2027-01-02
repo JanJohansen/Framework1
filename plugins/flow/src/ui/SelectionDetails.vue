@@ -2,13 +2,13 @@
 /**
  * What is selected, described and changed in the panel on the right. While nothing is, it is the flow itself. A node has its name at the top, tabs for its
  * parts, and at the bottom what is done with it as a whole. A device has the tabs of its object, which the Explorer offers, and any node has "Node", with
- * what it shows in the drawing.
+ * what it shows in the flow graph.
  */
 import { computed, ref, watch } from "vue";
 import { tagsOf } from "@f1/sdk";
 import { ObjectProperties } from "@f1/explorer-sdk";
-import { ChoiceControl, genericLook, TabsControl, useCanOpenView, useIsOffered, useOpenView } from "@f1/sdk/vue";
-import { isBlock, objectIdOf } from "../types/drawing.ts";
+import { ChoiceControl, defaultUi, TabsControl, useCanOpenView, useIsOffered, useOpenView } from "@f1/sdk/vue";
+import { isBlock, objectIdOf } from "../types/flow-graph.ts";
 import { isChangedFrom, isScript, readVersionName } from "../types/script-types.ts";
 import BlockDetails from "./BlockDetails.vue";
 import { detailOf } from "./candidates.ts";
@@ -53,8 +53,8 @@ const tab = computed(() => tabs.value.find((each) => each === chosenTab.value) ?
 
 /** What the node can look like, when a plugin has made something for it. */
 const looks = computed(() => (node.value ? editor.looksOf(node.value) : []));
-const lookChoices = computed(() => [...looks.value.map(({ key, label }) => ({ value: key, name: label })), { value: genericLook, name: "Generic" }]);
-const chosenKey = computed(() => (node.value?.look === genericLook ? genericLook : (looks.value.find(({ key }) => key === node.value?.look) ?? looks.value[0])?.key));
+const lookChoices = computed(() => [...looks.value.map(({ key, label }) => ({ value: key, name: label })), { value: defaultUi, name: "Default UI" }]);
+const chosenKey = computed(() => (node.value?.look === defaultUi ? defaultUi : (looks.value.find(({ key }) => key === node.value?.look) ?? looks.value[0])?.key));
 
 const isReplacing = ref(false);
 watch(() => node.value?.id, () => (isReplacing.value = false));
@@ -109,10 +109,10 @@ function rename(name: string) {
             <ChoiceControl id="node-look" label="Look" :choices="lookChoices" :model-value="chosenKey" :disabled="!editor.canEdit.value" @update:model-value="(key) => editor.chooseLook(node!.id, key)" />
           </PanelSection>
         </div>
-        <!-- The keys of the drawing would otherwise remove or move the node while something in here is used. -->
+        <!-- The keys of the flow graph would otherwise remove or move the node while something in here is used. -->
         <div v-else-if="!isBlock(node) && (tab === 'control' || tab === 'about')" class="part" role="tabpanel" :aria-label="tabNames[tab]" data-own-keys>
           <ObjectProperties :id="node.object" :part="tab" :open-object="openObject" />
-          <p class="hint">Changes here take effect at once, and are not part of the drawing.</p>
+          <p class="hint">Changes here take effect at once, and are not part of the flow graph.</p>
         </div>
       </template>
       <LinkDetails v-else-if="link" :link="link" :editor="editor" />

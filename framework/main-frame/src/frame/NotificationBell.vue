@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** The bell in the footer, or in the top bar on a phone. The sign on it is that of the most serious notification there is, and it opens a window with all of them. */
 import { computed, ref, useId, useTemplateRef } from "vue";
-import { Icon, LevelSign, type Notifications } from "@f1/sdk/vue";
+import { Icon, SeveritySign, type Notifications } from "@f1/sdk/vue";
 import NotificationItem from "./NotificationItem.vue";
 
 const { notifications } = defineProps<{ notifications: Notifications; hasCenter: boolean }>();
@@ -11,17 +11,17 @@ const corner = defineModel<string>("corner", { required: true });
 const id = useId();
 const place = useTemplateRef("place");
 const isOpen = ref(false);
-const highest = computed(() => notifications.current[0]?.level);
+const highest = computed(() => notifications.current[0]?.severity);
 const count = computed(() => notifications.current.length);
-const title = computed(() => (count.value === 0 ? "No notifications" : `${count.value} ${count.value === 1 ? "notification" : "notifications"}, the highest level is ${highest.value!.name.toLowerCase()}`));
+const title = computed(() => (count.value === 0 ? "No notifications" : `${count.value} ${count.value === 1 ? "notification" : "notifications"}, the highest severity is ${highest.value!.name.toLowerCase()}`));
 const close = () => place.value?.hidePopover();
 defineExpose({ open: () => place.value?.showPopover() });
 </script>
 
 <template>
   <span class="bell">
-    <button type="button" class="quiet" data-own-look :popovertarget="id" :title="title" :aria-label="title" :data-level="highest?.value">
-      <span class="with-sign"><Icon name="bell" /><span v-if="highest" class="sign"><LevelSign :level="highest.value" /></span></span>
+    <button type="button" class="quiet" data-own-look :popovertarget="id" :title="title" :aria-label="title" :data-severity="highest?.value">
+      <span class="with-sign"><Icon name="bell" /><span v-if="highest" class="sign"><SeveritySign :severity="highest.value" /></span></span>
       <span v-if="count > 0">{{ count }}</span>
     </button>
     <div :id="id" ref="place" popover class="window" role="dialog" aria-label="Notifications" @toggle="isOpen = ($event as ToggleEvent).newState === 'open'">

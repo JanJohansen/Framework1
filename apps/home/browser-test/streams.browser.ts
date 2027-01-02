@@ -58,13 +58,13 @@ test("a stream can only be drawn to an input that takes a stream with a common f
 });
 
 test("an input takes one stream, so a new one comes in place of the one before", async () => {
-  const { link, untilLinks, untilSaved, drawing } = flows;
+  const { link, untilLinks, untilSaved, flowGraph } = flows;
   await link(port("Baby phone", "outputs.sound"), port("Speaker", "inputs.sound"));
   await untilLinks(1);
   await link(port("Microphone", "outputs.sound"), port("Speaker", "inputs.sound"));
   await untilSaved();
   await flows.page.waitUntil("one link", `document.querySelectorAll("[data-link]").length === 1`);
-  expect((await drawing("draft")).links.map(({ from }) => from)).toEqual([{ node: "n1", port: "outputs.sound" }]);
+  expect((await flowGraph("draft")).links.map(({ from }) => from)).toEqual([{ node: "n1", port: "outputs.sound" }]);
 });
 
 test("the sound arrives when the flow is deployed, and the link says that it is open", async () => {

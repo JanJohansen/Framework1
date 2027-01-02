@@ -2,9 +2,9 @@ import { errorOutput, F1Error, standardTypeOf, whyNotLinked, type Client, type D
 import { portsOfBlock } from "../types/block-ports.ts";
 import { completeSettings, problemsWithSettings, type FindBlockType } from "../types/block-types.ts";
 import { problemsWithValues } from "../types/default-values.ts";
-import { isBlock, type BlockNode, type Drawing } from "../types/drawing.ts";
+import { isBlock, type BlockNode, type FlowGraph } from "../types/flow-graph.ts";
 import { contentOf, isScript, missingTypeText } from "../types/script-types.ts";
-import { textOfLink } from "./agent-drawing.ts";
+import { textOfLink } from "./agent-flow-graph.ts";
 import { problemsWithCode } from "./script.ts";
 
 /** The ports of a node, and its name when it is an object. */
@@ -13,13 +13,13 @@ export interface KnownNode {
   readonly ports: Partial<Pick<Described, "inputs" | "outputs" | "calls">>;
 }
 
-/** Finds out what the nodes of a drawing are. Those that are not in the result do not exist. */
-export async function lookUpNodes(f1: Client, drawing: Drawing, find: FindBlockType): Promise<Map<string, KnownNode>> {
+/** Finds out what the nodes of a flow graph are. Those that are not in the result do not exist. */
+export async function lookUpNodes(f1: Client, flowGraph: FlowGraph, find: FindBlockType): Promise<Map<string, KnownNode>> {
   const known = await Promise.all(
-    drawing.nodes.map(async (node): Promise<[string, KnownNode][]> => {
+    flowGraph.nodes.map(async (node): Promise<[string, KnownNode][]> => {
       if (isBlock(node)) {
         const type = find(node.type);
-        return type ? [[node.id, { ports: withErrors(portsOfBlock(type, node, drawing, "running")) }]] : [];
+        return type ? [[node.id, { ports: withErrors(portsOfBlock(type, node, flowGraph, "running")) }]] : [];
       }
       const [object, described] = await Promise.all([f1.get(node.object) as Promise<LiveObject>, f1.describe(node.object)]).catch((error: unknown) => {
         if (error instanceof F1Error && error.code === "not-found") return [];
@@ -32,18 +32,18 @@ export async function lookUpNodes(f1: Client, drawing: Drawing, find: FindBlockT
 }
 
 /**
- * All that is wrong with a drawing, in words, before it is saved or deployed. It says more than the engine does when a flow is deployed: also what is wrong
+ * All that is wrong with a flow graph, in words, before it is saved or deployed. It says more than the engine does when a flow is deployed: also what is wrong
  * with the links, which F1 otherwise finds out when they are there, and what keeps the code of a script from being read.
  */
-export async function problemsWithDrawing(f1: Client, drawing: Drawing, known: ReadonlyMap<string, KnownNode>, find: FindBlockType): Promise<string[]> {
-  const ofNodes = drawing.nodes.flatMap((node) => {
-    if (isBlock(node)) return problemsWithBlock(node, drawing, find);
+export async function problemsWithFlowGraph(f1: Client, flowGraph: FlowGraph, known: ReadonlyMap<string, KnownNode>, find: FindBlockType): Promise<string[]> {
+  const ofNodes = flowGraph.nodes.flatMap((node) => {
+    if (isBlock(node)) return problemsWithBlock(node, flowGraph, find);
     return known.has(node.id) ? [] : [`"${node.id}": "${node.object}" does not exist`];
   });
-  return [...ofNodes, ...(await problemsWithLinks(f1, drawing, known, find))];
+  return [...ofNodes, ...(await problemsWithLinks(f1, flowGraph, known, find))];
 }
 
-function problemsWithBlock(node: BlockNode, drawing: Drawing, find: FindBlockType): string[] {
+function problemsWithBlock(node: BlockNode, flowGraph: FlowGraph, find: FindBlockType): string[] {
   const type = find(node.type);
   if (!type) return [`"${node.id}": ${missingTypeText(node.type)}`];
   const fields = Object.keys(type.settings(completeSettings(type, node.settings)));
@@ -51,20 +51,20 @@ function problemsWithBlock(node: BlockNode, drawing: Drawing, find: FindBlockTyp
   const problems = [
     ...unknown.map((name) => `there is no setting "${name}"${fields.length > 0 ? `, but ${fields.join(", ")}` : ""}`),
     ...problemsWithSettings(type, node.settings),
-    ...problemsWithValues(node.values ?? {}, portsOfBlock(type, node, drawing, "running")),
+    ...problemsWithValues(node.values ?? {}, portsOfBlock(type, node, flowGraph, "running")),
     ...(isScript(node.type) ? problemsWithCode(contentOf(node, find)!.code) : []),
   ];
   return problems.map((problem) => `"${node.id}": ${problem}`);
 }
 
-async function problemsWithLinks(f1: Client, drawing: Drawing, known: ReadonlyMap<string, KnownNode>, find: FindBlockType): Promise<string[]> {
-  const nodes = new Map(drawing.nodes.map((node) => [node.id, node]));
+async function problemsWithLinks(f1: Client, flowGraph: FlowGraph, known: ReadonlyMap<string, KnownNode>, find: FindBlockType): Promise<string[]> {
+  const nodes = new Map(flowGraph.nodes.map((node) => [node.id, node]));
   const problems: string[] = [];
   const matched: { text: string; output: LinkableOutput; target: LinkableTarget }[] = [];
   /** The inputs that follow a state or a stream already. */
   const followed = new Set<string>();
 
-  for (const link of drawing.links) {
+  for (const link of flowGraph.links) {
     const text = textOfLink(link);
     const say = (problem: string) => problems.push(`The link "${text}": ${problem}`);
     const missing = [link.from.node, link.to.node].filter((id) => !nodes.has(id));

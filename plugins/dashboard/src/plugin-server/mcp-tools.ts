@@ -1,5 +1,5 @@
 import { mcpTools, defineType, F1Error, type McpAnswer, type McpTool, type Client } from "@f1/sdk";
-import { formatOf, isScreen } from "../types/format.ts";
+import { aspectRatioOf, isScreen } from "../types/aspect-ratio.ts";
 import { overlaps } from "../types/grid.ts";
 import { longestName, readLayout, type Card, type Layout } from "../types/layout.ts";
 import { boardOfTarget, targetOfBoard } from "../types/page-link.ts";
@@ -33,7 +33,7 @@ const mcpToolsType = defineType({
         basedOn: { valueType: "number@1", description: "The version that you have read, when you change one. It is not saved if somebody has changed it since", optional: true },
         name: { valueType: { type: "string@1", maxLength: longestName }, description: "What a new dashboard is called. One that exists keeps its name", optional: true },
         screen: { valueType: { type: "enum@1", choices: [{ value: "phone" }, { value: "tablet" }, { value: "computer" }] }, description: "What a new dashboard is made for", optional: true },
-        format: { valueType: "string@1", description: "Such as 16:10. The usual one of the screen when it is left out", optional: true },
+        format: { valueType: "string@1", description: "The aspect ratio, such as 16:10. The usual one of the screen when it is left out", optional: true },
         cards: { valueType: { type: "list@1", items: "json@1" }, description: "All the cards that it is to have. Those that are not in the list are removed" },
       },
       result: "json@1",
@@ -64,8 +64,8 @@ export function startMcpTools(f1: Client, boards: Boards): void {
 
       read({ id }): McpAnswer {
         const { name, layout, version } = boards.read(id);
-        const format = formatOf(layout);
-        const title = `${name} (${id}), version ${version}, made for a ${layout.screen} in ${format.name}: ${format.columns} columns, and ${rowsOnScreen(format)} rows on the first screen`;
+        const aspectRatio = aspectRatioOf(layout);
+        const title = `${name} (${id}), version ${version}, made for a ${layout.screen} in ${aspectRatio.name}: ${aspectRatio.columns} columns, and ${rowsOnScreen(aspectRatio)} rows on the first screen`;
         return { text: [title, ...(layout.cards.length === 0 ? ["There are no cards on it"] : layout.cards.map((card) => JSON.stringify(card)))].join("\n") };
       },
 
@@ -75,8 +75,8 @@ export function startMcpTools(f1: Client, boards: Boards): void {
         if (!before && !name?.trim()) throw new F1Error("invalid", "A new dashboard needs a name. To change one that exists, say its id");
         const wanted = screen ?? before?.layout.screen;
         if (!isScreen(wanted)) throw new F1Error("invalid", "A new dashboard needs a screen: phone, tablet or computer");
-        // Another screen has formats of its own.
-        const layout = withColumns({ screen: wanted, format: format ?? (before && wanted === before.layout.screen ? before.layout.format : formatOf({ screen: wanted }).name), cards: withKeys(cards) });
+        // Another screen has aspect ratios of its own.
+        const layout = withColumns({ screen: wanted, format: format ?? (before && wanted === before.layout.screen ? before.layout.format : aspectRatioOf({ screen: wanted }).name), cards: withKeys(cards) });
         const problems = await problemsOf(layout);
         if (problems.length > 0) throw new F1Error("invalid", `Nothing was saved. ${problems.length === 1 ? "This is wrong" : `These ${problems.length} things are wrong`}:\n${problems.map((problem) => `- ${problem}`).join("\n")}`);
 
@@ -92,7 +92,7 @@ export function startMcpTools(f1: Client, boards: Boards): void {
   });
 }
 
-/** Without the columns, a layout would be taken for one from before 2026-12-27. Fails in words when there is no such format. */
+/** Without the columns, a layout would be taken for one from before 2026-12-27. Fails in words when there is no such aspect ratio. */
 function withColumns(given: Pick<Layout, "screen" | "format" | "cards">): Layout {
   return { ...given, columns: readLayout({ ...given, cards: [] }).columns };
 }

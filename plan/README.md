@@ -13,11 +13,7 @@ The owner chose the order, 2027-01-02:
 
 ## To be tried
 
-What is built and waits for the owner. A line is removed when the owner has confirmed it, and the ticket then gets the status Done. What is found becomes a ticket. All that was here before has been tried, 2027-01-02.
-
-| # | Where | What to try | Tickets |
-| --- | --- | --- | --- |
-| 1 | Agents 1 | Model providers, in Agents under Configuration. Unsloth is there with the address from before. Set its key once more, and let an agent work, both in the simple harness and in Pi. Choose models from two model providers for one agent, change the order, and turn one off | [14.1: 28](14.1-the-orchestrator/tickets/28-model-providers.md) |
+What is built and waits for the owner. A line is removed when the owner has confirmed it, and the ticket then gets the status Done. What is found becomes a ticket. All that was here before has been tried, 2027-01-02. Nothing waits now.
 
 Nothing is to be done about these, which are seen by themselves: F1 starts when the server is restarted, stops in time, and only offers a version that can be downloaded, the certificate is renewed, notifications are shown while the disk is full, and a browser that waits on the server with Docker sees the command for Docker ([8.3](8.3-docker/spec.md#tickets): 02, 03, 09, 10, 11, 12). If the TeamSpeak server bans F1 again, the log has “has banned F1 for a while” once, and F1 connects by itself when the time has passed ([8.6](8.6-teamspeak/tickets/06-the-server-shuts-f1-out.md)). The computer has not [frozen](13.1-the-framework-and-apps/tickets/18-the-computer-freezes.md) again while tests run.
 
@@ -36,7 +32,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 | | [16.2 Speech](16.2-speech/spec.md): a plugin that speaks and listens, with voices that are made on a page | Being built |
 | | [16.3 Video](16.3-video/spec.md): cameras on dashboards, in flows and in the Explorer | Done |
 | **15. A new UI** | [15.1 The new UI](15.1-the-new-ui/spec.md): more modern and unified, with themes, and without a UI library | Done |
-| **14. An orchestrator of agents** | [14.1 The orchestrator](14.1-the-orchestrator/spec.md): an app that shows and controls AI agents, alone or in teams | To be tried |
+| **14. An orchestrator of agents** | [14.1 The orchestrator](14.1-the-orchestrator/spec.md): an app that shows and controls AI agents, alone or in teams | Being built. Only Claude Code and Copilot are left, which need a design first |
 | **13. A framework for any app** | [13.1 The framework and apps](13.1-the-framework-and-apps/spec.md): the framework knows nothing about homes, the home automation app Home 1 is built on top of it, and plugins are found and then added by an administrator. The design is agreed | Done |
 | **12. Notifications** | [12.1 Notifications](12.1-notifications/spec.md): F1 tells people that something has happened, flows send notifications, and scripts find objects by themselves | Done |
 | **11. Agents** | [11.2 Agents that run and control](11.2-agents-that-run-and-control/spec.md): an agent deploys flows, and controls devices | Done |

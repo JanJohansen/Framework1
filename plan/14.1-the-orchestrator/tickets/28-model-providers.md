@@ -18,6 +18,6 @@
 - [x] They are set up in Agents, under Configuration, and only an administrator can change them
 - [x] One can be turned off, and a request to it is then refused with the reason
 - [x] The UI always says "model provider", and not "provider" alone
-- [ ] The owner has tried it
+- [x] The owner has tried it, 2027-01-02
 
 **As built:** one connection is for all model providers, and the name of the model says which one it goes to. An agent that asks a model while the plugin starts again stops and says why, instead of waiting. The plugin has no page of its own, and Agents shows its parts.

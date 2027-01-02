@@ -5,7 +5,7 @@ import { announceMadeUpProxy, startMadeUpModel, type MadeUpModel } from "@f1/mod
 import { defineType, type Client } from "@f1/sdk";
 import { startTestHub, type TestHub } from "@f1/test-hub";
 import { startOrchestrator } from "../../../plugins/orchestrator/src/plugin-server/orchestrator.ts";
-import { findPi } from "../../../plugins/pi/src/plugin-server/pi-process.ts";
+import { findPi } from "../../../plugins/pi/src/plugin-server/find-pi.ts";
 import { startPiHarness } from "../../../plugins/pi/src/plugin-server/pi-harness.ts";
 import { startSimpleHarness } from "../../../plugins/simple-harness/src/plugin-server/simple-harness.ts";
 import home1 from "../src/app.ts";

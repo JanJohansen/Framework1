@@ -15,7 +15,7 @@ The principle, from the owner: everything is a live object, an instance of one o
 | `speech.speech-to-text@1` | Speech to text | `audio`: stream, `model`: state, `loadModel`: call | `heard`: event, `isListening`, `modelState`, `usedModel` and `fallbackReason`: states |
 | `speech.text-to-speech@1` | Text to speech | `say`, `stop`, `loadModel`: calls. `model`, `voice`, `style`, `language`: states | `audio`: stream, `isSpeaking`, `usedModel`, `fallbackReason` and `modelState`: states, `finished`: event |
 | `speech.snippet@1` | Predefined text to speech | `say`, `stop`: calls | `audio`: stream, `isSpeaking`: state, `finished`: event |
-| `orchestrator.member@1` | Agent | `send`, `interrupt`, `stop` and more: calls | `definition`, `mode` and more: states. [Changes](#agents-in-flows) |
+| `orchestrator.member@1` | Agent | `send`, `interrupt`, `stop` and more: calls | `answered`: event, `status`, `definition`, `mode`, `actions` and more: states. See [agents in flows](#agents-in-flows) |
 
 ## Instances
 

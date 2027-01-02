@@ -66,6 +66,7 @@ OmniVoice gives all of the sound at once, so how long the text is matters:
 - **Python can refuse GitHub on Windows,** when the computer still has an old certificate that has expired. The downloads use the list of `certifi`.
 - **Both models that speak fit on the graphics card together,** but not beside a model of 20 GB for agents.
 - **VoxCPM2 needs `triton-windows`,** in the version that belongs to that of PyTorch. It is not installed by itself, and without it the model is slow and says so only in a warning.
+- **VoxCPM2 kept 10.7 GB of the computer's memory,** and had reserved 22.4 GB, measured 2027-01-02. Its package first makes the model with weights of 32 bits, and then reads the real ones, of 16 bits. `mimalloc`, which PyTorch uses on Windows, kept what was freed. With `MIMALLOC_PURGE_DELAY=0` it is 2.2 GB and 10.3 GB, and the speed is the same. Much of what is still reserved is for the graphics card. While it is loaded, it still takes 11.5 GB for some seconds. OmniVoice uses 2.1 GB, and the setting changes nothing there.
 - **OmniVoice does not start on Windows** unless `USE_HUB_KERNELS=NO` is set. `transformers` otherwise downloads code that needs Triton.
 - **Recognise the original and not the cleaned sound.** After the cleaning, "portrait" was heard as "portal".
 

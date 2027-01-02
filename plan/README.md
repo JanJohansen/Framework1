@@ -8,12 +8,15 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 The owner chose the order, 2027-01-02:
 
-1. Speech models of other programs through model providers, the last point of [ticket 12](16.2-speech/tickets/12-the-interface-of-openai.md) of speech.
-2. [17.4 Agents in flows](17.4-agents-in-flows/spec.md).
+1. [17.4 Agents in flows](17.4-agents-in-flows/spec.md).
 
 ## To be tried
 
-What is built and waits for the owner. A line is removed when the owner has confirmed it, and the ticket then gets the status Done. What is found becomes a ticket. All that was here before has been tried, 2027-01-02. Nothing waits now.
+What is built and waits for the owner. A line is removed when the owner has confirmed it, and the ticket then gets the status Done. What is found becomes a ticket. All that was here before has been tried, 2027-01-02.
+
+| # | Where | What to try | Tickets |
+| --- | --- | --- | --- |
+| 1 | Agents 1 | Restart it, and let VoxCPM2 say something. It sounds as before, and its program `python.exe` uses about 2 GB in Task Manager and not 10 to 15 | [16.2: 22](16.2-speech/tickets/22-the-memory-of-voxcpm2.md) |
 
 Nothing is to be done about these, which are seen by themselves: F1 starts when the server is restarted, stops in time, and only offers a version that can be downloaded, the certificate is renewed, notifications are shown while the disk is full, and a browser that waits on the server with Docker sees the command for Docker ([8.3](8.3-docker/spec.md#tickets): 02, 03, 09, 10, 11, 12). If the TeamSpeak server bans F1 again, the log has “has banned F1 for a while” once, and F1 connects by itself when the time has passed ([8.6](8.6-teamspeak/tickets/06-the-server-shuts-f1-out.md)). The computer has not [frozen](13.1-the-framework-and-apps/tickets/18-the-computer-freezes.md) again while tests run.
 
@@ -29,7 +32,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 | | [17.3 Roles](17.3-roles/spec.md): each client has a role, with rules for object types and tags that can be edited | Done |
 | | [17.4 Agents in flows](17.4-agents-in-flows/spec.md): agents in Home 1, linked in flows, with configured tools | Not started |
 | **16. Speech and streams** | [16.1 Streams](16.1-streams/spec.md): sound, and later video, goes from one object to another | Done |
-| | [16.2 Speech](16.2-speech/spec.md): a plugin that speaks and listens, with voices that are made on a page | Being built |
+| | [16.2 Speech](16.2-speech/spec.md): a plugin that speaks and listens, with voices that are made on a page | To be tried |
 | | [16.3 Video](16.3-video/spec.md): cameras on dashboards, in flows and in the Explorer | Done |
 | **15. A new UI** | [15.1 The new UI](15.1-the-new-ui/spec.md): more modern and unified, with themes, and without a UI library | Done |
 | **14. An orchestrator of agents** | [14.1 The orchestrator](14.1-the-orchestrator/spec.md): an app that shows and controls AI agents, alone or in teams | Being built. Only Claude Code and Copilot are left, which need a design first |
@@ -112,6 +115,8 @@ The owner wants these later. Their order is not decided. Everything that is put 
 | 40 | User documentation for every part of F1, such as flows, dashboards, history and speech: how it is set up and used, step by step. The owner asked for it, 2027-01-01. The [guide to agents and teams](14.1-the-orchestrator/tickets/30-a-guide-to-agents-and-teams.md) is the first, and the others follow its form | The owner has tried the first |
 | 42 | Counting tokens for each [model provider](../docs/design/model-providers.md). The owner agreed to put it off, 2027-01-02 | The owner wants it |
 | 41 | Resetting a role that F1 comes with to the rules of the version. One that has been changed keeps its rules. Found 2027-01-02 | The owner misses it |
+| 43 | Speech models of other programs, through a [model provider](../docs/design/model-providers.md#speech): the last point of [ticket 12](16.2-speech/tickets/12-the-interface-of-openai.md). Suggested, and not agreed: an administrator adds each model in Speech, says whether it speaks or hears, and types the names of its voices, and it is only a fallback when somebody has put it in the list. Put off by the owner, 2027-01-02 | A program with such models that the owner wants to use |
+| 44 | Plapre 3, which speaks Danish: the rest of [ticket 15](16.2-speech/tickets/15-edda-and-plapre.md). It needs vLLM, and its makers do not say that it runs on Windows. Put off by the owner, 2027-01-02 | Danish matters more, or it runs on Windows |
 
 Small things that can be done at any time:
 

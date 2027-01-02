@@ -23,6 +23,8 @@ const environments = {
     // Without the version of Triton that belongs to that of PyTorch, VoxCPM2 is not compiled, and is then slower than speech.
     packages: ["torch==2.11.0+cu128", "torchaudio==2.11.0+cu128", "voxcpm==2.0.3", "transformers==5.27.1", ...(process.platform === "win32" ? ["triton-windows==3.6.0.post26"] : [])],
     index: cuda,
+    // The package fills 9 GB with weights that it replaces while it loads. Without this, mimalloc, which PyTorch uses on Windows, keeps that memory for as long as the program runs.
+    variables: { MIMALLOC_PURGE_DELAY: "0" },
   },
   // Named after the first model that it had. Edda uses the same packages.
   omnivoice: {

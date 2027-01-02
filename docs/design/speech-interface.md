@@ -24,7 +24,7 @@ It has. OpenAI [describes it](https://github.com/openai/openai-openapi) together
 ## What F1 uses
 
 - **Another F1 is asked in the same way** as any other program, for speaking and hearing.
-- **A server that is not F1** can be given with its address and key. Its models are then shown among those of F1, and its voices are its own. This is not built, and waits for [model providers](model-providers.md).
+- **A server that is not F1** can be given with its address and key. Its models are then shown among those of F1, and its voices are its own. This is not built. The owner put it off, 2027-01-02.
 
 ## What the standard does not have
 

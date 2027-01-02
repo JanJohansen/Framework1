@@ -2,7 +2,7 @@
 
 **A proposal, 2027-01-02, and nothing of it is agreed or built.** The owner asked for an overview of how access is controlled today and what it could be, before the [roles](roles.md) are built. "Today" is read from the code.
 
-Access control answers one question: may this **client** do this **operation** on this **object**? An access control list (ACL) is one way to answer it: each object has a list of who may do what.
+In short: **a client has a role. A role has rules, mostly for object types, which say how much its clients may do. An object has neither.** The hub checks the rules.
 
 ## Today
 
@@ -18,7 +18,7 @@ F1 knows clients, and not people. A browser, a device, a plugin and an external 
 | Installed plugin | An administrator has added it, or the app has approved it | As an approved client. Its process can also use the files and the network of the computer |
 | External AI agent | A key for the plugin `mcp` | Its client is an administrator, and the plugin limits it to a level: Look, Make, Control or Run |
 
-There are two levels, administrators and everybody else. **There is no guest today.**
+There are only administrators and everybody else. **There is no guest today.**
 
 ### What
 
@@ -47,94 +47,142 @@ A browser that is not an administrator has all pages except the Explorer. It see
 - **A single object cannot be restricted** for people, only for agents.
 - **The checks are in several places,** each with its own condition.
 
-## What it could be
+## Terms
 
-### Three operations
-
-All that a client does to the object of somebody else is one of three operations. They are the same for every object type.
-
-| Operation | Contains |
-| --- | --- |
-| **Read** | Get, subscribe, queries, history, and streams from an output |
-| **Use** | Inputs, calls, and streams to an input |
-| **Change** | Configuration, user tags and recording, and calls that are declared for developers, such as `deploy` |
-
-What only administrators do, such as approving clients, stays apart: those calls are declared for administrators, and no rule opens them.
-
-### Three models
-
-| | A. Roles | B. Roles, and a lowest role on an object | C. Access control lists |
-| --- | --- | --- | --- |
-| Rule | The role of the client and the declaration of the type decide | As A. An object can also say the lowest role for read, use and change | Each object, room, tag or type has a list of clients, groups or roles, with the operations of each |
-| Example | Guests have no Flows | Only developers use the freezer. Only administrators read the camera in the bedroom | The tablet in the guest room uses only the lamps of that room |
-| Cannot | Restrict one object | Distinguish two clients with the same role | |
-| Set up | One choice for each client | As A, and a choice on the few objects that need it | Lists that somebody must maintain |
-| To understand why something is refused | Simple | Simple: one role is compared with one other | Needs a page that explains it, since several rules can apply |
-| Work in the hub | Small | Small for use and change, large for read | The largest |
-
-The user tag `protected` is already the rule "use: developer" of model B, for one operation.
-
-**B is suggested, in stages,** and built so that C can be added.
-
-| Stage | What is built | When |
+| Term | What it is | Where it is stored |
 | --- | --- | --- |
-| 1 | The roles, and `protected` for use. It is what [17.3](../../plan/17.3-roles/spec.md) already contains. All checks go through one function in the hub, `mayDo(client, operation, address)` | Now |
-| 2 | The lowest role for **read** on an object, such as a camera or the log | After stage 1, as a part of its own |
-| 3 | Lists with single clients and groups of clients | When two clients with the same role need different access |
+| **Role** | What a client is, such as guest. A client has one role | On the client, in the output `role` of `client@1` |
+| **Access level** | How much somebody may do with an object: none, read, use, change or administer | Nowhere by itself. It is what a rule gives |
+| **Access rule** | "Objects of this type: this access level" | On the role |
+| **Owner** | The client that announced the object, and keeps it up to date | On every object, in `owner` |
 
-### For an object and not for each port
+**An object has no role, and no list of who may use it.** It has its types and tags, as today, and the rules of a role refer to them.
 
-The rule is suggested to hold for the whole object, while a type can still declare a role for a single call, as today.
+**The owner is on every object today, links included.** It is the field `owner`, queries can find objects by it, the Explorer shows it, and the ID begins with it: `flow/…` belongs to the plugin `flow`. What is not stored is the author: which browser deployed the flow.
 
-- A subscriber to an object gets the same patch as all others. With a rule for each port, the hub must filter every patch for every client.
-- A device is one object, so "the freezer" and "the camera" are what somebody wants to restrict.
-- **The exception is the log,** which is the output `log` of `f1/app`. Every page needs that object, so either the log gets an object of its own, or a type can declare a role for an output as it does for a call.
+## Proposal: roles with access rules
+
+### A role is an object
+
+A role is an instance of a new object type, `role@1`, such as `role/guest`. F1 owns it. Administrators add, change and remove roles in Admin.
+
+| Part of a role | Example |
+| --- | --- |
+| Name | Guest |
+| Base level, for everything that no rule mentions | Use |
+| Rules for object types | `flow.flow@1`: None |
+| Rules for tags, with or without a value | `protected`: Read |
+| Rules for single objects, as exceptions | `home-assistant/hall-lamp`: Use |
+| Pages in the menu | Dashboards, Notifications |
+
+Pages are only what the menu shows. The hub enforces the rest.
+
+### Access levels
+
+Each level includes those before it.
+
+| Level | Allows |
+| --- | --- |
+| None | Nothing. The object is not in queries either |
+| Read | Get, subscribe, history, and streams from an output |
+| Use | Also inputs, ordinary calls, and streams to an input |
+| Change | Also configuration, user tags, recording, and calls such as `deploy` |
+| Administer | Also calls such as `approve` for a client and `setDisabled` for a plugin |
+
+**An object type declares the level that a call needs,** and not a role, since a plugin cannot know which roles there are. A call that declares nothing needs Use. `forAdministrators`, which exists today, means Administer, so no older plugin is opened by mistake.
+
+### How the hub decides
+
+The hub has one function, `accessOf(role, object)`, and compares its answer with the level that the operation needs:
+
+1. A rule for the single object decides, if there is one.
+2. Otherwise all rules for its types and tags that match count, and the **lowest** level decides.
+3. Otherwise the base level of the role.
+
+The owner of an object always has full access to it. A rule for a type holds for all its versions, so `lamp@2` is not open because the rule says `lamp@1`.
+
+### The roles that F1 comes with
+
+| Role | Base level | Rules |
+| --- | --- | --- |
+| Guest | Use | `protected`: Read |
+| Developer | Change | `client@1`, `plugin@1`, `plugin-configuration@1`, `role@1`: Read |
+| Administrator | Administer | None. It cannot be changed or removed, so that nobody is locked out |
+| Plugin, for installed plugins | Change | `client@1`, `plugin@1`, `role@1`: Read |
+
+Guests cannot change flows, since `deploy` and the like need Change. No rule is necessary for it.
+
+### A role for one client or person
+
+"Guest room tablet" is a role with one client:
+
+| Rule | Level |
+| --- | --- |
+| Base level | Read |
+| Tag `room` with the value `Guest room` | Use |
+| Tag `protected` | Read |
+
+A protected lamp in that room matches both tags, and the lowest level decides: Read. New lamps in the room are included by themselves. Lists of clients on each object are then not needed.
+
+When people can log in, a user gets a role in the same way, and the rules stay the same.
+
+### One mechanism instead of several
+
+| Today | Then |
+| --- | --- |
+| The output `administrator` of a client | The role Administrator |
+| `forAdministrators` on a call | The level Administer, or Change for most of them |
+| The hub's own check of configuration, user tags and recording | The level Change |
+| The tag `protected`, checked by the plugins `mcp` and `flow` | A rule in the roles of guests and of AI agents, checked by the hub |
+| The client of an AI agent is an administrator | It has a role Agent, with Change, and `protected`: Read |
+
+The tag `protected` stays as a tag. What it means for somebody is in their role.
+
+Two checks of AI agents cannot become rules, and stay in the plugins:
+
+- **Protected objects behind links.** An agent is also refused an unprotected object when links lead from it to a protected one. That is a search through links, and not a property of the object. Guests are allowed this, such as with a button on a dashboard that starts a flow.
+- **The levels Look, Make, Control and Run** decide which tools an agent has, such as drafts without deploying. They are finer than the access levels.
 
 ### Links
 
-A link acts on behalf of its owner, so it is checked as if its owner did the same thing.
+Agreed by the owner, 2027-01-02: a link is checked as if its owner did the same thing, for inputs, calls and streams.
 
-| Owner of the link | May link to |
-| --- | --- |
-| An installed plugin, such as `flow` | Inputs, and calls that are not for administrators |
-| A client that is a developer or an administrator now | The same |
-| A guest | What a guest may use |
+- It follows from `owner` on the link, and nothing new is stored.
+- The link of a flow has the plugin `flow` as its owner, and therefore the role Plugin. A guest who makes a link has the role Guest for it too.
+- It is checked again when a role, or the types or tags of the object, change.
+- No link can make a call that needs Administer.
 
-- **It holds for inputs and streams, and not only for calls.** A guest could otherwise make a link to a protected object and control it that way.
-- **It is checked when the link carries,** and again when the role or the object changes. Nothing is saved about who created it.
-- **A flow goes on working when its author gets a lower role,** since the plugin `flow` owns its links. Who may deploy a flow is checked by the call `deploy`.
-- **A link to a call for administrators stays impossible** for everybody.
-- **A guest can start a flow that uses a protected object,** such as with a button on a dashboard. Whoever made the flow has decided that.
+### What it costs
 
-### What read access costs
+"Small" and "large" in the first version of this document meant **how much code in the hub must be changed**, and not memory or the work of maintaining rules.
 
-Stage 2 is the large one. Each of these must be checked, or the object is seen another way:
+| | Use, Change and Administer | Read |
+| --- | --- | --- |
+| Where it is checked | Where a message is handled, in about four places that mostly have a check already | Get, subscribe, history, streams, queries, and subscriptions that are already open |
+| Why | One question, answered once | A query gives the same result to all subscribers today. It must be computed for each role that subscribes, and a subscription must end when access is lost |
+| While F1 runs | One lookup for each message | One lookup for each subscription, and again when rules, types or tags change. Not for each patch, since a rule holds for the whole object |
+| Memory | The level for each pair of role and object, if it is kept | Also the results of open queries for each role |
 
-- Get, subscribe, history and streams.
-- Queries, which must leave the object out, and add or remove it when a rule or a role changes.
-- Subscriptions that are already open when a client loses its access.
-- Links owned by the client, which could copy the value to an object of its own.
-- What others tell about the object: flows, notifications, the log, and scripts that publish its value.
+Nothing of this has been measured. The Core DB stores roles as ordinary objects, and does not need to know about access. Maintaining rules is little work as long as they are about types and tags.
 
-The last one cannot be closed completely. A plugin that reads the object can show its value elsewhere.
+**Read can therefore come as a second stage.** The rules are the same, and the levels None and Read are then also enforced for reading. Until then, the page hides what has the level None, and a program could still read it.
 
-### What it does not protect against
+### What it does not solve
 
-- **Plugins and scripts.** They run on the computer with access to its files. A rule for a plugin prevents mistakes, and not somebody who means harm. That needs [a fence](../research/fencing-agents.md) held by the operating system.
-- **Whoever uses an approved browser.** The role belongs to the browser until people can log in.
+- **Plugins and scripts** run on the computer with access to its files. Rules for them prevent mistakes, and not harm. That needs [a fence](../research/fencing-agents.md) held by the operating system.
+- **The log of F1** is the output `log` of `f1/app`, an object that every page needs. It must become an object of its own before a rule can hide it.
+- **Copies.** A flow or plugin that may read a value can show it elsewhere.
 - **The network.** Without HTTPS, somebody who listens can copy the secret of a client.
-
-### AI agents
-
-The levels of the plugin `mcp` stay, since Make and Run are finer than the roles. The client of an agent can be a developer instead of an administrator, and the hub then refuses more by itself.
 
 ## To decide
 
 | # | Question | Suggested answer |
 | --- | --- | --- |
-| 1 | Which model? | B in stages, with stage 1 now |
-| 2 | Is read access a part of the roles, or a part of its own afterwards? | Afterwards. Until then, a guest can read everything with a program, and the page leaves it out |
-| 3 | Does a rule hold for an object or for each port? | For an object. A type can declare a role for a call |
-| 4 | Is a link checked as its owner, for inputs, calls and streams? | Yes, as [above](#links) |
-| 5 | Who marks an object as protected? | Developers and administrators, as the roles already say |
-| 6 | Do clients that are not administrators lose the pages that they can only look at today? | Yes, they become guests, as the [table of the roles](roles.md#three-roles) says |
+| 1 | Are roles objects that administrators define, with rules for object types, tags and single objects? | Yes |
+| 2 | Does the lowest level decide when several rules for types and tags match? | Yes. A mistake then closes something, and does not open it |
+| 3 | Does `protected` become a rule in the roles? | Yes. The two checks of agents that are named above stay |
+| 4 | May a plugin change the configuration and tags of the objects of others? It cannot today, and would with the role Plugin | Yes, for simplicity, since it can already use the files of the computer. Otherwise the role needs an exception |
+| 5 | What is in the first version? | Roles, rules, and the levels Use, Change and Administer. Reading, and an editor for rules in Admin, come after that |
+| 6 | Do clients that are not administrators become guests, and lose the pages that they can only look at today? | Yes |
+
+Links are agreed. When the rest is, it replaces what the [design of the roles](roles.md) says about calls and protected objects, and the [tickets](../../plan/17.3-roles/spec.md) are written again.

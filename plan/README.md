@@ -8,7 +8,7 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 The owner chose the order, 2027-01-02:
 
-1. [17.3 Roles](17.3-roles/spec.md). The owner first wants to agree on [access control](../docs/design/access-control.md) as a whole. The overview is written, with six questions at its end.
+1. [17.3 Roles](17.3-roles/spec.md). The owner first wants to agree on [access control](../docs/design/access-control.md) as a whole. The proposal is written, with six questions at its end.
 2. [Model providers](14.1-the-orchestrator/tickets/28-model-providers.md). It has one [question](questions.md).
 
 [Notifications while the disk is full](8.3-docker/tickets/11-notifications-while-the-disk-is-full.md) are agreed and small, and have no place in the order yet. [17.4 Agents in flows](17.4-agents-in-flows/spec.md) needs the roles, and comes after them.
@@ -120,7 +120,7 @@ The owner wants these later. Their order is not decided. Everything that is put 
 | 36 | A page that is left for another one in the same tab stays connected for a while, since the browser keeps it for the button Back. F1 then says that the browser is online, and what a flow says there is not heard. Found 2026-12-31 | Somebody notices it |
 | 37 | Communication between F1 apps, such as Home 1 and Agents 1, through a gateway that defines what is exposed to and from the local app. The owner, 2026-12-31 | The owner wants to use the objects of one app in another |
 | 27 | [A fence](../docs/research/fencing-agents.md) held by the operating system around the commands of agents. The design is prepared for it, as the owner decided 2026-12-29 | Agents are to run commands without asking |
-| 38 | A generic access control: who may read, change and call what, for every port and object, and not only calls for administrators. Today, every approved client can read all states and events, also the [log of F1](9.1-updating/tickets/06-the-log.md). The owner asked for it, 2027-01-01 | The owner's answers about [access control](../docs/design/access-control.md), which has it as stages 2 and 3 |
+| 38 | A generic access control: who may read, change and call what, for every port and object, and not only calls for administrators. Today, every approved client can read all states and events, also the [log of F1](9.1-updating/tickets/06-the-log.md). The owner asked for it, 2027-01-01 | The owner's answers about [access control](../docs/design/access-control.md), which has reading as a second stage |
 | 39 | [TinyASR](https://www.marktechpost.com/2026/12/29/telegram-tinyasr-apache-2-on-device-speech-recognition/) of Telegram as a model that hears: about 35 MB, without a graphics card, in 75 languages. It turns speech into text, and cannot read aloud. The owner wants to try it, 2027-01-01 | Research: whether it knows Danish, how it compares with Parakeet and Edda, its licence, which the sources disagree about, and how it runs on Windows |
 | 40 | User documentation for every part of F1, such as flows, dashboards, history and speech: how it is set up and used, step by step. The owner asked for it, 2027-01-01. The [guide to agents and teams](14.1-the-orchestrator/tickets/30-a-guide-to-agents-and-teams.md) is the first, and the others follow its form | The owner has tried the first |
 

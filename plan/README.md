@@ -24,7 +24,6 @@ What is built and waits for the owner. A line is removed when the owner has conf
 | 9 | Agents 1 | The order of the models can be changed, as the owner confirmed 2027-01-01. What is left is which one is used: read aloud while the graphics card is full. The next model in the list “Text to speech models” then speaks, and the page says why. The owner does it later | [16.2: 20](16.2-speech/tickets/20-what-the-owner-found-with-agents.md) |
 | 10 | Home 1 | TeamSpeak is connected on the PC and on the server with the new version, 2027-01-01. What is left is seen by itself: if the server bans F1 again, the log has “has banned F1 for a while” once, which was “has shut F1 out for a while” before version 2027-01-02, and F1 connects by itself when the time has passed | [8.6: 06](8.6-teamspeak/tickets/06-the-server-shuts-f1-out.md) |
 | 13 | Home 1 and Agents 1 | The new wording on all pages: History has the tab Retention, an object without contact is “Offline”, and a task shows Description, Changes and Comments. Say which terms are still unclear | [15.1: 20](15.1-the-new-ui/tickets/20-progress-and-words-everywhere.md) |
-| 14 | Home 1 | [A full disk](8.3-docker/tickets/08-a-full-disk.md), after the next update. The object `f1/disk` in the Explorer shows how much is free, and a header shows when the disk is full. Look at the [picture steps](../tools/pictures/disk-full.ts) with `bun run pictures disk-full`, since it is not worth filling the disk of the server | [8.3: 08](8.3-docker/tickets/08-a-full-disk.md) |
 
 Nothing is to be done about these, which are seen by themselves: F1 starts when the server is restarted, stops in time, and only offers a version that can be downloaded, and the certificate is renewed ([8.3](8.3-docker/spec.md#tickets): 02, 03, 09, 10). The computer has not [frozen](13.1-the-framework-and-apps/tickets/18-the-computer-freezes.md) again while tests run.
 
@@ -126,6 +125,7 @@ The owner wants these later. Their order is not decided. Everything that is put 
 
 Small things that can be done at any time:
 
+- What `bun run pictures` prints is misleading: messages from Edge look like errors of F1, the log of a made-up F1 looks real, as with the full disk, and nothing says that the pictures are saved. The owner thought that it had failed, 2027-01-02
 - The [priorities](../docs/design/talking.md#audio-output-devices-and-groups) hold for one tab of a browser. An alarm does not mute what another tab reads aloud. Found 2026-12-31
 - What the [address](../docs/design/main-frame.md#the-address-shows-the-same-view) does not say yet: the filters and the search in the Explorer, what is open and drawn in Architecture, whether Programs shows those that are not connected, the window of a script type, the history that is opened from a flow, and the search and the filters in the list of Browse
 - The start of a plugin server in the SDK. The TeamSpeak and Home Assistant plugins have nearly the same `main.ts`, and the same way of trying to connect again. That of agents is the same too

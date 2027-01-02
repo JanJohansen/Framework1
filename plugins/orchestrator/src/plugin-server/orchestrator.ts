@@ -3,6 +3,7 @@ import { defineType, F1Error, pluginConfiguration, type Client, type LiveObject 
 import { endCommands } from "@f1/orchestrator-sdk/commands";
 import { startAgentTools } from "./agent-tools.ts";
 import { startDefinitions } from "./definitions.ts";
+import { startF1Tools, type F1Tools } from "./f1-tools.ts";
 import { openLog } from "./log.ts";
 import { startMembers, type Members } from "./members.ts";
 import { startProjects } from "./projects.ts";
@@ -79,15 +80,18 @@ const logType = defineType({
 export interface OrchestratorOptions {
   /** The folder for its own files, which F1 gives it. */
   readonly filesFolder: string;
+  /** The address of the hub, for the clients of agents that have tools of F1. */
+  readonly url: string;
 }
 
 /** Starts the plugin server, which owns the definitions, the projects, the teams with their members, the tasks, the questions and the log. Finished when it follows the agents. The returned function closes its file. */
-export async function startOrchestrator(f1: Client, { filesFolder }: OrchestratorOptions): Promise<() => void> {
+export async function startOrchestrator(f1: Client, { filesFolder, url }: OrchestratorOptions): Promise<() => void> {
   const log = openLog(`${filesFolder}/log.sqlite`);
   // What was made last calls what was made first, so some of them are not there yet while the others start.
   let members: Members | undefined;
   let teams: Teams | undefined;
   let work: Work | undefined;
+  let f1Tools: F1Tools | undefined;
   let keepLogDays: number | undefined;
   let limits: Limits = { agentsAtOnce: 4, tokensPerTask: 1_000_000, tokensPerDay: 20_000_000, requestsPerMessage: 40 };
   /** Not before the setting is known, since it could be longer than usual. */
@@ -115,7 +119,9 @@ export async function startOrchestrator(f1: Client, { filesFolder }: Orchestrato
   const saved = await savedObjects(f1);
   const teamsWith = (isIt: (team: Team) => boolean) => (teams?.all() ?? []).filter(isIt);
   const namesOf = (found: readonly Team[]) => found.map(({ name }) => name);
-  const definitions = startDefinitions(f1, { saved, usersOf: (id) => [...(members?.namesWith(id) ?? []), ...teamDefinitions.namesWith(id)], onChanged: (...change) => members?.definitionChanged(...change) });
+  const definitions = startDefinitions(f1, { saved, usersOf: (id) => [...(members?.namesWith(id) ?? []), ...teamDefinitions.namesWith(id)], onChanged: (...change) => members?.definitionChanged(...change), onReview: () => f1Tools?.review() });
+  f1Tools = startF1Tools(f1, { url, definitions });
+  const { toolsOf } = f1Tools;
   const teamDefinitions = startTeamDefinitions(f1, { saved, definitions, usersOf: (id) => namesOf(teamsWith(({ definition }) => definition === id)) });
   const projects = startProjects(f1, {
     saved,
@@ -126,7 +132,7 @@ export async function startOrchestrator(f1: Client, { filesFolder }: Orchestrato
   });
   const questions = startQuestions(f1);
   members = await startMembers(f1, {
-    agentsFolder: join(filesFolder, "agents"), saved, definitions, questions,
+    agentsFolder: join(filesFolder, "agents"), saved, definitions, questions, toolsOf,
     onChange: () => work?.review(),
     onAllowed: (member, commands) => teams?.of(member)?.works.setAllowedCommands(commands),
     beforeSend(member) {
@@ -141,7 +147,7 @@ export async function startOrchestrator(f1: Client, { filesFolder }: Orchestrato
   teams = startTeams(f1, { saved, definitions, teamDefinitions, projects, members, calls: () => work!.teamCalls });
   work = startWork({
     jobs, teams, members, questions, usage: startUsage(f1, saved), limits: () => limits,
-    tools: startAgentTools(f1, { members, questions, teams, work: () => work! }),
+    tools: startAgentTools(f1, { members, questions, teams, f1Tools, work: () => work! }),
   });
   const { taskOf } = work;
   const { memberOf, hasTold } = members;
@@ -157,7 +163,9 @@ export async function startOrchestrator(f1: Client, { filesFolder }: Orchestrato
     },
   });
   work.review();
+  f1Tools.review();
   return () => {
+    f1Tools.stop();
     clearInterval(removing);
     void endCommands();
     log.close();

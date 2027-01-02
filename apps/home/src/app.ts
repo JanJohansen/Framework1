@@ -1,3 +1,4 @@
+import { agentTypeRules } from "@f1/orchestrator-sdk/access";
 import { defineApp } from "@f1/server";
 
 /** The app that runs in the home of the owner. This file is the only place that says which plugins it runs from the start. */
@@ -26,7 +27,7 @@ export default defineApp({
       // For when an administrator has added the plugins for agents: a flow sends something to an agent, and a harness gets a connection to the models.
       plugin: { typeRules: [{ type: "orchestrator.member", level: "change" }, { type: "model-providers.proxy", level: "change" }] },
       // An agent could otherwise give itself more tools.
-      agent: { typeRules: [{ type: "mcp.agent", level: "read" }, { type: "orchestrator.agent-definition", level: "read" }] },
+      agent: { typeRules: [{ type: "mcp.agent", level: "read" }, ...agentTypeRules] },
     },
   },
   // The name of the image is from before F1 had apps. A home would stop getting new versions if it was changed.

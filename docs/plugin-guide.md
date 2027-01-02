@@ -218,6 +218,7 @@ f1.announce("mcp-tools", {
 });
 ```
 
+- **External agents and those of F1 itself get the same tools.** An external agent has them according to its level, and an agent of the orchestrator when its [definition](design/talking.md#tools) lists them.
 - **Each tool is a call of one object,** which has the shared type `mcpTools`. The output `tools` says which calls are tools, what agents call them, and the least [level](design/mcp.md#access) that an agent needs. `mcpToolsType` is a type of your own that describes the calls. Their descriptions, and those of the arguments, are all that an agent knows, so say when to use the tool and what it needs.
 - **The names begin with a word that says what is done,** such as `save_dashboard`, and are like no tool of another plugin.
 - **Few tools that each do a whole task** are better than one for each call. Three were enough for dashboards: a guide, one that reads and one that saves.
@@ -225,7 +226,7 @@ f1.announce("mcp-tools", {
 - **Say all that is wrong at once,** with what would be right, such as the names of the outputs that there are. An agent otherwise tries again for each mistake.
 - **Take a version,** as `basedOn`, so that an agent does not overwrite what somebody has changed meanwhile. What is seen or used at once must also be possible to take back.
 - **An argument of the type `json@1` must be an object.** Use `list@1` for a list, since an agent is then told so.
-- **A tool that does something in the home has the level `control`,** and one that lets something run by itself has `run`. It returns `did`, with a name, a link and a few words, which Admin lists with the time. Most plugins need none, since agents already have `set_input` and `call` for every object.
+- **A tool that does something in the home has the level `control`,** and one that lets something run by itself has `run`. It returns `did`, with a name, a link and a few words, which is listed with the time, in Admin or on the page of the agent. Most plugins need none, since agents already have `set_input` and `call` for every object.
 - **Such a tool asks `refusedObjects` of `f1/roles` first,** with the client of the agent and the IDs of all that it would change, and refuses when something is found. `requireUse` in the plugin Flow is an example. The agent may then not use [everything that links lead to](design/mcp.md#what-is-protected).
 - **Nothing is removed by a tool.** The user does that on the page.
 

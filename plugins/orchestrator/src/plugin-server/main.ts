@@ -14,4 +14,4 @@ f1.onError((error, { about, address }) => {
   if (f1.connection === "closed") endWith(error.message);
   console.error(`Orchestrator: ${about} ${address}: ${error.message}`);
 });
-await startOrchestrator(f1, { filesFolder });
+await startOrchestrator(f1, { filesFolder, url: process.env.F1_ADDRESS! });

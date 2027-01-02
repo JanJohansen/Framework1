@@ -15,6 +15,7 @@
     "@f1/flow-sdk": "workspace:*",
     "@f1/history-sdk": "workspace:*",
     "@f1/model-providers-sdk": "workspace:*",
+    "@f1/orchestrator-sdk": "workspace:*",
     "@f1/sdk": "workspace:*",
     "@f1/server": "workspace:*",
     "@f1/speech-sdk": "workspace:*",

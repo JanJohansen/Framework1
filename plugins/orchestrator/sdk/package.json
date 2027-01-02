@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./access": "./src/access.ts",
     "./commands": "./src/run-command.ts",
     "./guard": "./src/guarding.ts",
     "./harness": "./src/harness.ts",

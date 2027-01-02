@@ -1,6 +1,7 @@
 import { defineType, F1Error, type Client } from "@f1/sdk";
 import type { AgentTool, ToolAnswer } from "@f1/orchestrator-sdk";
 import { startColleagues } from "./colleagues.ts";
+import type { F1Tools } from "./f1-tools.ts";
 import type { Members } from "./members.ts";
 import type { Questions } from "./questions.ts";
 import type { Job } from "./tasks.ts";
@@ -14,6 +15,12 @@ const toolsType = defineType({
   isSystem: true,
   description: "What agents can ask F1 to do for them",
   calls: {
+    offered: {
+      name: "Tools that can be chosen",
+      description: "The tools of F1 that an agent definition can have now: the common ones and those of the plugins, each with its ID, plugin, title, description and level",
+      accessLevel: "change",
+      result: { type: "list@1", items: "json@1" },
+    },
     use: {
       name: "Use a tool",
       description: "Only the harness of the agent can do it",
@@ -80,11 +87,12 @@ export interface AgentToolsOptions {
   readonly members: Members;
   readonly questions: Questions;
   readonly teams: Teams;
+  readonly f1Tools: F1Tools;
   /** Asked for only when a tool is used, since it needs the tools itself. */
   work(): Work;
 }
 
-export function startAgentTools(f1: Client, { members, questions, teams, work }: AgentToolsOptions): AgentTools {
+export function startAgentTools(f1: Client, { members, questions, teams, f1Tools, work }: AgentToolsOptions): AgentTools {
   const colleagues = startColleagues({ teams, members, work, toolsFor: (member) => toolsFor(member) });
 
   function toolsFor(member: string, job?: Job): readonly AgentTool[] {
@@ -152,13 +160,16 @@ export function startAgentTools(f1: Client, { members, questions, teams, work }:
       if (!["done", "back", "stuck"].includes(outcome)) throw new F1Error("invalid", "The outcome must be done, back or stuck");
       return { text: await work().report(member, outcome, required(given, "result")) };
     }
-    throw new F1Error("not-found", `There is no tool ${tool}`);
+    const answer = await f1Tools.use(members.stateOf(member)!.definitionId, tool, given, (action) => members.noteAction(member, action));
+    if (answer) return answer;
+    throw new F1Error("not-found", `You have no tool ${tool}`);
   }
 
   f1.announce("agent-tools", {
     type: [toolsType],
     name: "Tools for agents",
     onCall: {
+      offered: async () => [...(await f1Tools.offered())],
       async use({ agent, tool, given }, { from }) {
         const member = members.memberOf(agent);
         // Otherwise anybody could report for an agent, or give work in its name.

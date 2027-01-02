@@ -22,7 +22,7 @@ const providers = await startModelProviders(await hub.connect("model-providers")
 await hub.configure("simple-harness/models", { address: model.address });
 const harness = startSimpleHarness(await hub.connect("simple-harness"));
 const orchestrator = await hub.connect("orchestrator");
-const end = await startOrchestrator(orchestrator, { filesFolder: folder });
+const end = await startOrchestrator(orchestrator, { filesFolder: folder, url: hub.url });
 const person = await hub.connectAdministrator();
 afterAll(async () => {
   orchestrator.close();

@@ -1,3 +1,4 @@
+import { agentTypeRules } from "@f1/orchestrator-sdk/access";
 import { defineApp, usualThemes } from "@f1/server";
 
 /** Agents 1, in which AI agents work together in teams, and are seen and controlled. It runs beside Home 1, with a port and data of its own. */
@@ -21,7 +22,7 @@ export default defineApp({
       // Otherwise a developer could send the key of a model provider to another address.
       developer: { typeRules: [{ type: "model-provider", level: "use" }] },
       // An agent could otherwise give itself more tools.
-      agent: { typeRules: [{ type: "orchestrator.agent-definition", level: "read" }] },
+      agent: { typeRules: agentTypeRules },
       // A plugin, such as one that runs flows, can send something to an agent, and a harness gets a connection to the models.
       plugin: { typeRules: [{ type: "orchestrator.member", level: "change" }, { type: "model-providers.proxy", level: "change" }] },
     },

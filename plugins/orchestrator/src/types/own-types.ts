@@ -1,3 +1,4 @@
+import type { McpLevel } from "@f1/sdk";
 import type { Choice, Entry, EntryType, Mode } from "@f1/orchestrator-sdk";
 
 /* What the plugin server and the page both know about the objects of the orchestrator. */
@@ -96,7 +97,33 @@ export interface Definition {
   readonly mode: Mode;
   /** The ID of the text to speech that reads its answers aloud. Without one, or with an empty text, it is the default of the plugin Speech. */
   readonly textToSpeech?: string;
+  /** The tools of F1 that it has, such as `f1/find_objects` and `flow/save_flow_draft`, with the plugin first. */
+  readonly tools?: readonly string[];
 }
+
+/** A tool that an agent definition can choose, with the plugin that gives it, or `f1`. */
+export interface OfferedTool {
+  /** As in the definition, such as `flow/save_flow_draft`. */
+  readonly id: string;
+  readonly plugin: string;
+  readonly title: string;
+  readonly description: string;
+  readonly level: McpLevel;
+}
+
+/** Something that an agent has done or changed with a tool of F1. */
+export interface AgentAction {
+  /** Milliseconds since 1970 in UTC. */
+  readonly at: number;
+  readonly name: string;
+  /** The place in F1, such as `#/explorer/acme/lamp`. */
+  readonly link: string;
+  /** Such as `on = true`. */
+  readonly what: string;
+}
+
+/** The name of the client with which the agents of a definition use F1, such as `orchestrator-definition-3`. An administrator approves it once for all of them. */
+export const clientOfDefinition = (definition: string) => definition.replace("/", "-");
 
 /** One way to answer a question. */
 export interface AnswerChoice {

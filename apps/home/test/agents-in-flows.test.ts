@@ -30,7 +30,7 @@ beforeEach(async () => {
   const plugin = (name: string) => hub.connect(name, { secret: pluginSecret });
   announceMadeUpProxy(await plugin("model-providers"), model.address, ["simple-harness", "pi"]);
   const harnesses = [startSimpleHarness(await plugin("simple-harness")), startPiHarness(await plugin("pi"))];
-  const closeOrchestrator = await startOrchestrator(await plugin("orchestrator"), { filesFolder: folder });
+  const closeOrchestrator = await startOrchestrator(await plugin("orchestrator"), { filesFolder: folder, url: hub.url });
   stop = async () => {
     await Promise.all(harnesses.map((each) => each.stop()));
     closeOrchestrator();

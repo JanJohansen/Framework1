@@ -2,7 +2,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { findUnreadable, saveConfiguration, startTestApp, waitForEntries, type Page, type TestApp } from "@f1/browser-test";
 import { startMadeUpModel, type MadeUpModel } from "@f1/model-providers-sdk/testing";
-import type { Client } from "@f1/sdk";
+import type { Client, OwnedObject } from "@f1/sdk";
 import home1 from "../src/app.ts";
 
 // An administrator adds the plugins for agents in Admin of Home 1, and an agent answers there. The tests build on each other, as a user does.
@@ -60,6 +60,42 @@ test("an agent gets a folder of its own, and answers", async () => {
   await page.type(`[aria-label="Write to House agent"]`, "Is the door closed?");
   await page.click("main .agent form button", "Send");
   await page.waitFor("main", "You said: Is the door closed?");
+});
+
+test("tools of F1 are chosen in the definition, approved by an administrator, and what the agent has done is listed", async () => {
+  const asked: unknown[] = [];
+  const lamp = administrator.announce("lamp", {
+    type: ["lamp@1"], name: "Desk lamp",
+    definition: { inputs: { on: { portType: "state", valueType: "boolean@1" } }, outputs: { on: { portType: "state", valueType: "boolean@1" } } },
+    outputs: { on: { value: false } },
+    onInput: { on: (value: unknown) => (asked.push(value), lamp.patch({ outputs: { on: { value } } } as never)) },
+  } as never) as unknown as OwnedObject;
+  await page.goTo(`${home.address}/#/orchestrator/configuration/definition-1`);
+  await page.click("summary", "No tools of F1");
+  await page.waitFor("fieldset legend", "Dashboards");
+  await page.click("fieldset label", "Set an input");
+  await page.waitFor("summary", "1 tool of F1");
+  expect(await findUnreadable(page)).toEqual([]);
+  await page.click("form button.primary", "Save");
+  await page.waitFor(".tools-access", "before an administrator has approved them");
+  await page.goTo(`${home.address}/#/orchestrator/agents/member-1`);
+  await page.waitFor("main .agent .tools-access", "before an administrator has approved them");
+  await page.click(".tools-access button", "Approve");
+  await page.waitUntilGone(".tools-access");
+
+  // A session has the tools that the definition had when it began.
+  await page.click("main .agent form button", "Stop");
+  await page.waitFor(".status", "Free");
+  let hasUsed = false;
+  model.answerWith(() => (hasUsed ? { says: "The lamp is on." } : ((hasUsed = true), { uses: [{ tool: "set_input", given: { id: lamp.id, input: "on", value: "true" } }] })));
+  await page.type(`[aria-label="Write to House agent"]`, "Turn on the lamp");
+  await page.click("main .agent form button", "Send");
+  await page.waitFor("main", "The lamp is on.");
+  expect(asked).toEqual([true]);
+  await page.click("summary", "Last did something in F1");
+  await page.waitFor(".actions li", "Desk lamp");
+  await page.waitFor(".actions li", "on = true");
+  expect(await findUnreadable(page)).toEqual([]);
 });
 
 test("the page Agents is only for the roles that may use it", async () => {

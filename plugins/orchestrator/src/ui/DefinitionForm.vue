@@ -6,8 +6,11 @@ import { tellEditing, useF1, useViewPath } from "@f1/sdk/vue";
 import { textToSpeechType } from "@f1/speech-sdk";
 import { modes, type Mode } from "@f1/orchestrator-sdk";
 import ModelsField from "./ModelsField.vue";
+import ToolsAccess from "./ToolsAccess.vue";
+import ToolsField from "./ToolsField.vue";
 import { useAction } from "./use-action.ts";
 import { keyOf, useAgents, type ShownDefinition } from "./use-agents.ts";
+import { useToolsAccess } from "./use-tools-access.ts";
 import { usualHarness } from "./usual-harness.ts";
 
 /** `definition` is missing for a new one. */
@@ -21,11 +24,11 @@ const speaking = f1.subscribe({ type: textToSpeechType }, ["name"]) as unknown a
 const isVoiceGone = computed(() => given.value.textToSpeech !== "" && !speaking.data?.[given.value.textToSpeech]);
 const { isBusy, problem, run } = useAction();
 
-const empty = () => ({ name: "", role: "", canDo: "", instructions: "", harness: usualHarness(harnesses.data), models: [] as readonly string[], mode: "Accept edits" as Mode, textToSpeech: "" });
+const empty = () => ({ name: "", role: "", canDo: "", instructions: "", harness: usualHarness(harnesses.data), models: [] as readonly string[], mode: "Accept edits" as Mode, textToSpeech: "", tools: [] as readonly string[] });
 const savedNow = () => {
   if (!definition) return empty();
-  const { name, role, canDo, instructions, harness, models, mode, textToSpeech = "" } = definition;
-  return { name, role, canDo, instructions, harness, models, mode, textToSpeech };
+  const { name, role, canDo, instructions, harness, models, mode, textToSpeech = "", tools = [] } = definition;
+  return { name, role, canDo, instructions, harness, models, mode, textToSpeech, tools };
 };
 const given = ref(savedNow());
 /** What the form had when it was opened or last saved. */
@@ -43,15 +46,17 @@ tellEditing(() => isChanged.value);
 
 const users = computed(() => agents.value.filter((agent) => agent.definition === definition?.id).map(({ name }) => name));
 async function save() {
-  const wanted = { ...given.value, models: [...given.value.models] };
+  const wanted = { ...given.value, models: [...given.value.models], tools: [...given.value.tools] };
   await run(async () => {
     if (definition) await f1.call(`${definition.id}:calls.save`, wanted);
     else changePath(`configuration/${keyOf((await f1.call("orchestrator/definitions:calls.create", wanted)) as string)}`);
     before.value = JSON.stringify(given.value);
   });
 }
+const access = definition && useToolsAccess(definition.id);
 const remove = () => run(async () => {
   await f1.call(`${definition!.id}:calls.remove`);
+  await access!.withdraw();
   changePath("configuration");
 });
 </script>
@@ -67,6 +72,8 @@ const remove = () => run(async () => {
       <label>Harness<select v-model="given.harness"><option v-for="(each, id) in harnesses.data" :key="id" :value="String(id).split('/')[0]">{{ each.name }}</option></select></label>
       <ModelsField :models="given.models" :harness="given.harness" @change="(models) => (given.models = models)" />
       <label>Permission mode<select v-model="given.mode"><option v-for="{ value } in modes" :key="value">{{ value }}</option></select><small>{{ modes.find(({ value }) => value === given.mode)?.description }}</small></label>
+      <ToolsField :chosen="given.tools" @change="(tools) => (given.tools = tools)" />
+      <ToolsAccess v-if="definition?.tools?.length" :definition="definition.id" />
       <label>Text to speech<select v-model="given.textToSpeech" class="text-to-speech"><option value="">The default</option><option v-if="isVoiceGone" :value="given.textToSpeech">Missing voice</option><option v-for="(each, id) in speaking.data" :key="id" :value="String(id)">{{ each.name ?? id }}</option></select><small>It reads the answers aloud, in every browser where that is turned on. New ones and the default are on the page Speech</small></label>
       <p v-if="users.length" class="note">Used by {{ users.join(", ") }}. New instructions hold from their next session.</p>
       <p v-if="problem" role="alert">{{ problem }}</p>

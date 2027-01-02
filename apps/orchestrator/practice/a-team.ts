@@ -31,7 +31,7 @@ const providers = await startPracticeModels(hub);
 if (process.env.AGENTS_AT_ONCE) await hub.configure("orchestrator/settings", { agentsAtOnce: Number(process.env.AGENTS_AT_ONCE) });
 const served = harnesses[name](await hub.connect(name));
 const orchestrator = await hub.connect("orchestrator");
-const end = await startOrchestrator(orchestrator, { filesFolder: place });
+const end = await startOrchestrator(orchestrator, { filesFolder: place, url: hub.url });
 const person = await hub.connectAdministrator();
 const outputs = async (id: string) => Object.fromEntries(Object.entries(((await person.get(id)) as LiveObject).outputs).map(([output, { value }]) => [output, value])) as Record<string, any>;
 // It says that it is not set up until it has read its settings.

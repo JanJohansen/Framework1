@@ -259,7 +259,7 @@ Agents are generic objects, and are exposed to flows like any other. Linking to 
 
 `agent@1`, which a harness runs, is listed with the name of the harness, such as "Developer 1 in Pi", so that it is not mistaken for the agent that a flow links to.
 
-**Runtime input.** The text comes from whoever uses the button, also a guest. What the agent can do with it is limited by its permission mode and its tools, which are configuration by a developer or administrator.
+**Runtime input.** The text comes from whoever uses the button, also a guest. What the agent can do with it is limited by its permission mode and its tools, which are configuration by a developer, and by the role that an administrator gives its client.
 
 **One conversation.** Two users who send at the same time share the session of that agent instance.
 
@@ -267,9 +267,21 @@ Agents are generic objects, and are exposed to flows like any other. Linking to 
 
 The agent has exactly the tools that are configured for it, and none for the home by default, as the owner decided.
 
-- Plugins already publish tools as instances of `mcp-tools@1`, such as `flow/mcp-tools` and `dashboard/mcp-tools`. Today only external agents use them, through the MCP server.
-- The agent definition, `orchestrator.agent-definition@1`, gets a list of the tools that are enabled.
-- The common tools, such as `set_input` and `call`, are in the MCP plugin of Home 1 and must become available in the same way. The rules for [protected objects](mcp.md#what-is-protected) apply to these agents too.
+- **The agent definition lists the tools,** in the output `tools` of `orchestrator.agent-definition@1`: `f1/find_objects` for a common one, and `flow/save_flow_draft` for one of a plugin. The form shows all that there are, from the call `offered` of `orchestrator/agent-tools`, grouped by plugin and level.
+- **The code of the common tools is in the SDK,** as `@f1/sdk/agent-tools`. The plugin `mcp` and the orchestrator both use it, so the MCP server need not run. Plugins publish theirs as instances of `mcp-tools@1`, as before.
+- **The orchestrator carries out each use,** and looks in the definition as it is at that moment. A tool that has been taken away is refused at once. A tool that is added comes with the next session.
+- **The permission mode does not limit these tools.** It is about files and commands. An agent in the mode Plan can therefore control a lamp that it has a tool for, without running any command.
+- **`actions` of `orchestrator.member@1`** lists the latest 50 things that the agent has done or changed, with the time. The page of the agent shows them.
+
+### The client of a definition
+
+The assistant chose this, 2027-01-02.
+
+- **Each definition with tools has a client of its own,** such as `orchestrator-definition-3`. An administrator approves it with the role Agent, with a button on the page of the definition or the agent, or in Admin. Before that, a tool only answers that it waits.
+- **The hub therefore enforces what the role may not do,** such as controlling an object with the tag `protected`, also through [links](access-control.md#links). Nothing depends on the model or on a check in the orchestrator.
+- **It is one for a definition, and not for an agent,** since agents come and go with the teams, and each would have to be approved. What one agent did is in its `actions`, and the history names the client.
+- **The secret of the clients** is derived from one that the orchestrator keeps as secret configuration, so it is in the backup and the approval lasts.
+- **An agent cannot change what it is.** `@f1/orchestrator-sdk/access` has the rules for the role Agent that both apps use: Use of `orchestrator.member`, so that an agent can make a flow with a link to one, and Read of all else that the orchestrator and the model providers have. An agent could otherwise answer its own question about a command.
 
 ### The agent plugins in Home 1
 

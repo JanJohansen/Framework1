@@ -12,6 +12,7 @@ const fields = {
   models: { valueType: { type: "list@1", items: "string@1" }, name: "Models", description: "The first that can be used is used. Without any, it is the one that is loaded" },
   mode: { valueType: { type: "enum@1", choices: modes }, name: "Permission mode", description: "What it does without asking" },
   textToSpeech: { valueType: shortText, optional: true, name: "Text to speech", description: "The ID of the text to speech that reads its answers aloud. Without one, it is the default of the plugin Speech" },
+  tools: { valueType: { type: "list@1", items: "string@1", maxItems: 200 }, optional: true, name: "Tools of F1", description: "Those that it has, such as f1/find_objects, with the plugin first. An administrator approves the client of the definition before they can be used" },
 } as const;
 const fieldNames = Object.keys(fields) as (keyof Definition)[];
 const asPort = <Field extends object>({ optional: _, ...field }: Field & { optional?: boolean }) => ({ ...field, portType: "state" }) as unknown as Omit<Field, "optional"> & { portType: "state" };
@@ -23,6 +24,7 @@ const definitionType = defineType({
   outputs: {
     role: asPort(fields.role), canDo: asPort(fields.canDo), instructions: asPort(fields.instructions),
     harness: asPort(fields.harness), models: asPort(fields.models), mode: asPort(fields.mode), textToSpeech: asPort(fields.textToSpeech),
+    tools: asPort(fields.tools),
   },
   calls: {
     save: { name: "Save", description: "Agents get new instructions when they begin a new session", accessLevel: "change", arguments: { name: { valueType: shortText }, ...fields } },
@@ -46,6 +48,7 @@ export interface NamedDefinition extends Definition {
 /** The agent definitions. Get them with `startDefinitions`, which announces those from the last time. */
 export interface Definitions {
   get(id: string): NamedDefinition | undefined;
+  ids(): string[];
   /** Returns the ID of the new one. */
   make(given: NamedDefinition): string;
 }
@@ -54,11 +57,13 @@ export interface DefinitionsOptions {
   /** The objects from the last time, by their IDs. */
   readonly saved: ReadonlyMap<string, LiveObject>;
   onChanged(id: string, now: NamedDefinition, before: NamedDefinition): void;
+  /** One has been created, changed or removed. */
+  onReview(): void;
   /** The names of the agents and team definitions that use it, which keep it from being removed. */
   usersOf(id: string): readonly string[];
 }
 
-export function startDefinitions(f1: Client, { saved, onChanged, usersOf }: DefinitionsOptions): Definitions {
+export function startDefinitions(f1: Client, { saved, onChanged, onReview, usersOf }: DefinitionsOptions): Definitions {
   const definitions = new Map<string, NamedDefinition>();
 
   function start(id: string, first: NamedDefinition) {
@@ -74,12 +79,14 @@ export function startDefinitions(f1: Client, { saved, onChanged, usersOf }: Defi
           definitions.set(id, now);
           object.patch(described(now));
           onChanged(id, now, before);
+          onReview();
         },
         remove() {
           const users = usersOf(id);
           if (users.length > 0) throw new F1Error("conflict", `It is used by ${users.join(", ")}`);
           definitions.delete(id);
           object.remove();
+          onReview();
         },
       },
     });
@@ -100,20 +107,21 @@ export function startDefinitions(f1: Client, { saved, onChanged, usersOf }: Defi
     const id = `${f1.name}/definition-${++made}`;
     maker.patch({ outputs: { made: { value: made } } });
     start(id, definition);
+    onReview();
     return id;
   }
   for (const [id, { type, name, outputs }] of saved) {
     if (type.includes(definitionTypeName)) start(id, { name: name ?? id, ...(Object.fromEntries(fieldNames.map((field) => [field, outputs[field]?.value])) as unknown as Definition) });
   }
-  return { get: (id) => definitions.get(id), make };
+  return { get: (id) => definitions.get(id), ids: () => [...definitions.keys()], make };
 }
 
-function described({ name, role, canDo, instructions, harness, models, mode, textToSpeech }: NamedDefinition) {
-  return { name, outputs: { role: { value: role }, canDo: { value: canDo }, instructions: { value: instructions }, harness: { value: harness }, models: { value: [...models] }, mode: { value: mode }, textToSpeech: { value: textToSpeech ?? "" } } };
+function described({ name, role, canDo, instructions, harness, models, mode, textToSpeech, tools = [] }: NamedDefinition) {
+  return { name, outputs: { role: { value: role }, canDo: { value: canDo }, instructions: { value: instructions }, harness: { value: harness }, models: { value: [...models] }, mode: { value: mode }, textToSpeech: { value: textToSpeech ?? "" }, tools: { value: [...tools] } } };
 }
 
-function readDefinition(given: { name: string; role: string; canDo: string; instructions: string; harness: string; models: readonly string[]; mode: Mode; textToSpeech?: string }): NamedDefinition {
-  const { role, canDo, instructions, harness, models, mode, textToSpeech = "" } = given;
+function readDefinition(given: { name: string; role: string; canDo: string; instructions: string; harness: string; models: readonly string[]; mode: Mode; textToSpeech?: string; tools?: readonly string[] }): NamedDefinition {
+  const { role, canDo, instructions, harness, models, mode, textToSpeech = "", tools = [] } = given;
   if (!/^[a-z0-9][a-z0-9-]*$/.test(harness)) throw new F1Error("invalid", "Choose a harness");
-  return { name: nameFrom(given.name, "An agent definition"), role: role.trim(), canDo: canDo.trim(), instructions: instructions.trim(), harness, models: models.map((model) => model.trim()).filter(Boolean), mode, textToSpeech: textToSpeech.trim() };
+  return { name: nameFrom(given.name, "An agent definition"), role: role.trim(), canDo: canDo.trim(), instructions: instructions.trim(), harness, models: models.map((model) => model.trim()).filter(Boolean), mode, textToSpeech: textToSpeech.trim(), tools: [...new Set(tools)] };
 }

@@ -116,7 +116,7 @@ The owner of an object always has full access to it. A rule for a type holds for
 | Developer | Change | `plugin@1`: Use. `client@1`, `plugin-configuration@1`, `backup@1`, `role@1` and `mcp.agent@1`: Read. `flow/engine`: Change, since it is also a `plugin-configuration@1` |
 | Administrator | Administer | None. It cannot be changed or removed, so that nobody is locked out |
 | Plugin, for installed plugins | Use | None |
-| Agent, for external AI agents | Change | `client@1`, `plugin@1`, `plugin-configuration@1`, `backup@1`, `role@1` and `mcp.agent@1`: Read. Tag `protected`: Read. Follows links |
+| Agent, for external AI agents, and for [agent definitions with tools](talking.md#the-client-of-a-definition) | Change | `client@1`, `plugin@1`, `plugin-configuration@1`, `backup@1`, `role@1`, `mcp.agent@1` and the types of the orchestrator and the model providers: Read. `orchestrator.member@1`: Use. Tag `protected`: Read. Follows links |
 
 - **The app brings the rules that name its plugins,** such as `plugin/dashboard`, in `access` of the app, beside its list of approved plugins. Core depends on no plugin.
 - **Guests cannot change flows,** since `deploy` and the like need Change. No rule is necessary for it.

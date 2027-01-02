@@ -88,6 +88,8 @@ What an agent reads is sent to the service that runs it. Secrets are never shown
 
 An agent works better with few tools that fit the task than with one for each call in F1.
 
+The agents of F1 itself can have the same tools, without the MCP server. See [tools for agents](talking.md#tools).
+
 ### Common to all of F1
 
 | Tool | Does | Level |

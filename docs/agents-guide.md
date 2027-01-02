@@ -212,3 +212,24 @@ An agent is an object like others, and can be linked in a flow, also in Home 1. 
 - **Whoever can use the dashboard can ask the agent,** also a guest. Linking to the agent is the permission.
 - **All who ask share one conversation.** Two who ask at the same time get their answers one after the other. **Stop** on the page of the agent ends the conversation, and the next question begins a new one.
 - **When the agent waits for a permission,** it does not answer until somebody has answered its question under **Agents**.
+
+## 11. Let an agent use F1
+
+An agent has no access to F1 from the start. It gets it with tools, such as for reading a sensor or turning on a lamp:
+
+1. Open its agent definition under **Configuration**, and open **No tools of F1**.
+2. Tick the tools that it needs. For a house agent, these are enough: **Find objects**, **Read objects** and **Set an input**. Click **Save**.
+3. Click **Approve**. Only an administrator can do it, and it holds for all agents with the definition.
+4. Click **Stop** on the page of the agent if it has a conversation. The next one begins with the tools.
+
+| Level | The tools |
+| --- | --- |
+| **Look** | Change nothing |
+| **Make** | Make or change something without doing anything in the home, such as a draft of a flow |
+| **Control** | Do something at once, such as turning on a lamp |
+| **Run** | Let something run by itself, such as deploying a flow |
+
+- **An object with the tag `protected`** cannot be controlled by an agent, such as a freezer.
+- **The permission mode does not limit these tools.** An agent in the mode Plan that has **Set an input** can turn on a lamp.
+- **What it has done** is on the page of the agent, with the time.
+- **To take the access away,** remove the ticks and save. It holds at once. An administrator can also disable the client in Admin, which is called `orchestrator-definition-` and a number.

@@ -65,7 +65,7 @@ const builtInRoles: Readonly<Record<string, BuiltInRole>> = {
   agent: {
     ...noRules,
     name: "Agent",
-    description: "An external AI agent, whose level under MCP also limits it",
+    description: "An AI agent, which its level under MCP or the tools in its definition also limit",
     baseLevel: "change",
     typeRules: ofTypes("read", "client", "plugin", "plugin-configuration", "backup", "role"),
     tagRules: [protectedObjects],

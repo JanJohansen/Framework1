@@ -1,7 +1,7 @@
 import { computed, ref, type ComputedRef } from "vue";
 import { useAccessTo, useF1 } from "@f1/sdk/vue";
 import type { AgentStatus, Mode } from "@f1/orchestrator-sdk";
-import { definitionTypeName, memberTypeName, questionTypeName, type AnswerChoice, type Definition } from "../types/own-types.ts";
+import { definitionTypeName, memberTypeName, questionTypeName, type AgentAction, type AnswerChoice, type Definition } from "../types/own-types.ts";
 
 /** An agent as the page shows it: the member with what its harness says about it. */
 export interface ShownAgent {
@@ -22,6 +22,8 @@ export interface ShownAgent {
   readonly allowedCommands: readonly string[];
   /** The ID of the agent of the harness, while there is one. */
   readonly agent?: string;
+  /** What it has done with tools of F1, the latest first. */
+  readonly actions?: readonly AgentAction[];
   readonly status: AgentStatus;
   readonly doing?: string;
   readonly model?: string;

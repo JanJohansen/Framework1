@@ -6,9 +6,7 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 ## Next
 
-The owner chose the order, 2027-01-02:
-
-1. [17.4 Agents in flows](17.4-agents-in-flows/spec.md).
+Nothing is chosen. 17.4, the last part that the owner had put in order, is built and waits to be tried. What can be next is under [Later](#later).
 
 ## To be tried
 
@@ -17,6 +15,9 @@ What is built and waits for the owner. A line is removed when the owner has conf
 | # | Where | What to try | Tickets |
 | --- | --- | --- | --- |
 | 1 | Agents 1 | Restart it, and let VoxCPM2 say something. It sounds as before, and its program `python.exe` uses about 2 GB in Task Manager and not 10 to 15 | [16.2: 22](16.2-speech/tickets/22-the-memory-of-voxcpm2.md) |
+| 2 | Agents 1 | Restart it. All agents, teams and tasks are there as before | [17.4: 01](17.4-agents-in-flows/tickets/01-the-agent-plugins-are-generic.md) |
+| 3 | Home 1 | Update it, and add Model providers, Simple harness and Agents in Admin. Follow [an agent in a flow](../docs/agents-guide.md#10-use-an-agent-in-a-flow), and ask the agent something from two browsers. Each hears its own answer | [17.4: 02](17.4-agents-in-flows/tickets/02-an-agent-in-a-flow.md), [03](17.4-agents-in-flows/tickets/03-agents-in-home-1.md) |
+| 4 | Home 1 | Give the agent [tools](../docs/agents-guide.md#11-let-an-agent-use-f1), approve it, and ask it to turn on a lamp. Ask it then to turn on something with the tag `protected`, which it may not. Its page lists what it has done | [17.4: 04](17.4-agents-in-flows/tickets/04-tools-for-an-agent.md) |
 
 Nothing is to be done about these, which are seen by themselves: F1 starts when the server is restarted, stops in time, and only offers a version that can be downloaded, the certificate is renewed, notifications are shown while the disk is full, and a browser that waits on the server with Docker sees the command for Docker ([8.3](8.3-docker/spec.md#tickets): 02, 03, 09, 10, 11, 12). If the TeamSpeak server bans F1 again, the log has “has banned F1 for a while” once, and F1 connects by itself when the time has passed ([8.6](8.6-teamspeak/tickets/06-the-server-shuts-f1-out.md)). The computer has not [frozen](13.1-the-framework-and-apps/tickets/18-the-computer-freezes.md) again while tests run.
 
@@ -30,7 +31,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 | **17. Audio, roles and agents in flows** | [17.1 Audio](17.1-audio/spec.md): devices, speaker groups, priorities, push to talk and playback | Done |
 | | [17.2 Audio overview](17.2-audio-overview/spec.md): a drawing of all audio objects and where they run | Done |
 | | [17.3 Roles](17.3-roles/spec.md): each client has a role, with rules for object types and tags that can be edited | Done |
-| | [17.4 Agents in flows](17.4-agents-in-flows/spec.md): agents in Home 1, linked in flows, with configured tools | In progress |
+| | [17.4 Agents in flows](17.4-agents-in-flows/spec.md): agents in Home 1, linked in flows, with configured tools | To be tried |
 | **16. Speech and streams** | [16.1 Streams](16.1-streams/spec.md): sound, and later video, goes from one object to another | Done |
 | | [16.2 Speech](16.2-speech/spec.md): a plugin that speaks and listens, with voices that are made on a page | To be tried |
 | | [16.3 Video](16.3-video/spec.md): cameras on dashboards, in flows and in the Explorer | Done |

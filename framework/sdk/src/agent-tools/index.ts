@@ -8,6 +8,7 @@ import { readObjects } from "./read-objects.ts";
 import type { Tool } from "./tool.ts";
 
 export { problemWithArguments } from "./arguments.ts";
+export { aboutControlling, aboutObjects, aboutTexts } from "./instructions.ts";
 export type { Tool } from "./tool.ts";
 
 /** Every tool that there is now, first those that are always there. `run` uses it as the client that it is given, so what the role of that client may not do is refused. */

@@ -3,9 +3,11 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { ProgressText, tellEditing, useF1, useIsOffered } from "@f1/sdk/vue";
 import { ReadAloud, TalkButton } from "@f1/speech-sdk";
+import AgentActions from "./AgentActions.vue";
 import AgentSettings from "./AgentSettings.vue";
 import ConversationEntry from "./ConversationEntry.vue";
 import QuestionCard from "./QuestionCard.vue";
+import ToolsAccess from "./ToolsAccess.vue";
 import { useAction } from "./use-action.ts";
 import { statusNames, useAgents, type ShownAgent, type ShownQuestion } from "./use-agents.ts";
 import { useEntries } from "./use-entries.ts";
@@ -64,8 +66,9 @@ async function send() {
 const canTalk = useIsOffered(TalkButton);
 const canReadAloud = useIsOffered(ReadAloud);
 const { definitions } = useAgents();
+const definition = computed(() => definitions.value.find(({ id }) => id === agent.definition));
 /** What its answers are read aloud with, which is the same in every browser. */
-const textToSpeech = computed(() => definitions.value.find(({ id }) => id === agent.definition)?.textToSpeech || undefined);
+const textToSpeech = computed(() => definition.value?.textToSpeech || undefined);
 const addHeard = (heard: string) => (text.value = [text.value.trim(), heard].filter(Boolean).join(" "));
 /** The latest that the agent has said, also while it is still written. It has the ID of the request to the model that it is the answer to, so that it is the same when it is complete. */
 const said = computed(() => {
@@ -126,7 +129,9 @@ async function showEarlier() {
       <span v-if="agent.contextUsed">Context <meter v-if="agent.contextSize" :value="agent.contextUsed" :max="agent.contextSize" /> {{ thousands(agent.contextUsed) }}{{ agent.contextSize ? ` of ${thousands(agent.contextSize)}` : "" }}</span>
       <span v-if="agent.tokensUsed">{{ thousands(agent.tokensUsed) }} tokens used</span>
     </div>
+    <ToolsAccess v-if="definition?.tools?.length" class="access" :definition="definition.id" only-problems />
     <AgentSettings :agent="agent" />
+    <AgentActions v-if="agent.actions?.length" :name="agent.name" :actions="agent.actions" />
     <div ref="list" class="list" @scroll="scrolled">
       <p v-if="readingProblem" class="problem" role="alert">{{ readingProblem }}</p>
       <button v-if="hasEarlier" type="button" class="quiet" @click="showEarlier">Show earlier</button>
@@ -166,6 +171,7 @@ async function showEarlier() {
 .problem { margin: calc(var(--f1-step) * 1.5) calc(var(--f1-step) * 3.5); }
 .facts { color: var(--f1-quiet); display: flex; flex-wrap: wrap; font-size: var(--f1-text-small); gap: var(--f1-step) calc(var(--f1-step) * 5); padding: calc(var(--f1-step) * 2) calc(var(--f1-step) * 3.5) 0; }
 meter { vertical-align: middle; width: 5rem; }
+.access { padding: calc(var(--f1-step) * 2) calc(var(--f1-step) * 3.5) 0; }
 .list { border-top: 1px solid var(--f1-line); display: flex; flex: 1; flex-direction: column; gap: calc(var(--f1-step) * 2); margin-top: calc(var(--f1-step) * 2); min-height: 8rem; overflow: auto; overflow-wrap: anywhere; padding: calc(var(--f1-step) * 3) calc(var(--f1-step) * 3.5); }
 .list > * { flex: none; margin: 0; }
 .list > .selected { outline: 2px solid var(--f1-accent); outline-offset: 3px; }

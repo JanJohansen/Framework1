@@ -36,7 +36,7 @@ async function startHarness() {
 }
 async function start() {
   orchestrator = await hub.connect("orchestrator");
-  stop = await startOrchestrator(orchestrator, { filesFolder: folder });
+  stop = await startOrchestrator(orchestrator, { filesFolder: folder, url: hub.url });
 }
 function end() {
   stop?.();
@@ -58,7 +58,7 @@ test("an agent without a given folder gets one of its own, which goes with it wh
   const make = async (name: string) => (await administrator.call("orchestrator/members:calls.create", { name, definition: await define({ name }) })) as string;
   const [house, writer] = [await make("House agent"), await make("Writer")];
   expect((await outputsOf(house)).folder).toBe(join(folder, "agents", "member-1"));
-  expect(readdirSync(join(folder, "agents"))).toEqual(["member-1", "member-2"]);
+  expect(readdirSync(join(folder, "agents")).sort()).toEqual(["member-1", "member-2"]);
   writeFileSync(join(folder, "agents", "member-2", "notes.txt"), "Milk");
   for (const id of [house, writer]) await administrator.call(`${id}:calls.remove`);
   await until(() => !existsSync(join(folder, "agents", "member-1")));

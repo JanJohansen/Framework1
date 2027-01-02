@@ -30,7 +30,7 @@ afterEach(async () => {
 
 async function start() {
   orchestrator = await hub.connect("orchestrator");
-  stop = await startOrchestrator(orchestrator, { filesFolder });
+  stop = await startOrchestrator(orchestrator, { filesFolder, url: hub.url });
 }
 async function end() {
   stop?.();

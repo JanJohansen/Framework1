@@ -463,6 +463,10 @@ export default definePluginUi({ offers: [offerTemplate(ObjectProperties, Propert
 - **It is the opposite of `fills`,** where others decide what is shown in the UI of a plugin. A part that is offered has no slots.
 - **Styles and errors stay inside it,** as for everything that a plugin shows in another. Of several plugins that offer the same, the one that was installed first is used.
 
+### Tools for AI agents
+
+`@f1/sdk/agent-tools` is for a plugin server that lets AI agents use F1. `allTools(f1)` gives the common tools and those of the plugins, each with the plugin, the name, the level, the schema of its arguments and `run(client, given)`. Run a tool with the client of the agent and never with that of the plugin, since the hub then refuses what the agent may not do. `problemWithArguments` checks what a model has written. The plugin `mcp` and the orchestrator use it.
+
 ### One connection for all plugins on a page
 
 Each plugin's UI contains its own copy of the SDK. If each copy made a connection, two plugins that show the same lamp would cause two subscriptions. The page therefore makes the connection and `provideF1` puts it in a fixed place in the Vue app, where `useF1` of every copy finds it.

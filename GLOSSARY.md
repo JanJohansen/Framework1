@@ -302,7 +302,7 @@ A harness that runs, with one agent instance in it.
 _Avoid_: Instance alone, when it is not clear what it is an instance of
 
 **Agent definition**:
-What an agent is to be: its role, instructions, models and permission mode. It can be used in many teams.
+What an agent is to be: its role, instructions, models, permission mode and tools of F1. It can be used in many teams.
 _Avoid_: Template, profile, persona
 
 **Agent instance**:

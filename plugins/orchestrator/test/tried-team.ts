@@ -44,7 +44,7 @@ export async function tryTeam({ plan, settings }: { plan: 0 | 1; settings?: Reco
   let end: () => void;
   const start = async () => {
     client = await hub.connect("orchestrator");
-    end = await startOrchestrator(client, { filesFolder: files });
+    end = await startOrchestrator(client, { filesFolder: files, url: hub.url });
   };
   await start();
   const administrator = await hub.connectAdministrator();

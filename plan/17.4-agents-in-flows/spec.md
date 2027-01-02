@@ -18,7 +18,12 @@ By the owner, 2026-12-31:
 - An agent has the tools that are configured for it, and otherwise none for the home.
 - The agent plugins become generic. `apps` in the description of a plugin says which apps it is compatible with.
 
-Chosen by the assistant: Home 1 begins with `simple-harness`, which only needs the address of a model.
+Chosen by the assistant:
+
+- Home 1 begins with `simple-harness`, which only needs the address of a model.
+- An agent without a given folder gets an empty one of its own, 2027-01-02.
+- An agent definition with tools of F1 has a client of its own, which an administrator approves with the role Agent, 2027-01-02. [Why](../../docs/design/talking.md#the-client-of-a-definition)
+- The permission mode does not limit the tools of F1, 2027-01-02. A house agent in the mode Plan can control a lamp and run no commands.
 
 ## What was found in the code
 
@@ -39,4 +44,4 @@ Agents that are shared between F1 apps, which needs the gateway, number 37 in th
 | [01 The agent plugins are generic](tickets/01-the-agent-plugins-are-generic.md) | To be tried |
 | [02 An agent in a flow](tickets/02-an-agent-in-a-flow.md) | To be tried |
 | [03 Agents in Home 1](tickets/03-agents-in-home-1.md) | To be tried |
-| [04 Tools for an agent](tickets/04-tools-for-an-agent.md) | Not started |
+| [04 Tools for an agent](tickets/04-tools-for-an-agent.md) | To be tried |

@@ -110,9 +110,13 @@ test("only as many entries as were asked for are kept, and it ends when it is ca
 
 test("an address without history fails, and a Date can be given", async () => {
   await expectError(browser.subscribe("acme/a:inputs.level", { history: {} }).ready, "invalid");
-  const { entries, from } = await browser.get("acme/a:outputs.level", { history: { from: new Date(1000), to: new Date() } });
-  expect(from).toBe(1000);
-  expect(entries).toHaveLength(1);
+  const [entry] = (await browser.get("acme/a:outputs.level", { history: { from: new Date(1000) } })).entries;
+  expect(entry).toMatchObject({ value: 1 });
+  // An entry at the end of a period belongs to the next one.
+  const before = await browser.get("acme/a:outputs.level", { history: { from: new Date(1000), to: new Date(entry!.ts) } });
+  expect(before).toMatchObject({ from: 1000, to: entry!.ts, entries: [] });
+  const after = await browser.get("acme/a:outputs.level", { history: { from: new Date(entry!.ts) } });
+  expect(after.entries).toEqual([entry!]);
 });
 
 test("after compacted entries comes what the state is now, so that it is known what holds until the next change", async () => {

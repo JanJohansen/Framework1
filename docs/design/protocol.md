@@ -61,7 +61,7 @@ Messages are JSON over WebSocket. Each one is an object with the operation in `o
 { "op": "get", "request": 5, "address": "hue/lamp-3:outputs.on", "history": { "seconds": 3600 } }
 ```
 
-- `history` holds `entries`, `seconds` or `from`, and also `to` and `maxEntries` if they are wanted. All of them are numbers, and an empty object asks for everything there is.
+- `history` holds `entries`, `seconds` or `from`, and also `to` and `maxEntries` if they are wanted. All of them are numbers, and an empty object asks for everything there is. An entry exactly at `to` is not included, so that periods after each other do not both have it. When `to` is left out or is later than now, the latest entry is included.
 - **Everything the hub has handled before the question is in the answer.** The answer can come after messages that were sent later, since reading does not hold up others.
 - **A client that wants history and then live entries** sends `subscribe` first, and then `get`. What arrives between the two can also be in the answer. The client library sorts that out, by comparing the time and the value.
 

@@ -1,6 +1,6 @@
 # Access control
 
-**A proposal, 2027-01-02, and nothing of it is agreed or built.** The owner asked for an overview of how access is controlled today and what it could be, before the [roles](roles.md) are built. "Today" is read from the code.
+**A proposal, 2027-01-02. Only the part about [links](#links) is agreed, and nothing is built.** The owner asked for an overview of how access is controlled today and what it could be, before the [roles](roles.md) are built. "Today" is read from the code.
 
 In short: **a client has a role. A role has rules, mostly for object types, which say how much its clients may do. An object has neither.** The hub checks the rules.
 

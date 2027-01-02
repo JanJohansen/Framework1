@@ -253,11 +253,11 @@ Agents are generic objects, and are exposed to flows like any other. Linking to 
 
 | Change to `orchestrator.member@1` | Reason |
 | --- | --- |
-| `send` can be linked in a flow | It is declared `forAdministrators`, and the hub refuses every link to such a call. The check moves to who creates the link: allowed when that is an administrator or developer, which includes deploying a flow. A direct call from a guest is still refused |
+| `send` can be linked in a flow | It is declared `forAdministrators`, and the hub refuses every link to such a call. It then needs the level Change, and the link is checked as its owner, the plugin `flow`, which gets a rule for this type. See [access control](access-control.md#links). A direct call from a guest is still refused |
 | `answered`: event, the complete reply as text | Today a reply is only JSON entries of the `agent@1` instance, made for the page |
 | `status`: state, free, working, waiting or stopped | It exists on the `agent@1` instance, whose ID changes with the harness |
 
-The change to the hub is general, and holds for all calls that are declared `forAdministrators`.
+The change to the hub is general, and holds for all calls that need a level.
 
 **Runtime input.** The text comes from whoever uses the button, also a guest. What the agent can do with it is limited by its permission mode and its tools, which are configuration by a developer or administrator.
 

@@ -8,7 +8,7 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 The owner chose the order, 2027-01-02:
 
-1. [17.3 Roles](17.3-roles/spec.md). The owner first wants to agree on [access control](../docs/design/access-control.md) as a whole. The main lines are agreed, and three questions are left at its end.
+1. [17.3 Roles](17.3-roles/spec.md), with 7 tickets. The [design](../docs/design/access-control.md) is agreed.
 2. [Model providers](14.1-the-orchestrator/tickets/28-model-providers.md). It has one [question](questions.md).
 
 [Notifications while the disk is full](8.3-docker/tickets/11-notifications-while-the-disk-is-full.md) are agreed and small, and have no place in the order yet. [17.4 Agents in flows](17.4-agents-in-flows/spec.md) needs the roles, and comes after them.
@@ -37,7 +37,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 | **18. Development** | [18.1 Faster tests](18.1-faster-tests/spec.md): only the tests that a change can affect run before a commit, and everything on GitHub | Done |
 | **17. Audio, roles and agents in flows** | [17.1 Audio](17.1-audio/spec.md): devices, speaker groups, priorities, push to talk and playback | Done |
 | | [17.2 Audio overview](17.2-audio-overview/spec.md): a drawing of all audio objects and where they run | Done |
-| | [17.3 Roles](17.3-roles/spec.md): guest, developer and administrator, and protected objects | Not started |
+| | [17.3 Roles](17.3-roles/spec.md): each client has a role, with rules for object types and tags that can be edited | Not started |
 | | [17.4 Agents in flows](17.4-agents-in-flows/spec.md): agents in Home 1, linked in flows, with configured tools | Not started |
 | **16. Speech and streams** | [16.1 Streams](16.1-streams/spec.md): sound, and later video, goes from one object to another | Done |
 | | [16.2 Speech](16.2-speech/spec.md): a plugin that speaks and listens, with voices that are made on a page | To be tried |
@@ -91,7 +91,6 @@ The owner wants these later. Their order is not decided. Everything that is put 
 | --- | --- | --- |
 | 2 | A faulty node: what a thread for each flow does not solve. See the [questions](questions.md#to-investigate) | An investigation |
 | 3 | A first small device, such as an ESP32 | A design discussion |
-| 4 | Access rules for dashboards: who may see and change which. The owner wants them, but not at first, 2026-12-26 | [Roles](17.3-roles/spec.md) work |
 | 5 | [Card types from plugins](../docs/design/card-types.md), part 10.4. The design is agreed, 2026-12-30. Put off by the owner, 2026-12-27 | The owner wants it |
 | 6 | Scripts that decide what a [page that fills itself](10.2-pages-that-fill-themselves/spec.md) shows | It is seen what its choices cannot do |
 | 7 | More types of cards for dashboards, such as pictures, and a gauge as a block in flows | The owner chooses which |
@@ -120,7 +119,6 @@ The owner wants these later. Their order is not decided. Everything that is put 
 | 36 | A page that is left for another one in the same tab stays connected for a while, since the browser keeps it for the button Back. F1 then says that the browser is online, and what a flow says there is not heard. Found 2026-12-31 | Somebody notices it |
 | 37 | Communication between F1 apps, such as Home 1 and Agents 1, through a gateway that defines what is exposed to and from the local app. The owner, 2026-12-31 | The owner wants to use the objects of one app in another |
 | 27 | [A fence](../docs/research/fencing-agents.md) held by the operating system around the commands of agents. The design is prepared for it, as the owner decided 2026-12-29 | Agents are to run commands without asking |
-| 38 | A generic access control: who may read, change and call what, for every port and object, and not only calls for administrators. Today, every approved client can read all states and events, also the [log of F1](9.1-updating/tickets/06-the-log.md). The owner asked for it, 2027-01-01 | The owner's answers about [access control](../docs/design/access-control.md), which has reading as a second stage |
 | 39 | [TinyASR](https://www.marktechpost.com/2026/12/29/telegram-tinyasr-apache-2-on-device-speech-recognition/) of Telegram as a model that hears: about 35 MB, without a graphics card, in 75 languages. It turns speech into text, and cannot read aloud. The owner wants to try it, 2027-01-01 | Research: whether it knows Danish, how it compares with Parakeet and Edda, its licence, which the sources disagree about, and how it runs on Windows |
 | 40 | User documentation for every part of F1, such as flows, dashboards, history and speech: how it is set up and used, step by step. The owner asked for it, 2027-01-01. The [guide to agents and teams](14.1-the-orchestrator/tickets/30-a-guide-to-agents-and-teams.md) is the first, and the others follow its form | The owner has tried the first |
 

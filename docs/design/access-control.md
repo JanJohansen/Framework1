@@ -1,6 +1,6 @@
 # Access control
 
-**A proposal, 2027-01-02. What is agreed is [listed](#agreed), and nothing is built.** The owner asked for an overview of how access is controlled today and what it could be, before the [roles](roles.md) are built. "Today" is read from the code.
+**Agreed 2027-01-02, and not built.** How far it is, is in the [spec](../../plan/17.3-roles/spec.md). The owner asked for an overview of how access is controlled today and what it could be, before the [roles](roles.md) are built. "Today" is read from the code.
 
 In short: **a client has a role. A role has rules, mostly for object types, which say how much its clients may do. An object has neither.** The hub checks the rules.
 
@@ -60,7 +60,7 @@ A browser that is not an administrator has all pages except the Explorer. It see
 
 **The owner is on every object today, links included.** It is the field `owner`, queries can find objects by it, the Explorer shows it, and the ID begins with it: `flow/…` belongs to the plugin `flow`. What is not stored is the author: which browser deployed the flow.
 
-## Proposal: roles with access rules
+## Roles with access rules
 
 ### A role is an object
 
@@ -82,7 +82,7 @@ A role is an instance of a new object type, `role@1`, such as `role/guest`. F1 o
 | Use | The page History is in the menu |
 | Read | The page is not there, and its address says so. The UI of the plugin is still loaded, so a saved view on a dashboard works |
 
-Single dashboards work in the same way, since each is an instance of `dashboard.board@1`. A rule for the object or for a tag decides which of them a role sees, once [reading](#stages) is enforced.
+Single dashboards work in the same way, since each is an instance of `dashboard.board@1`. A rule for the object or for a tag decides which of them a role sees.
 
 ### Access levels
 
@@ -161,7 +161,7 @@ Today it has one effect: an external AI agent can read the object, but neither c
 | Nothing for guests | The same rule in the role Guest |
 | An agent cannot control something that leads to the object through links, such as a button in a flow that turns off the freezer | The setting **Follows links** of the role: using an object also needs Use on everything that links lead to from it |
 
-**Suggested: `protected` is removed as a mechanism.** The code no longer knows the word. F1 comes with the two rules above, so objects that have the tag today stay protected, and an administrator can change or remove the rules, or use another tag.
+**`protected` is therefore removed as a mechanism.** The code no longer knows the word. F1 comes with the two rules above, so objects that have the tag today stay protected, and an administrator can change or remove the rules, or use another tag.
 
 Follows links is a setting and not always on, since a guest may press a button on a dashboard that starts a flow. It is checked when an object is used, and when a flow is deployed.
 
@@ -220,6 +220,14 @@ Today a plugin cannot change the configuration, user tags or recording of an obj
 
 The last three are made up. When one is wanted, an administrator adds a rule in the role Plugin for just that type.
 
+**A developer may do all three,** since the role Developer has Change. What counts is which client asks:
+
+| Who asks | Role | Tags all devices by floor |
+| --- | --- | --- |
+| A developer, in the Explorer | Developer | Allowed |
+| The page of a plugin, open in the browser of a developer | Developer, since the page uses the connection of the browser | Allowed |
+| The server process of a plugin, by itself | Plugin | Refused |
+
 ### The editor
 
 Administrators edit roles on a page in Admin, in the first version, since that is how the whole is tried out:
@@ -228,19 +236,17 @@ Administrators edit roles on a page in Admin, in the first version, since that i
 - The base level, and the rules. Types, tags and objects are chosen from those that exist.
 - **Who may use this object?** In the Explorer, an object shows the level of each role, and which rule decided it. Without this, it is hard to see why something is refused.
 
-### Stages
+### Reading
 
-| Stage | Contains |
-| --- | --- |
-| 1 | Roles, the editor, and the menu. Use, Change and Administer are enforced by the hub |
-| 2 | Reading: the level None, and everything in the table of costs that subscribes or queries |
+Reading is enforced from the first version, and the editor offers None. The roles that F1 comes with do not use it, so nothing is hidden before an administrator makes a rule for it.
 
-The editor does not offer None before stage 2, so that nobody believes that something is hidden when a program can still read it.
+- **An object with None does not exist for the client,** and the answer is `not-found`.
+- **What every client needs can always be read:** its own client object and role, the types, and `f1/app`.
 
 ### What it does not solve
 
 - **Plugins and scripts** run on the computer with access to its files. Rules for them prevent mistakes, and not harm. That needs [a fence](../research/fencing-agents.md) held by the operating system.
-- **The log of F1** is the output `log` of `f1/app`, an object that every page needs. It must become an object of its own before a rule can hide it.
+- **The log of F1** is the output `log` of `f1/app`, an object that every page needs. It therefore becomes an object of its own, which a rule can hide.
 - **Copies.** A flow or plugin that may read a value can show it elsewhere.
 - **The network.** Without HTTPS, somebody who listens can copy the secret of a client.
 
@@ -253,13 +259,8 @@ By the owner, 2027-01-02:
 - A link is checked as its owner.
 - The editor for roles is in the first version.
 - Clients that are not administrators become guests.
+- The tag `protected` becomes an ordinary rule, and a role has the setting Follows links.
+- Plugins begin with Use, which is the access that they have today.
+- Reading is supported from the first version, and not used by the roles that F1 comes with, so that the owner can try it with rules of their own.
 
-## To decide
-
-| # | Question | Suggested answer |
-| --- | --- | --- |
-| 1 | Is `protected` removed as a mechanism, and replaced by a rule for the tag and the setting Follows links? | Yes |
-| 2 | Do plugins begin with Use, as today? | Yes. A rule is added when a case needs more |
-| 3 | Is reading a second stage? | Yes, directly after the first has been tried |
-
-When the rest is agreed, it replaces what the [design of the roles](roles.md) says about calls and protected objects, and the [tickets](../../plan/17.3-roles/spec.md) are written again.
+The reasons for the choice are in [decision 0019](../decisions/0019-a-role-has-access-rules-for-types-and-tags.md).

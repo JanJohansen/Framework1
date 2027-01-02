@@ -7,10 +7,8 @@ What is not decided yet, and what must be investigated first. A question is remo
 | Question | Before | Suggested answer |
 | --- | --- | --- |
 | Which small model speaks Danish without a graphics card? Until there is one, reading aloud in Danish has no fallback when the card is full | Nothing | Research, together with TinyASR |
-| What is left about access control: what replaces the tag `protected`, what plugins may do, and whether reading comes second. Roles with rules for types, tags and objects are agreed, 2027-01-02 | [Roles](17.3-roles/spec.md) | In the [design](../docs/design/access-control.md#to-decide), with three questions |
 | How do the words get [from a harness to a provider](../docs/design/model-providers.md#who-has-the-key): through an address that the object of the provider gives, or all through F1? | [Ticket 28](14.1-the-orchestrator/tickets/28-model-providers.md) of Agents 1 | The address, since Pi and all such programs know that interface already. The object is still in F1 |
 | Is Plapre 3, which speaks Danish, put off? It needs vLLM, and its makers do not say that it runs on Windows | [Ticket 15](16.2-speech/tickets/15-edda-and-plapre.md) of speech | Yes, since Danish is only nice to have, and VoxCPM2 and OmniVoice speak it |
-| Who may see and change which dashboards? Until then, everybody sees them and administrators change them | After the roles | Developers change them. Whether some are only for some is asked when somebody needs it |
 | Can calls and streams be recorded too? | Nothing | Decide after states and events work |
 | Can two clients exchange stream data directly? | Nothing | Decide when the server becomes a bottleneck |
 | Which other [shared types](../docs/architecture.md#shared-types) should exist? | Nothing | Decide when there are concrete examples |

@@ -331,6 +331,18 @@ _Avoid_: Withdraw, delete
 A client that may approve, disable and revoke other clients, and disable plugins.
 _Avoid_: Superuser, root
 
+**Role**:
+What a client is, such as guest, developer or administrator. It has a base level and access rules, and administrators define it. A client has one role. Agreed, and not built yet.
+_Avoid_: Group, profile
+
+**Access rule**:
+A part of a role that gives an access level for an object type, a tag or a single object.
+_Avoid_: Permission, ACL entry
+
+**Access level**:
+How much a role may do with an object: none, read, use, change or administer. Each includes those before it.
+_Avoid_: Right, privilege
+
 **Administrator code**:
 A code that approves a waiting client and makes it an administrator. It is made with a command on the computer where Framework1 runs, and works once.
 _Avoid_: Password, PIN, token

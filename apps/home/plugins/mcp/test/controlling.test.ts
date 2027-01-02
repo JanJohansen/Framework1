@@ -19,7 +19,7 @@ const lampType = defineType({
   outputs: { on: { portType: "state", valueType: "boolean@1" }, level: { portType: "state", valueType: { type: "number@1", unit: "%" } } },
   calls: {
     blink: { arguments: { times: { valueType: "number@1" } }, result: "string@1" },
-    reset: { forAdministrators: true },
+    reset: { accessLevel: "change" },
     removeAll: {},
   },
 });
@@ -99,7 +99,7 @@ test("what cannot be set is said in words", async () => {
   expect(asked).toEqual([]);
 });
 
-test("an agent makes a call, but none that is for administrators, removes something or is behind a tool", async () => {
+test("an agent makes a call, but none that changes the object, removes something or is behind a tool", async () => {
   await setLevel("run");
   expect(await use("call", { id: "acme/lamp", call: "blink", arguments: { times: 2 } })).toContain('It returned "Blinked"');
   expect(asked).toEqual([["lamp", "blink", 2]]);
@@ -114,12 +114,12 @@ test("an agent makes a call, but none that is for administrators, removes someth
   expect(asked.length).toBe(1);
 });
 
-test("a protected object is out of reach, also through links, and reading it says so", async () => {
+test("an object that the role Agent may only read is out of reach, also through links, and reading it says so", async () => {
   await setLevel("run");
   await running.administrator.patch("acme/freezer", { userTags: { Protected: ["yes"] } });
-  expect(await refusal("set_input", { id: "acme/freezer", input: "on", value: "false" })).toContain("protected FREEZER");
+  expect(await refusal("set_input", { id: "acme/freezer", input: "on", value: "false" })).toContain('needs the access level Use to "FREEZER"');
   expect(await refusal("call", { id: "acme/freezer", call: "blink", arguments: { times: 1 } })).toContain("protected");
-  expect(await use("read_objects", { ids: ["acme/freezer"] })).toContain("The user has protected it");
+  expect(await use("read_objects", { ids: ["acme/freezer"] })).toContain("You cannot control it, because of the tag “protected”");
   // What the freezer gives to others does not matter, and neither does a link that carries nothing.
   link("back", "acme/freezer:outputs.level", "acme/lamp:inputs.level");
   await home.get("nobody/nothing").catch(() => {});
@@ -127,7 +127,7 @@ test("a protected object is out of reach, also through links, and reading it say
   link("there", "acme/lamp:outputs.on", "acme/freezer:inputs.on");
   await home.get("nobody/nothing").catch(() => {});
   asked.length = 0;
-  expect(await refusal("set_input", { id: "acme/lamp", input: "on", value: "false" })).toContain("Links lead from LAMP to FREEZER");
+  expect(await refusal("set_input", { id: "acme/lamp", input: "on", value: "false" })).toContain('Links lead from "LAMP" to "FREEZER"');
   await Bun.sleep(20);
   expect(asked).toEqual([]);
 });

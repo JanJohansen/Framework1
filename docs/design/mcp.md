@@ -24,9 +24,9 @@ Agent --- MCP over HTTP, with a key ---> plugin "mcp" ------ one client for each
 
 ### Why not one client for all
 
-Nearly every call that makes something is [for administrators](protocol.md#calls-that-are-for-administrators). An installed plugin is not one, and cannot be made one. With a client for each agent, the core needs no change, and one agent can be shut out without the others.
+Nearly every call that makes something needs the [access level](access-control.md#access-levels) Change. An installed plugin has the role Plugin, with Use. With a client for each agent, the core needs no change, and one agent can be shut out without the others.
 
-The client must be approved as an administrator, and could then do everything that one can. The plugin therefore keeps the connection to itself and sends only what the access of the agent allows. The agent gets another key, which works only for the MCP server.
+The client has the role Agent, and could do more with it than its level allows. The plugin therefore keeps the connection to itself and sends only what the access of the agent allows. The agent gets another key, which works only for the MCP server.
 
 ### How an agent is known
 
@@ -38,7 +38,7 @@ The client must be approved as an administrator, and could then do everything th
 
 - **The access lasts** until an administrator disables or withdraws the agent, also when F1, the agent or the computer is started again. Nothing is approved twice.
 - **F1 cannot show the key again.** The plugin saves only a hash of it, and makes the secret of the client from the key and from a text that only the plugin knows. That text is a [secret in the configuration](../decisions/0017-secrets-are-readable-in-the-database.md) of the agent, which F1 makes when the agent is approved. What is saved, also in a backup, can therefore not be used to connect without the key, and the key cannot be used without the plugin.
-- **The key works only for the MCP server.** An agent that can run programs could otherwise connect to F1 itself, as the administrator that its client is, and get around its level.
+- **The key works only for the MCP server.** An agent that can run programs could otherwise connect to F1 itself, with the role of its client, and get around its level.
 - **A key that is lost or has been seen by others** is replaced by withdrawing the agent and adding it again.
 - **Each computer or program should have a key of its own,** so that one can be shut out alone, and one sees which of them did what.
 
@@ -64,7 +64,7 @@ The owner approved both, 2026-12-27.
 
 - **Control comes before Run,** since an agent that deploys a flow can control devices through it anyway, and one that is to turn on a lamp need not be able to run scripts.
 - **No agent gets more by itself.** Each keeps its level until an administrator chooses another.
-- **`set_input` and `call` do what a user who is not an administrator can do on the page.** Calls that are for administrators are refused, whatever the level is, and so are calls that remove something and those behind the tools of agents, which have levels of their own. Configuration and tags cannot be set.
+- **`set_input` and `call` do what needs the access level Use.** Calls that need Change or Administer are refused, whatever the level of the agent is, and so are calls that remove something and those behind the tools of agents, which have levels of their own. Configuration and tags cannot be set.
 - **An agent is told what came of it:** what has changed on the object, or that nothing has within 3 seconds, so that it does not say that something is done when it is not.
 - **An agent that deploys says which version it has read,** so that it does not deploy what somebody has drawn meanwhile. It is told the errors and the lines of the logs from the first second.
 - **What an agent has deployed can be [taken back](flows.md#what-an-agent-deploys).** What the flow has done in the home meanwhile stays done.
@@ -72,10 +72,10 @@ The owner approved both, 2026-12-27.
 
 ### What is protected
 
-An object with the user tag `protected`, whatever its value is, is out of reach for agents. The user gives it in the Explorer.
+An object with the tag `protected`, whatever its value is, is out of reach for agents. The user gives it in the Explorer. It follows from [the rules of the role Agent](access-control.md#the-tag-protected), which an administrator can change in Admin. **The same holds for any other rule** that gives the role less than Use, such as one for a room or for a single object.
 
 - **An agent cannot control it,** and neither anything whose links lead to it, however many links that takes. It could otherwise press a button in a flow that turns off the freezer.
-- **An agent changes nothing about a flow with a link to it,** neither by deploying, restarting nor disabling it, or by giving it a new version of a script. That holds for what runs and for the draft, so an agent cannot take away what looks after the freezer either. It can still save a draft, which the user can deploy.
+- **An agent changes nothing about a flow with a link to it,** neither by deploying, restarting nor disabling it, or by giving it a new version of a script. That holds for what runs and for the draft, so an agent cannot take away what looks after the freezer either. It cannot draw such a draft either.
 - **A flow can be protected too.**
 - **What only gives something to a flow is not controlled by it,** so an agent can use the temperature of the freezer.
 - **It does not hold for what F1 does not see:** a scene or a group in Home Assistant that has the device in it, or a script that uses the network of the computer.

@@ -6,4 +6,4 @@ import ExplorerTool from "./ExplorerTool.vue";
 import ExplorerView from "./ExplorerView.vue";
 import Properties from "./ObjectProperties.vue";
 
-export default definePluginUi({ navigation: ExplorerNavigation, view: ExplorerView, tool: ExplorerTool, isAtBottom: true, isForAdministrators: true, offers: [offerTemplate(ObjectProperties, Properties)] });
+export default definePluginUi({ navigation: ExplorerNavigation, view: ExplorerView, tool: ExplorerTool, isAtBottom: true, offers: [offerTemplate(ObjectProperties, Properties)] });

@@ -99,12 +99,14 @@ export function createHistoryObject({ coreDb, set, patchLater, listIsReady, askF
 
   const calls: OwnCalls = {
     fetchAgain: {
+      needs: "change",
       definition: {
         description: "Runs the backfill again: asks plugins for the history from before F1 recorded their outputs, and from when it was not running. Only gaps are filled, also those of deleted history",
       },
       carryOut: () => fetcher.again(),
     },
     delete: {
+      needs: "change",
       definition: {
         description: "Deletes the history of an output, or of a whole object. What is recorded goes on being recorded",
         arguments: { target: { valueType: "string@1", description: "The address of an output, such as acme/pump-3:outputs.on, or the ID of an object" } },

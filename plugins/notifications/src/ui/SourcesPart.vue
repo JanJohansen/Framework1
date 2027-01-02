@@ -1,10 +1,10 @@
 <script setup lang="ts">
-/** Where notifications come from. An administrator chooses which sources are enabled, the level of their notifications and the recipients. */
+/** Where notifications come from. Which sources are enabled, the level of their notifications and the recipients are chosen here, which needs the access level Change to the source. */
 import { computed, ref } from "vue";
 import { notificationSource, notificationSourceConfig } from "@f1/sdk";
-import { SwitchControl, useF1 } from "@f1/sdk/vue";
+import { SwitchControl, useF1, type PageAccess } from "@f1/sdk/vue";
 
-const { canChange } = defineProps<{ canChange: boolean }>();
+const { access } = defineProps<{ access: PageAccess }>();
 const f1 = useF1();
 const found = f1.subscribe({ type: notificationSource }, ["config", "description"]);
 
@@ -14,7 +14,7 @@ const sources = computed(() =>
     .map((source) => {
       const { config = {} } = source as { config?: Partial<Record<Field, unknown>> };
       const valueOf = (field: Field) => config[field] ?? notificationSourceConfig[field].default;
-      return { id: source.id, name: source.name ?? source.id, description: source.description, isOnline: source.online, enabled: valueOf("enabled") === true, level: valueOf("level") as string, to: valueOf("to") as string };
+      return { id: source.id, canChange: access.allows(source, "change") && f1.connection === "connected", name: source.name ?? source.id, description: source.description, isOnline: source.online, enabled: valueOf("enabled") === true, level: valueOf("level") as string, to: valueOf("to") as string };
     })
     .sort((first, second) => first.name.localeCompare(second.name)),
 );
@@ -34,7 +34,7 @@ async function change(id: string, field: Field, value: unknown) {
 <template>
   <section class="card" aria-label="Sources">
     <h2 class="card-heading">Sources</h2>
-    <p v-if="!canChange" class="notice">Only an administrator can change these.</p>
+    <p v-if="access.isKnown && sources.length > 0 && !sources.some(({ canChange }) => canChange)" class="notice">The role {{ access.roleName }} may not change these.</p>
     <p v-if="problem" class="refusal" role="alert">{{ problem }}</p>
     <table>
       <thead>
@@ -46,14 +46,14 @@ async function change(id: string, field: Field, value: unknown) {
             {{ source.name }}<small v-if="!source.isOnline"> Offline</small>
             <small v-if="source.description" class="description">{{ source.description }}</small>
           </td>
-          <td><SwitchControl :model-value="source.enabled" :disabled="!canChange" :label="`Enable ${source.name}`" @update:model-value="(value) => change(source.id, 'enabled', value)" /></td>
+          <td><SwitchControl :model-value="source.enabled" :disabled="!source.canChange" :label="`Enable ${source.name}`" @update:model-value="(value) => change(source.id, 'enabled', value)" /></td>
           <td>
-            <select :value="source.level" :disabled="!canChange" :aria-label="`Level of ${source.name}`" @change="change(source.id, 'level', chosenIn($event))">
+            <select :value="source.level" :disabled="!source.canChange" :aria-label="`Level of ${source.name}`" @change="change(source.id, 'level', chosenIn($event))">
               <option v-for="choice in notificationSourceConfig.level.valueType.choices" :key="choice.value" :value="choice.value">{{ choice.name }}</option>
             </select>
           </td>
           <td>
-            <select :value="source.to" :disabled="!canChange" :aria-label="`Recipients of ${source.name}`" @change="change(source.id, 'to', chosenIn($event))">
+            <select :value="source.to" :disabled="!source.canChange" :aria-label="`Recipients of ${source.name}`" @change="change(source.id, 'to', chosenIn($event))">
               <option v-for="choice in notificationSourceConfig.to.valueType.choices" :key="choice.value" :value="choice.value">{{ choice.name }}</option>
             </select>
           </td>

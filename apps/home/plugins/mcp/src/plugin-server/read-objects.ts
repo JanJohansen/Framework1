@@ -1,4 +1,4 @@
-import { F1Error, isProtected, linkType, momentText, valueTypeText, type Client, type Described, type LiveObject } from "@f1/sdk";
+import { accessOfClient, allows, F1Error, linkType, momentText, readAccessRules, ruleText, valueTypeText, type Client, type Described, type LiveObject } from "@f1/sdk";
 import { valueForAgent } from "./texts.ts";
 import type { Tool } from "./tool.ts";
 
@@ -22,11 +22,18 @@ export const readObjects: Tool = {
     additionalProperties: false,
   },
   async run(f1, { ids }) {
-    return { text: (await Promise.all((ids as string[]).map((id) => readObject(f1, id)))).join("\n\n") };
+    const role = (await f1.get(`client/${f1.name}:outputs.role.value`)) as string;
+    const rules = readAccessRules(((await f1.get(role)) as LiveObject).outputs);
+    /** Which rule keeps the agent from using the object, if one does. */
+    const whyNotUsed = (object: LiveObject) => {
+      const { level, reason } = accessOfClient({ name: f1.name, role, rules }, object);
+      return allows(level, "use") ? undefined : ruleText(reason);
+    };
+    return { text: (await Promise.all((ids as string[]).map((id) => readObject(f1, id, whyNotUsed)))).join("\n\n") };
   },
 };
 
-async function readObject(f1: Client, id: string): Promise<string> {
+async function readObject(f1: Client, id: string, whyNot: (object: LiveObject) => string | undefined): Promise<string> {
   let object: LiveObject;
   let described: Described;
   try {
@@ -38,13 +45,14 @@ async function readObject(f1: Client, id: string): Promise<string> {
   }
   const { name, description, type, tags = {}, userTags = {}, online, inputs = {}, calls = {} } = object;
   const outputs = object.outputs ?? {};
+  const whyNotUsed = whyNot(object);
   const errors = (outputs.error?.value ?? []) as string[];
   const tagLines = [...Object.entries(tags), ...Object.entries(userTags)].map(([tag, values]) => `${tag}: ${values.join(", ")}`);
   const outputNames = [...new Set([...Object.keys(described.outputs), ...Object.keys(outputs)])];
   return [
     `${id}${name ? `: ${name}` : ""}${online ? "" : " (offline, so the values can be old)"}`,
     description,
-    isProtected(object) ? "The user has protected it, so agents cannot control it" : undefined,
+    whyNotUsed === undefined ? undefined : `You cannot control it, because of ${whyNotUsed}`,
     `Types: ${type.join(", ")}`,
     ...section("Tags", tagLines),
     ...section("Errors", errors),

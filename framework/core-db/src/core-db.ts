@@ -227,6 +227,7 @@ export function createCoreDb({ file, historyFile, renamedOwners, beforeSaving, o
 
     const change: ObjectChange = { id };
     if (data !== undefined) change.data = data;
+    if (data === null || current === undefined || (data !== undefined && accessParts.some((part) => Object.hasOwn(data, part)))) change.before = current === undefined ? null : accessedPartsOf(current);
     if (readsConfig) {
       const { config: _, ...others } = data as PlainRecord;
       const config = changedParts(configBefore, replacingPatch(configBefore, withDefaults(id)));
@@ -550,6 +551,10 @@ export function createCoreDb({ file, historyFile, renamedOwners, beforeSaving, o
 
 /** What changes while an object is used, unlike what it is. */
 const valueParts = ["inputs", "outputs", "online"];
+
+/** What the rules of a role look at. */
+const accessParts = ["type", "tags", "userTags"] as const;
+const accessedPartsOf = ({ id, type, tags, userTags }: LiveObject): NonNullable<ObjectChange["before"]> => ({ id, type, ...(tags && { tags }), ...(userTags && { userTags }) });
 
 /** What an object has before its owner has said anything about it. */
 function emptyObject(id: string, owner: string): PlainRecord {

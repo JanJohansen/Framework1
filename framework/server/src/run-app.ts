@@ -16,5 +16,5 @@ export interface RunOptions extends Omit<ServerOptions, "app" | "plugins" | "pag
 export async function runApp({ app, withTemplate, isDevelopment = false, preparedFolder, pagePort, ...options }: RunOptions): Promise<Server> {
   if (isDevelopment && app.hasPage !== false) return startForDevelopment({ ...options, app, withTemplate, preparedFolder, pagePort });
   const { app: finished, pageFolder, uiFolder } = await finishFiles(app, []);
-  return startServer({ ...options, renamedPlugins: app.renamedPlugins, app: finished, pageFolder, uiFolder, plugins: pluginsInFolders(app, { dataFolder: options.dataFolder, uiFolder, withTemplate }) });
+  return startServer({ ...options, renamedPlugins: app.renamedPlugins, access: app.access, app: finished, pageFolder, uiFolder, plugins: pluginsInFolders(app, { dataFolder: options.dataFolder, uiFolder, withTemplate }) });
 }

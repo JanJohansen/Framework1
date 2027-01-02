@@ -43,8 +43,8 @@ export const speakerGroup = defineType({
     _hasAll: { portType: "state", valueType: "boolean@1", name: "All browsers", description: "Whether every connected browser is a member" },
   },
   calls: {
-    change: { name: "Change", description: "Gives it another name or other members", arguments: { name: { ...nameArgument, optional: true }, members: { valueType: ids, optional: true, description: "The IDs of browsers with audio" } }, forAdministrators: true },
-    remove: { name: "Remove", forAdministrators: true },
+    change: { name: "Change", description: "Gives it another name or other members", arguments: { name: { ...nameArgument, optional: true }, members: { valueType: ids, optional: true, description: "The IDs of browsers with audio" } }, accessLevel: "change" },
+    remove: { name: "Remove", accessLevel: "change" },
   },
 });
 
@@ -62,8 +62,8 @@ export const globalPushToTalk = defineType({
   calls: {
     start: { name: "Start", description: "Begins to take what is said in a browser. Only that browser can ask for it", arguments: { device: { valueType: text, name: "Device", description: "The ID of the browser with audio" } } },
     stop: { name: "Stop", description: "Ends it, for the browser that talks" },
-    rename: { name: "Rename", arguments: { name: nameArgument }, forAdministrators: true },
-    remove: { name: "Remove", forAdministrators: true },
+    rename: { name: "Rename", arguments: { name: nameArgument }, accessLevel: "change" },
+    remove: { name: "Remove", accessLevel: "change" },
   },
 });
 
@@ -112,8 +112,8 @@ export const audioPlayer = defineType({
     previous: { name: "Previous", description: "Plays the previous file of the folder" },
     playSource: { name: "Play source", description: "Plays another source once, so that one player can have several sounds. Link a text to it, such as from the block Set value", arguments: { source: { valueType: audioSource, description: "Such as sounds/Doorbell.wav, or a URL" } } },
     stop: { name: "Stop", description: "Stops it" },
-    rename: { name: "Rename", arguments: { name: nameArgument }, forAdministrators: true },
-    remove: { name: "Remove", forAdministrators: true },
+    rename: { name: "Rename", arguments: { name: nameArgument }, accessLevel: "change" },
+    remove: { name: "Remove", accessLevel: "change" },
   },
 });
 
@@ -151,15 +151,15 @@ export const audioManager = defineType({
     _musicFolder: { portType: "state", valueType: text, name: "Music folder", description: "The music folder that is used now, so that pages read the list again when it is another" },
   },
   calls: {
-    makeSpeakerGroup: { name: "Create a speaker group", arguments: { name: nameArgument, members: { valueType: ids, optional: true } }, result: text, forAdministrators: true },
-    makeGlobalPushToTalk: { name: "Create a global push to talk", arguments: { name: nameArgument }, result: text, forAdministrators: true },
-    makePlayer: { name: "Create a player", arguments: { name: nameArgument }, result: text, forAdministrators: true },
-    upload: { name: "Upload", description: "Gives the ID for a file that is to be sent", arguments: { fileName: { valueType: text }, bytes: { valueType: "number@1" } }, result: text, forAdministrators: true },
-    saveFile: { name: "Save a file", description: "Waits for the file that is sent with the ID, and saves it. Gives its source", arguments: { upload: { valueType: text } }, result: text, forAdministrators: true },
-    renameFile: { name: "Rename a file", description: "Also in the players that have it. Gives its new source", arguments: { source: { valueType: text }, name: nameArgument }, result: text, forAdministrators: true },
-    removeFile: { name: "Remove a file", arguments: { source: { valueType: text } }, forAdministrators: true },
+    makeSpeakerGroup: { name: "Create a speaker group", arguments: { name: nameArgument, members: { valueType: ids, optional: true } }, result: text, accessLevel: "change" },
+    makeGlobalPushToTalk: { name: "Create a global push to talk", arguments: { name: nameArgument }, result: text, accessLevel: "change" },
+    makePlayer: { name: "Create a player", arguments: { name: nameArgument }, result: text, accessLevel: "change" },
+    upload: { name: "Upload", description: "Gives the ID for a file that is to be sent", arguments: { fileName: { valueType: text }, bytes: { valueType: "number@1" } }, result: text, accessLevel: "change" },
+    saveFile: { name: "Save a file", description: "Waits for the file that is sent with the ID, and saves it. Gives its source", arguments: { upload: { valueType: text } }, result: text, accessLevel: "change" },
+    renameFile: { name: "Rename a file", description: "Also in the players that have it. Gives its new source", arguments: { source: { valueType: text }, name: nameArgument }, result: text, accessLevel: "change" },
+    removeFile: { name: "Remove a file", arguments: { source: { valueType: text } }, accessLevel: "change" },
     listMusic: { name: "List the music", description: "The sources in the music folder", result: ids },
-    listFolders: { name: "List folders", description: "The folders in a folder of the computer that F1 runs on, for the folder picker. An empty path is the top", arguments: { folder: { valueType: text } }, result: listedFolder, forAdministrators: true },
+    listFolders: { name: "List folders", description: "The folders in a folder of the computer that F1 runs on, for the folder picker. An empty path is the top", arguments: { folder: { valueType: text } }, result: listedFolder, accessLevel: "change" },
   },
 });
 

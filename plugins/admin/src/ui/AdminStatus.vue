@@ -1,13 +1,14 @@
 <script setup lang="ts">
 /** Each plugin that fails, in the footer, so that it is seen from every page. It leads to Admin. */
-import { LevelSign, StatusTemplate } from "@f1/sdk/vue";
+import { LevelSign, StatusTemplate, useCanOpenView } from "@f1/sdk/vue";
 import { useAdministration } from "./use-administration.ts";
 
 const { failing, isLoaded } = useAdministration();
+const canOpenAdmin = useCanOpenView("admin");
 </script>
 
 <template>
-  <StatusTemplate :is-problem="isLoaded && failing.length > 0">
+  <StatusTemplate v-if="canOpenAdmin" :is-problem="isLoaded && failing.length > 0">
     <template v-if="isLoaded && failing.length > 0">
       <a v-for="plugin in failing" :key="plugin.id" class="failing" href="#/admin" :title="plugin.problems.join('\n')"><LevelSign level="alarm" /><span>{{ plugin.title }}</span> <span class="why">{{ plugin.problems[0] }}</span></a>
     </template>

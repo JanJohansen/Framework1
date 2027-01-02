@@ -1,6 +1,6 @@
 # Dashboards design
 
-Pages that an administrator puts together from cards. The owner has decided the main lines and approved the proposal, 2026-12-26. The details were chosen by the assistant. Terms are defined in the [glossary](../../GLOSSARY.md), and what is built is in the [spec](../../plan/10.1-dashboards/spec.md).
+Pages that a developer or an administrator puts together from cards. The owner has decided the main lines and approved the proposal, 2026-12-26. The details were chosen by the assistant. Terms are defined in the [glossary](../../GLOSSARY.md), and what is built is in the [spec](../../plan/10.1-dashboards/spec.md).
 
 ```
 +-----------------------------------------------------------+
@@ -40,7 +40,7 @@ type Card = { key: string; x: number; y: number; width: number; height: number }
 );
 ```
 
-- **All the calls are for administrators.** What a card controls is not: whoever may set an input elsewhere can do so here.
+- **All the calls need the access level Change,** which developers have. What a card controls needs Use on that object, as everywhere else. A card for an object that may only be read shows the values without controls, and why.
 - **The number of a dashboard that is removed is not used again,** since an address that somebody has kept would otherwise lead to another one.
 - **The plugin server refuses a layout that is wrong,** such as cards that overlap or are outside the grid.
 - **A layout without `format`** is from before dashboards had one, and gets the format that its screen begins with.

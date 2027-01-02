@@ -142,7 +142,7 @@ test("the level is there after a restart, and only an administrator changes it",
   expect(await names()).not.toContain("plant");
   expect((await agent()).config).toMatchObject({ level: "look" });
   const visitor = await running.connectApproved("visitor");
-  expect(await visitor.patch("mcp/agent-claude", { config: { level: "make" } }).then(() => "changed", (error: Error) => error.message)).toContain("administrator");
+  expect(await visitor.patch("mcp/agent-claude", { config: { level: "make" } }).then(() => "changed", (error: Error) => error.message)).toContain("needs the access level");
 });
 
 test("what an agent has changed is kept, each thing once and the latest first", async () => {

@@ -103,5 +103,5 @@ test("a file with something wrong in it leaves nothing behind, and only an admin
   expect(await tree()).toEqual([]);
   expect(await flows.read("flow/script-types/times")).toBeUndefined();
   const guest = await flows.hub.connect("guest", { secret: "third", onWaiting: () => void flows.browser.call("client/guest:calls.approve") });
-  expect(await problemOf(guest.call("flow/engine:calls.importFile", { file: file() } as never))).toContain("Only an administrator");
+  expect(await problemOf(guest.call("flow/engine:calls.importFile", { file: file() } as never))).toContain("needs the access level Change");
 });

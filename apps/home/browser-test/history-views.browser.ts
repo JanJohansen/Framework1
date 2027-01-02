@@ -2,7 +2,7 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
 import { defineType, type Client, type LiveObject } from "@f1/sdk";
 import type { Page } from "@f1/browser-test";
-import { settle, startTestHome, waitForEntries, type TestHome } from "./home.ts";
+import { openAs, settle, startTestHome, waitForEntries, type TestHome } from "./home.ts";
 import { findTooSmall, findUnreadable } from "@f1/browser-test";
 
 // Saved views of history: saving what is seen in Browse, opening it again, changing it, and organising the views in folders.
@@ -194,11 +194,9 @@ test("an output that is gone does not keep the rest of a view from being shown",
   await page.waitFor(".drawn path.line");
 });
 
-test("a browser that is no administrator saves views too", async () => {
-  const visitor = await home.openPage();
-  await visitor.waitFor("h1", "Waiting for approval");
-  await other.call(`client/${await visitor.evaluate(`localStorage.getItem("f1.name")`)}:calls.approve`, {});
-  await waitForEntries(visitor, 5);
+test("a developer saves views too", async () => {
+  const visitor = await openAs(home, other, "role/developer");
+  await waitForEntries(visitor, 6);
   await visitor.goTo(`${home.address}/#/history/browse:show=test-administrator/pump.running`);
   await visitor.click(".controls button", "Save view");
   await visitor.type("form.card input[type=text]", "Of a visitor");

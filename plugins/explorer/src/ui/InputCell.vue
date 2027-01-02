@@ -2,8 +2,8 @@
 /**
  * The cell of an input of the selected object, with the control that sets it. The control shows how the object is, or what was asked for last. While the
  * object has not done what it was asked for, that is said below the control. A switch, a slider, a number, a choice or a colour is sent as
- * soon as the user has changed it, so there is no button to press. A text, which is typed in, is sent with its Set button. Anybody may set
- * an input, not only an administrator. A value that does not fit its type is not sent, and the row says why, as it does with what the owner
+ * soon as the user has changed it, so there is no button to press. A text, which is typed in, is sent with its Set button. Setting
+ * it needs the access level Use. A value that does not fit its type is not sent, and the row says why, as it does with what the owner
  * refuses. Debug ports are not here, since they are read only.
  */
 import { computed, ref, watch } from "vue";
@@ -70,8 +70,8 @@ watch(
 <template>
   <div class="input" role="cell" :class="{ 'has-output': hasOutput }" v-bind="$attrs">
     <span class="entry">
-      <FieldControl :id="`input-${input.name}`" :row="input" :disabled="!input.isPresent" :model-value="draft ?? input.value" @update:model-value="changed" />
-      <button v-if="!sendsAtOnce" type="button" :aria-label="`Set ${input.label}`" :disabled="!input.isPresent || draft === undefined || isSending" @click="send">Set</button>
+      <FieldControl :id="`input-${input.name}`" :row="input" :disabled="!input.isPresent || shown.whyNotUsed !== undefined" :model-value="draft ?? input.value" @update:model-value="changed" />
+      <button v-if="!sendsAtOnce" type="button" :aria-label="`Set ${input.label}`" :disabled="!input.isPresent || shown.whyNotUsed !== undefined || draft === undefined || isSending" @click="send">Set</button>
     </span>
     <small v-if="!input.isPresent">not there right now</small>
     <small v-else-if="input.asked !== undefined" class="asked">requested: {{ askedText }}</small>

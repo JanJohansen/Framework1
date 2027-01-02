@@ -34,7 +34,7 @@ export const engineType = defineType({
       description: "Makes an empty flow, and returns its ID",
       arguments: { name: { valueType: nameValue }, inside: insideFolder },
       result: "string@1",
-      forAdministrators: true,
+      accessLevel: "change",
     },
     createScriptType: {
       name: "Create a script type",
@@ -46,7 +46,7 @@ export const engineType = defineType({
         version: { valueType: "json@1", description: "The ports and the code" },
       },
       result: "string@1",
-      forAdministrators: true,
+      accessLevel: "change",
     },
     importFile: {
       name: "Import a file",
@@ -57,15 +57,15 @@ export const engineType = defineType({
         scriptTypes: { valueType: "json@1", description: 'What to do with each script type that differs from the one here, by its ID in the file: "version" adds a new version, and "type" makes a type with another name', optional: true },
       },
       result: "json@1",
-      forAdministrators: true,
+      accessLevel: "change",
     },
     removeOldVersions: {
       name: "Remove old versions now",
       description: "Removes the versions of script types that no flow has, neither in what runs nor in a draft, and returns how many there were. The latest one always stays",
       result: "number@1",
-      forAdministrators: true,
+      accessLevel: "change",
     },
-    ...treeCalls({ forAdministrators: true }),
+    ...treeCalls({ accessLevel: "change" }),
   },
 });
 
@@ -81,12 +81,12 @@ export async function startFlowEngine(f1: Client, times: Partial<ThreadTimes> = 
   const saved = await readSaved(f1);
   let isStopped = false;
 
-  const stoppedFlows = notificationsFrom(f1, "engine/stopped-flows", { name: "Stopped flows", description: "Notifies administrators when a flow has stopped by itself" });
+  const stoppedFlows = notificationsFrom(f1, "engine/stopped-flows", { name: "Stopped flows", description: "Notifies developers and administrators when a flow has stopped by itself" });
   // Every flow is started again now.
   stoppedFlows.end().catch(report);
   function notifyStopped(id: string, reason: string | undefined) {
     const { name = id } = flows.get(id)?.drawn() ?? {};
-    const sent = reason === undefined ? stoppedFlows.end(id) : stoppedFlows.show({ key: id, title: `The flow “${name}” has stopped`, text: reason, level: "warning", to: ["role:administrator"], about: id, leadsTo: `#/${id}` });
+    const sent = reason === undefined ? stoppedFlows.end(id) : stoppedFlows.show({ key: id, title: `The flow “${name}” has stopped`, text: reason, level: "warning", to: ["role:developer"], about: id, leadsTo: `#/${id}` });
     sent.catch(report);
   }
 

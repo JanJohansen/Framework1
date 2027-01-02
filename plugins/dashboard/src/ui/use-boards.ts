@@ -1,6 +1,6 @@
 import { computed, onScopeDispose, ref, watch } from "vue";
 import type { LiveObject, Scope, Subscription } from "@f1/sdk";
-import type { TreeActions, TreeEntry } from "@f1/sdk/vue";
+import { useAccessTo, type TreeActions, type TreeEntry } from "@f1/sdk/vue";
 import { boardsId, boardTree, boardTypeName, converted, type BoardTree, type Layout } from "../types/layout.ts";
 
 export interface Board {
@@ -24,9 +24,9 @@ export function useBoards(f1: Scope) {
   // F1 has them also while the plugin server does not run. They can then be looked at, and not changed.
   const listed = f1.subscribe({ type: boardTypeName, online: [true, false] }, ["outputs"]);
   const owner = f1.subscribe(boardsId) as Subscription<LiveObject | undefined>;
-  const me = f1.subscribe(`client/${f1.name}`) as Subscription<LiveObject | undefined>;
+  const access = useAccessTo(f1, boardsId);
   const isLoaded = ref(false);
-  Promise.all([listed.ready, owner.ready, me.ready]).then(() => (isLoaded.value = true));
+  Promise.all([listed.ready, owner.ready, access.ready]).then(() => (isLoaded.value = true));
 
   // The width at which the panels of the page cover the view.
   const narrow = matchMedia("(max-width: 700px)");
@@ -53,7 +53,6 @@ export function useBoards(f1: Scope) {
     };
     return firstIn(tree.value);
   });
-  const isAdministrator = computed(() => me.data?.outputs.administrator?.value === true);
 
   /** What F1 has done can be seen here a moment after it has answered. */
   function untilSeen(isSeen: () => boolean): Promise<void> {
@@ -107,7 +106,7 @@ export function useBoards(f1: Scope) {
     bringBack: (board: string) => f1.call(`${board}:calls.bringBack`),
     keepChange: (board: string) => f1.call(`${board}:calls.keepChange`),
     isNarrow,
-    mayChange: computed(() => isAdministrator.value && f1.connection === "connected"),
+    mayChange: computed(() => access.allows("change") && f1.connection === "connected"),
   };
 }
 export type Boards = ReturnType<typeof useBoards>;

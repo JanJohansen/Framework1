@@ -16,7 +16,7 @@ const questionType = defineType({
     answer: {
       name: "Answer",
       description: "The agent goes on with the answer",
-      forAdministrators: true,
+      accessLevel: "change",
       arguments: { choice: { valueType: "string@1" }, comment: { valueType: { type: "string@1", maxLength: 10_000 }, optional: true } },
     },
   },

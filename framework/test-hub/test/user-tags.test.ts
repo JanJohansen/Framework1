@@ -58,9 +58,8 @@ test("a patch of the user tags changes only the tags it names, and null removes 
   expect(await administrator.get("hue/lamp-3:userTags")).toEqual({ room: ["hall"] });
 });
 
-test("only an administrator changes the user tags; the owner and other clients get not-allowed", async () => {
+test("changing the user tags needs the level Change, and others get not-allowed", async () => {
   await expectError(device.patch("hue/lamp-3", { userTags: { room: ["upstairs"] } }), "not-allowed");
-  await expectError(owner.patch("hue/lamp-3", { userTags: { room: ["upstairs"] } }), "not-allowed");
   await settle();
   await expectError(administrator.get("hue/lamp-3:userTags"), "not-found");
 });

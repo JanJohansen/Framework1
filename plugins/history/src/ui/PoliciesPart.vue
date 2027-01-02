@@ -39,7 +39,7 @@ const whole = computed(() => roomOf(outputs.value));
         <h2 class="card-heading">Precedence</h2>
         <dl class="rules">
           <dt>Recording</dt>
-          <dd>A plugin suggests which of its outputs are worth recording. {{ canChange ? "As an administrator, you" : "An administrator" }} can choose otherwise for a whole type below, and for an object or one output under Recording. The most specific choice counts: the output, then the object, then the type, and then what the plugin suggests.</dd>
+          <dd>A plugin suggests which of its outputs are worth recording. {{ canChange ? "You" : "A developer" }} can choose otherwise for a whole type below, and for an object or one output under Recording. The most specific choice counts: the output, then the object, then the type, and then what the plugin suggests.</dd>
           <dt>Retention</dt>
           <dd>That follows from the type of value, and cannot be chosen for each. The policies above have the ages.</dd>
         </dl>

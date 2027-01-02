@@ -4,7 +4,7 @@ import { boardTree, boardTypeName, emptyLayout, converted, longestName, readLayo
 const nameArgument = { valueType: { type: "string@1", maxLength: longestName } } as const;
 const layoutDescription = "The screen that it is made for, and the cards with their places";
 
-/** The owner decided that only administrators change dashboards, until there are rules for who may do what. Whoever is approved can use what is on them. */
+/** Changing a dashboard needs the access level Change. Whoever may use one can use what is on it. */
 export const boardType = defineType({
   name: boardTypeName,
   description: "A page of cards that a user has put together",
@@ -20,12 +20,12 @@ export const boardType = defineType({
         layout: { valueType: "json@1", description: layoutDescription },
         basedOn: { valueType: "number@1", description: "The version that was changed. The dashboard is not saved when there is a newer one. Without it, it is always replaced", optional: true },
       },
-      forAdministrators: true,
+      accessLevel: "change",
     },
-    bringBack: { name: "Bring back", description: "Brings back the layout from before an agent changed it", forAdministrators: true },
-    keepChange: { name: "Keep the change", description: "Keeps what an agent has changed. The layout before it is forgotten", forAdministrators: true },
-    rename: { arguments: { name: nameArgument }, forAdministrators: true },
-    remove: { description: "Removes the dashboard. What is shown on it stays", forAdministrators: true },
+    bringBack: { name: "Bring back", description: "Brings back the layout from before an agent changed it", accessLevel: "change" },
+    keepChange: { name: "Keep the change", description: "Keeps what an agent has changed. The layout before it is forgotten", accessLevel: "change" },
+    rename: { arguments: { name: nameArgument }, accessLevel: "change" },
+    remove: { description: "Removes the dashboard. What is shown on it stays", accessLevel: "change" },
   },
 });
 
@@ -43,9 +43,9 @@ export const boardsType = defineType({
       description: "Creates a dashboard, and returns its ID. It is empty without a layout",
       arguments: { name: nameArgument, layout: { valueType: "json@1", description: layoutDescription, optional: true }, inside: insideFolder },
       result: "string@1",
-      forAdministrators: true,
+      accessLevel: "change",
     },
-    ...treeCalls({ forAdministrators: true }),
+    ...treeCalls({ accessLevel: "change" }),
   },
 });
 

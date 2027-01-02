@@ -134,11 +134,20 @@ A plugin can start other programs, such as one in Python. See `python-server.ts`
 - **Suggest `recording: true` only for what somebody would want to look back at,** and agree on it with the owner. Names of people are not recorded unless the owner chooses it. An administrator can choose any other output later. How long it is kept follows from the value type. See [choosing what is recorded](design/core-db.md#choosing-what-is-recorded).
 - **Patch only what has changed.** A patch changes only what is in it, also inside a value that is an object. A property that the value is not to have any more must therefore be `null`. A list is replaced as a whole.
 
+## Who may do what
+
+The [role](design/access-control.md) of a client says how much it may do with each object. A plugin knows no roles, and only says what each call needs.
+
+- **Give a call an `accessLevel` when Use is not enough:** `change` for what makes, changes or removes something that others rely on, and `administer` for what decides what others may do. Without one, every guest can make the call on a dashboard.
+- **Inputs need Use, and configuration, user tags and recording need Change.** Nothing is said for them.
+- **A type of its own for what is sensitive** lets an administrator make a rule for it, such as one that keeps guests from reading it.
+- **A page asks `useAccess`** of [the SDK](design/framework-sdk.md#what-the-browser-may-do) about the object, and never whether the browser is an administrator.
+
 ## Notifications
 
 - **Show a notification only when somebody can do something about it,** with [`notificationsFrom`](design/framework-sdk.md#notifications). Announce the source when the plugin starts, so that an administrator finds it before there is a notification.
 - **Give a key when something goes on,** and end it when it is over. Then it goes away by itself, and is shown once.
-- **Choose the level by what it asks for:** information needs nothing, a warning should be looked at, and an alarm must be seen by somebody. What is only for those who run F1 goes to `role:administrator`.
+- **Choose the level by what it asks for:** information needs nothing, a warning should be looked at, and an alarm must be seen by somebody. What is only for those who run F1 goes to `role:administrator`, and what is for those who make flows to `role:developer`, which administrators also get.
 - **A value that somebody might want a notification about** is only an output with a good name and unit. A [script](design/notifications.md#scripts-that-find-objects) can then find it, so the plugin does not have to decide what is too low.
 
 ## When something is wrong
@@ -168,7 +177,7 @@ Every object has a page in the Explorer, a node in a flow and a card on a dashbo
 - **A view, a tool or a status** in the frame is exported from `src/ui/index.ts`. See [the UI of a plugin](design/framework-sdk.md#the-ui-of-a-plugin).
 - **The look of an object** in the Explorer replaces [a whole tab](design/object-ui.md), and [the look of a node](design/node-ui.md) replaces what is in the node. A card on a dashboard uses [the look of the node](design/dashboards.md#the-slots-of-a-card-and-of-a-node), so try it there too. Make [a look for cards](design/dashboards.md#a-look-for-a-type) only when it must be different.
   - A dashboard and a flow make what is on them [larger or smaller as a whole](design/dashboard-formats.md#scaling). When you calculate with where the mouse is, divide by how much: the width of `getBoundingClientRect()` over the `offsetWidth` of the element.
-- **A plugin that is only for administrators** says `isForAdministrators: true` in `definePluginUi`. Ask `useCanOpenView(plugin)` before you show a button that [leads to another view](design/main-frame.md#four-templates).
+- **Who has the page of a plugin** is decided by the [role](design/access-control.md#a-role-is-an-object), and not by the plugin: it needs Use on `plugin/<name>`. An app gives guests the pages that they are to have in `access`. Ask `useCanOpenView(plugin)` before you show a button that [leads to another view](design/main-frame.md#four-templates).
 - **What only an administrator decides,** and is more than settings, is a part of Admin: fill `AdminPartTemplate` from `@f1/admin-sdk`, as the plugin for [agents](design/mcp.md#on-the-page) does.
 - **An object that is made for flows,** such as a voice that speaks, is [an entry among the blocks](design/node-ui.md#blocks-from-other-plugins) in the flow editor, with `NewNodeTemplate` from `@f1/flow-sdk`. One that exists anyway, such as a lamp, is found among the objects without it.
 - **Describe the ports that matter most first.** A card shows the first three from the start.
@@ -213,7 +222,7 @@ f1.announce("mcp-tools", {
 - **Take a version,** as `basedOn`, so that an agent does not overwrite what somebody has changed meanwhile. What is seen or used at once must also be possible to take back.
 - **An argument of the type `json@1` must be an object.** Use `list@1` for a list, since an agent is then told so.
 - **A tool that does something in the home has the level `control`,** and one that lets something run by itself has `run`. It returns `did`, with a name, a link and a few words, which Admin lists with the time. Most plugins need none, since agents already have `set_input` and `call` for every object.
-- **Such a tool asks `protectedBehind(f1, ids)` first,** with all that it would change, and refuses when something is found. The user has [protected](design/mcp.md#what-is-protected) it from agents.
+- **Such a tool asks `refusedObjects` of `f1/roles` first,** with the client of the agent and the IDs of all that it would change, and refuses when something is found. `requireUse` in the plugin Flow is an example. The agent may then not use [everything that links lead to](design/mcp.md#what-is-protected).
 - **Nothing is removed by a tool.** The user does that on the page.
 
 ## Tests

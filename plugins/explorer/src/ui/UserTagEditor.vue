@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * The tags that an administrator has given the selected object, apart from those of its owner. An administrator can remove a value and
+ * The user tags of the selected object, apart from those of its owner. Somebody whose role has the access level Change to it can remove a value and
  * add one, which is sent at once. Everybody else sees them.
  */
 import { computed, reactive, ref } from "vue";

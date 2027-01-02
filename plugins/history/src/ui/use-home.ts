@@ -1,6 +1,6 @@
 import { computed, onScopeDispose, ref, shallowRef } from "vue";
 import { notRecorded, typeNamesFrom, type LiveObject, type PolicyAges, type RecordedOutput, type Subscription } from "@f1/sdk";
-import { useF1 } from "@f1/sdk/vue";
+import { useAccessTo, useF1 } from "@f1/sdk/vue";
 import { objectsOf, type HistoryObject } from "./overview.ts";
 
 /** How long the list waits for more changes before it is made again, since thousands of objects can come one by one when the page opens. */
@@ -12,7 +12,7 @@ export function useHome() {
   const listed = f1.subscribe({ online: [true, false] });
   const clients = f1.subscribe({ type: "client@1", online: [true, false] }, ["description"]);
   const recorded = f1.subscribe("f1/history:outputs._recorded.value") as Subscription<RecordedOutput[] | null>;
-  const me = f1.subscribe(`client/${f1.name}`) as Subscription<LiveObject | undefined>;
+  const history = useAccessTo(f1, "f1/history");
   const typeNames = typeNamesFrom(f1);
   const objects = shallowRef<HistoryObject[]>([]);
   const isListed = ref(false);
@@ -37,7 +37,7 @@ export function useHome() {
     /** Until then, an object can look as if it were not recorded. */
     isLoaded: computed(() => isListed.value && Array.isArray(recorded.data)),
     /** F1 decides, but what it would refuse is not offered. */
-    canChange: computed(() => me.data?.outputs?.administrator?.value === true && f1.connection === "connected"),
+    canChange: computed(() => history.allows("change") && f1.connection === "connected"),
   };
 }
 export type Home = ReturnType<typeof useHome>;

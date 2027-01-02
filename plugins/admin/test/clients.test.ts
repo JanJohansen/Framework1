@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { aboutClient, type ClientMatch, groupUnused, idFrom, isLastAdministrator, lookedAgainText, type PluginMatch, readAvailable, readClients, readPlugins } from "../src/ui/clients.ts";
 
 function match(name: string, outputs: Record<string, unknown> = {}, description?: string): [string, ClientMatch] {
-  const all = { waiting: false, administrator: false, disabled: false, connections: 1, ...outputs };
+  const all = { waiting: false, role: "role/guest", disabled: false, connections: 1, ...outputs };
   const id = `client/${name}`;
   return [id, { id, type: ["client@1"], owner: "f1", online: true, description, outputs: Object.fromEntries(Object.entries(all).map(([output, value]) => [output, { value }])) }];
 }
@@ -14,12 +14,12 @@ test("clients are sorted by name, without the installed plugins, and those that 
     match("tablet 10"),
     match("home-assistant"),
     match("new", { waiting: true, code: "482 913" }, "Edge on Windows"),
-    match("Tablet 2", { administrator: true, connections: 2 }),
+    match("Tablet 2", { role: "role/administrator", connections: 2 }),
     match("phone", { disabled: true, connections: 0 }),
     match("stranger", { waiting: true, refused: true }),
   );
   expect(refused.map(({ name }) => name)).toEqual(["stranger"]);
-  expect(waiting).toEqual([{ id: "client/new", name: "new", title: "new", description: "Edge on Windows", code: "482 913", isBrowser: false, isAdministrator: false, isDisabled: false, connections: 1 }]);
+  expect(waiting).toEqual([{ id: "client/new", name: "new", title: "new", description: "Edge on Windows", code: "482 913", isBrowser: false, role: "role/guest", isAdministrator: false, isDisabled: false, connections: 1 }]);
   expect(approved.map(({ name }) => name)).toEqual(["phone", "Tablet 2", "tablet 10"]);
   expect(approved[1]).toMatchObject({ id: "client/Tablet 2", isAdministrator: true, isDisabled: false, connections: 2 });
   expect(approved[0]).toMatchObject({ isDisabled: true, connections: 0 });
@@ -30,17 +30,17 @@ test("the last administrator is the only one that is not disabled, whether it is
     const { approved } = read(...matches);
     return isLastAdministrator(approved.find((client) => client.name === name)!, approved);
   };
-  const first = match("first", { administrator: true, connections: 0 });
+  const first = match("first", { role: "role/administrator", connections: 0 });
   expect(isLast("first", first, match("second"))).toBe(true);
   expect(isLast("second", first, match("second"))).toBe(false);
-  expect(isLast("first", first, match("second", { administrator: true, connections: 0 }))).toBe(false);
-  expect(isLast("first", first, match("second", { administrator: true, disabled: true }))).toBe(true);
+  expect(isLast("first", first, match("second", { role: "role/administrator", connections: 0 }))).toBe(false);
+  expect(isLast("first", first, match("second", { role: "role/administrator", disabled: true }))).toBe(true);
   // An AI agent is an administrator, but approves nobody.
-  const browser = match("first", { administrator: true, type: "browser" });
-  expect(isLast("first", browser, match("agent", { administrator: true, type: "device" }))).toBe(true);
-  expect(isLast("agent", browser, match("agent", { administrator: true, type: "device" }))).toBe(false);
+  const browser = match("first", { role: "role/administrator", type: "browser" });
+  expect(isLast("first", browser, match("agent", { role: "role/administrator", type: "device" }))).toBe(true);
+  expect(isLast("agent", browser, match("agent", { role: "role/administrator", type: "device" }))).toBe(false);
   // Nobody would lose anything by what happens to it.
-  expect(isLast("second", first, match("second", { administrator: true, disabled: true }))).toBe(false);
+  expect(isLast("second", first, match("second", { role: "role/administrator", disabled: true }))).toBe(false);
 });
 
 test("clients that are not connected are grouped by the computer that their browser is on, with those that were used longest ago first", () => {
@@ -64,7 +64,7 @@ test("clients that are not connected are grouped by the computer that their brow
 });
 
 test("neither one's own browser nor the last administrator is among those that can be removed", () => {
-  const { approved } = read(match("own", { type: "browser", connections: 0 }), match("boss", { administrator: true, connections: 0 }));
+  const { approved } = read(match("own", { type: "browser", connections: 0 }), match("boss", { role: "role/administrator", connections: 0 }));
   expect(groupUnused(approved, approved.find(({ name }) => name === "own"))).toEqual([]);
 });
 

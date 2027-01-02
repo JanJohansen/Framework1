@@ -8,7 +8,7 @@ import { usesOf } from "../types/type-uses.ts";
 import type { Flow, SavedObjects } from "./flow.ts";
 import { freeSlug } from "./names.ts";
 
-/** Everybody can see a script type. Only an administrator can change one, since a script can do whatever the computer lets it. */
+/** Everybody can see a script type. Changing one needs the access level Change, since a script can do whatever the computer lets it. */
 export const scriptType = defineType({
   name: flowTypes.scriptType,
   description: "A script that a user has made once, for use in many flows",
@@ -27,14 +27,14 @@ export const scriptType = defineType({
         evenIfNewer: { valueType: "boolean@1", description: "Whether it is meant, when there is a newer version than the one that was changed. What that one changed is then not in this one", optional: true },
       },
       result: "number@1",
-      forAdministrators: true,
+      accessLevel: "change",
     },
     updateNodes: {
       name: "Give nodes the latest version",
       description: "Changes the nodes in what runs and in the drafts, and starts their flows again. Returns the flows that could not be changed, with the reasons",
       arguments: { nodes: { valueType: { type: "list@1", items: { type: "record@1", fields: { flow: "string@1", node: "string@1" } } } } },
       result: "json@1",
-      forAdministrators: true,
+      accessLevel: "change",
     },
     change: {
       description: "Changes what it is called and where it is listed",
@@ -44,9 +44,9 @@ export const scriptType = defineType({
         notes: { valueType: { type: "string@1", maxLength: longestNotes }, description: "What it does and how it works. All of them, since they replace those that are there", optional: true },
         category: { valueType: { type: "string@1", maxLength: 40 }, optional: true },
       },
-      forAdministrators: true,
+      accessLevel: "change",
     },
-    remove: { description: "Removes the type with all its versions. It is refused while a node has it", forAdministrators: true },
+    remove: { description: "Removes the type with all its versions. It is refused while a node has it", accessLevel: "change" },
   },
 });
 

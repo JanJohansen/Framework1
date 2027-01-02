@@ -19,7 +19,7 @@ export const mcpType = defineType({
       description: "Makes a key for a new agent, and returns it once. The client of the agent must then be approved",
       arguments: { name: { valueType: { type: "string@1", maxLength: longestName }, description: "Display name, such as Claude on the laptop" } },
       result: { type: "record@1", fields: { key: "string@1", client: "string@1" } },
-      forAdministrators: true,
+      accessLevel: "administer",
     },
   },
   config: {
@@ -49,7 +49,7 @@ export const agentType = defineType({
     keyHash: { portType: "state", valueType: "string@1", name: "Fingerprint of the key", description: "Recognises the key, which cannot be found from it" },
   },
   config: {
-    level: { valueType: { type: "enum@1", choices: mcpLevels }, name: "Level", description: "Look: it only reads. Make: it can also create dashboards, drafts of flows and script types. Control: it can also set inputs and make calls on devices. Run: it can also deploy flows, whose scripts can do whatever the computer lets them. What has the tag protected is out of its reach", default: "make" },
+    level: { valueType: { type: "enum@1", choices: mcpLevels }, name: "Level", description: "Look: it only reads. Make: it can also create dashboards, drafts of flows and script types. Control: it can also set inputs and make calls on devices. Run: it can also deploy flows, whose scripts can do whatever the computer lets them. The role of its client also limits it: what the role may not use is out of its reach", default: "make" },
     ownPart: { valueType: "string@1", secret: true, name: "Secret of the plugin", description: "F1 makes it by itself, so that the key works only for the MCP server. If it is changed, the agent must be added again" },
   },
 });

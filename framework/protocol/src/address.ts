@@ -36,7 +36,7 @@ export function addressOfOutput(id: string, output: string): string {
 export const frameworkName = "f1";
 
 /** What the IDs of F1's own objects begin with, such as `type/lamp@1`. */
-const frameworkPrefixes = ["type", "value-type", "client", "plugin", "policy", "IDX", frameworkName];
+const frameworkPrefixes = ["type", "value-type", "client", "role", "plugin", "policy", "IDX", frameworkName];
 
 /** Whether no client can have this name, because F1 uses it for its own objects. */
 export function isReservedName(name: string): boolean {

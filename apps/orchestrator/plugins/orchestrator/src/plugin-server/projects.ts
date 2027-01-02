@@ -26,8 +26,8 @@ const projectType = defineType({
     newFolderCommand: { portType: "state", ...newFolderCommand },
   },
   calls: {
-    save: { name: "Save", description: "Tasks that have been begun keep the folder that they have", forAdministrators: true, arguments: { name: { valueType: name }, allowedCommands, ownFolders, newFolderCommand: { ...newFolderCommand, optional: true } } },
-    remove: { name: "Remove", description: "Only when no team uses it. The folder stays as it is", forAdministrators: true },
+    save: { name: "Save", description: "Tasks that have been begun keep the folder that they have", accessLevel: "change", arguments: { name: { valueType: name }, allowedCommands, ownFolders, newFolderCommand: { ...newFolderCommand, optional: true } } },
+    remove: { name: "Remove", description: "Only when no team uses it. The folder stays as it is", accessLevel: "change" },
   },
 });
 
@@ -41,14 +41,14 @@ const makerType = defineType({
     look: {
       name: "Look at a folder",
       description: "Tells which files would be put in Git if the folder became a project: at most 500 of them as `files`, how many there are as `count`, and `agreed`, which goes to create",
-      forAdministrators: true,
+      accessLevel: "change",
       arguments: { folder: { valueType: "string@1", description: "The whole path of a folder on the computer of F1" } },
       result: "json@1",
     },
     create: {
       name: "Create a project",
       description: "Returns its ID",
-      forAdministrators: true,
+      accessLevel: "change",
       arguments: { name: { valueType: name, description: "That of the folder when it is empty" }, folder: { valueType: "string@1", description: "The whole path of a folder on the computer of F1. Either a Git repo that has the main branch checked out, or any other, also one that is not there yet" }, files: { valueType: "string@1", optional: true, description: "What look gave as `agreed`, when the files that are not in Git yet are to be put there" } },
       result: "string@1",
     },

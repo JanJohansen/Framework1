@@ -53,7 +53,7 @@ interface Placed { id: string; x: number; y: number; width?: number; height?: nu
 | | `bringBack`, `keepChange` | Take back or keep [what an agent has deployed](#what-an-agent-deploys) |
 | | `rename`, `remove` | What they say. Removing ends everything that the flow has made |
 
-All of them are only [for administrators](protocol.md#calls-that-are-for-administrators), since a script can do whatever the computer lets it.
+All of them need the [access level](access-control.md#access-levels) Change, since a script can do whatever the computer lets it.
 
 ### Deploying
 
@@ -280,7 +280,7 @@ The browser remembers how the objects are divided, and which folders and groups 
 - **For a link, the panel says** where it goes from and to, and what it carried last. While nothing is selected, it is the flow: its name, whether it runs, and a list of all that is wrong in it.
 - **The settings of a block are arranged by what they mean.** `width` of a setting is `half` or `third` when it is to be beside others, such as the lowest value, the highest value and the step of a slider.
 - **The log of a script** is in its tab, from when the script was selected. What `setup` writes when the flow is deployed or started again is in it too.
-- **On a phone, or without being an administrator,** one can look and move around, but not change anything. The left panel then has only the flows.
+- **On a phone, or with a role that may not change flows,** one can look and move around, but not change anything. The left panel then has only the flows.
 - **The editor is made without a graph library.** Links are drawn with SVG, below nodes that are ordinary HTML.
 
 What a plugin can decide about its own nodes is in the [node UI design](node-ui.md).

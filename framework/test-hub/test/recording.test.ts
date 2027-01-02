@@ -103,11 +103,10 @@ test("choosing takes effect at once: the value now is recorded, and stopping lea
   expect(await valuesOf("note")).toEqual(["before", "after", "missing"]);
 });
 
-test("only an administrator chooses, and only something that exists", async () => {
+test("choosing needs the level Change, and something that exists", async () => {
   acme.announce("a", { type: [thermometer] });
   const device = await connectApproved("kitchen");
   await expectError(device.patch("acme/a", { recording: { all: true } }), "not-allowed");
-  await expectError(acme.patch("acme/a", { recording: { all: true } }), "not-allowed");
   await expectError(administrator.patch("acme/a", { recording: { all: "numbers" as never } }), "invalid");
   await expectError(administrator.patch("acme/a", { recording: { note: true } }), "invalid");
   await expectError(administrator.patch("acme/a", { recording: { "outputs._traffic": true } }), "invalid");

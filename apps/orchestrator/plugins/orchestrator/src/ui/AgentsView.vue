@@ -8,11 +8,11 @@ import ConfigurationPart from "./ConfigurationPart.vue";
 import DebuggerPart from "./DebuggerPart.vue";
 import OverviewPart from "./OverviewPart.vue";
 import TeamsPart from "./TeamsPart.vue";
-import { useIsAdministrator } from "./use-agents.ts";
+import { useMayControl } from "./use-agents.ts";
 
 const { path } = defineProps<{ path?: string }>();
 const changePath = useViewPath();
-const isAdministrator = useIsAdministrator();
+const mayControl = useMayControl();
 const place = computed(() => placeIn(path));
 const open = computed(() => parts.find((part) => part.path === place.value.part)!);
 const tabs = parts.map(({ path: value, name, about: hint }) => ({ value, name, hint }));
@@ -24,7 +24,7 @@ const tabs = parts.map(({ path: value, name, about: hint }) => ({ value, name, h
       <TabsControl :model-value="open.path" label="Part" :tabs="tabs" @update:model-value="(part) => changePath(part)" />
     </template>
     <div class="content">
-      <p v-if="isAdministrator === false" class="notice">This browser is not an administrator, so it cannot see what agents have done, nor control them. An administrator can make it one in Admin.</p>
+      <p v-if="mayControl === false" class="notice">The role of this browser may neither see what agents have done nor control them. An administrator can give it another role in Admin.</p>
       <OverviewPart v-if="open.path === 'overview'" />
       <AgentsPart v-else-if="open.path === 'agents'" :selected="place.rest" />
       <DebuggerPart v-else-if="open.path === 'debugger'" :selected="place.rest" />

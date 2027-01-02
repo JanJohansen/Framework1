@@ -126,7 +126,8 @@ export function concernsQueries(patch: PlainRecord | null): boolean {
   return patch === null || summaryParts.some((part) => Object.hasOwn(patch, part));
 }
 
-function summaryOf(object: LiveObject): ObjectSummary {
+/** What a query says about an object that matches. */
+export function summaryOf(object: LiveObject): ObjectSummary {
   return Object.fromEntries(summaryParts.filter((part) => object[part] !== undefined).map((part) => [part, object[part]])) as unknown as ObjectSummary;
 }
 

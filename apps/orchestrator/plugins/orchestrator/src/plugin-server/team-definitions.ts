@@ -13,8 +13,8 @@ const teamDefinitionType = defineType({
   description: "Which agents a team has, who may give work to whom, and the columns of its board",
   outputs: { plan: { portType: "state", ...plan } },
   calls: {
-    save: { name: "Save", description: "Teams that were made from it keep the plan that they have", forAdministrators: true, arguments: { name, plan } },
-    remove: { name: "Remove", description: "Only when no team uses it", forAdministrators: true },
+    save: { name: "Save", description: "Teams that were made from it keep the plan that they have", accessLevel: "change", arguments: { name, plan } },
+    remove: { name: "Remove", description: "Only when no team uses it", accessLevel: "change" },
   },
 });
 
@@ -25,11 +25,11 @@ const makerType = defineType({
   description: "Makes team definitions",
   outputs: { made: { portType: "state", valueType: "number@1", name: "Created", description: "How many have been created in total. The number of a removed one is not reused" } },
   calls: {
-    create: { name: "Create a team definition", description: "Returns its ID", forAdministrators: true, arguments: { name, plan }, result: "string@1" },
+    create: { name: "Create a team definition", description: "Returns its ID", accessLevel: "change", arguments: { name, plan }, result: "string@1" },
     makeUsual: {
       name: "Create the default definitions",
       description: "Makes a project manager, a developer and a tester, and two team definitions: all of them together, and a single developer. Returns the IDs of the team definitions",
-      forAdministrators: true,
+      accessLevel: "change",
       arguments: { harness: { valueType: "string@1", description: "The plugin of the harness type, such as simple-harness" }, models: { valueType: { type: "list@1", items: "string@1" }, description: "In the order in which they are tried" } },
       result: { type: "list@1", items: "string@1" },
     },

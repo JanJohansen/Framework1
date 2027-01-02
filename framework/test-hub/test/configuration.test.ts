@@ -55,12 +55,12 @@ test("a patch of the configuration changes only the fields it names, and null re
   expect(await administrator.get("hue/lamp-3:config")).toEqual({ transition: 5 });
 });
 
-test("a client that is not an administrator cannot change the configuration, and neither can the owner", async () => {
+test("a client without the level Change cannot change the configuration. The owner can, since it may do everything with its own objects", async () => {
   await expectError(device.patch("hue/lamp-3", { config: { transition: 2 } }), "not-allowed");
-  await expectError(owner.patch("hue/lamp-3", { config: { transition: 2 } }), "not-allowed");
-  await settle();
   // Nothing is set and nothing is described, so the configuration is empty.
   expect(await administrator.get("hue/lamp-3:config")).toEqual({});
+  await owner.patch("hue/lamp-3", { config: { transition: 3 } });
+  expect(await administrator.get("hue/lamp-3:config")).toEqual({ transition: 3 });
 });
 
 test("the configuration of an object that does not exist is refused", async () => {

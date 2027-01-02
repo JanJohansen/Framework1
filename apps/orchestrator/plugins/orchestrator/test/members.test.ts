@@ -78,7 +78,7 @@ test("only an administrator controls agents", async () => {
   const id = await makeAgent();
   const browser = await hub.connect("browser-1");
   for (const [address, given] of [[`${id}:calls.send`, { text: "Hello" }], [`${id}:calls.setMode`, { mode: "Plan" }], ["orchestrator/members:calls.create", { name: "Mine", definition: "x", folder }], ["orchestrator/definitions:calls.create", developer]] as const) {
-    await expect(browser.call(address, given)).rejects.toThrow("administrator");
+    await expect(browser.call(address, given)).rejects.toThrow("needs the access level Change");
   }
   expect(harness.given("startSession")).toEqual([]);
 });
@@ -95,7 +95,7 @@ test("a question is an object and a notification until it is answered", async ()
   expect(await shown()).toContain("#/orchestrator/agents/member-1");
 
   await expect(administrator.call(`${question}:calls.answer`, { choice: "perhaps" })).rejects.toThrow("must be one of");
-  await expect((await hub.connect("browser-1")).call(`${question}:calls.answer`, { choice: "yes" })).rejects.toThrow("administrator");
+  await expect((await hub.connect("browser-1")).call(`${question}:calls.answer`, { choice: "yes" })).rejects.toThrow("needs the access level Change");
   await administrator.call(`${question}:calls.answer`, { choice: "no", comment: " Use the tests " });
   expect(harness.given("answer")).toEqual([{ key: "member-1", question: "Ab12", choice: "no", comment: "Use the tests" }]);
   await until(() => !(question in open.data));

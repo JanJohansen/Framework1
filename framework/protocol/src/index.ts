@@ -1,3 +1,25 @@
+export {
+  accessLevels,
+  accessLevelTexts,
+  accessOf,
+  accessOfClient,
+  administratorRole,
+  allows,
+  hidesObjects,
+  isForEveryClient,
+  levelOfCall,
+  readAccessRules,
+  ruleText,
+  withoutVersion,
+  type Access,
+  type AccessedObject,
+  type AccessLevel,
+  type AccessReason,
+  type AccessRules,
+  type ObjectRule,
+  type TagRule,
+  type TypeRule,
+} from "./access.ts";
 export { addressOfOutput, callIn, frameworkName, isReservedName, outputIn, ownerOf, parseAddress, prefixOf, type Address } from "./address.ts";
 export { problemWithArguments, problemWithValue } from "./check-value.ts";
 export { describedConfig } from "./described-config.ts";

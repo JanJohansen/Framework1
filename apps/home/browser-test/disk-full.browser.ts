@@ -2,7 +2,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import type { Page } from "@f1/browser-test";
 import type { Client } from "@f1/sdk";
-import { startTestHome, waitForEntries, type TestHome } from "./home.ts";
+import { openAs, startTestHome, waitForEntries, type TestHome } from "./home.ts";
 
 // Every user sees a red header above everything while the disk is full.
 let home: TestHome;
@@ -22,9 +22,7 @@ beforeAll(async () => {
   other = await home.connectAdministrator();
   owner = await home.openAsAdministrator();
   await waitForEntries(owner, 6);
-  guest = await home.openPage();
-  await guest.waitFor("h1", "Waiting for approval");
-  await other.call(`client/${await guest.evaluate(`localStorage.getItem("f1.name")`)}:calls.approve`, {});
+  guest = await openAs(home, other, "role/guest");
   await guest.waitFor("nav a", "Dashboards");
 });
 afterAll(async () => {

@@ -56,6 +56,15 @@ interface Channel<Client> {
   isClosed: boolean;
 }
 
+/** A stream that a client has asked for. */
+export interface OpenStream<Client> {
+  readonly client: Client;
+  /** Of the output or the input. */
+  readonly address: string;
+  readonly isSender: boolean;
+  end(): void;
+}
+
 /** What the definition of an input says about who can send to it. */
 export interface InputOptions {
   readonly severalSenders?: boolean | undefined;
@@ -74,6 +83,8 @@ export interface Streams<Client> {
   send(client: Client, owner: Client, address: string, format: StreamFormat, options?: InputOptions): Promise<string>;
   /** Carries from an output to an input. Finished when both owners are ready, with what ends it. `closed` is told when it has ended by itself. */
   connect(from: { owner: Client; address: string }, to: { owner: Client; address: string } & InputOptions, format: StreamFormat, closed: () => void): Promise<() => void>;
+  /** What clients receive and send now, without what links carry. `end` ends it for that client alone. */
+  open(): OpenStream<Client>[];
   /** Ends all streams of a client that has gone. */
   clientGone(client: Client): void;
   /** A WebSocket has connected to an address that begins with `streamPath`. Returns `false` if it leads nowhere. */
@@ -92,6 +103,8 @@ export function createStreams<Client>({ askOwner }: StreamsOptions<Client>): Str
   const receivers = new Map<string, { channel: Channel<Client>; receiver: Receiver<Client> }>();
   /** The inputs that somebody sends to, and that accept only one sender. */
   const taken = new Set<string>();
+  /** Those of links, which are not anybody's own. */
+  const ofLinks = new Set<Receiver<Client>>();
 
   const createKey = () => crypto.getRandomValues(new Uint8Array(32)).toHex();
 
@@ -260,9 +273,11 @@ export function createStreams<Client>({ askOwner }: StreamsOptions<Client>): Str
       const release = take(to.address, to);
       const channel = sharedChannel(from.owner, from.address, format);
       const receiver = addReceiver(channel, to.owner, () => {
+        ofLinks.delete(receiver);
         release();
         closed();
       });
+      ofLinks.add(receiver);
       try {
         await Promise.all([channel.ready.catch((error) => {
           closeChannel(channel, "The source could not start");
@@ -273,6 +288,16 @@ export function createStreams<Client>({ askOwner }: StreamsOptions<Client>): Str
         throw error;
       }
       return () => endReceiver(channel, receiver, "The link has ended");
+    },
+
+    open() {
+      const reason = "The role of the client does not allow it any more";
+      return [...channels].flatMap((channel): OpenStream<Client>[] => {
+        const { address, sourceClient } = channel;
+        // One that nobody shares is from a client to an input.
+        if (channel.shared === undefined) return [{ client: sourceClient, address, isSender: true, end: () => closeChannel(channel, reason) }];
+        return [...channel.receivers].filter((receiver) => !ofLinks.has(receiver)).map((receiver) => ({ client: receiver.client, address, isSender: false, end: () => endReceiver(channel, receiver, reason) }));
+      });
     },
 
     clientGone(client) {

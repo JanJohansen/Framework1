@@ -67,12 +67,12 @@ bun start / container
   supervisor (start.ts) ── data/log/f1.jsonl
     │  ▲ stdout and stderr of the server
     ▼  │
-  F1 server (main.ts) ── f1/app:outputs.log ──► browsers and other clients
+  F1 server (main.ts) ── f1/log:outputs.lines ──► browsers and other clients
     ▲ stdout and stderr
   plugin processes, bun install, the updater
 ```
 
-- **There is one log,** the stream output `log` of `f1/app`. It is a `bytes@1`, and each piece is a list of lines in JSON: `ts`, `source`, `isError` and `text`. The first piece has the latest 2000 lines, and then each new line comes. Nothing is left out for a slow receiver.
+- **There is one log,** the stream output `lines` of `f1/log`. It is a `bytes@1`, and each piece is a list of lines in JSON: `ts`, `source`, `isError` and `text`. The first piece has the latest 2000 lines, and then each new line comes. Nothing is left out for a slow receiver.
 - **`source` is the ID of an object:** `f1/app`, `f1/update`, or a plugin such as `plugin/flow`.
 - **The supervisor keeps it,** since it is still there when the server fails. The lines of a start that failed and of an update are therefore there afterwards. The file is in `log` in the data folder, and has at most 4000 lines.
 - **Everything is still written in the window of F1,** and in the log of Docker.

@@ -159,7 +159,7 @@ test("only an administrator can make and change types", async () => {
     [type, "change", { name: "Mine" }],
     [type, "remove", {}],
   ] as const;
-  for (const [id, call, given] of refused) expect(await problemOf(guest.call(`${id}:calls.${call}`, given as never))).toContain("Only an administrator");
+  for (const [id, call, given] of refused) expect(await problemOf(guest.call(`${id}:calls.${call}`, given as never))).toContain("needs the access level Change");
 });
 
 test("types are there after a restart, and old versions that no drawing has are then removed", async () => {

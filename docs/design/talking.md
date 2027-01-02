@@ -191,7 +191,7 @@ An instance of `audio.player@1` plays its `source`, which is either an audio fil
   | Sounds | `sounds/Doorbell.wav` | Files up to 50 MB that are uploaded on the page Audio. They are in [every backup](backup.md#files-of-plugins) |
   | Music | `music/Jazz/Evening.flac` | A folder on the computer that F1 runs on, `musicFolder` of `audio/settings`. F1 only reads it, with its subfolders, and it is not in the backups. The list shows the first 5000 files |
 
-- **The music folder is chosen with a folder picker.** Its value type `audio.server-folder@1` has a control that lists the folders of the computer that F1 runs on, with the call `listFolders` of `audio/manager`. Only administrators can call it, and it gives the names of folders, and how many audio files are in them, but no names of files. In a container, these are the folders of the container.
+- **The music folder is chosen with a folder picker.** Its value type `audio.server-folder@1` has a control that lists the folders of the computer that F1 runs on, with the call `listFolders` of `audio/manager`. It needs the access level Change, and it gives the names of folders, and how many audio files are in them, but no names of files. In a container, these are the folders of the container.
 - **A player plays one folder,** in its input `folder`: `sounds/`, `music/` or one in it, such as `music/Jazz/`, with its subfolders. It is empty for all files.
 
   | Port | |

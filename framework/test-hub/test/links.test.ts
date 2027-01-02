@@ -425,7 +425,7 @@ test("a call that is for administrators is refused to others, and to links", asy
   target.announce("lock", { type: [lock], onCall: { open: () => void asked.push("open"), close: () => void asked.push("close") } });
   const pressed = announceButton();
   await settle(source, target);
-  expect(await expectError(source.call("target/lock:calls.open"), "not-allowed")).toContain("administrator");
+  expect(await expectError(source.call("target/lock:calls.open"), "not-allowed")).toContain("needs the access level Administer");
   await source.call("target/lock:calls.close");
   await administrator.call("target/lock:calls.open");
   expect(asked).toEqual(["close", "open"]);
@@ -435,6 +435,6 @@ test("a call that is for administrators is refused to others, and to links", asy
   pressed.emit("pressed");
   await arrived();
   expect(asked).toEqual(["close", "open"]);
-  expect(await errorOf()).toContain("only for administrators");
-  expect(await errorOf("own")).toContain("only for administrators");
+  expect(await errorOf()).toContain("needs the access level Administer");
+  expect(await errorOf("own")).toContain("needs the access level Administer");
 });

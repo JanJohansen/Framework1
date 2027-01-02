@@ -15,6 +15,13 @@ export interface Subscriptions<Subscriber> {
   removeAll(subscriber: Subscriber): string[];
   /** Every address that the subscriber subscribes to, queries included. */
   addressesOf(subscriber: Subscriber): string[];
+  /** Everybody who subscribes to the object or a part of it, also those that it is hidden from. */
+  subscribersTo(id: string): Subscriber[];
+  /** The IDs of the objects and queries that the subscriber subscribes to. */
+  idsOf(subscriber: Subscriber): string[];
+  /** Hides an object from a subscriber that may not read it any more, or shows it again. It gets nothing of a hidden one, and its owner is asked for nothing on its behalf. */
+  setHidden(subscriber: Subscriber, id: string, isHidden: boolean): void;
+  isHidden(subscriber: Subscriber, id: string): boolean;
   /** Whether anybody subscribes to the object or a part of it. */
   has(id: string): boolean;
   /** Those who subscribe to exactly this address. */
@@ -23,11 +30,11 @@ export interface Subscriptions<Subscriber> {
   outputsOf(id: string): Set<string>;
   /**
    * Calls `deliver` once for each subscriber that wants some of the change, with that part of it. Those who follow the whole object get `patch`, and
-   * those who follow only parts of it get them from `patchForParts`.
+   * those who follow only parts of it get them from `patchForParts`. With `only`, the others get nothing.
    */
-  distribute(id: string, patch: unknown, deliver: (subscriber: Subscriber, data: unknown) => void, patchForParts?: unknown): void;
+  distribute(id: string, patch: unknown, deliver: (subscriber: Subscriber, data: unknown) => void, patchForParts?: unknown, only?: Subscriber): void;
   /** The same for an on-demand value, which only those get who subscribe to the output by its own address. */
-  distributeOnDemand(id: string, output: string, value: unknown, deliver: (subscriber: Subscriber, data: unknown) => void): void;
+  distributeOnDemand(id: string, output: string, value: unknown, deliver: (subscriber: Subscriber, data: unknown) => void, only?: Subscriber): void;
 }
 
 interface Subscribed {
@@ -39,9 +46,21 @@ export function createSubscriptions<Subscriber>(): Subscriptions<Subscriber> {
   /** For each object, what each subscriber wants, by address. */
   const objects = new Map<string, Map<Subscriber, Map<string, Subscribed>>>();
 
+  /** By the ID of the object. Empty as long as no role keeps anything from being read. */
+  const hidden = new Map<string, Set<Subscriber>>();
+  const isHidden = (subscriber: Subscriber, id: string) => hidden.size > 0 && hidden.get(id)?.has(subscriber) === true;
+
+  function setHidden(subscriber: Subscriber, id: string, shallHide: boolean) {
+    if (shallHide) return void hidden.getOrInsertComputed(id, () => new Set()).add(subscriber);
+    const from = hidden.get(id);
+    from?.delete(subscriber);
+    if (from?.size === 0) hidden.delete(id);
+  }
+
   function forget(id: string, subscriber: Subscriber): boolean {
     const subscribers = objects.get(id);
     const wasSubscribed = subscribers?.delete(subscriber) ?? false;
+    setHidden(subscriber, id, false);
     if (subscribers?.size === 0) objects.delete(id);
     return wasSubscribed;
   }
@@ -52,8 +71,10 @@ export function createSubscriptions<Subscriber>(): Subscriptions<Subscriber> {
     isIncluded: (path: string[]) => boolean,
     deliver: (subscriber: Subscriber, data: unknown) => void,
     patchForParts = patch,
+    only?: Subscriber,
   ) {
     for (const [subscriber, addresses] of objects.get(id) ?? []) {
+      if ((only !== undefined && subscriber !== only) || isHidden(subscriber, id)) continue;
       const paths = [...addresses.values()].filter(({ path, isAnswered }) => isAnswered && isIncluded(path)).map(({ path }) => path);
       const wanted = pickPaths(paths.some((path) => path.length === 0) ? patch : patchForParts, paths);
       if (wanted !== undefined) deliver(subscriber, wanted);
@@ -82,14 +103,19 @@ export function createSubscriptions<Subscriber>(): Subscriptions<Subscriber> {
     addressesOf(subscriber) {
       return [...objects.values()].flatMap((subscribers) => [...(subscribers.get(subscriber)?.keys() ?? [])]);
     },
+    subscribersTo: (id) => [...(objects.get(id)?.keys() ?? [])],
+    idsOf: (subscriber) => [...objects].filter(([, subscribers]) => subscribers.has(subscriber)).map(([id]) => id),
+    setHidden,
+    isHidden,
     has: (id) => objects.has(id),
     subscribersOf(address) {
-      const subscribers = objects.get(parseAddress(address).id) ?? [];
-      return [...subscribers].filter(([, addresses]) => addresses.has(address)).map(([subscriber]) => subscriber);
+      const { id } = parseAddress(address);
+      return [...(objects.get(id) ?? [])].filter(([subscriber, addresses]) => addresses.has(address) && !isHidden(subscriber, id)).map(([subscriber]) => subscriber);
     },
     outputsOf(id) {
       const outputs = new Set<string>();
-      for (const addresses of objects.get(id)?.values() ?? []) {
+      for (const [subscriber, addresses] of objects.get(id) ?? []) {
+        if (isHidden(subscriber, id)) continue;
         for (const { path } of addresses.values()) {
           const output = outputIn(path);
           if (output !== undefined) outputs.add(output);
@@ -97,11 +123,11 @@ export function createSubscriptions<Subscriber>(): Subscriptions<Subscriber> {
       }
       return outputs;
     },
-    distribute(id, patch, deliver, patchForParts) {
-      distributeTo(id, patch, () => true, deliver, patchForParts);
+    distribute(id, patch, deliver, patchForParts, only) {
+      distributeTo(id, patch, () => true, deliver, patchForParts, only);
     },
-    distributeOnDemand(id, output, value, deliver) {
-      distributeTo(id, { outputs: { [output]: value } }, (path) => outputIn(path) === output, deliver);
+    distributeOnDemand(id, output, value, deliver, only) {
+      distributeTo(id, { outputs: { [output]: value } }, (path) => outputIn(path) === output, deliver, undefined, only);
     },
   };
 }

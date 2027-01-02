@@ -1,7 +1,7 @@
-import { mcpTools, defineType, F1Error, momentText, protectedBehind, type McpAnswer, type McpTool, type Client, type LiveObject } from "@f1/sdk";
+import { mcpTools, defineType, F1Error, momentText, type McpAnswer, type McpTool, type Client, type LiveObject } from "@f1/sdk";
 import { placesFor } from "../types/arrange.ts";
 import { problemsWithSettings, scriptBlock, type FindBlockType } from "../types/block-types.ts";
-import { emptyDrawing, endsOfLink, isBlock, isSameFlow, type DrawnNode, type Drawing } from "../types/drawing.ts";
+import { emptyDrawing, isBlock, isSameFlow, type DrawnNode, type Drawing } from "../types/drawing.ts";
 import { headerHeight, moreHeight, rowHeight, usualWidth } from "../types/node-size.ts";
 import { latestOf, longestNotes, nameOfVersion, portLists, slugOf, typeFolder, type ScriptType, type ScriptVersion } from "../types/script-types.ts";
 import { usesOf } from "../types/type-uses.ts";
@@ -9,6 +9,7 @@ import { linesOfDrawing, readGivenDrawing, type GivenDrawing } from "./agent-dra
 import { flowGuide } from "./agent-guide.ts";
 import { lookUpNodes, problemsWithDrawing, type KnownNode } from "./check-drawing.ts";
 import type { Flow } from "./flow.ts";
+import { requireUse } from "./require-use.ts";
 import type { ScriptTypes } from "./script-types.ts";
 import { problemsWithCode } from "./script.ts";
 
@@ -66,7 +67,7 @@ const mcpToolsType = defineType({
         ...drawingArguments,
       },
       result: "json@1",
-      forAdministrators: true,
+      accessLevel: "change",
     },
     readScriptType: {
       name: "Read a script type",
@@ -91,35 +92,35 @@ const mcpToolsType = defineType({
         code: { valueType: "string@1", description: "The TypeScript. In a new version, what is left out stays as it was, and so do the ports", optional: true },
       },
       result: "json@1",
-      forAdministrators: true,
+      accessLevel: "change",
     },
     deploy: {
       name: "Deploy a flow",
       description: "Lets the draft of a flow run for real, instead of what ran before. Do it only when the user has asked for it. Answers with the errors and what the scripts have written in their logs during the first second. The user can bring back what ran before",
       arguments: { id: { valueType: "string@1", description: "Such as flow/fill-the-tank" }, basedOn: { valueType: "number@1", description: "The version that you have read or saved. It is not deployed if somebody has changed it since" } },
       result: "json@1",
-      forAdministrators: true,
+      accessLevel: "change",
     },
     restart: {
       name: "Restart a flow",
       description: "Starts a flow again, such as after a script has stopped it. The script-local values of its scripts are reinitialized",
       arguments: { id: { valueType: "string@1", description: "Such as flow/fill-the-tank" } },
       result: "json@1",
-      forAdministrators: true,
+      accessLevel: "change",
     },
     setDisabled: {
       name: "Disable or enable a flow",
       description: "Stops a flow until it is enabled again, or enables it. The user can have disabled it for a reason, so enable it only when they have asked for it",
       arguments: { id: { valueType: "string@1", description: "Such as flow/fill-the-tank" }, disabled: { valueType: "boolean@1", description: "true stops it, and false lets it run" } },
       result: "json@1",
-      forAdministrators: true,
+      accessLevel: "change",
     },
     giveVersion: {
       name: "Give nodes the latest version of a script type",
       description: "Lets nodes that have an earlier version of a script type run the latest one. Their flows start again. A node that would lose changes or links is refused, since the user decides that on the page. read_script_type says which nodes there are",
       arguments: { id: { valueType: "string@1", description: "The script type, such as flow/script-types/average" }, nodes: { valueType: { type: "list@1", items: "string@1" }, description: 'The flows with their nodes, such as "flow/fill-the-tank/count"' } },
       result: "json@1",
-      forAdministrators: true,
+      accessLevel: "change",
     },
   },
 });
@@ -155,17 +156,10 @@ export function startMcpTools({ f1, flows, scriptTypes, create }: ForAgentsOptio
     return objects.flatMap((object) => ((object?.outputs.error?.value ?? []) as string[]).map((error) => `${object!.id === id ? "The flow" : `${object!.name ?? ""} (${object!.id.slice(id.length + 1)})`}: ${error}`));
   }
 
-  /**
-   * Refuses what would change a flow that is protected, or that has a link to something that is, in what runs or in the draft. An agent could otherwise
-   * control through a flow what it cannot control itself, and could also take away what looks after it.
-   */
-  async function refuseProtected(id: string): Promise<void> {
-    const { name, deployed, draft } = flowOf(id).drawn();
-    const targets = [deployed, draft].flatMap((drawing) => (drawing?.links ?? []).flatMap((link) => endsOfLink(id, drawing!, link)?.to ?? []));
-    const found = await protectedBehind(f1, [id, ...targets.map((address) => address.slice(0, address.indexOf(":")))]);
-    if (found.length === 0) return;
-    const about = found.some((object) => object.id === id) ? `The user has protected the flow ${name} from agents` : `The flow ${name} has links to ${found.map((object) => object.name ?? object.id).join(", ")}, which the user has protected from agents`;
-    fail("not-allowed", `${about}. The user can do it on the page. Do not look for another way`);
+  /** Refuses it when the role of the agent may not use the flow, or what it has links to, in what runs or in the draft. */
+  async function requireUseOf(id: string, agent: string): Promise<void> {
+    const drawn = flowOf(id).drawn();
+    await requireUse(f1, agent, drawn, [drawn.deployed, drawn.draft]);
   }
 
   /** How a flow does when it has run for a moment, for an agent that has just done something with it. */
@@ -218,7 +212,7 @@ export function startMcpTools({ f1, flows, scriptTypes, create }: ForAgentsOptio
         return { text: problems.length === 0 ? "Nothing is wrong. It has not been saved" : textOfProblems(problems) };
       },
 
-      async save({ id, basedOn, name, nodes, links }): Promise<McpAnswer> {
+      async save({ id, basedOn, name, nodes, links }, { from }): Promise<McpAnswer> {
         const flow = id === undefined ? undefined : flowOf(id);
         if (flow && basedOn === undefined) fail("invalid", "Say in basedOn which version you have read with read_flow");
         if (!flow && !name?.trim()) fail("invalid", "A new flow needs a name. To change one that exists, say its id");
@@ -227,38 +221,39 @@ export function startMcpTools({ f1, flows, scriptTypes, create }: ForAgentsOptio
         if (flow && basedOn !== draftVersion) fail("conflict", `The flow has been changed meanwhile. You have read version ${basedOn}, and it is now version ${draftVersion}. Read it again`);
         const { drawing, problems } = await read({ nodes, links }, id);
         if (problems.length > 0) fail("invalid", `Nothing was saved. ${textOfProblems(problems)}`);
+        await requireUse(f1, from, { id: id ?? `${f1.name}/new`, name: flow?.drawn().name ?? name! }, [drawing]);
         const saved = id ?? create(name!);
         const version = flowOf(saved).saveDraft(drawing, basedOn);
         const called = flowOf(saved).drawn().name;
         return { text: `The draft of the flow ${called} is saved as ${saved}, version ${version}. It does nothing until it is deployed. The user does that on the page with Deploy, or you do it with deploy_flow if you have that tool and the user has asked for it`, changed: { name: called, link: `#/${saved}` } };
       },
 
-      async deploy({ id, basedOn }): Promise<McpAnswer> {
+      async deploy({ id, basedOn }, { from }): Promise<McpAnswer> {
         const flow = flowOf(id);
         if (!flow.drawn().draft) fail("conflict", "There is nothing to deploy, since the flow has no draft. What was deployed last is the latest");
         // First, since what is looked at must be what is deployed.
         if (basedOn !== flow.state().draftVersion) fail("conflict", `The flow has been changed meanwhile. You have read version ${basedOn}, and it is now version ${flow.state().draftVersion}. Read it again`);
-        await refuseProtected(id);
+        await requireUseOf(id, from);
         await flow.deploy({ basedOn, isByAgent: true });
         return answerAbout(id, `Version ${basedOn} of the flow ${flow.drawn().name} has been deployed`, "Deployed");
       },
 
-      async restart({ id }): Promise<McpAnswer> {
+      async restart({ id }, { from }): Promise<McpAnswer> {
         const flow = flowOf(id);
         if (!flow.drawn().deployed) fail("conflict", "The flow has never been deployed");
-        await refuseProtected(id);
+        await requireUseOf(id, from);
         await flow.restart();
         return answerAbout(id, `The flow ${flow.drawn().name} has been started again`, "Restarted");
       },
 
-      async setDisabled({ id, disabled }): Promise<McpAnswer> {
+      async setDisabled({ id, disabled }, { from }): Promise<McpAnswer> {
         const flow = flowOf(id);
-        await refuseProtected(id);
+        await requireUseOf(id, from);
         await flow.setDisabled(disabled);
         return answerAbout(id, `The flow ${flow.drawn().name} is ${disabled ? "disabled" : "enabled"}`, disabled ? "Disabled" : "Enabled");
       },
 
-      async giveVersion({ id, nodes }): Promise<McpAnswer> {
+      async giveVersion({ id, nodes }, { from }): Promise<McpAnswer> {
         const type = typeOf(id);
         const { number } = latestOf(type);
         const uses = new Map(usedIn(type).map((use) => [`${use.flow}/${use.node}`, use]));
@@ -272,7 +267,7 @@ export function startMcpTools({ f1, flows, scriptTypes, create }: ForAgentsOptio
         if (nodes.length === 0) problems.push("No node was given");
         if (problems.length > 0) fail("invalid", `No node was changed. ${textOfProblems(problems)}`);
         const wanted = Map.groupBy(nodes.map((node) => uses.get(node)!), ({ flow }) => flow);
-        for (const flow of wanted.keys()) await refuseProtected(flow);
+        for (const flow of wanted.keys()) await requireUseOf(flow, from);
         const results = await Promise.all(
           [...wanted].map(([flow, chosen]) =>
             flowOf(flow).updateNodes(chosen.map(({ node }) => node), nameOfVersion(slugOf(type.id), number), { isByAgent: true }).then(

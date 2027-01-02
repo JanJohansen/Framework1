@@ -1,4 +1,5 @@
 import { F1Error } from "@f1/protocol";
+import type { CallDefinition } from "./define.ts";
 
 /**
  * A tree of folders in which a user organises something, such as flows or saved views. A leaf has one property, whose name says what it is: `{ flow: "flow/lights" }`
@@ -141,12 +142,12 @@ const nameValue = { type: "string@1", maxLength: 80 } as const;
 /** An argument for a call that makes something in the tree. */
 export const insideFolder = { valueType: "string@1", description: "The key of the folder that it comes in. It comes at the top without one", optional: true } as const;
 
-/** The definitions of the calls that change a tree, for the type of the object that owns it. `keepTree` answers them. */
-export function treeCalls({ forAdministrators = false }: { forAdministrators?: boolean } = {}) {
+/** The definitions of the calls that change a tree, for the type of the object that owns it. `keepTree` answers them. `accessLevel` is what they need. */
+export function treeCalls({ accessLevel = "use" }: { accessLevel?: CallDefinition["accessLevel"] } = {}) {
   return {
-    addFolder: { name: "Add a folder", description: "Makes a folder, and returns its key", arguments: { name: { valueType: nameValue }, inside: insideFolder }, result: "string@1", forAdministrators },
-    renameFolder: { name: "Rename a folder", arguments: { folder: { valueType: "string@1" }, name: { valueType: nameValue } }, forAdministrators },
-    removeFolder: { name: "Remove a folder", description: "What is in it stays, and comes in its place", arguments: { folder: { valueType: "string@1" } }, forAdministrators },
+    addFolder: { name: "Add a folder", description: "Makes a folder, and returns its key", arguments: { name: { valueType: nameValue }, inside: insideFolder }, result: "string@1", accessLevel },
+    renameFolder: { name: "Rename a folder", arguments: { folder: { valueType: "string@1" }, name: { valueType: nameValue } }, accessLevel },
+    removeFolder: { name: "Remove a folder", description: "What is in it stays, and comes in its place", arguments: { folder: { valueType: "string@1" } }, accessLevel },
     moveInTree: {
       name: "Move in the tree",
       description: "Moves something in the tree, or a folder with everything in it",
@@ -155,7 +156,7 @@ export function treeCalls({ forAdministrators = false }: { forAdministrators?: b
         inside: insideFolder,
         before: { valueType: "string@1", description: "What it comes before. It comes last without one", optional: true },
       },
-      forAdministrators,
+      accessLevel,
     },
   } as const;
 }

@@ -3,7 +3,7 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import type { Client } from "@f1/sdk";
 import { findUnreadable, waitForEntries, type Page } from "@f1/browser-test";
 import { madeUpDevices, untilPlayed } from "@f1/audio/made-up-devices";
-import { startTestHome, type TestHome } from "./home.ts";
+import { addReader, openAs, startTestHome, type TestHome } from "./home.ts";
 
 // The page Speech, with made-up models that say the letters of a text as loudness, so that what is heard can be read. The tests build on each other, as a user does.
 let home: TestHome;
@@ -213,11 +213,9 @@ test("speech is made in the flow editor, among the blocks, and its voice is chos
   await page.waitFor(entry, "Text to speech");
 });
 
-test("somebody who is no administrator sees the voices, and changes nothing", async () => {
-  const visitor = await home.openPage();
-  await visitor.waitFor("h1", "Waiting for approval");
-  await administrator.call(`client/${await visitor.evaluate(`localStorage.getItem("f1.name")`)}:calls.approve`, {});
-  await waitForEntries(visitor, 7);
+test("somebody who may only read sees the voices, and changes nothing", async () => {
+  const visitor = await openAs(home, administrator, await addReader(administrator, "speech"));
+  await waitForEntries(visitor, 1);
   await visitor.goTo(at("voices:open=voice/anna"));
   await visitor.waitFor("h2", "Anna, calm");
   await visitor.waitFor("button", "Play");

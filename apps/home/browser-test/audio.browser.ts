@@ -7,7 +7,7 @@ import { steadyWav } from "@f1/audio/made-up-wav";
 import { madeUpDevices, untilPlayed } from "@f1/audio/made-up-devices";
 import { findUnreadable, waitForEntries, type Page } from "@f1/browser-test";
 import type { Client } from "@f1/sdk";
-import { startTestHome, type TestHome } from "./home.ts";
+import { addReader, startTestHome, type TestHome } from "./home.ts";
 
 // The page Audio, and what a browser plays. The tests build on each other, as a user does.
 let home: TestHome;
@@ -301,8 +301,8 @@ test("a page without HTTPS only plays, and has no use for the locks of the brows
   await visitor.reload();
   await visitor.waitFor("h1", "Waiting for approval");
   const name = await visitor.evaluate(`localStorage.getItem("f1.name")`);
-  await administrator.call(`client/${name}:calls.approve`, {});
-  await waitForEntries(visitor, 7);
+  await administrator.call(`client/${name}:calls.approve`, { role: "role/developer" });
+  await waitForEntries(visitor, 8);
   await visitor.goTo(at("browser"));
   await visitor.waitFor("[role=alert]", "This browser only plays");
   await visitor.waitUntilGone("button.hold");
@@ -311,7 +311,8 @@ test("a page without HTTPS only plays, and has no use for the locks of the brows
   expect(await value(`${name}/sound`, "isTalking")).toBeUndefined();
   (await send(`${name}/sound:inputs.announcement`, 1)).send(steady(0.1, 8000), { isEnd: true });
   await visitor.waitUntil("it to be played", "window.heard.length > 0");
-  // Somebody who is no administrator changes nothing.
+  // Somebody who may only read changes nothing.
+  await administrator.call(`client/${name}:calls.setRole`, { role: await addReader(administrator, "audio") });
   await visitor.goTo(at("players"));
   await visitor.waitFor(`li[aria-label="Siren"]`);
   for (const text of ["New player", "Upload a file"]) await visitor.waitUntilGone("button, label", text);

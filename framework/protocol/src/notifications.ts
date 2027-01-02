@@ -1,3 +1,4 @@
+import { administratorRole } from "./access.ts";
 import type { ConfigDefinition } from "./definitions.ts";
 
 /**
@@ -41,14 +42,14 @@ export function isHigher(first: unknown, second: unknown): boolean {
 }
 
 /** Who can get a notification, by role. */
-export const roles = { administrator: "role:administrator", everybody: "role:everybody" } as const;
+export const roles = { administrator: "role:administrator", developer: "role:developer", everybody: "role:everybody" } as const;
 
 /** Such as `role:administrator`. Those that begin with `user:` are for when F1 knows people. */
 export type NotificationTarget = (typeof roles)[keyof typeof roles] | `user:${string}`;
 
-/** Whether somebody who is an administrator, or is not, gets what is sent to these. */
-export function isForRole(to: readonly string[], isAdministrator: boolean): boolean {
-  return to.includes(roles.everybody) || (isAdministrator && to.includes(roles.administrator));
+/** Whether a client with this role, such as `role/guest`, gets what is sent to these. Administrators get what is for any role. */
+export function isForRole(to: readonly string[], role: string | undefined): boolean {
+  return to.some((target) => target === roles.everybody || (role !== undefined && target === role.replace("/", ":")) || (role === administratorRole && target.startsWith("role:")));
 }
 
 /** What a sender says about a notification. */
@@ -96,7 +97,7 @@ export const notificationSourceConfig = {
   enabled: { valueType: "boolean@1", default: true, name: "Enabled", description: "Whether it can show notifications" },
   level: { valueType: { type: "enum@1", choices: [asSent, ...notificationLevels.map(({ value, name }) => ({ value, name }))] }, default: asSent.value, name: "Level", description: "How serious its notifications are" },
   to: {
-    valueType: { type: "enum@1", choices: [asSent, { value: "administrators", name: "Administrators" }, { value: "everybody", name: "Everybody" }] },
+    valueType: { type: "enum@1", choices: [asSent, { value: "administrators", name: "Administrators" }, { value: "developers", name: "Developers" }, { value: "everybody", name: "Everybody" }] },
     default: asSent.value,
     name: "Recipients",
   },

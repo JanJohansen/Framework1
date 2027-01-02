@@ -1,9 +1,9 @@
 <script setup lang="ts">
-/** A saved view on a dashboard: its outputs with what they were, and the drawing, in the room that the card has. The name leads to the view in Browse. */
+/** A saved view on a dashboard: its outputs with what they were, and the drawing, in the room that the card has. The name leads to the view in Browse, for somebody who may open History. */
 import { computed, ref, shallowReactive, watch } from "vue";
 import { CardTemplate } from "@f1/dashboard-sdk";
 import { addressOfOutput, momentText, type LiveObject, type Subscription } from "@f1/sdk";
-import { useF1, useOpenView } from "@f1/sdk/vue";
+import { useCanOpenView, useF1, useOpenView } from "@f1/sdk/vue";
 import type { OutputPlace, SeenHistory } from "../types/saved-view.ts";
 import { emptyBrowse, pathOf } from "./address.ts";
 import { drawnOutput, lanesOf, summaryOf, textAt } from "./drawing.ts";
@@ -15,6 +15,8 @@ import { useHistories } from "./use-histories.ts";
 const { id } = defineProps<{ id: string }>();
 const f1 = useF1();
 const openView = useOpenView();
+const canOpenHistory = useCanOpenView("history");
+const open = () => openView("history", pathOf({ ...emptyBrowse, view: id }));
 const view = f1.subscribe(id) as Subscription<LiveObject | undefined>;
 const seen = computed(() => (view.data?.outputs.view?.value as SeenHistory | undefined) ?? { shown: [], period: usualPeriod });
 
@@ -66,7 +68,7 @@ const linesIn = (height: number) => Math.min(outputs.value.length + 1, Math.max(
 </script>
 
 <template>
-  <CardTemplate @open="openView('history', pathOf({ ...emptyBrowse, view: id }))">
+  <CardTemplate :on-open="canOpenHistory ? open : undefined">
     <template #body="{ height }">
       <div class="view">
         <ul v-if="linesIn(height) > 0" :style="{ height: `${linesIn(height) * lineHeight}px` }" aria-label="What is shown">

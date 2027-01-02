@@ -3,6 +3,7 @@ import {
   isRecord,
   isReservedArgument,
   isTypeName,
+  levelOfCall,
   portGroups,
   problemWithValue,
   type CallDefinition,
@@ -25,6 +26,8 @@ const singulars = { inputs: "input", outputs: "output", calls: "call" };
 export type PortPart = keyof typeof singulars;
 export const portParts = Object.keys(singulars) as PortPart[];
 
+/** What a call can need. Reading needs no call. */
+const callLevels = ["use", "change", "administer"];
 const notBuilt = ["callOuts"];
 type Refuse = (problem: string) => F1Error;
 
@@ -99,12 +102,13 @@ function requireGroup(what: string, group: unknown, refuse: Refuse): void {
 function readCall(name: string, call: unknown, refuse: Refuse): CallDefinition {
   const what = `the call "${name}"`;
   if (!isRecord(call)) throw refuse(`${what} must be an object`);
-  const { name: shownName, description, group, arguments: described, result, forAdministrators } = call;
+  const { name: shownName, description, group, arguments: described, result, accessLevel, forAdministrators } = call;
   requireName(what, shownName, refuse);
   requireDescription(what, description, refuse);
   requireGroup(what, group, refuse);
   if (described !== undefined && !isRecord(described)) throw refuse(`the arguments of ${what} must be an object with a definition for each`);
   if (forAdministrators !== undefined && typeof forAdministrators !== "boolean") throw refuse(`"forAdministrators" of ${what} must be true or false`);
+  if (accessLevel !== undefined && !callLevels.includes(accessLevel as string)) throw refuse(`"accessLevel" of ${what} must be ${callLevels.join(", ")}`);
   const problem = result === undefined ? undefined : problemWith(result);
   if (problem) throw refuse(`the result of ${what}: ${problem}`);
   const known = described && Object.fromEntries(Object.entries(described).map(([argument, given]) => [argument, readArgument(what, argument, given, refuse)]));
@@ -114,6 +118,7 @@ function readCall(name: string, call: unknown, refuse: Refuse): CallDefinition {
     ...(group !== undefined && { group: group as PortGroup }),
     ...(known && { arguments: known }),
     ...(result !== undefined && { result: result as ValueType }),
+    ...(accessLevel !== undefined && { accessLevel: accessLevel as CallDefinition["accessLevel"] }),
     ...(forAdministrators && { forAdministrators }),
   };
 }
@@ -225,10 +230,10 @@ export function isSamePort(part: PortPart, first: PortDefinition, second: PortDe
   return Bun.deepEquals(comparable(first), comparable(second));
 }
 
-/** An argument is required both without `optional` and with `false`. */
-function expandedCall({ name: _name, description: _description, group: _group, arguments: described = {}, result, ...others }: CallDefinition): unknown {
+/** An argument is required both without `optional` and with `false`, and the access level can be written in two ways. */
+function expandedCall({ name: _name, description: _description, group: _group, arguments: described = {}, result, accessLevel, forAdministrators, ...others }: CallDefinition): unknown {
   const known = Object.entries(described).map(([name, { description: _text, ...argument }]) => [name, { optional: false, ...(expanded(argument) as object) }]);
-  return { ...others, arguments: Object.fromEntries(known), result: expanded(result, true) };
+  return { ...others, level: levelOfCall({ accessLevel, forAdministrators }), arguments: Object.fromEntries(known), result: expanded(result, true) };
 }
 
 /** Writes every value type in the long form, since `"boolean@1"` and `{ type: "boolean@1" }` mean the same. */

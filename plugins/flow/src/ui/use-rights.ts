@@ -1,9 +1,10 @@
 import { computed, onScopeDispose, ref } from "vue";
-import type { LiveObject, Scope, Subscription } from "@f1/sdk";
+import type { Scope } from "@f1/sdk";
+import { useAccessTo } from "@f1/sdk/vue";
 
-/** What the user of this page may do with flows. Only an administrator can change them, and only where there is room for it. Call it in `setup`. */
+/** What the user of this page may do with flows. Changing them needs the access level Change, and is possible only where there is room for it. Call it in `setup`. */
 export function useRights(f1: Scope) {
-  const me = f1.subscribe(`client/${f1.name}`) as Subscription<LiveObject | undefined>;
+  const engine = useAccessTo(f1, "flow/engine");
   // The same width as that at which the panels of the page cover the view.
   const narrow = matchMedia("(max-width: 700px)");
   const isNarrow = ref(narrow.matches);
@@ -11,6 +12,6 @@ export function useRights(f1: Scope) {
   narrow.addEventListener("change", changed);
   onScopeDispose(() => narrow.removeEventListener("change", changed));
 
-  const isAdministrator = computed(() => me.data?.outputs.administrator?.value === true);
-  return { isNarrow, isAdministrator, mayEdit: computed(() => isAdministrator.value && !isNarrow.value), ready: me.ready };
+  const mayChange = computed(() => engine.allows("change"));
+  return { isNarrow, mayChange, mayEdit: computed(() => mayChange.value && !isNarrow.value), ready: engine.ready };
 }

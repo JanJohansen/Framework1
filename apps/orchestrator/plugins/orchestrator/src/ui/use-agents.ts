@@ -1,5 +1,5 @@
-import { computed, type ComputedRef } from "vue";
-import { useF1 } from "@f1/sdk/vue";
+import { computed, ref, type ComputedRef } from "vue";
+import { useAccessTo, useF1 } from "@f1/sdk/vue";
 import type { AgentStatus, Mode } from "@orchestrator/sdk";
 import { definitionTypeName, memberTypeName, questionTypeName, type AnswerChoice, type Definition } from "../types/own-types.ts";
 
@@ -88,8 +88,9 @@ export function useAgents(): Agents {
 }
 
 /** Whether this browser may control agents. It is `undefined` until that is known. */
-export function useIsAdministrator(): ComputedRef<boolean | undefined> {
-  const f1 = useF1();
-  const own = f1.subscribe(`client/${f1.name}:outputs.administrator.value`);
-  return computed(() => own.data as boolean | undefined);
+export function useMayControl(): ComputedRef<boolean | undefined> {
+  const members = useAccessTo(useF1(), "orchestrator/members");
+  const isKnown = ref(false);
+  members.ready.then(() => (isKnown.value = true));
+  return computed(() => (isKnown.value ? members.allows("change") : undefined));
 }

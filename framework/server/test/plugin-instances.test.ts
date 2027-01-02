@@ -135,7 +135,7 @@ test("a name that something else has cannot be used, and neither can a plugin th
   const phone = await connectApproved(server.address, `${folder}/data`, "phone");
   endings.push(phone.close);
   await administrator.call("client/phone:calls.setAdministrator", { value: false });
-  expect(await problemOf(phone.call("plugin/lion:calls.addInstance", { name: "lion-2", title: "Lion" }))).toBe("Only an administrator can do this");
+  expect(await problemOf(phone.call("plugin/lion:calls.addInstance", { name: "lion-2", title: "Lion" }))).toContain("needs the access level Administer");
 });
 
 test("when the folder is gone, all instances are missing", async () => {

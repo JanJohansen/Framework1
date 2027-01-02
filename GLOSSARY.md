@@ -304,7 +304,7 @@ A running program or device that is connected to Framework1 through its protocol
 _Avoid_: Peer, connection
 
 **Protected**:
-Said of an object with the user tag `protected`, which agents can read but neither control nor reach through a flow.
+Said of an object with the tag `protected`. The roles Guest and Agent have a rule that gives them only Read on it. It is an ordinary tag, and an administrator can change the rules.
 _Avoid_: Locked, blocked
 
 **Scope**:
@@ -328,11 +328,11 @@ To take back an approval for good. The client is forgotten, and must ask again l
 _Avoid_: Withdraw, delete
 
 **Administrator**:
-A client that may approve, disable and revoke other clients, and disable plugins.
+A client with the role Administrator, which may do everything, such as approve clients, give them roles and add plugins. The role cannot be changed or removed.
 _Avoid_: Superuser, root
 
 **Role**:
-What a client is, such as guest, developer or administrator. It has a base level and access rules, and administrators define it. A client has one role. Agreed, and not built yet.
+What a client is, such as guest, developer or administrator. It has a base level and access rules, and administrators define it. A client has one role.
 _Avoid_: Group, profile
 
 **Access rule**:

@@ -6,7 +6,7 @@ The Explorer is the plugin in which a developer or an administrator sees everyth
 
 ## Decided by the owner
 
-2026-12-31: only administrators have the Explorer, with its place in the navigation and its search. Others still see an object beside a flow, as the Explorer shows it, without the buttons that lead there. It is [not a protection](main-frame.md#four-templates).
+2027-01-02: guests do not have the Explorer, with its place in the navigation and its search, since their [role](roles.md) does not have Use on its plugin. Others still see an object beside a flow, as the Explorer shows it, without the buttons that lead there. It is [not a protection](main-frame.md#four-templates).
 
 Before this design: the Explorer is a plugin, it contains the [architecture view](../architecture.md#seeing-the-running-architecture), its search is an [icon in the top bar](main-frame.md#decided-by-the-owner), and the selected object is a part of the web address.
 
@@ -85,7 +85,7 @@ A click on the value of an output or an event, or on what is under "Last day", o
 - **Events and texts are a list,** and "Table" shows a graph or a band as a list too. When an event has happened more than 500 times in the period, the list says how many times in each part of it.
 - **What is not known is hatched,** such as when F1 was not running.
 - **The mouse, a finger or the arrow keys** read the values.
-- **An administrator chooses there how the output is recorded,** starts and stops it, and deletes what has been recorded. The list says what the plugin suggests. Everybody else sees how it is recorded.
+- **Whoever has the access level Change chooses there how the output is recorded,** starts and stops it, and deletes what has been recorded. The list says what the plugin suggests. Everybody else sees how it is recorded.
 - **How everything on an object or with a type is recorded** is chosen in the [History plugin](history.md#recording). "Open in History" shows the output in its [browser](history.md#browse), with the same period.
 - **At most 500 entries are fetched,** about one for every other pixel. F1 compacts the rest.
 - **It is drawn as SVG,** with `d3-scale` for the axes.

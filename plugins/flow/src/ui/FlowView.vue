@@ -33,7 +33,7 @@ const f1 = useF1();
 const flows = useFlows(f1);
 const types = useScriptTypes(f1, flows);
 const shownType = computed(() => (types.shown.value === undefined ? undefined : types.bySlug.value.get(types.shown.value)));
-const { mayEdit, isNarrow, isAdministrator } = useRights(f1);
+const { mayEdit, isNarrow, mayChange } = useRights(f1);
 const tab = ref<"flows" | "blocks" | "objects">("flows");
 
 const shortIdOf = (id: string) => id.slice(id.indexOf("/") + 1);
@@ -191,7 +191,7 @@ const title = computed(() => (exists.value ? editor.value!.name.value : "Flows")
       <!-- On a phone, the panel on the left is closed at first. -->
       <div v-if="isNarrow" class="message"><FlowTree :f1="f1" :flows="flows" search="" :selected="undefined" :may-edit="mayEdit" @open="open" /></div>
       <FlowOverview v-else-if="flows.byId.value.size > 0" :flows="flows" @open="open" />
-      <p v-else-if="flows.isLoaded.value" class="message">{{ mayEdit ? "There are no flows yet. Make the first with “New flow” on the left. A flow links objects, such as a button to what it turns on." : "There are no flows yet. An administrator can make them." }}</p>
+      <p v-else-if="flows.isLoaded.value" class="message">{{ mayEdit ? "There are no flows yet. Make the first with “New flow” on the left. A flow links objects, such as a button to what it turns on." : "There are no flows yet. A developer can make them." }}</p>
     </template>
     <p v-else-if="!editor.isLoaded.value" class="message"><ProgressText text="Loading" /></p>
     <p v-else-if="!exists" class="message">There is no flow at this address. It may have been removed.</p>
@@ -200,7 +200,7 @@ const title = computed(() => (exists.value ? editor.value!.name.value : "Flows")
       <div class="notices">
         <p v-if="editor.notice.value" class="notice" role="alert">{{ editor.notice.value }} <button type="button" class="quiet" aria-label="Close the message" @click="editor.notice.value = ''">✕</button></p>
         <!-- Also on a phone, where nothing can be drawn, since something that goes wrong must be possible to take back from anywhere. -->
-        <div v-if="editor.byAgent.value && isAdministrator" class="notice by-agent" role="status">
+        <div v-if="editor.byAgent.value && mayChange" class="notice by-agent" role="status">
           <span>An agent deployed this flow {{ momentText(editor.byAgent.value.at, "minutes") }}.</span>
           <button type="button" :disabled="editor.isBusy.value" @click="editor.keepChange">Keep it</button>
           <button type="button" :disabled="editor.isBusy.value" :title="editor.byAgent.value.hasBefore ? 'Deploys the version from before the agent changed it' : 'The flow stops, and its drawing becomes a draft'" @click="editor.bringBack">{{ editor.byAgent.value.hasBefore ? "Restore the previous version" : "Make it a draft again" }}</button>

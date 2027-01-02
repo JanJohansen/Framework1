@@ -31,7 +31,7 @@ test("an administrator approves a waiting client, which is let in on all its con
   expect(await administrator.call("client/kitchen:calls.approve")).toBeNull();
   await first.connected;
   const kitchen = await second.connected;
-  expect(await outputsOf(kitchen, "client/kitchen")).toEqual({ waiting: false, administrator: false, disabled: false, connections: 2, type: "device", error: [] });
+  expect(await outputsOf(kitchen, "client/kitchen")).toEqual({ waiting: false, role: "role/guest", administrator: false, disabled: false, connections: 2, type: "device", error: [] });
   await kitchen.get("client/browser-1");
 });
 

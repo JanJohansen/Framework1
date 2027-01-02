@@ -14,5 +14,13 @@ export default defineApp({
   pluginFolders: [`${import.meta.dir}/../plugins`, `${import.meta.dir}/../../../plugins`],
   approvedPlugins: ["orchestrator", "simple-harness", "pi", "admin", "history", "notifications", "audio", "speech", "explorer"],
   administratorCodeCommand: "bun run administrator-code apps/orchestrator/src/app.ts",
+  access: {
+    rules: {
+      // The page that guests have.
+      guest: { objectRules: [{ object: "plugin/notifications", level: "use" }] },
+      // A plugin, such as one that runs flows, can send something to an agent.
+      plugin: { typeRules: [{ type: "orchestrator.member", level: "change" }] },
+    },
+  },
   required: { admin: "to approve new browsers", orchestrator: "since the app is made of it" },
 });

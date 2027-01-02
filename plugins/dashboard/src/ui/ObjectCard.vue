@@ -18,7 +18,8 @@ const looksOf = useCardLooks();
 
 /** Why a look could not be shown, by its key. */
 const failed = ref<Record<string, string>>({});
-const look = computed(() => (shown.object.value ? (chosenLook(looksOf(shown.object.value), card.look) as CardLook | undefined) : undefined));
+/** What a plugin has made can have controls, which would only be refused when the object may not be used. */
+const look = computed(() => (shown.object.value && shown.whyNotUsed.value === undefined ? (chosenLook(looksOf(shown.object.value), card.look) as CardLook | undefined) : undefined));
 const fail = (reason: string) => (failed.value = { ...failed.value, [look.value!.key]: reason });
 const problem = computed(() => {
   const reason = look.value && failed.value[look.value.key];

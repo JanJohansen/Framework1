@@ -206,6 +206,6 @@ export const DrawingArea = defineTemplate<
 
 /**
  * The configuration of an object, with a control for each field, the checks of the value types, and a button that saves. It follows the object by itself, and
- * shows only the values to somebody who is not an administrator. An object without configuration shows nothing.
+ * shows only the values to somebody whose role may not change them. An object without configuration shows nothing.
  */
 export const ConfigurationEditor = defineTemplate<{ object: string }>("f1.configuration@1");

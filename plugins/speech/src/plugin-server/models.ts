@@ -267,5 +267,5 @@ export async function startModels(f1: Client, runtime: Runtime, usualTime: numbe
 }
 
 /** What whoever wants to use a model is told when it is nowhere. */
-export const missingModelText = (model: string) => `${describedModel(model)?.title ?? model} is not installed. An administrator installs it on the page Speech`;
+export const missingModelText = (model: string) => `${describedModel(model)?.title ?? model} is not installed. A developer installs it on the page Speech`;
 export const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));

@@ -45,8 +45,8 @@ export const speechModel = defineType({
     progress: { portType: "state", valueType: text, name: "Progress", description: "What is done while it is installed" },
   },
   calls: {
-    install: { name: "Install", description: "Downloads the model and what it needs, and installs it on the computer that F1 runs on", forAdministrators: true },
-    uninstall: { name: "Uninstall", description: "Removes the files of the model", forAdministrators: true },
+    install: { name: "Install", description: "Downloads the model and what it needs, and installs it on the computer that F1 runs on", accessLevel: "change" },
+    uninstall: { name: "Uninstall", description: "Removes the files of the model", accessLevel: "change" },
     load: { name: "Load", description: "Loads the model into memory, so that the first use is fast" },
     unload: { name: "Unload", description: "Releases its memory" },
   },
@@ -70,9 +70,9 @@ export const speechVoice = defineType({
       name: "Change",
       description: "Changes what is given",
       arguments: { name: { ...nameArgument, optional: true }, text: { valueType: text, optional: true }, language: { valueType: language, optional: true }, usesCleaned: { valueType: "boolean@1", optional: true }, isNormalized: { valueType: "boolean@1", optional: true } },
-      forAdministrators: true,
+      accessLevel: "change",
     },
-    remove: { name: "Remove", description: "Removes the voice and its recordings", forAdministrators: true },
+    remove: { name: "Remove", description: "Removes the voice and its recordings", accessLevel: "change" },
   },
 });
 
@@ -113,8 +113,8 @@ export const textToSpeech = defineType({
     say: { name: "Say", description: "Says a text", arguments: { text: { valueType: text, name: "Text" } } },
     stop: { name: "Stop", description: "Stops what is said, and forgets what waits" },
     ...loadingModel,
-    rename: { name: "Rename", arguments: { name: nameArgument }, forAdministrators: true },
-    remove: { name: "Remove", forAdministrators: true },
+    rename: { name: "Rename", arguments: { name: nameArgument }, accessLevel: "change" },
+    remove: { name: "Remove", accessLevel: "change" },
   },
 });
 
@@ -130,9 +130,9 @@ export const snippet = defineType({
       name: "Change",
       description: "Replaces the text and how it is said",
       arguments: { name: nameArgument, text: { valueType: text }, model: { valueType: speakingModel }, voice: { valueType: voiceId, optional: true }, style: { valueType: text, optional: true }, language: { valueType: language, optional: true } },
-      forAdministrators: true,
+      accessLevel: "change",
     },
-    remove: { name: "Remove", forAdministrators: true },
+    remove: { name: "Remove", accessLevel: "change" },
   },
 });
 
@@ -151,7 +151,7 @@ export const speechToText = defineType({
     ...stateOfModel,
     ...usedModel(hearingModel),
   },
-  calls: { ...loadingModel, rename: { name: "Rename", arguments: { name: nameArgument }, forAdministrators: true }, remove: { name: "Remove", forAdministrators: true } },
+  calls: { ...loadingModel, rename: { name: "Rename", arguments: { name: nameArgument }, accessLevel: "change" }, remove: { name: "Remove", forAdministrators: true } },
 });
 
 /** What the types of the saved objects were called until 2026-12-31, by the name that they have now. */
@@ -165,11 +165,11 @@ export const studio = defineType({
   inputs: { recording: { portType: "stream", valueType: "audio@1", name: "Recording", description: "A recording for a voice. The format has the ID that `record` gave" } },
   outputs: { sound: { portType: "stream", valueType: "audio@1", name: "Sound", description: "What `play` and `speak` have prepared. The format has the ID that they gave" } },
   calls: {
-    record: { name: "Record", description: "Gives the ID for a recording that is to be sent", result: text, forAdministrators: true },
+    record: { name: "Record", description: "Gives the ID for a recording that is to be sent", result: text, accessLevel: "change" },
     prepare: {
-      name: "Prepare a recording", description: "Removes the noise from a recording, and writes what is said in it", arguments: { recording: { valueType: text }, model: { valueType: hearingModel, optional: true }, language: { valueType: language, optional: true, description: "Decides which model is used when none is given" } }, result: "json@1", forAdministrators: true,
+      name: "Prepare a recording", description: "Removes the noise from a recording, and writes what is said in it", arguments: { recording: { valueType: text }, model: { valueType: hearingModel, optional: true }, language: { valueType: language, optional: true, description: "Decides which model is used when none is given" } }, result: "json@1", accessLevel: "change",
     },
-    play: { name: "Play a recording", arguments: { recording: { valueType: text, optional: true }, voice: { valueType: voiceId, optional: true }, cleaned: { valueType: "boolean@1" }, normalized: { valueType: "boolean@1", optional: true } }, result: "json@1", forAdministrators: true },
+    play: { name: "Play a recording", arguments: { recording: { valueType: text, optional: true }, voice: { valueType: voiceId, optional: true }, cleaned: { valueType: "boolean@1" }, normalized: { valueType: "boolean@1", optional: true } }, result: "json@1", accessLevel: "change" },
     speak: {
       name: "Speak", description: "Says something to the one who asks, with a voice that is saved, or with a recording that is not saved yet",
       arguments: {
@@ -180,12 +180,12 @@ export const studio = defineType({
     },
     hear: { name: "Hear", description: "Writes what is said in a sound that is sent with the ID", arguments: { recording: { valueType: text }, model: { valueType: hearingModel, optional: true }, language: { valueType: language, optional: true, description: "Decides which model is used when none is given" } }, result: "json@1" },
     listen: { name: "Listen", description: "Gives the ID for a sound that is to be heard and then forgotten", result: text },
-    saveVoice: { name: "Save a voice", arguments: { recording: { valueType: text }, name: nameArgument, text: { valueType: text }, language: { valueType: language }, usesCleaned: { valueType: "boolean@1" }, isNormalized: { valueType: "boolean@1", optional: true } }, result: text, forAdministrators: true },
+    saveVoice: { name: "Save a voice", arguments: { recording: { valueType: text }, name: nameArgument, text: { valueType: text }, language: { valueType: language }, usesCleaned: { valueType: "boolean@1" }, isNormalized: { valueType: "boolean@1", optional: true } }, result: text, accessLevel: "change" },
     makeSnippet: {
-      name: "Create a snippet", arguments: { name: nameArgument, text: { valueType: text }, model: { valueType: speakingModel }, voice: { valueType: voiceId, optional: true }, style: { valueType: text, optional: true }, language: { valueType: language, optional: true } }, result: text, forAdministrators: true,
+      name: "Create a snippet", arguments: { name: nameArgument, text: { valueType: text }, model: { valueType: speakingModel }, voice: { valueType: voiceId, optional: true }, style: { valueType: text, optional: true }, language: { valueType: language, optional: true } }, result: text, accessLevel: "change",
     },
-    makeTextToSpeech: { name: "Create text to speech", arguments: { name: nameArgument }, result: text, forAdministrators: true },
-    makeSpeechToText: { name: "Create speech to text", arguments: { name: nameArgument }, result: text, forAdministrators: true },
+    makeTextToSpeech: { name: "Create text to speech", arguments: { name: nameArgument }, result: text, accessLevel: "change" },
+    makeSpeechToText: { name: "Create speech to text", arguments: { name: nameArgument }, result: text, accessLevel: "change" },
   },
 });
 

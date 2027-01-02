@@ -66,13 +66,13 @@ interface SeenHistory {
 - **It is only the list of objects,** as the owner decided 2026-12-26, since one chooses here and seldom needs the rest.
 - **Above the list is what everything takes together,** now and the expected size. The expected size is left out until it is known of something.
 - **It has a search and the common [filters](look.md#filters),** and can be sorted by the current or the expected size. An object that is opened has the choice for the whole object and for each output, with who has decided it and the policy that it is kept by. Its history can be deleted, also when the object is gone.
-- **Only administrators choose,** here and under Retention. Everybody else sees the same without the controls.
+- **Developers and administrators choose,** here and under Retention. Everybody else sees the same without the controls.
 
 ## Retention
 
 - **The top says how many outputs are recorded, how much room they take, and the expected size.** What nobody can tell yet counts as what it takes now, and the page says for how many that is.
 - **Retention policies** lists the three [policies](core-db.md#retention-policies) with what a compacted entry has, how much is recorded with each, and their ages, which are changed there.
-- **Backfill** says how far F1 is with [asking the plugins](core-db.md#backfill): a bar with how many outputs are done while it goes on, and afterwards that everything is fetched, and when. It also says which outputs could not be fetched and why, and which wait for a plugin that does not answer. An administrator can have everything that F1 does not know fetched again, and the page says when there is a reason to. A graph does not show what came from a plugin, since it is the same value from the same place.
+- **Backfill** says how far F1 is with [asking the plugins](core-db.md#backfill): a bar with how many outputs are done while it goes on, and afterwards that everything is fetched, and when. It also says which outputs could not be fetched and why, and which wait for a plugin that does not answer. A developer can have everything that F1 does not know fetched again, and the page says when there is a reason to. A graph does not show what came from a plugin, since it is the same value from the same place.
 - **Precedence** has the rules: who chooses what is recorded, which choice counts, and that how long it is kept follows from the type of value.
 - **Whole types** has a choice for all objects with a type: recorded or not.
 

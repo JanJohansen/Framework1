@@ -45,7 +45,7 @@ const chosenIn = (id: string) => shown.filter(({ object }) => object === id).len
     <input v-model="search" type="search" aria-label="Search what has been recorded" placeholder="Search" />
     <FilterChips v-model:chosen="chosenFilters" :filters="filters" />
     <p v-if="!isLoaded"><ProgressText text="Loading" /></p>
-    <p v-else-if="withHistory.length === 0">Nothing is recorded yet. An administrator chooses it under “Recording”.</p>
+    <p v-else-if="withHistory.length === 0">Nothing is recorded yet. A developer chooses it under “Recording”.</p>
     <p v-else-if="found.length === 0">Nothing matches.</p>
     <p v-if="shown.length >= mostShown">{{ mostShown }} can be shown at a time. Remove one to choose another.</p>
     <ul>

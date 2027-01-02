@@ -1,6 +1,6 @@
 import { networkInterfaces } from "node:os";
 import { resolve } from "node:path";
-import { announceApp, fixedPlugins, preparePlugins, startBackups, startDiskWatch, startHub, startNotifications, startUpdates, type Backup, type Backups, type BackupsOptions, type BackupTimes, type DiskTimes, type DiskWatch, type HubOptions, type HubTimes, type InstalledPlugin, type PluginSource, type PluginTimes, type RestoreOutcome, type UpdateSource, type UpdateTimes } from "@f1/core";
+import { administratorsAreTold, announceApp, fixedPlugins, preparePlugins, startBackups, startDiskWatch, startHub, startNotifications, startUpdates, type Backup, type Backups, type BackupsOptions, type BackupTimes, type DiskTimes, type DiskWatch, type HubOptions, type HubTimes, type InstalledPlugin, type PluginSource, type PluginTimes, type RestoreOutcome, type UpdateSource, type UpdateTimes } from "@f1/core";
 import { isDiskFull, replaceSaved, restorePluginFiles } from "@f1/core-db";
 import { appFilesOf, describeApp, type AppOnPage } from "./app-files.ts";
 import type { App } from "./app.ts";
@@ -23,6 +23,8 @@ export interface ServerOptions {
   plugins: ServerPlugins | readonly InstalledPlugin[];
   /** Plugins that have got another name, by the one that they had. */
   renamedPlugins?: App["renamedPlugins"];
+  /** What the app decides about what clients may do. */
+  access?: App["access"];
   /** The folder with what must survive a restart, such as which clients are approved. It is made if it does not exist. */
   dataFolder: string;
   /** The folder with the backups. Without it, they are in `backups` in the data folder. */
@@ -117,7 +119,7 @@ export async function startServer(options: ServerOptions): Promise<Server> {
 }
 
 /** What is stopped and started again when a backup is put back. */
-async function startParts({ app = unnamedApp, names, proxy, plugins: given, dataFolder, backupFolder, pageFolder, uiFolder, updates, times, renamedPlugins, showAdministratorCode, onFirstBrowserApproved, supervisor, disk }: ServerOptions, port: number, restartWith: BackupsOptions["restartWith"], outcome?: RestoreOutcome) {
+async function startParts({ app = unnamedApp, names, proxy, plugins: given, dataFolder, backupFolder, pageFolder, uiFolder, updates, times, renamedPlugins, access, showAdministratorCode, onFirstBrowserApproved, supervisor, disk }: ServerOptions, port: number, restartWith: BackupsOptions["restartWith"], outcome?: RestoreOutcome) {
   const pluginFiles = resolve(dataFolder, "plugin-files");
   // Before anything uses them. F1 starts anyway when it fails, and tries again the next time.
   await restorePluginFiles(savedFile(dataFolder, "framework1"), pluginFiles).catch(console.error);
@@ -146,9 +148,10 @@ async function startParts({ app = unnamedApp, names, proxy, plugins: given, data
   });
   let backups: Backups | undefined;
   const respond: HubOptions["respond"] = (request, keepOpen) => backups?.respond(request, keepOpen) ?? (hasPage ? pageFiles.respond(request) : undefined);
-  const hub = startHub({ coreDb, isOpenToNetwork: true, names, proxy, port, respond, showAdministratorCode, onFirstBrowserApproved, times });
+  const hub = startHub({ coreDb, isOpenToNetwork: true, names, proxy, port, respond, showAdministratorCode, onFirstBrowserApproved, access, times });
   await announceApp(hub, describeApp(app), supervisor?.log);
   const notifications = await startNotifications({ hub, coreDb });
+  await administratorsAreTold(hub.becameGuests, notifications);
   diskWatch = await startDiskWatch({ hub, coreDb, folder: resolve(dataFolder), title: app.title, notifications, freeBytes: disk?.freeBytes, times });
   const plugins = await prepared.start({ hub, filesFolder: pluginFiles, times, notifications, writeLine: supervisor?.write });
   backups = await startBackups({ hub, coreDb, folder: resolve(backupFolder ?? `${dataFolder}/backups`), pluginFiles, temporaryFolder: `${dataFolder}/temporary`, restartWith, outcome, notifications, times });

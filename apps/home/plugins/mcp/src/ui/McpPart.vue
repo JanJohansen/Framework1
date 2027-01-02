@@ -2,7 +2,6 @@
 /** The part of Admin with the AI agents that may use F1, where an administrator adds one. Each is a client too, so it is disabled and withdrawn among the clients. */
 import { computed, ref } from "vue";
 import { AdminPartTemplate } from "@f1/admin-sdk";
-import { protectedTag } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
 import { mcpId, agentType } from "../types/index.ts";
 import AddAgent from "./AddAgent.vue";
@@ -40,7 +39,7 @@ const sorted = computed(() => Object.values(agents.data).sort((first, second) =>
         <dt>Run</dt>
         <dd>It can also deploy flows. A script in a flow can do whatever the computer lets it, so give this only to an agent that you trust.</dd>
       </dl>
-      <p class="quiet-text">To keep something out of reach, such as a freezer, open it in the Explorer and give it the user tag “{{ protectedTag }}”, with any value. No agent can then control it, or deploy a flow that has a link to it. To block an agent temporarily, disable it under Clients above. To remove it, choose “Remove” there.</p>
+      <p class="quiet-text">The role Agent, under <a href="#/admin/roles/agent">Roles</a>, says which objects agents can use. To keep one out of reach, such as a freezer, give it the user tag “protected” in the Explorer, which the role has a rule for. No agent can then control it, or draw or deploy a flow that has a link to it. To block an agent temporarily, disable it under Clients above. To remove it, choose “Remove” there.</p>
     </template>
     <p v-if="address === undefined" class="quiet-text">Agents cannot connect right now. The list of plugins says why.</p>
     <button type="button" :disabled="!canChange || address === undefined" @click="addingAt = address">Add an agent</button>

@@ -1,19 +1,25 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mcpTools, type McpAnswer, type McpTool } from "@f1/sdk";
+import { mcpTools, type McpAnswer, type Client, type McpTool } from "@f1/sdk";
 import type { Drawing } from "../src/types/drawing.ts";
 import { problemOf, startFlows, type RunningFlows } from "./running-flows.ts";
 
 // What an agent with the level Run does with flows, and how the user takes it back.
 let flows: RunningFlows;
+let agent: Client;
 beforeEach(async () => {
   flows = await startFlows();
+  const waits = Promise.withResolvers<void>();
+  const connected = flows.hub.connect("agent", { secret: "a third", onWaiting: () => waits.resolve() });
+  await waits.promise;
+  await flows.browser.call("client/agent:calls.approve", { role: "role/agent" });
+  agent = await connected;
 });
 afterEach(() => flows.stop());
 
 async function use(name: string, given: object = {}): Promise<McpAnswer> {
   const [id] = Object.keys(await flows.browser.get({ type: mcpTools.name }));
   const { call } = ((await flows.object(id!)).outputs.tools!.value as McpTool[]).find((tool) => tool.name === name)!;
-  return (await flows.browser.call(`${id}:calls.${call}`, given as never)) as McpAnswer;
+  return (await agent.call(`${id}:calls.${call}`, given as never)) as McpAnswer;
 }
 const refusal = (name: string, given: object) => problemOf(use(name, given));
 const ask = (call: string, given: object = {}) => flows.browser.call(`${hall}:calls.${call}`, given as never);
@@ -95,12 +101,16 @@ test("the user keeps it, or decides by deploying", async () => {
   expect(await byAgent()).toBeUndefined();
 });
 
-test("an agent does nothing with a flow that is protected, or that has a link to something that is", async () => {
+test("an agent does nothing with a flow that its role may not use, or that has a link to something like that", async () => {
   await draw();
   const protect = (id: string, tags: object = { protected: ["yes"] }) => flows.browser.patch(id, { userTags: tags } as never);
   await protect("home/lamp");
-  expect(await refusal("deploy_flow", { id: hall, basedOn: 1 })).toContain("links to Lamp, which the user has protected");
+  expect(await refusal("deploy_flow", { id: hall, basedOn: 1 })).toContain("The flow Hall light has links to what the role of agent may not use: Lamp, because of the tag “protected”");
+  expect(await problemOf(agent.call(`${hall}:calls.deploy`))).toContain("may not use: Lamp");
   expect(await nodesOf("deployed")).toBeUndefined();
+  // It cannot draw such a flow either.
+  expect(await refusal("save_flow_draft", { name: "Another", nodes, links })).toContain("may not use: Lamp");
+  expect(await flows.read("flow/another")).toBeUndefined();
   // The user can, and an agent then cannot take away what looks after the lamp.
   await ask("deploy");
   await use("save_flow_draft", { id: hall, basedOn: 1, nodes: nodes.slice(0, 1), links: [] });
@@ -108,7 +118,7 @@ test("an agent does nothing with a flow that is protected, or that has a link to
   expect(await refusal("set_flow_disabled", { id: hall, disabled: true })).toContain("protected");
   await protect("home/lamp", { protected: null });
   await protect(hall);
-  expect(await refusal("restart_flow", { id: hall })).toContain("protected the flow Hall light");
+  expect(await refusal("restart_flow", { id: hall })).toContain("may not use the flow Hall light");
   // What only gives something to a flow is not controlled by it.
   await protect(hall, { protected: null });
   await protect("home/switch");

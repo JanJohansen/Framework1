@@ -127,7 +127,7 @@ test("what went on when F1 was stopped has ended when it starts again", async ()
 
 test("only an administrator can read the log", async () => {
   await start();
-  await expect(page.call("orchestrator/log:calls.read")).rejects.toThrow("administrator");
+  await expect(page.call("orchestrator/log:calls.read")).rejects.toThrow("needs the access level Change");
 });
 
 test("entries older than the setting are removed", async () => {

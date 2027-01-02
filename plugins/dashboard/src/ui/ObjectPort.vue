@@ -14,7 +14,7 @@ const object = computed(() => shown.object.value);
 const isThere = computed(() => isPresent(port, object.value));
 /** Without contact, nobody would hear what is asked for. */
 const canAsk = computed(() => object.value?.online === true && isThere.value);
-const canSet = computed(() => port.input !== undefined && object.value?.inputs?.[port.name] !== undefined);
+const canSet = computed(() => shown.whyNotUsed.value === undefined && port.input !== undefined && object.value?.inputs?.[port.name] !== undefined);
 const control = computed(() => (port.input ? controlFor(port.input.valueType) : undefined));
 const isSlider = computed(() => {
   if (!port.input || !canSet.value || control.value !== "number") return false;
@@ -52,7 +52,7 @@ async function run() {
 <template>
   <div class="port" :class="{ slider: isSlider, 'in-heading': isInHeading }" :title="port.description">
     <div v-if="port.isVideo" class="video"><VideoPicture :address="`${card.object}:outputs.${port.name}`" :label="`${port.label} of ${card.name ?? object?.name ?? card.object}`" /></div>
-    <button v-else-if="port.isCall" type="button" class="call" :disabled="!canAsk || isRunning" @click="run">{{ port.label }}</button>
+    <button v-else-if="port.isCall" type="button" class="call" :disabled="!canAsk || isRunning || !shown.mayRun(port.name)" @click="run">{{ port.label }}</button>
     <template v-else>
       <span class="label">{{ port.label }}</span>
       <small v-if="!isThere">not there right now</small>

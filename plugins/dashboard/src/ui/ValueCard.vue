@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /** A card with one output, as large as there is room for, and its last day below it, or as a gauge. A click opens its history. */
 import { computed, onScopeDispose, ref } from "vue";
-import { HistoryLink, historyPath } from "@f1/history-sdk";
+import { historyPath } from "@f1/history-sdk";
 import { labelOf, spansOf, valueText } from "@f1/sdk";
-import { FittingText, useCanOpenView, useIsOffered, useOpenView } from "@f1/sdk/vue";
+import { FittingText, useCanOpenView, useOpenView } from "@f1/sdk/vue";
 import type { Card, ValueCard } from "../types/layout.ts";
 import { lastSeen } from "./card-state.ts";
 import DayGraph from "./DayGraph.vue";
@@ -18,7 +18,7 @@ const { object, ports, isGone } = useObject(card.object);
 const now = useOutputNow(card.object, card.output);
 const day = useLastDay(card.object, card.output);
 const openView = useOpenView();
-const hasHistory = useIsOffered(HistoryLink);
+const canOpenHistory = useCanOpenView("history");
 
 const port = computed(() => ports.value.find(({ name }) => name === card.output));
 const isEvent = computed(() => port.value?.output?.isEvent === true || day.history.value?.portType === "event");
@@ -48,9 +48,9 @@ const gauged = computed(() => (card.gauge && !isGone.value && !isEvent.value && 
 const showsGraph = computed(() => !card.hidesGraph && !card.gauge && !isEvent.value && day.history.value !== undefined && spansOf(day.history.value.entries, day.from.value, day.now.value).length > 0);
 
 const canOpenExplorer = useCanOpenView("explorer");
-const canOpen = computed(() => hasHistory.value || canOpenExplorer.value);
+const canOpen = computed(() => canOpenHistory.value || canOpenExplorer.value);
 function open() {
-  if (hasHistory.value) openView("history", historyPath(card.object, card.output));
+  if (canOpenHistory.value) openView("history", historyPath(card.object, card.output));
   else if (canOpenExplorer.value) openView("explorer", card.object);
 }
 const title = computed(() => card.name ?? objectName.value);
@@ -65,7 +65,7 @@ onScopeDispose(() => clearTimeout(timer));
 
 <template>
   <DoesNotAnswer v-if="object && !object.online" :name="title" :last-seen="lastSeen(object)" :can-open="canOpen" @open="open" />
-  <button v-else type="button" class="value-card" :title="`${objectName}: ${label}. Click for its history`" @click="open">
+  <component :is="canOpen ? 'button' : 'div'" v-else :type="canOpen ? 'button' : undefined" class="value-card" :title="`${objectName}: ${label}${canOpen ? '. Click for its history' : ''}`" @click="canOpen && open()">
     <span class="inside">
       <span class="names">
         <span class="name">{{ title }}</span>
@@ -79,7 +79,7 @@ onScopeDispose(() => clearTimeout(timer));
       <small v-if="note" class="note">{{ note }}</small>
       <span v-if="showsGraph" class="graph"><DayGraph :history="day.history.value!" :from="day.from.value" :to="day.now.value" :value-type="valueType" /></span>
     </span>
-  </button>
+  </component>
 </template>
 
 <style scoped>

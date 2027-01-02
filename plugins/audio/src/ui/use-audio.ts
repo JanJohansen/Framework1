@@ -1,6 +1,6 @@
 import { computed } from "vue";
 import type { LiveObject, Subscription, TypeReference } from "@f1/sdk";
-import { useF1 } from "@f1/sdk/vue";
+import { useAccessTo, useF1 } from "@f1/sdk/vue";
 import { audioBrowser, audioManager, audioPlayer, globalPushToTalk, managerId, speakerGroup } from "../types/index.ts";
 
 /** In bytes. A file is sent in pieces, so that no message is too large. */
@@ -76,14 +76,14 @@ export function useAudio() {
   const routers = listed(globalPushToTalk, "isActive", "isReplying", "device");
   const players = listed(audioPlayer, "isPlaying", "isWaiting", "folder", "source", "playedSource", "isRepeated", "isShuffled", "hasAutoplay");
   const manager = listed(audioManager, "hasDecoder", "_sounds");
-  const me = f1.subscribe(`client/${f1.name}`) as Subscription<LiveObject | undefined>;
+  const access = useAccessTo(f1, managerId);
   const ask = (call: string, given: Record<string, unknown>) => f1.call(`${managerId}:calls.${call}`, given) as Promise<string>;
 
   return {
     /** When all that there was from the start has come. */
     ready: Promise.all([browsers, groups, routers, players, manager].map(({ ready }) => ready)),
     /** F1 decides, but what it would refuse is not offered. */
-    canChange: computed(() => me.data?.outputs?.administrator?.value === true && f1.connection === "connected"),
+    canChange: computed(() => access.allows("change") && f1.connection === "connected"),
     hasDecoder: computed(() => manager.objects.value[0]?.value("hasDecoder") !== false),
     /** Those that are connected. */
     browsers: computed<Named[]>(() => browsers.objects.value.map(({ id, name }) => ({ id, name }))),

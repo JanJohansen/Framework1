@@ -186,7 +186,7 @@ Agreed 2026-12-30, and corrected the same day with what Pi showed. A harness plu
 | Harness instance | Whether its program runs, and its last error | `restart`, `end` |
 | Agent instance | Free, working or waiting, its mode, model and session, how full the context is, tokens used, the question that it waits for, and why it stopped if something was wrong | `startSession`, with the folder, the instructions, the first message, the allowed commands and the tools of F1, and `send`, `interrupt`, `stop`, `setMode`, `setModels`, `setAllowedCommands`, `answer`, `entriesAfter` |
 
-- **Only the orchestrator may make these calls,** since whoever controls an agent can let commands run on the computer. A person asks the orchestrator, and only an administrator can.
+- **Only the orchestrator may make these calls,** since whoever controls an agent can let commands run on the computer. A person asks the orchestrator, which needs the access level Change.
 - **What happens is the event `entry`** of the agent instance: a message, a request to a model, a tool or a question, with a number that grows by one. It is sent when it begins and when it ends. While a text is written, what has come so far is sent at most ten times a second, and only when somebody subscribes. Streams are therefore not needed at first.
 - **`entriesAfter(number)`** gives the entries of the session again, so that nothing is missing in the log when the orchestrator has been away.
 - **The tools of F1 are given with the session.** When the agent uses one, the harness calls the orchestrator, which checks it and answers.
@@ -261,7 +261,7 @@ Read a file, write a file, find in files, and run a command. They are in the SDK
 - **What reaches other people,** such as a post or a mail, is asked about in every mode at first.
 - **Auto needs somebody who judges.** In Claude Code, [a second model](https://code.claude.com/docs/en/permission-modes) looks at each action. The first three modes come first, and Auto when it has been tried whether a local model judges well enough.
 
-**Every approved client can read what agents say and do,** and not only administrators. The owner accepts it until it is decided [who may do what](../../plan/README.md#later), 2026-12-30.
+**Guests do not have the page Agents,** but a program of a guest could read what agents say and do, unless a rule gives its role None on `orchestrator.member`. See [access control](access-control.md#reading).
 
 **A guard in the harness keeps an agent in its folder.** It comes with the first harness, and works on Windows itself, without WSL or Docker:
 

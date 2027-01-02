@@ -1,6 +1,7 @@
 // @plugins explorer, flow
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { node, openPanelTab, port, renameSelected, shownBox, startFlowHome, waitForCode, writeCode, type FlowHome } from "./flow-home.ts";
+import { addReader } from "./home.ts";
 import { findTooSmall, findUnreadable } from "@f1/browser-test";
 
 // What is selected in a flow is described and changed on the right. The flow is there already: a button on the wall switches a lamp, through a toggle.
@@ -278,12 +279,12 @@ test("on a phone, a flow can be looked at and moved around, but not changed", as
   await page.waitFor(".toolbar button", "Undo");
 });
 
-test("somebody who is not an administrator can look at everything, and change nothing", async () => {
+test("somebody who may only read can look at everything, and change nothing", async () => {
   const { page, wall, count } = flows;
   const own = `client/${await page.evaluate(`localStorage.getItem("f1.name")`)}`;
   // F1 keeps the last browser that is an administrator.
   await flows.home.openAsAdministrator();
-  await wall.call(`${own}:calls.setAdministrator`, { value: false });
+  await wall.call(`${own}:calls.setRole`, { role: await addReader(wall, "flow") });
   await page.waitUntilGone(".toolbar button", "Undo");
   await page.click(`${node("Script")} .head`);
   await page.waitFor("textarea");
@@ -291,7 +292,7 @@ test("somebody who is not an administrator can look at everything, and change no
   await page.press("Delete");
   await page.press("ArrowRight");
   expect(await count(node("Script"))).toBe(1);
-  await wall.call(`${own}:calls.setAdministrator`, { value: true });
+  await wall.call(`${own}:calls.setRole`, { role: "role/developer" });
   await page.waitFor(".toolbar button", "Undo");
   expect(await count(".notice")).toBe(0);
 });

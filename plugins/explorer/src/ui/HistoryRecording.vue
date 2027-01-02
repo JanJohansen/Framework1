@@ -78,7 +78,7 @@ async function remove() {
     <div v-if="recording === notRecorded" class="row">
       <span>This is not recorded.</span>
       <button v-if="canChange" type="button" class="primary" :disabled="isBusy" @click="start">Start recording</button>
-      <small v-else>An administrator can start it.</small>
+      <small v-else>A developer can start it.</small>
     </div>
     <div class="row">
       <label v-if="canChange && recording !== notRecorded">

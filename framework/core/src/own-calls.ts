@@ -1,10 +1,10 @@
-import { F1Error, prefixOf, problemWithArguments, type CallDefinition, type PlainRecord } from "@f1/protocol";
+import { F1Error, prefixOf, problemWithArguments, type AccessLevel, type CallDefinition, type PlainRecord } from "@f1/protocol";
 
 /** A call on the objects that F1 itself owns. `name` is what follows the slash in the ID, and the arguments have been checked. */
 export interface OwnCall {
   readonly definition: CallDefinition;
-  /** Whether every approved client can use it, and not only administrators. */
-  readonly isForEverybody?: boolean;
+  /** How much access to the object it needs. Nearly all calls of F1 decide something for others, so without this it needs `administer`. */
+  readonly needs?: "use" | "change";
   /**
    * Fails with an `F1Error` if it cannot be done now, and is finished when everything is saved. What it returns
    * is done when the caller has got the answer, since it can end the connection of the caller itself.
@@ -27,7 +27,8 @@ export type WriteNow = (id: string, data: object | null) => Promise<void>;
 export interface AskedBy {
   /** The name of the client. */
   readonly client: string;
-  readonly isAdministrator: boolean;
+  /** The ID of its role, such as `role/guest`. */
+  readonly role: string;
   readonly write: WriteNow;
 }
 
@@ -47,21 +48,21 @@ export function callsOn(calls: OwnCalls): Record<string, {}> {
   return Object.fromEntries(Object.keys(calls).map((name) => [name, {}]));
 }
 
-/** What the definition of its type says about them: also that they are for administrators, as nearly all calls of F1 are. */
+/** What the definition of its type says about them, also which access level each needs. */
 export function definitionOf(calls: OwnCalls): Record<string, CallDefinition> {
-  return Object.fromEntries(Object.entries(calls).map(([name, { definition, isForEverybody }]) => [name, isForEverybody ? definition : { ...definition, forAdministrators: true }]));
+  return Object.fromEntries(Object.entries(calls).map(([name, { definition, needs }]) => [name, { ...definition, accessLevel: needs ?? "administer" }]));
 }
 
 /**
  * Answers a call on an object of F1 by the same rules as the SDK does for other owners. `ownCalls` has the calls
  * by the ID of the object, or by what the IDs begin with, such as `client`. Returns the result, or what is to be done
- * after the answer, if there is either.
+ * after the answer, if there is either. `requireAccess` fails if the client may not do it.
  */
-export async function answerOwnCall(ownCalls: ReadonlyMap<string, OwnCalls>, { id, call, given, change, ...asked }: AskedCall): ReturnType<OwnCall["carryOut"]> {
+export async function answerOwnCall(ownCalls: ReadonlyMap<string, OwnCalls>, { id, call, given, change, ...asked }: AskedCall, requireAccess: (needed: AccessLevel) => Promise<void>): ReturnType<OwnCall["carryOut"]> {
   const prefix = prefixOf(id);
   const found = (ownCalls.get(id) ?? ownCalls.get(prefix))?.[call];
   if (!found) throw new F1Error("not-found", `"${id}" has no call "${call}" right now`);
-  if (!asked.isAdministrator && !found.isForEverybody) throw new F1Error("not-allowed", "Only an administrator can do this");
+  await requireAccess(found.needs ?? "administer");
   const problem = problemWithArguments(found.definition, given);
   if (problem !== undefined) throw new F1Error("invalid", problem);
   return found.carryOut(id.slice(prefix.length + 1), given, change, asked);

@@ -1,10 +1,10 @@
 # Access control
 
-**Agreed 2027-01-02, and not built.** How far it is, is in the [spec](../../plan/17.3-roles/spec.md). The owner asked for an overview of how access is controlled today and what it could be, before the [roles](roles.md) are built. "Today" is read from the code.
+**Agreed and built 2027-01-02.** The [spec](../../plan/17.3-roles/spec.md) has the tickets, and [the roles](roles.md) says what each role for people may do. "Before the roles" is how access was controlled until then, and is kept since it explains the choices.
 
 In short: **a client has a role. A role has rules, mostly for object types, which say how much its clients may do. An object has neither.** The hub checks the rules.
 
-## Today
+## Before the roles
 
 ### Who
 
@@ -18,7 +18,7 @@ F1 knows clients, and not people. A browser, a device, a plugin and an external 
 | Installed plugin | An administrator has added it, or the app has approved it | As an approved client. Its process can also use the files and the network of the computer |
 | External AI agent | A key for the plugin `mcp` | Its client is an administrator, and the plugin limits it to a level: Look, Make, Control or Run |
 
-There are only administrators and everybody else. **There is no guest today.**
+There were only administrators and everybody else.
 
 ### What
 
@@ -40,7 +40,7 @@ There are only administrators and everybody else. **There is no guest today.**
 
 A browser that is not an administrator has all pages except the Explorer. It sees Flows, History, Speech, Audio, Video and Admin, and can use what is there, such as a camera, but not change flows, settings or what is recorded.
 
-### What is missing
+### What was missing
 
 - **Nothing can be kept from being read.** A tablet in the guest room can read the log and open every camera.
 - **Nothing lies between using a lamp and administrating F1.**
@@ -56,15 +56,15 @@ A browser that is not an administrator has all pages except the Explorer. It see
 | **Access rule** | "Objects of this type: this access level" | On the role |
 | **Owner** | The client that announced the object, and keeps it up to date | On every object, in `owner` |
 
-**An object has no role, and no list of who may use it.** It has its types and tags, as today, and the rules of a role refer to them.
+**An object has no role, and no list of who may use it.** It has its types and tags, and the rules of a role refer to them.
 
-**The owner is on every object today, links included.** It is the field `owner`, queries can find objects by it, the Explorer shows it, and the ID begins with it: `flow/…` belongs to the plugin `flow`. What is not stored is the author: which browser deployed the flow.
+**The owner is on every object, links included.** It is the field `owner`, queries can find objects by it, the Explorer shows it, and the ID begins with it: `flow/…` belongs to the plugin `flow`. What is not stored is the author: which browser deployed the flow.
 
 ## Roles with access rules
 
 ### A role is an object
 
-A role is an instance of a new object type, `role@1`, such as `role/guest`. F1 owns it. Administrators add, change and remove roles in Admin.
+A role is an instance of the object type `role@1`, such as `role/guest`. F1 owns it. Administrators add, change and remove roles in Admin.
 
 | Part of a role | Example |
 | --- | --- |
@@ -96,11 +96,11 @@ Each level includes those before it.
 | Change | Also configuration, user tags, recording, and calls such as `deploy` |
 | Administer | Also calls such as `approve` for a client and `setDisabled` for a plugin |
 
-**An object type declares the level that a call needs,** and not a role, since a plugin cannot know which roles there are. A call that declares nothing needs Use. `forAdministrators`, which exists today, means Administer, so no older plugin is opened by mistake.
+**An object type declares the level that a call needs,** and not a role, since a plugin cannot know which roles there are. A call that declares nothing needs Use. `forAdministrators`, from before there were roles, means Administer, so no older plugin is opened by mistake.
 
 ### How the hub decides
 
-The hub has one function, `accessOf(role, object)`, and compares its answer with the level that the operation needs:
+The hub and the page use the same function, `accessOf(rules, object)` in `framework/protocol/src/access.ts`. The hub compares its answer with the level that the operation needs:
 
 1. A rule for the single object decides, if there is one.
 2. Otherwise all rules for its types and tags that match count, and the **lowest** level decides.
@@ -113,12 +113,12 @@ The owner of an object always has full access to it. A rule for a type holds for
 | Role | Base level | Rules |
 | --- | --- | --- |
 | Guest | Use | `plugin@1`: Read. `plugin/dashboard` and `plugin/notifications`: Use. Tag `protected`: Read |
-| Developer | Change | `plugin@1`: Use. `client@1`, `plugin-configuration@1`, `role@1` and `mcp.agent@1`: Read |
+| Developer | Change | `plugin@1`: Use. `client@1`, `plugin-configuration@1`, `backup@1`, `role@1` and `mcp.agent@1`: Read. `flow/engine`: Change, since it is also a `plugin-configuration@1` |
 | Administrator | Administer | None. It cannot be changed or removed, so that nobody is locked out |
 | Plugin, for installed plugins | Use | None |
-| Agent, for external AI agents | Change | `client@1`, `plugin@1`, `plugin-configuration@1`, `role@1`: Read. Tag `protected`: Read. Follows links |
+| Agent, for external AI agents | Change | `client@1`, `plugin@1`, `plugin-configuration@1`, `backup@1`, `role@1` and `mcp.agent@1`: Read. Tag `protected`: Read. Follows links |
 
-- **The app brings the rules that name its plugins,** such as `plugin/dashboard`, beside the list of approved plugins that it has today. Core depends on no plugin.
+- **The app brings the rules that name its plugins,** such as `plugin/dashboard`, in `access` of the app, beside its list of approved plugins. Core depends on no plugin.
 - **Guests cannot change flows,** since `deploy` and the like need Change. No rule is necessary for it.
 - **A new plugin is hidden from guests** until somebody adds a rule for it.
 
@@ -138,7 +138,7 @@ When people can log in, a user gets a role in the same way, and the rules stay t
 
 ### One mechanism instead of several
 
-| Today | Then |
+| Before | Now |
 | --- | --- |
 | The output `administrator` of a client | The role Administrator |
 | `forAdministrators` on a call | The level Administer, or Change for most of them |
@@ -153,15 +153,15 @@ When people can log in, a user gets a role in the same way, and the rules stay t
 
 `protected` is a user tag on an object, such as the plug of a freezer. Its value does not matter. It says something about the **object**, while a role says something about the **client**.
 
-Today it has one effect: an external AI agent can read the object, but neither control it nor put it in a flow. For people it does nothing. The word is written in the code of the SDK, and two plugins check it.
+Before the roles it had one effect: an external AI agent could read the object, but neither control it nor put it in a flow. For people it did nothing. The word was written in the code of the SDK, and two plugins checked it.
 
-| What it does today | As a rule |
+| What it did | As a rule |
 | --- | --- |
 | An agent cannot control the object | The rule "tag `protected`: Read" in the role Agent |
 | Nothing for guests | The same rule in the role Guest |
 | An agent cannot control something that leads to the object through links, such as a button in a flow that turns off the freezer | The setting **Follows links** of the role: using an object also needs Use on everything that links lead to from it |
 
-**`protected` is therefore removed as a mechanism.** The code no longer knows the word. F1 comes with the two rules above, so objects that have the tag today stay protected, and an administrator can change or remove the rules, or use another tag.
+**`protected` is therefore no mechanism of its own.** The code no longer knows the word. F1 comes with the two rules above, so objects that had the tag before stay protected, and an administrator can change or remove the rules, or use another tag.
 
 Follows links is a setting and not always on, since a guest may press a button on a dashboard that starts a flow. It is checked when an object is used, and when a flow is deployed.
 
@@ -180,7 +180,7 @@ The Core DB must stay fast, as the owner has said, so this decides which solutio
 
 **`accessOf(role, object)` is O(t).** It looks up the object, then each of its types and tags, in a map that the role has. It depends neither on the number of objects nor on the number of rules. Nothing is kept for each object.
 
-| Operation | Today | With rules |
+| Operation | Before | With rules |
 | --- | --- | --- |
 | A new value from a plugin is distributed | O(d + s) | **The same.** Nothing is checked |
 | A link carries a value | O(1) | The same. The access is checked when the route is found, which is kept |
@@ -202,11 +202,13 @@ The Core DB must stay fast, as the owner has said, so this decides which solutio
 
 Lists would save a few lookups when something is used, and cost memory and maintenance for every object. Rules for types and tags are therefore chosen.
 
-These are calculated from how the code works, and not measured. The [benchmark](../../framework/core-db/benchmark/results.md) is run before and after. The Core DB itself does not know about access: the check is in the hub, which reads the object anyway when it is used.
+These are calculated from how the code works. The [benchmark](../../framework/core-db/benchmark/results.md) has what the Core DB costs before and after. The Core DB itself does not know about access: the check is in the hub, which reads the object anyway when it is used.
+
+Measured through the hub on the computer of the owner, 2027-01-02, with 1,000 objects, and the same before and after within what the measurements vary: 1,000 values to a subscriber take about 190 ms, a query with 1,000 matches about 2 ms, and 1,000 gets about 19 ms.
 
 ### Plugins that change the objects of others
 
-Today a plugin cannot change the configuration, user tags or recording of an object that it does not own. An earlier version of this proposal allowed it. No case was found in F1 that needs it, so the role Plugin has Use, which is what plugins can do today.
+A plugin cannot change the configuration, user tags or recording of an object that it does not own. No case was found in F1 that needs it, so the role Plugin has Use, which is what plugins could do before.
 
 | Case | Works with Use? |
 | --- | --- |
@@ -230,7 +232,7 @@ The last three are made up. When one is wanted, an administrator adds a rule in 
 
 ### The editor
 
-Administrators edit roles on a page in Admin, in the first version, since that is how the whole is tried out:
+Administrators edit roles in Admin, under Roles, such as `#/admin/roles/guest`. A change holds at once:
 
 - A list of roles, where one can be added, copied, renamed and removed. One that a client has cannot be removed.
 - The base level, and the rules. Types, tags and objects are chosen from those that exist.
@@ -242,12 +244,42 @@ Reading is enforced from the first version, and the editor offers None. The role
 
 - **An object with None does not exist for the client,** and the answer is `not-found`.
 - **What every client needs can always be read:** its own client object and role, the types, and `f1/app`.
+- **The log of F1 is an object of its own,** `f1/log`, so that a rule can hide it. It was an output of `f1/app` before.
+
+### Which level the calls need
+
+A call that is not here needs Use.
+
+| Plugin | Change | Administer |
+| --- | --- | --- |
+| F1 itself | Fetching history again, and deleting it | Clients, roles, plugins, backups and new versions |
+| Flow | Everything that makes, changes, deploys, restarts or removes flows and script types, also as a tool for agents | |
+| Dashboard | Everything that makes, changes or removes dashboards | |
+| History | None. Saving a view needs Use, and guests do not have the page | |
+| Speech | Voices, snippets, recordings, and installing models | |
+| Audio | Speaker groups, players, push to talk, files, and the list of folders | |
+| Agents | Everything that controls agents, teams, tasks, projects and definitions | |
+| MCP | | Adding an agent |
+
+### When something is refused
+
+- **The text says what was needed and why:** "This needs the access level Use to "Siren". The role Guest has Read, because of the tag “protected”".
+- **The page knows it before.** `useAccess` of the [SDK](framework-sdk.md#what-the-browser-may-do) has the rules of the browser, so a page leaves out or disables what would be refused. A card on a dashboard shows the values of the object, and why it has no controls.
+
+### What was chosen when it was built
+
+- **A built-in role that nobody has changed follows the version of F1** and of the app. One that an administrator has changed keeps its rules. Built-in roles cannot be removed.
+- **Waiting clients are approved as guests** unless another role is chosen.
+- **When F1 gets the roles,** the client of an external AI agent gets the role Agent, other administrators stay administrators, installed plugins get the role Plugin, and all others become guests. Administrators get one notification with their names.
+- **`administrator`, `setAdministrator` and the argument of `approve` remain** on `client@1` for older programs. They say and set the role Administrator.
+- **Refused objects are asked for with a call,** `refusedObjects` of `f1/roles`. The plugin Flow uses it before an agent saves or deploys a drawing.
 
 ### What it does not solve
 
 - **Plugins and scripts** run on the computer with access to its files. Rules for them prevent mistakes, and not harm. That needs [a fence](../research/fencing-agents.md) held by the operating system.
-- **The log of F1** is the output `log` of `f1/app`, an object that every page needs. It therefore becomes an object of its own, which a rule can hide.
 - **Copies.** A flow or plugin that may read a value can show it elsewhere.
+- **IDs in lists that F1 makes.** What is recorded, what a client subscribes to, and the ends of a link can mention the ID of an object that a role has None on. Its name and its values are not there.
+- **The pages of a browser.** A rule on a flow or a dashboard says who may change it. What is shown on a dashboard follows the rules of each object on it.
 - **The network.** Without HTTPS, somebody who listens can copy the secret of a client.
 
 ## Agreed

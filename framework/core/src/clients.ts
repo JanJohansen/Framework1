@@ -1,13 +1,18 @@
 import type { CoreDb } from "@f1/core-db";
-import { applyPatch, F1Error, queryId, type Hello, type LiveObject, type PlainRecord } from "@f1/protocol";
+import { administratorRole, applyPatch, F1Error, queryId, type Hello, type LiveObject, type PlainRecord } from "@f1/protocol";
 import { createAdministratorCode, hasAdministratorCode, useAdministratorCode } from "./administrator-code.ts";
 import { hashOf, isSameHash } from "./hashes.ts";
 import { callsOn, definitionOf, type OwnCalls } from "./own-calls.ts";
+import { agentRole, guestRole, pluginRole } from "./roles.ts";
 
 export interface ClientsOptions<Connection> {
   coreDb: CoreDb;
   /** Lets in every client under any name, for tests. */
   approveAll: boolean;
+  /** The type of the objects that stand for external AI agents, see `AppAccess`. */
+  agents?: string | undefined;
+  /** Fails if there is no role with this ID. */
+  requireRole(id: string): Promise<unknown>;
   /** Creates or replaces an object that F1 owns, and tells those who subscribe to it. */
   set(id: string, data: object): Promise<void>;
   /** Changes an object that F1 owns, or removes it with `null`. With `mayWait`, it is saved a little later, and is done also when the disk is full. */
@@ -63,11 +68,11 @@ export interface Clients<Connection> {
   greet(connection: Connection, hello: Hello, origin: Origin): Promise<void>;
   /** `undefined` for a client that has been welcomed. */
   whyWaiting(connection: Connection): WaitingReason | undefined;
+  /** The names of the clients that were no administrators before F1 had roles, and are guests now. Empty for a home that had roles already. */
+  readonly becameGuests: readonly string[];
   /** Approves the client, makes it an administrator, and enables it if it is disabled. Fails if the code is not valid. */
   enterAdministratorCode(connection: Connection, code: string): Promise<void>;
   leave(connection: Connection): Promise<void>;
-  /** Whether the client may make the calls on the objects of F1. */
-  isAdministrator(name: string): Promise<boolean>;
   /** What an administrator can do with a client. */
   readonly calls: OwnCalls;
 }
@@ -101,7 +106,8 @@ const clientType = {
     outputs: {
       waiting: { portType: "state", valueType: "boolean@1", description: "Whether the client waits for a user to approve it" },
       refused: { portType: "state", valueType: "boolean@1", description: "Whether an administrator has refused the client. It then keeps waiting, and no approval is requested. Missing for all others" },
-      administrator: { portType: "state", valueType: "boolean@1", description: "Whether the client may approve others and decide what they may do" },
+      role: { portType: "state", valueType: "string@1", name: "Role", description: "The ID of the role of the client, such as role/guest, which says what it may do. Missing while it waits" },
+      administrator: { portType: "state", valueType: "boolean@1", description: "Whether the client has the role Administrator, for programs from before there were roles" },
       disabled: { portType: "state", valueType: "boolean@1", description: "Whether an administrator has disabled the client" },
       connections: { portType: "state", valueType: "number@1", description: "How many connections the client has now" },
       lastConnected: { portType: "state", valueType: "date-time@1", description: "When the client last connected or disconnected" },
@@ -152,7 +158,7 @@ const newClient = {
 };
 
 export function createClients<Connection>(options: ClientsOptions<Connection>): Clients<Connection> {
-  const { coreDb, approveAll, set, patch, welcome, disconnect, tellWaiting, removeObjects, showAdministratorCode, onFirstBrowserApproved } = options;
+  const { coreDb, approveAll, agents, requireRole, set, patch, welcome, disconnect, tellWaiting, removeObjects, showAdministratorCode, onFirstBrowserApproved } = options;
   const plugins = new Map<string, { secretHash: string; onConnections?: (count: number) => void }>();
   const connected = new Map<string, ConnectedClient<Connection>>();
   const clientOf = new Map<Connection, ConnectedClient<Connection>>();
@@ -160,6 +166,7 @@ export function createClients<Connection>(options: ClientsOptions<Connection>): 
   let hasShownCode = false;
   /** Set before anything is awaited, so that only one of several browsers that come at the same time is approved as the first. */
   let hasFirstBrowser = false;
+  const becameGuests: string[] = [];
 
   /** In one step, so that nobody sees a new client that looks approved for a moment. */
   async function describe(name: string, changes: PlainRecord, options?: { mayWait: boolean }) {
@@ -169,9 +176,9 @@ export function createClients<Connection>(options: ClientsOptions<Connection>): 
   }
 
   /** Everything that decides whether an approval is valid. The object comes last, since it is what makes it so. */
-  async function approve(client: ConnectedClient<Connection>, administrator: boolean, { givenName = "", outputs: others = {} }: { givenName?: string; outputs?: PlainRecord } = {}) {
+  async function approve(client: ConnectedClient<Connection>, role: string, { givenName = "", outputs: others = {} }: { givenName?: string; outputs?: PlainRecord } = {}) {
     await coreDb.savePrivate(secretOf(client.name), client.secretHash);
-    const outputs = { ...others, waiting: { value: false }, administrator: { value: administrator }, disabled: { value: false }, refused: null, code: null };
+    const outputs = { ...others, waiting: { value: false }, ...outputsOfRole(role), disabled: { value: false }, refused: null, code: null };
     await describe(client.name, { persist: true, outputs, ...(givenName.trim() && { name: givenName.trim() }) });
     letIn(client);
   }
@@ -179,6 +186,11 @@ export function createClients<Connection>(options: ClientsOptions<Connection>): 
   function letIn(client: ConnectedClient<Connection>) {
     client.whyWaiting = undefined;
     for (const waiting of client.connections) welcome(waiting, client.name);
+  }
+
+  /** A plugin is never approved by anybody, and neither is a client when a test lets in all. */
+  async function roleIfMissing({ name, type }: ConnectedClient<Connection>): Promise<PlainRecord> {
+    return (await outputsOf(name)).role === undefined ? outputsOfRole(type === "plugin" ? pluginRole : guestRole) : {};
   }
 
   /** What is seen of the connections of a client, to be saved when one begins or ends. */
@@ -243,7 +255,7 @@ export function createClients<Connection>(options: ClientsOptions<Connection>): 
     hasFirstBrowser = true;
     try {
       if (await hasAnyAdministrator()) return false;
-      await approve(client, true, { outputs: { ...connectionsNow(client), type: { value: client.type } } });
+      await approve(client, administratorRole, { outputs: { ...connectionsNow(client), type: { value: client.type } } });
     } finally {
       // Whether there is an administrator is asked again the next time.
       hasFirstBrowser = false;
@@ -279,15 +291,17 @@ export function createClients<Connection>(options: ClientsOptions<Connection>): 
       definition: {
         description: "Approves a client that waits for approval",
         arguments: {
-          administrator: { valueType: "boolean@1", optional: true, description: "Whether it also becomes an administrator" },
+          role: { valueType: "string@1", optional: true, description: "The ID of its role, such as role/developer. Without it, the client becomes a guest" },
+          administrator: { valueType: "boolean@1", optional: true, description: "Whether it gets the role Administrator, when no role is given" },
           name: { valueType: nameType, optional: true, description: "Display name, such as Tablet by the door" },
         },
       },
-      async carryOut(name, { administrator = false, name: givenName }) {
+      async carryOut(name, { administrator = false, role = administrator ? administratorRole : guestRole, name: givenName }) {
         refusePlugin(name);
         const client = connected.get(name);
         if (client?.whyWaiting !== "new") throw new F1Error("conflict", `"${name}" does not wait for approval`);
-        await approve(client, administrator as boolean, { givenName: givenName as string | undefined });
+        await requireRole(role as string);
+        await approve(client, role as string, { givenName: givenName as string | undefined });
       },
     },
     setRefused: {
@@ -322,15 +336,26 @@ export function createClients<Connection>(options: ClientsOptions<Connection>): 
         await patch(`client/${name}`, { name: (givenName as string).trim() || null });
       },
     },
+    setRole: {
+      definition: {
+        description: "Gives the client another role, which holds at once",
+        arguments: { role: { valueType: "string@1", description: "The ID of the role, such as role/developer" } },
+      },
+      async carryOut(name, { role }) {
+        await requireApproved(name);
+        await requireRole(role as string);
+        await giveRole(name, role as string);
+      },
+    },
     setAdministrator: {
       definition: {
-        description: "Decides whether the client may approve others and decide what they may do",
+        description: "Gives the client the role Administrator, or makes an administrator a guest. For programs from before there were roles",
         arguments: { value: { valueType: "boolean@1" } },
       },
       async carryOut(name, { value }) {
         await requireApproved(name);
-        if (!value) await requireAnotherAdministrator(name);
-        await patch(`client/${name}`, { outputs: { administrator: { value } } });
+        if (value) return giveRole(name, administratorRole);
+        if ((await outputsOf(name)).role?.value === administratorRole) await giveRole(name, guestRole);
       },
     },
     setDisabled: {
@@ -373,6 +398,27 @@ export function createClients<Connection>(options: ClientsOptions<Connection>): 
     },
   };
 
+  async function giveRole(name: string, role: string) {
+    if (role !== administratorRole) await requireAnotherAdministrator(name);
+    await patch(`client/${name}`, { outputs: outputsOfRole(role) });
+  }
+
+  /** What a client that was approved before F1 had roles gets. What it could do then, it can do no more of now. */
+  async function roleFromBefore(id: string, { type, administrator }: LiveObject["outputs"], agentClients: ReadonlySet<string>): Promise<string> {
+    if (type?.value === "plugin") return pluginRole;
+    if (administrator?.value !== true) {
+      becameGuests.push(((await coreDb.get(`${id}:name`)) as string | undefined) ?? id.slice("client/".length));
+      return guestRole;
+    }
+    return agentClients.has(id) ? agentRole : administratorRole;
+  }
+
+  /** The IDs of the clients of external AI agents, as the plugin that has them says it. */
+  async function clientsOfAgents(): Promise<Set<string>> {
+    const found = agents === undefined ? {} : ((await coreDb.get(queryId({ type: agents }))) as Record<string, LiveObject>);
+    return new Set(Object.values(found).flatMap(({ tags }) => tags?.client ?? []));
+  }
+
   async function approvedHash(name: string): Promise<string | undefined> {
     if (plugins.has(name)) return plugins.get(name)!.secretHash;
     return (await outputsOf(name)).waiting?.value === false ? ((await coreDb.getPrivate(secretOf(name))) as string | undefined) : undefined;
@@ -381,16 +427,19 @@ export function createClients<Connection>(options: ClientsOptions<Connection>): 
   return {
     async prepare() {
       await set("type/client@1", { ...clientType, definition: { ...clientType.definition, calls: definitionOf(calls) } });
+      const agentClients = await clientsOfAgents();
       // The numbers are from when F1 was last running, and it may have been an older version with other calls.
       for (const id of Object.keys((await coreDb.get(queryId({ type: "client@1" }))) as Record<string, LiveObject>)) {
         // An earlier version called the output `type` `kind`.
-        const { disabled, type, kind } = await outputsOf(id.slice("client/".length));
+        const before = await outputsOf(id.slice("client/".length));
+        const { disabled, type = before.kind, kind, waiting, role } = before;
         await patch(id, {
           calls: callsOn(calls),
           outputs: {
             connections: { value: 0 },
             disabled: { value: disabled?.value === true },
-            ...(kind && { kind: null, ...(!type && { type: { value: kind.value } }) }),
+            ...(kind && { kind: null, type: { value: type!.value } }),
+            ...(waiting?.value === false && role === undefined && outputsOfRole(await roleFromBefore(id, { ...before, ...(type && { type }) }, agentClients))),
             ...onDemandOutputs,
           },
         });
@@ -440,7 +489,7 @@ export function createClients<Connection>(options: ClientsOptions<Connection>): 
         return showCodeIfNeeded(client);
       }
       // It decides nothing, and a client must be able to connect also when the disk is full.
-      await describe(name, { ...(description !== undefined && { description }), outputs: { ...connectionsNow(client), type: { value: client.type } } }, { mayWait: true });
+      await describe(name, { ...(description !== undefined && { description }), outputs: { ...connectionsNow(client), type: { value: client.type }, ...(await roleIfMissing(client)) } }, { mayWait: true });
       if (client.whyWaiting) return;
       welcome(connection, name);
       plugins.get(name)?.onConnections?.(client.connections.size);
@@ -453,10 +502,10 @@ export function createClients<Connection>(options: ClientsOptions<Connection>): 
       if (!(await useAdministratorCode(coreDb, code))) {
         throw new F1Error("not-allowed", "The administrator code is wrong, or it is too old or has been used");
       }
-      await approve(client, true);
+      await approve(client, administratorRole);
     },
 
-    isAdministrator,
+    becameGuests,
     calls,
 
     async leave(connection) {
@@ -471,6 +520,11 @@ export function createClients<Connection>(options: ClientsOptions<Connection>): 
       plugins.get(client.name)?.onConnections?.(client.connections.size);
     },
   };
+}
+
+/** `administrator` says the same for programs that know no roles. */
+function outputsOfRole(role: string): PlainRecord {
+  return { role: { value: role }, administrator: { value: role === administratorRole } };
 }
 
 /** The private data in the Core DB that holds the hash of the secret. */

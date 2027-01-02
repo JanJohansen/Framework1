@@ -12,5 +12,6 @@ export type { PluginTimes } from "./plugin-processes.ts";
 export { fixedPlugins, problemWithPluginName, type InstalledPlugin, type PluginSource } from "./plugin-source.ts";
 export { preparePlugins, type Plugins, type PluginsOptions, type PreparedPlugins } from "./plugins.ts";
 export { createRequestLog, keptRequestCount, type RequestedAddress, type RequestLog } from "./request-log.ts";
+export { administratorsAreTold, type AppAccess, type RoleWithRules } from "./roles.ts";
 export { startUpdates, type Updates, type UpdatesOptions, type UpdateSource, type UpdateTimes, type Versions } from "./updates.ts";
 export { createTrafficCounter, type Traffic, type TrafficCount, type TrafficCounter } from "./traffic.ts";

@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import type { InstalledPlugin } from "@f1/core";
+import type { AppAccess, InstalledPlugin } from "@f1/core";
 import type { AppOnPage } from "./app-files.ts";
 import { findPlugins, type WhereToLook } from "./plugin-descriptions.ts";
 import type { PublishedAt } from "./published-versions.ts";
@@ -33,6 +33,8 @@ export interface App extends Omit<AppOnPage, "ui" | "uiProblem"> {
    * new name when F1 starts, also in a backup that is put back.
    */
   renamedPlugins?: Readonly<Record<string, string>>;
+  /** What clients may do with what the plugins of the app have, by role. F1 comes with the roles and knows none of the plugins. */
+  access?: AppAccess;
   /** Those that cannot be disabled, by their names, and why, such as `{ admin: "to approve new devices" }`. */
   required?: Readonly<Record<string, string>>;
   /** Where the page and the plugins connect, when `F1_PORT` does not say. Without it, 4100. Two apps on the same computer need one each. */

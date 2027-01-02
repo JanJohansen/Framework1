@@ -130,9 +130,9 @@ test("a flow can be renamed and removed, with all that it has made", async () =>
 test("only an administrator can do anything to a flow", async () => {
   const flow = await flows.runFlow([theSwitch]);
   const guest = await flows.hub.connect("guest", { secret: "third", onWaiting: () => void flows.browser.call("client/guest:calls.approve") });
-  expect(await problemOf(guest.call("flow/engine:calls.create", { name: "Mine" }))).toContain("Only an administrator");
-  for (const call of ["deploy", "discardDraft", "restart", "remove", "setDisabled"]) expect(await problemOf(guest.call(`${flow}:calls.${call}`, call === "setDisabled" ? { value: true } : undefined))).toContain("Only an administrator");
-  expect(await problemOf(guest.call(`${flow}:calls.saveDraft`, { drawing: { nodes: [], links: [] } }))).toContain("Only an administrator");
+  expect(await problemOf(guest.call("flow/engine:calls.create", { name: "Mine" }))).toContain("needs the access level Change");
+  for (const call of ["deploy", "discardDraft", "restart", "remove", "setDisabled"]) expect(await problemOf(guest.call(`${flow}:calls.${call}`, call === "setDisabled" ? { value: true } : undefined))).toContain("needs the access level Change");
+  expect(await problemOf(guest.call(`${flow}:calls.saveDraft`, { drawing: { nodes: [], links: [] } }))).toContain("needs the access level Change");
   expect(await guest.get(flow)).toMatchObject({ name: "Test" });
 });
 

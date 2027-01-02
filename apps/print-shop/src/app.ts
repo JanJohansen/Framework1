@@ -25,4 +25,12 @@ export default defineApp({
   pluginTemplate: "plugin-template",
   administratorCodeCommand: "bun run administrator-code apps/print-shop/src/app.ts",
   required: { admin: "to approve new computers" },
+  access: {
+    rules: {
+      // The pages that guests have.
+      guest: { objectRules: [{ object: "plugin/dashboard", level: "use" }, { object: "plugin/notifications", level: "use" }] },
+      // It has the settings of a plugin, which a developer may only read, and also the calls that make flows.
+      developer: { objectRules: [{ object: "flow/engine", level: "change" }] },
+    },
+  },
 });

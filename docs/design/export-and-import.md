@@ -46,7 +46,7 @@ interface ExportFile {
 
 Nothing that exists is changed, except that a script type can get a new version. No node gets that version by itself.
 
-- **One call makes everything:** `importFile` of `flow/engine`, which is only [for administrators](protocol.md#calls-that-are-for-administrators). It gets the file with the devices replaced already, and checks all of it before anything is made. A file with something wrong in it therefore leaves nothing behind.
+- **One call makes everything:** `importFile` of `flow/engine`, which needs the [access level](access-control.md#access-levels) Change. It gets the file with the devices replaced already, and checks all of it before anything is made. A file with something wrong in it therefore leaves nothing behind.
 - **A new script type keeps the numbers of its versions and the keys of its ports,** so that a later file from the same home is recognised.
 - **A node that shows a block of another flow in the file** leads to the new flow.
 - **A file from a newer version of F1 is refused.** Blocks from an earlier version of the flow plugin become those that there are now.

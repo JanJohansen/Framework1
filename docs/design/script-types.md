@@ -107,4 +107,4 @@ When a port of a script gets another name, the code follows: `inputs.old` become
 | | `updateNodes` | Gives the nodes in a list the latest version, and returns what went wrong for each flow |
 | | `change`, `remove` | Changes the name, description, notes or category, and removes the type |
 
-All of them are only [for administrators](protocol.md#calls-that-are-for-administrators), as those of flows.
+All of them need the [access level](access-control.md#access-levels) Change, as those of flows.

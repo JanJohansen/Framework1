@@ -111,7 +111,7 @@ test("an administrator code lets it in, since nobody may be locked out of F1", a
   await stranger.next();
   stranger.send({ ...hello, adminCode: await hub.createAdministratorCode() });
   expect(await stranger.next()).toMatchObject({ op: "welcome" });
-  expect(await outputsOf(administrator, "client/stranger")).toEqual({ waiting: false, administrator: true, disabled: false, connections: 1, type: "device", error: [] });
+  expect(await outputsOf(administrator, "client/stranger")).toEqual({ waiting: false, role: "role/administrator", administrator: true, disabled: false, connections: 1, type: "device", error: [] });
 });
 
 test("only one that waits can be refused, and only an administrator does it", async () => {

@@ -17,12 +17,12 @@ const minutes = (count: number) => count * 60_000;
 test("a model says whether it is installed, and is installed when an administrator asks for it", async () => {
   speech = await startTestSpeech({ installed: [] });
   expect(await speech.object("speech/omnivoice")).toMatchObject({ name: "OmniVoice", outputs: { state: { value: "not-installed" } } });
-  expect(await failure(speak({ text: "Hello" }))).toBe("VoxCPM2 is not installed. An administrator installs it on the page Speech");
+  expect(await failure(speak({ text: "Hello" }))).toBe("VoxCPM2 is not installed. A developer installs it on the page Speech");
   await speech.call("speech/omnivoice:calls.install");
   await speech.untilIs("speech/omnivoice", "state", "installed");
   expect(await speech.value("speech/omnivoice", "progress")).toBeUndefined();
   const guest = await speech.hub.connect("guest");
-  expect(await failure(guest.call("speech/voxcpm:calls.install"))).toContain("administrator");
+  expect(await failure(guest.call("speech/voxcpm:calls.install"))).toContain("needs the access level");
 });
 
 test("an installation that fails says why, and can be tried again", async () => {

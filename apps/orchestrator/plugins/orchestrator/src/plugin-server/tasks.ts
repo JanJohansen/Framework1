@@ -42,13 +42,13 @@ const taskType = defineType({
     prepared: { portType: "state", valueType: "boolean@1", name: "Prepared", description: "The command for a new folder has been run in its folder", group: "setting" },
   },
   calls: {
-    save: { name: "Save", description: "An agent that has the task is not told, but the next one is", forAdministrators: true, arguments: { title: { valueType: title }, description: { valueType: text } } },
-    move: { name: "Move", description: "Moves it to another column. An agent that has it stops", forAdministrators: true, arguments: { column: { valueType: "string@1", description: "The key of the column" } } },
-    approve: { name: "Approve", description: "Merges it into the main branch of the project, and it is done", forAdministrators: true },
-    sendBack: { name: "Send back", description: "Whoever did it gets it again", forAdministrators: true, arguments: { comment } },
-    goOn: { name: "Resume", description: "For one that has stopped", forAdministrators: true, arguments: { comment } },
-    changes: { name: "Changes", description: "The difference to the main branch, as Git shows it", forAdministrators: true, result: "string@1" },
-    remove: { name: "Remove", description: "Its folder and its branch stay, since they can have work in them", forAdministrators: true },
+    save: { name: "Save", description: "An agent that has the task is not told, but the next one is", accessLevel: "change", arguments: { title: { valueType: title }, description: { valueType: text } } },
+    move: { name: "Move", description: "Moves it to another column. An agent that has it stops", accessLevel: "change", arguments: { column: { valueType: "string@1", description: "The key of the column" } } },
+    approve: { name: "Approve", description: "Merges it into the main branch of the project, and it is done", accessLevel: "change" },
+    sendBack: { name: "Send back", description: "Whoever did it gets it again", accessLevel: "change", arguments: { comment } },
+    goOn: { name: "Resume", description: "For one that has stopped", accessLevel: "change", arguments: { comment } },
+    changes: { name: "Changes", description: "The difference to the main branch, as Git shows it", accessLevel: "change", result: "string@1" },
+    remove: { name: "Remove", description: "Its folder and its branch stay, since they can have work in them", accessLevel: "change" },
   },
 });
 
@@ -61,8 +61,8 @@ const requestType = defineType({
     state: { portType: "state", valueType: { type: "enum@1", choices: [{ value: "waiting", name: "Waiting" }, { value: "refining", name: "Being refined" }, { value: "working", name: "Being worked on" }, { value: "finished", name: "Finished" }] }, name: "State", description: "How far it has come" },
   },
   calls: {
-    goOn: { name: "Resume", description: "For one that has stopped", forAdministrators: true, arguments: { comment } },
-    remove: { name: "Remove", description: "Its tasks are removed too", forAdministrators: true },
+    goOn: { name: "Resume", description: "For one that has stopped", accessLevel: "change", arguments: { comment } },
+    remove: { name: "Remove", description: "Its tasks are removed too", accessLevel: "change" },
   },
 });
 

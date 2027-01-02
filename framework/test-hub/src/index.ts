@@ -1,6 +1,6 @@
-import { announcePluginObjects, createAdministratorCode, startHub, startNotifications, type HubTimes, type SubscriptionCount } from "@f1/core";
+import { announcePluginObjects, createAdministratorCode, startHub, startNotifications, type AppAccess, type HubTimes, type SubscriptionCount } from "@f1/core";
 import { createCoreDb } from "@f1/core-db";
-import { connect, type Client, type ConnectOptions } from "@f1/sdk";
+import { administratorRole, connect, type Client, type ConnectOptions } from "@f1/sdk";
 
 export { holdTimers, type HeldTimers } from "./held-timers.ts";
 export { refusedAfterRelease, sharedTypesIn } from "./released-types.ts";
@@ -51,14 +51,16 @@ export interface TestHubOptions {
   plugins?: readonly (string | { name: string; hasServer?: boolean })[];
   /** The secret of those plugins. Without it, a test cannot connect as one while clients have to be approved. */
   pluginSecret?: string;
+  /** What an app decides about what clients may do. */
+  access?: AppAccess;
   /** Shorter times than in daily use, so that a test does not have to wait for the real ones. */
   times?: Partial<HubTimes>;
 }
 
 /** Starts the real hub and Core DB. Unless the options say otherwise, everything is in memory and every client is approved. */
-export async function startTestHub({ approveAll = true, file, plugins, pluginSecret, times, showAdministratorCode, onFirstBrowserApproved }: TestHubOptions = {}): Promise<TestHub> {
+export async function startTestHub({ approveAll = true, file, plugins, pluginSecret, times, access, showAdministratorCode, onFirstBrowserApproved }: TestHubOptions = {}): Promise<TestHub> {
   const coreDb = createCoreDb({ file, historyFile: file && `${file}.history` });
-  const hub = startHub({ coreDb, port: 0, approveAll, times, showAdministratorCode, onFirstBrowserApproved });
+  const hub = startHub({ coreDb, port: 0, approveAll, times, access, showAdministratorCode, onFirstBrowserApproved });
   const described = plugins?.map((plugin) => (typeof plugin === "string" ? { name: plugin } : plugin)).map(({ name, hasServer }) => ({ name, title: name, hasServer }));
   if (pluginSecret !== undefined) for (const { name } of described ?? []) hub.admitPlugin(name, pluginSecret);
   if (described) {
@@ -77,7 +79,7 @@ export async function startTestHub({ approveAll = true, file, plugins, pluginSec
     const client = await connect({ url: hub.url, name, secret: "made-up", onWaiting: async (_, enter) => enter(await createAdministratorCode(coreDb)) });
     clients.push(client);
     // Whoever is approved without asking is no administrator.
-    if (approveAll) await coreDb.patch({ id: `client/${name}`, data: { outputs: { waiting: { value: false }, administrator: { value: true } } }, from: "f1" });
+    if (approveAll) await hub.patch(`client/${name}`, { outputs: { waiting: { value: false }, role: { value: administratorRole }, administrator: { value: true } } });
     return client;
   }
 

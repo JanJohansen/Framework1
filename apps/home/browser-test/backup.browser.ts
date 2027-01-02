@@ -93,13 +93,14 @@ test("a backup is put back, F1 restarts, and the page goes on by itself", async 
   page.problems.splice(0);
 });
 
-test("somebody else can only read, and everything can be used on a phone and in another theme", async () => {
+test("a developer can only read, and everything can be used on a phone and in another theme", async () => {
   const other = await home.openPage();
   await other.waitFor("h1", "Waiting for approval");
   await page.click("[role=tab]", "Clients and plugins");
+  await page.choose("[aria-label='Waiting for approval'] li select", "Developer");
   await page.click("[aria-label='Waiting for approval'] li button.primary", "Approve");
   await page.click("[role=tab]", "Backup");
-  await waitForEntries(other, 5);
+  await waitForEntries(other, 6);
   await other.click("nav a", "Admin");
   await other.click("[role=tab]", "Backup");
   await other.waitFor(rows, made);

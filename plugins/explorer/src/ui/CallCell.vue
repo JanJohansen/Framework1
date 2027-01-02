@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * The cell of a call of the selected object: a field for each argument, the button that runs it after them, and below what the owner has
- * answered: the result, or the error. Anybody may run a call. Missing or wrong arguments are shown at their field, and then the call is
+ * answered: the result, or the error. A call says which access level it needs. Missing or wrong arguments are shown at their field, and then the call is
  * not run.
  */
 import { reactive, ref } from "vue";
@@ -47,7 +47,7 @@ async function run() {
         <p v-if="problems[row.name]" class="problem" role="alert">{{ problems[row.name] }}</p>
       </div>
       <!-- Enter in one of the fields runs the call too. -->
-      <button :aria-label="`Run ${call.label}`" :disabled="!call.isPresent || shown.runningCall !== ''">Run</button>
+      <button :aria-label="`Run ${call.label}`" :disabled="!call.isPresent || !shown.mayCall(call.name) || shown.runningCall !== ''" :title="call.isPresent && !shown.mayCall(call.name) ? 'The role of this browser may not make this call' : undefined">Run</button>
       <ProgressText v-if="shown.runningCall === call.name" text="Running" />
       <small v-if="!call.isPresent">not there right now</small>
     </form>

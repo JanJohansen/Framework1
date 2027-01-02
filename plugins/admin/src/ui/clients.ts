@@ -1,7 +1,7 @@
-import type { Match } from "@f1/sdk";
+import { administratorRole, type Match } from "@f1/sdk";
 
 /** What the lists need to know about each client and plugin. Both types of objects belong to F1. */
-export const clientParts = ["description", "outputs.waiting", "outputs.refused", "outputs.administrator", "outputs.disabled", "outputs.connections", "outputs.lastConnected", "outputs.networkAddress", "outputs.type", "outputs.code"] as const;
+export const clientParts = ["description", "outputs.waiting", "outputs.refused", "outputs.role", "outputs.disabled", "outputs.connections", "outputs.lastConnected", "outputs.networkAddress", "outputs.type", "outputs.code"] as const;
 export const pluginParts = ["calls", "description", "outputs.disabled", "outputs.error", "outputs.missing", "outputs.version", "outputs.icon", "outputs.instanceOf"] as const;
 
 /** How long the name of a client can be. F1 refuses a longer one. */
@@ -21,6 +21,8 @@ export interface ShownClient {
   readonly description?: string;
   /** What the device shows while it waits for approval. */
   readonly code?: string;
+  /** The ID of its role, such as `role/guest`. */
+  readonly role: string;
   readonly isAdministrator: boolean;
   readonly isDisabled: boolean;
   readonly connections: number;
@@ -107,7 +109,8 @@ function readClient({ id, name: givenName, description, outputs }: ClientMatch):
     title: givenName ?? (isBrowser ? description : undefined) ?? name,
     ...(description !== undefined && { description }),
     ...(typeof code === "string" && { code }),
-    isAdministrator: outputs.administrator?.value === true,
+    role: typeof outputs.role?.value === "string" ? outputs.role.value : "role/guest",
+    isAdministrator: outputs.role?.value === administratorRole,
     isDisabled: outputs.disabled?.value === true,
     connections: Number(outputs.connections?.value ?? 0),
     isBrowser,

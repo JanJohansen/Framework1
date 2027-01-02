@@ -161,8 +161,8 @@ interface Notification {
   text?: string;
   /** "information" if it is left out. */
   level?: ${notificationLevels.map(({ value }) => `"${value}"`).join(" | ")};
-  /** Everybody if it is left out. */
-  to?: readonly ("role:administrator" | "role:everybody")[];
+  /** Everybody if it is left out. Administrators also get what is for developers. */
+  to?: readonly ("role:administrator" | "role:developer" | "role:everybody")[];
   /** The ID of the object that it is about. */
   about?: string;
   /** A place in Framework1 that it leads to, such as "#/admin". */

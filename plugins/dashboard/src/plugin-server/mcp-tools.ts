@@ -37,7 +37,7 @@ const mcpToolsType = defineType({
         cards: { valueType: { type: "list@1", items: "json@1" }, description: "All the cards that it is to have. Those that are not in the list are removed" },
       },
       result: "json@1",
-      forAdministrators: true,
+      accessLevel: "change",
     },
   },
 });

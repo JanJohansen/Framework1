@@ -5,7 +5,7 @@ import { isForRole, isHigher, levelOf, momentText, notification } from "@f1/sdk"
 import { useF1 } from "@f1/sdk/vue";
 import LevelMark from "./LevelMark.vue";
 
-const { isAdministrator } = defineProps<{ isAdministrator: boolean }>();
+const { role } = defineProps<{ /** The ID of the role of this browser, once it is known. */ role: string | undefined }>();
 const f1 = useF1();
 const found = f1.subscribe({ type: notification }, ["outputs"]);
 
@@ -24,7 +24,7 @@ interface Shown {
 const current = computed(() =>
   Object.values(found.data)
     .map(({ id, outputs }) => ({ id, ...Object.fromEntries(Object.entries(outputs).map(([name, output]) => [name, output?.value])) }) as unknown as Shown)
-    .filter(({ to }) => isForRole(to ?? [], isAdministrator))
+    .filter(({ to }) => role !== undefined && isForRole(to ?? [], role))
     .sort((first, second) => Number(isHigher(second.level, first.level)) - Number(isHigher(first.level, second.level)) || second.startedAt - first.startedAt),
 );
 

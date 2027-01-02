@@ -26,14 +26,14 @@ const memberType = defineType({
     allowedCommands: { portType: "state", valueType: texts, name: "Allowed commands", description: "Those that it runs without asking" },
   },
   calls: {
-    send: { name: "Send", description: "Tells it something. It begins a session if it has none", forAdministrators: true, arguments: { text: { valueType: text } } },
-    interrupt: { name: "Interrupt", description: "It stops what it does, and keeps its conversation", forAdministrators: true },
-    stop: { name: "Stop", description: "It stops, and its session is over", forAdministrators: true },
-    restart: { name: "Restart", description: "Restarts its harness. Its session is over", forAdministrators: true },
-    setMode: { name: "Set the permission mode", description: "It holds at once, also while the agent works", forAdministrators: true, arguments: { mode: { valueType: mode } } },
-    setModels: { name: "Set the models", description: "In the order in which they are tried", forAdministrators: true, arguments: { models: { valueType: texts } } },
-    setAllowedCommands: { name: "Set the allowed commands", description: "For one in a team, they are those of the project", forAdministrators: true, arguments: { commands: { valueType: texts } } },
-    remove: { name: "Remove", description: "The agent ends. What it has done stays in the log. One in a team ends with the team", forAdministrators: true },
+    send: { name: "Send", description: "Tells it something. It begins a session if it has none", accessLevel: "change", arguments: { text: { valueType: text } } },
+    interrupt: { name: "Interrupt", description: "It stops what it does, and keeps its conversation", accessLevel: "change" },
+    stop: { name: "Stop", description: "It stops, and its session is over", accessLevel: "change" },
+    restart: { name: "Restart", description: "Restarts its harness. Its session is over", accessLevel: "change" },
+    setMode: { name: "Set the permission mode", description: "It holds at once, also while the agent works", accessLevel: "change", arguments: { mode: { valueType: mode } } },
+    setModels: { name: "Set the models", description: "In the order in which they are tried", accessLevel: "change", arguments: { models: { valueType: texts } } },
+    setAllowedCommands: { name: "Set the allowed commands", description: "For one in a team, they are those of the project", accessLevel: "change", arguments: { commands: { valueType: texts } } },
+    remove: { name: "Remove", description: "The agent ends. What it has done stays in the log. One in a team ends with the team", accessLevel: "change" },
   },
 });
 
@@ -47,7 +47,7 @@ const makerType = defineType({
     create: {
       name: "Create an agent",
       description: "Returns its ID",
-      forAdministrators: true,
+      accessLevel: "change",
       arguments: { name: { valueType: name }, definition: { valueType: "string@1", description: "The ID of the agent definition" }, folder: { valueType: "string@1", description: "The whole path of a folder on the computer of F1, where it works" } },
       result: "string@1",
     },

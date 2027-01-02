@@ -39,7 +39,7 @@ async function copy(board: string) {
       :selected="selected"
       :may-edit="mayEdit"
       remove-question="Remove the dashboard? What is shown on it stays, but the dashboard cannot be brought back."
-      :empty-text="mayEdit ? 'There are no dashboards yet. One shows what you choose, such as controls, values and graphs, on one page.' : 'There are no dashboards yet. An administrator can make them, on a computer or a tablet.'"
+      :empty-text="mayEdit ? 'There are no dashboards yet. One shows what you choose, such as controls, values and graphs, on one page.' : 'There are no dashboards yet. A developer can make them, on a computer or a tablet.'"
       @open="(board: string) => emit('open', board)"
     >
       <template #mark>

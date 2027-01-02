@@ -13,17 +13,12 @@ export interface PluginUi {
    * the view, if there is one, and `useViewPath` changes it.
    */
   readonly view?: Component;
-  /** Fills `StatusTemplate`, and is always shown in the footer. */
+  /** Fills `StatusTemplate`, and is always shown in the footer. It and the tool are there for every role, so one that leads to the view asks `useCanOpenView` first. */
   readonly status?: Component;
   /** Fills `ToolTemplate`, and is always shown as an icon in the top bar. */
   readonly tool?: Component;
   /** Puts the entry at the bottom of the navigation, for what is seldom used. The others are sorted by title. */
   readonly isAtBottom?: boolean;
-  /**
-   * Shows the entry, the view, the status and the tool only to administrators, for a tool that others have no use for. What it shows in other plugins is there for everybody. It
-   * protects nothing, since every client can read all objects.
-   */
-  readonly isForAdministrators?: boolean;
   /** What it shows in the templates of other plugins, such as how its objects look in the Explorer. Each is made with `fillTemplate`. */
   readonly fills?: readonly Fill[];
   /** Finished parts of it that other plugins can place in their UI, such as an object as the Explorer shows it. Each is made with `offerTemplate`. */
@@ -140,7 +135,7 @@ export function provideCanOpenView(canOpen: (plugin: string) => boolean): void {
 }
 
 /**
- * Whether the user can open the view of this plugin right now, for a button that leads there. It is not when the plugin is disabled, or is only for administrators. Call it
+ * Whether the user can open the view of this plugin right now, for a button that leads there. It is not when the plugin is disabled, or the role of the browser may not use it. Call it
  * directly in `setup`:
  *
  *     const canOpenExplorer = useCanOpenView("explorer");

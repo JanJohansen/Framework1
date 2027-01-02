@@ -8,6 +8,7 @@
  */
 import { useSlots } from "vue";
 import { ConfigurationEditor, isFilled, TabsControl, TemplateSlot } from "@f1/sdk/vue";
+import AccessByRole from "./AccessByRole.vue";
 import Card from "./building-blocks/Card.vue";
 import { chosenTab } from "./chosen-tab.ts";
 import DebugPorts from "./DebugPorts.vue";
@@ -69,6 +70,7 @@ const openOf = (all: readonly Tab[]) => (shown.part !== undefined ? all : all.fi
           <Card v-if="shown.canChange || Object.keys(shown.userTags).length > 0" title="User tags">
             <UserTagEditor :user-tags="shown.userTags" :can-change="shown.canChange" :change="shown.changeUserTags" />
           </Card>
+          <Card v-if="isWhole" title="Access by role"><AccessByRole /></Card>
         </template>
         <Card v-else title="Debug"><DebugPorts /></Card>
       </TemplateSlot>

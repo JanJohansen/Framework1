@@ -103,6 +103,22 @@ export async function startTestHome({ teamSpeak, mcpPort, withTemplate = false, 
   };
 }
 
+/** Opens the page as somebody with this role, such as `role/developer`. It has chosen its first view. */
+export async function openAs(home: TestHome, administrator: Client, role: string): Promise<Page> {
+  const page = await home.openPage();
+  await page.waitFor("h1", "Waiting for approval");
+  await administrator.call(`client/${await page.evaluate(`localStorage.getItem("f1.name")`)}:calls.approve`, { role });
+  await page.waitUntil("its first entry", `location.hash !== ""`);
+  return page;
+}
+
+/** Makes a role that may open the pages of these plugins, and may only read everything else. Returns its ID. */
+export async function addReader(administrator: Client, ...plugins: string[]): Promise<string> {
+  const role = (await administrator.call("f1/roles:calls.add", { name: "Reader" })) as string;
+  await administrator.call(`${role}:calls.change` as string, { baseLevel: "read", objectRules: plugins.map((name) => ({ object: `plugin/${name}`, level: "use" })) });
+  return role;
+}
+
 /** Chooses a value in the row of filters in a part of the page, such as a room in `aside.left`, or leaves it when it is chosen. One that is behind "More filters" is taken out first. */
 export async function chooseFilter(page: Page, place: string, title: string, value: string): Promise<void> {
   await openFilter(page, place, title);

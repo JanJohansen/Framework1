@@ -42,8 +42,8 @@ const groups = computed(() => [sorted.value.filter(({ isAtBottom }) => !isAtBott
 
 const current = computed(() => page.address?.plugin);
 const shown = computed(() => sorted.value.find(({ name }) => name === current.value));
-/** One that is there, but not for this user. */
-const refused = computed(() => page.plugins.find(({ name, isForAdministrators }) => name === current.value && isForAdministrators && !shown.value));
+/** One that is there, but not for the role of this browser. */
+const refused = computed(() => page.plugins.find(({ name, mayOpen }) => name === current.value && !mayOpen));
 const shownTitle = computed(() => shown.value && (viewTitles.get(shown.value.name) ?? titleOf(shown.value)));
 const outdated = computed(() => page.plugins.filter(({ isOutdated }) => isOutdated).map(({ title }) => title));
 
@@ -108,7 +108,7 @@ watchEffect(() => (document.title = shownTitle.value === undefined ? app.title :
       </div>
       <p v-else-if="!page.isLoaded" class="nothing"><ProgressText text="Loading" /></p>
       <p v-else-if="sorted.length === 0" class="nothing">No installed plugin has anything to show.</p>
-      <p v-else-if="refused" class="nothing">{{ refused.title }} is only for administrators. Another administrator can make this browser one, under Admin.</p>
+      <p v-else-if="refused" class="nothing">The role of this browser may not open {{ refused.title }}. An administrator can give it another role, under Admin.</p>
       <p v-else class="nothing">There is no view called “{{ current }}” right now. Its plugin may be disabled. Choose another one in the navigation.</p>
       <!-- The notification center shows the same in the middle of the page. -->
       <NotificationPopups v-if="!(current === 'notifications' && !page.address?.path)" :notifications="notifications" :corner="popupCorner" @show-all="bell?.open()" />

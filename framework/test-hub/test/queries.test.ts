@@ -302,7 +302,7 @@ test("other queries do not find index objects", async () => {
 test("types can be found like everything else", async () => {
   hue.announce("reading", { type: [light, switchable] });
   await settle(hue);
-  expect(await find({ type: "type@1" })).toEqual(["type/client@1", "type/history@1", "type/light@1", "type/link@1", "type/notifications@1", "type/recording-policy@1", "type/switchable@1"]);
+  expect(await find({ type: "type@1" })).toEqual(["type/client@1", "type/history@1", "type/light@1", "type/link@1", "type/notifications@1", "type/recording-policy@1", "type/role@1", "type/roles@1", "type/switchable@1"]);
 });
 
 test("values with special characters work in a query", async () => {

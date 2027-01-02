@@ -72,5 +72,5 @@ The compiler of F1 does two things for this, which every plugin can use: a threa
 - **Ctrl+Z in the code undoes in the code.** Outside of it, it undoes in the drawing.
 - **The keys of the drawing do not work in the code,** such as Delete and Ctrl+C.
 - **Ctrl+M decides whether Tab indents or leaves the code,** for those who use only the keyboard.
-- **Without being an administrator, or on a phone,** the code is in a plain field, and can be read and not changed. The editor is not loaded for it.
+- **With a role that may not change flows, or on a phone,** the code is in a plain field, and can be read and not changed. The editor is not loaded for it.
 - **It has the colours of the page,** light and dark.

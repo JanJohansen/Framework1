@@ -84,6 +84,10 @@ export interface ObjectChange {
   dataWithDefaults?: Record<string, unknown>;
   /** New values of on-demand states, by the name of the output. The Core DB does not store them. */
   onDemand?: Record<string, unknown>;
+  /**
+   * What decided who could read the object before the change, when it can be another now: its types and tags have changed, or it is new or gone. `null` when it did not exist. Of use only inside F1.
+   */
+  before?: Pick<LiveObject, "id" | "type" | "tags" | "userTags"> | null;
   /** Whether it has changed which events and on-demand states of the object are recorded, and so have to be asked for all the time. */
   recordingChanged?: true;
 }

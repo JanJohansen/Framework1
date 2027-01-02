@@ -47,8 +47,8 @@ export async function runAgents(options: Partial<McpOptions> = {}, file?: string
     address: () => `http://127.0.0.1:${agents.port}/mcp`,
     async add(name) {
       const { key, client } = (await administrator.call("mcp/agents:calls.add", { name })) as { key: string; client: string };
-      await administrator.call(`${client}:calls.approve`, { administrator: true });
-      // The agent then saves what the plugin needs after a restart.
+      await administrator.call(`${client}:calls.approve`, { role: "role/agent" });
+      // The plugin then saves what the plugin needs after a restart.
       await until(async () => (await administrator.get(`mcp/${client.slice("client/".length)}:config.ownPart`).catch(() => undefined)) !== undefined);
       return key;
     },

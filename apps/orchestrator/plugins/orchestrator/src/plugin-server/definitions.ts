@@ -25,8 +25,8 @@ const definitionType = defineType({
     harness: asPort(fields.harness), models: asPort(fields.models), mode: asPort(fields.mode), textToSpeech: asPort(fields.textToSpeech),
   },
   calls: {
-    save: { name: "Save", description: "Agents get new instructions when they begin a new session", forAdministrators: true, arguments: { name: { valueType: shortText }, ...fields } },
-    remove: { name: "Remove", description: "Only when no agent uses it", forAdministrators: true },
+    save: { name: "Save", description: "Agents get new instructions when they begin a new session", accessLevel: "change", arguments: { name: { valueType: shortText }, ...fields } },
+    remove: { name: "Remove", description: "Only when no agent uses it", accessLevel: "change" },
   },
 });
 
@@ -36,7 +36,7 @@ const makerType = defineType({
   isSystem: true,
   description: "Makes agent definitions",
   outputs: { made: { portType: "state", valueType: "number@1", name: "Created", description: "How many have been created in total. The number of a removed one is not reused" } },
-  calls: { create: { name: "Create an agent definition", description: "Returns its ID", forAdministrators: true, arguments: { name: { valueType: shortText }, ...fields }, result: "string@1" } },
+  calls: { create: { name: "Create an agent definition", description: "Returns its ID", accessLevel: "change", arguments: { name: { valueType: shortText }, ...fields }, result: "string@1" } },
 });
 
 export interface NamedDefinition extends Definition {

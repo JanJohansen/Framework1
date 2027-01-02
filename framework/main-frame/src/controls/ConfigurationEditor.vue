@@ -3,22 +3,21 @@
  * The configuration of an object: one row for each field that the types and the object describe, with the control that fits it. The page provides it to
  * all plugins as `ConfigurationEditor`, so that it is the same wherever an object is configured. It follows the object by itself.
  *
- * Only an administrator can change it; anybody else sees the values. A typed or chosen value is kept as a draft until the owner's value shows it, so
+ * Changing it needs the access level Change to the object. Without it, the values are shown. A typed or chosen value is kept as a draft until the owner's value shows it, so
  * that a value the owner refuses stays where the user put it. A value that does not fit its type is shown next to its field, and holds back the save.
  * A secret text shows only whether it is set, and a new one can be typed in but never read back.
  */
 import { computed, reactive, ref, shallowRef, watch } from "vue";
 import { colorText, configChangesOf, configRowsOf, ownValueText, shownConfigValue, standardTypeOf, type ConfigRow, type Described, type LiveObject, type Subscription } from "@f1/sdk";
-import { tellEditing, useF1 } from "@f1/sdk/vue";
+import { tellEditing, useAccess, useF1 } from "@f1/sdk/vue";
 import ValueControl from "./ValueControl.vue";
 
 const { object: id } = defineProps<{ object: string }>();
 
 const f1 = useF1();
 const subscription = f1.subscribe(id) as Subscription<LiveObject | undefined>;
-/** This browser's own client, which says whether it is an administrator. The hub checks the same before it changes anything. */
-const me = f1.subscribe(`client/${f1.name}`) as Subscription<LiveObject | undefined>;
-const canChange = computed(() => me.data?.outputs?.administrator?.value === true);
+const access = useAccess(f1);
+const canChange = computed(() => access.allows(subscription.data, "change"));
 
 const described = shallowRef<Described>();
 // Again when the object appears, and when it is announced in another way, such as by a new version of its plugin.

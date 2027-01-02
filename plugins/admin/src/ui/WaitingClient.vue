@@ -3,13 +3,14 @@
 import { ref } from "vue";
 import { Icon } from "@f1/sdk/vue";
 import { aboutClient, longestName, type ShownClient } from "./clients.ts";
+import type { ShownRole } from "./roles.ts";
 import { useCalls } from "./use-calls.ts";
 
-const { client, canChange } = defineProps<{ client: ShownClient; canChange: boolean }>();
+const { client, canChange } = defineProps<{ client: ShownClient; roles: readonly ShownRole[]; canChange: boolean }>();
 const { call, problem } = useCalls(() => client.id);
 const name = ref("");
-const isAdministrator = ref(false);
-const approve = () => call("approve", { administrator: isAdministrator.value, ...(name.value.trim() && { name: name.value }) });
+const role = ref("role/guest");
+const approve = () => call("approve", { role: role.value, ...(name.value.trim() && { name: name.value }) });
 </script>
 
 <template>
@@ -23,7 +24,7 @@ const approve = () => call("approve", { administrator: isAdministrator.value, ..
     <strong v-if="client.code" class="code">{{ client.code }}</strong>
     <div class="choices">
       <input v-model="name" :aria-label="`Name of ${client.name}`" placeholder="Name, such as Tablet on the wall" autocomplete="off" :maxlength="longestName" :disabled="!canChange" />
-      <label title="It can then approve others and change everything here"><input v-model="isAdministrator" type="checkbox" :disabled="!canChange" /> Is an administrator</label>
+      <label>Role <select v-model="role" :disabled="!canChange"><option v-for="each in roles" :key="each.id" :value="each.id" :title="each.description">{{ each.name }}</option></select></label>
       <button type="button" title="Refuses the browser or device. It does not request approval again" :disabled="!canChange" @click="call('setRefused', { value: true })">Refuse</button>
       <button type="button" class="primary" :disabled="!canChange" @click="approve">Approve</button>
     </div>

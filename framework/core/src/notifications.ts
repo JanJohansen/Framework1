@@ -63,7 +63,7 @@ const showArguments = {
   title: { valueType: { type: text, maxLength: 200 } },
   text: { valueType: { type: text, maxLength: 2000 }, optional: true },
   level: { valueType: { type: "enum@1", choices: notificationLevels.map(({ value, name }) => ({ value, name })) }, optional: true, description: "Information if it is left out" },
-  to: { valueType: { type: "list@1", items: text }, optional: true, description: "The recipients: role:administrator or role:everybody. Everybody if it is left out" },
+  to: { valueType: { type: "list@1", items: text }, optional: true, description: "The recipients: role:administrator, role:developer, which administrators also get, or role:everybody. Everybody if it is left out" },
   about: { valueType: reference, optional: true, description: "The ID of the object that it is about" },
   leadsTo: { valueType: reference, optional: true, description: "A place in Framework1, such as #/admin" },
 } as const;
@@ -140,7 +140,7 @@ export async function startNotifications({ hub, coreDb }: { hub: Hub; coreDb: Co
   const choicesFor = async (source: string) => ((await hub.get(`${source}:config`)) ?? {}) as Choices;
   const shownAs = ({ level = "information", to = [roles.everybody] }: NotificationGiven, choices: Choices) => ({
     level: choices.level === undefined || choices.level === "as-sent" ? level : choices.level,
-    to: choices.to === "administrators" ? [roles.administrator] : choices.to === "everybody" ? [roles.everybody] : to,
+    to: choices.to === "administrators" ? [roles.administrator] : choices.to === "developers" ? [roles.developer] : choices.to === "everybody" ? [roles.everybody] : to,
   });
 
   async function show(source: string, sent: NotificationGiven, write: WriteNow): Promise<string | null> {
@@ -206,7 +206,7 @@ export async function startNotifications({ hub, coreDb }: { hub: Hub; coreDb: Co
 
   const calls: OwnCalls = {
     show: {
-      isForEverybody: true,
+      needs: "use",
       definition: { description: "Shows a notification, or changes the one with the same key. Returns its ID, or nothing when nobody is to see it", arguments: showArguments, result: "json@1" },
       async carryOut(_name, given, _change, { client, write }) {
         const sent = Object.fromEntries(Object.keys(showArguments).flatMap((name) => (name === "source" || given[name] === undefined ? [] : [[name, given[name]]]))) as unknown as NotificationGiven;
@@ -216,7 +216,7 @@ export async function startNotifications({ hub, coreDb }: { hub: Hub; coreDb: Co
       },
     },
     end: {
-      isForEverybody: true,
+      needs: "use",
       definition: {
         description: "Says that what a notification is about is over. Without a key, everything that the source has going on is",
         arguments: { source: showArguments.source, key: { valueType: text, optional: true }, keysFrom: { valueType: text, optional: true, description: "Instead of a key: every key that begins with this is over" } },
@@ -227,25 +227,25 @@ export async function startNotifications({ hub, coreDb }: { hub: Hub; coreDb: Co
       },
     },
     close: {
-      isForEverybody: true,
+      needs: "use",
       definition: { description: "Closes or acknowledges a notification, for everybody who gets it", arguments: { id: { valueType: text } } },
-      async carryOut(_name, { id }, _change, { client, isAdministrator, write }: AskedBy) {
+      async carryOut(_name, { id }, _change, { client, role, write }: AskedBy) {
         const found = current.get(id as string);
         // Two people can close it at the same moment.
         if (!found) return;
-        if (!isForRole(found.to, isAdministrator)) throw new F1Error("not-allowed", "Only an administrator can close this notification");
+        if (!isForRole(found.to, role)) throw new F1Error("not-allowed", "Only somebody who gets this notification can close it");
         await moveToLog(found, { closedAt: Date.now(), closedBy: await nameOf(client) }, write);
       },
     },
     log: {
-      isForEverybody: true,
+      needs: "use",
       definition: {
         description: "Returns the notifications that are not current any more, the latest first",
         arguments: { most: { valueType: { type: "number@1", min: 1, max: mostLogged }, optional: true, description: "How many. 200 if it is left out" } },
         result: "json@1",
       },
-      async carryOut(_name, { most = 200 }, _change, { isAdministrator }) {
-        const seen = log.filter(({ to }) => isForRole(to, isAdministrator)).slice(0, most as number);
+      async carryOut(_name, { most = 200 }, _change, { role }) {
+        const seen = log.filter(({ to }) => isForRole(to, role)).slice(0, most as number);
         return { result: seen.map(({ key, ...entry }) => entry) };
       },
     },

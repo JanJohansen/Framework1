@@ -2,7 +2,7 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
 import { defineType, type Client, type LiveObject } from "@f1/sdk";
 import type { Page } from "@f1/browser-test";
-import { chooseFilter, settle, startTestHome, waitForEntries, type TestHome } from "./home.ts";
+import { chooseFilter, openAs, settle, startTestHome, waitForEntries, type TestHome } from "./home.ts";
 import { findTooSmall, findUnreadable } from "@f1/browser-test";
 
 // Dashboards: making one, using what is on it, arranging the cards, narrow screens, saved views of history, folders and the full screen.
@@ -280,7 +280,7 @@ test("dashboards are copied and organised in folders", async () => {
   await page.waitFor(".tree", "Home");
 });
 
-test("everything can be read in dark and in light, and somebody who is no administrator cannot change anything", async () => {
+test("everything can be read in dark and in light, and a guest cannot change anything", async () => {
   await goTo("/board-1");
   await page.waitFor(card("c3", "path.line"));
   expect(await findUnreadable(page)).toEqual([]);
@@ -289,10 +289,8 @@ test("everything can be read in dark and in light, and somebody who is no admini
   await page.waitFor(".right label", "On");
   expect(await findUnreadable(page)).toEqual([]);
   await page.click(".toolbar button", "Cancel");
-  const visitor = await home.openPage();
-  await visitor.waitFor("h1", "Waiting for approval");
-  await other.call(`client/${await visitor.evaluate(`localStorage.getItem("f1.name")`)}:calls.approve`, {});
-  await waitForEntries(visitor, 5);
+  const visitor = await openAs(home, other, "role/guest");
+  await waitForEntries(visitor, 2);
   await visitor.goTo(`${home.address}/#/dashboard/board-1`);
   await visitor.waitFor(card("c1"));
   await visitor.waitUntilGone(".toolbar button", "Edit");

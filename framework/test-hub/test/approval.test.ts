@@ -45,7 +45,7 @@ test("connect is finished when the client is approved, and shows a code until th
   expect(code).toMatch(/^\d{3} \d{3}$/);
   await enterAdministratorCode(await hub.createAdministratorCode());
   const browser = await connected;
-  expect(await outputsOf(browser, "client/browser-1")).toEqual({ waiting: false, administrator: true, disabled: false, connections: 1, type: "device", error: [] });
+  expect(await outputsOf(browser, "client/browser-1")).toEqual({ waiting: false, role: "role/administrator", administrator: true, disabled: false, connections: 1, type: "device", error: [] });
 });
 
 test("a program that does not handle waiting writes its code to the console", async () => {
@@ -209,7 +209,7 @@ test("an approval and the types survive a restart, and only hashes of secrets ar
     saved = await start();
     await expectError(saved.connect("browser-1", { secret: "another secret" }), "not-allowed");
     const after = await saved.connect("browser-1", { secret: secretOf("browser-1") });
-    expect(await outputsOf(after, "client/browser-1")).toEqual({ waiting: false, administrator: true, disabled: false, connections: 1, type: "device", error: [] });
+    expect(await outputsOf(after, "client/browser-1")).toEqual({ waiting: false, role: "role/administrator", administrator: true, disabled: false, connections: 1, type: "device", error: [] });
     expect(await after.get("type/browser-1.panel@1")).toMatchObject({ owner: "f1", persist: true });
     expect(Object.keys(await after.get({ type: "client@1" }))).toEqual(["client/browser-1"]);
     await expectError(after.get("browser-1/panel"), "not-found");

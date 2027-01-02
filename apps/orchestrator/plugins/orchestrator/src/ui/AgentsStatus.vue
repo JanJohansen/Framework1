@@ -1,9 +1,10 @@
 <script setup lang="ts">
 /** In the footer: the harnesses that run, and how many agents each of them has. */
 import { computed } from "vue";
-import { StatusTemplate, useF1 } from "@f1/sdk/vue";
+import { StatusTemplate, useCanOpenView, useF1 } from "@f1/sdk/vue";
 
 const f1 = useF1();
+const canOpenAgents = useCanOpenView("orchestrator");
 const types = f1.subscribe({ type: "harness-type@1", online: true }, ["outputs.usable.value", "outputs.problem.value"]);
 const running = f1.subscribe({ type: "harness@1", online: true }, ["outputs.running.value"]);
 const shown = computed(() => Object.entries(types.data).map(([id, { name, outputs }]) => {
@@ -14,7 +15,7 @@ const shown = computed(() => Object.entries(types.data).map(([id, { name, output
 </script>
 
 <template>
-  <StatusTemplate :is-problem="shown.some(({ problem }) => problem !== undefined)">
+  <StatusTemplate v-if="canOpenAgents" :is-problem="shown.some(({ problem }) => problem !== undefined)">
     <span v-for="{ id, name, count, problem } in shown" :key="id" class="harness" :title="problem"><i :class="{ bad: problem }" />{{ name }}: {{ problem ? "cannot be used" : count === 1 ? "1 agent" : `${count} agents` }}</span>
   </StatusTemplate>
 </template>

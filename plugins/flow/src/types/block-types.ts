@@ -273,7 +273,7 @@ const sendNotification: BlockType = {
     title: { name: "Title", valueType: { type: "string@1", maxLength: 200 }, default: "Notification from a flow" },
     text: { name: "Text", description: "Is not used when the input has one", valueType: { type: "string@1", maxLength: 2000, multiline: true }, default: "" },
     level: { name: "Level", description: "Information goes away from the corner by itself. An alarm stays until somebody acknowledges it", valueType: choice(Object.fromEntries(notificationLevels.map(({ value, name }) => [value, name]))), default: "warning", width: "half" },
-    to: { name: "Recipients", valueType: choice({ everybody: "Everybody", administrators: "Administrators" }), default: "everybody", width: "half" },
+    to: { name: "Recipients", valueType: choice({ everybody: "Everybody", developers: "Developers and administrators", administrators: "Administrators" }), default: "everybody", width: "half" },
   }),
   ports: () => ({
     inputs: {

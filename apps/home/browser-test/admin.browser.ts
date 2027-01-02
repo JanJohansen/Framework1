@@ -45,6 +45,11 @@ const switchCalled = (browser: Page, label: string): Promise<{ checked: boolean;
 const waitForSwitch = (browser: Page, label: string, state: "checked" | "unchecked") =>
   browser.waitUntil(`the switch "${label}" to be ${state}`, `[...document.querySelectorAll("main [role=switch]")].some((found) => found.ariaLabel === ${JSON.stringify(label)} && found.ariaChecked === "${state === "checked"}")`);
 
+const roleList = (name: string) => `main select[aria-label="Role of ${name}"]`;
+const roleOf = (browser: Page, name: string): Promise<{ role: string; disabled: boolean }> =>
+  browser.evaluate(`(({ value, disabled }) => ({ role: value, disabled }))(document.querySelector(${JSON.stringify(roleList(name))}))`);
+const waitForRole = (browser: Page, name: string, role: string) => browser.waitUntil(`${name} to have the role ${role}`, `document.querySelector(${JSON.stringify(roleList(name))})?.value === "${role}"`);
+
 test("the sign tells that somebody waits, and the client is approved after comparing the code", async () => {
   // One plugin fails, which is more serious.
   await page.waitFor(sign("alarm", "broken has a problem"));
@@ -57,12 +62,13 @@ test("the sign tells that somebody waits, and the client is approved after compa
   await page.waitFor(waitingList, otherName);
   expect(await page.evaluate(`document.querySelectorAll("${clientRows}").length`)).toBe(1);
 
+  await page.choose(`${waitingList} select`, "Developer");
   await page.click(`${waitingList} button.primary`, "Approve");
   await other.waitFor("nav a", "Admin");
   await page.waitUntilGone(waitingList);
   await page.waitUntilGone(sign("alarm", "waiting for approval"));
   await page.waitFor(clientRows, otherName);
-  expect(await switchCalled(page, `${otherName} is an administrator`)).toEqual({ checked: false, disabled: false });
+  expect(await roleOf(page, otherName)).toEqual({ role: "role/developer", disabled: false });
 });
 
 test("installed plugins are not among the clients", async () => {
@@ -72,13 +78,13 @@ test("installed plugins are not among the clients", async () => {
   await page.waitFor(clientRows, "This browser");
 });
 
-test("a browser that is not an administrator can read the lists, but not change anything, and is told why", async () => {
+test("a developer can read the lists, but not change anything, and is told why", async () => {
   await other.click("nav a", "Admin");
-  await other.waitFor("main", "This browser is not an administrator");
+  await other.waitFor("main", "The role Developer may not change anything here");
   await other.waitFor(clientRows, ownName);
   await other.waitFor(pluginRows, "Explorer");
   // The configuration can be opened and read.
-  const enabled = () => other.evaluate(`[...document.querySelectorAll("main :is(button, input)")].filter(({ disabled, title }) => !disabled && title !== "Configuration").length`);
+  const enabled = () => other.evaluate(`[...document.querySelectorAll("main :is(button, input, select)")].filter(({ disabled, title }) => !disabled && title !== "Configuration").length`);
   expect(await enabled()).toBe(0);
   // One that waits can be seen, but not approved.
   const third = await home.openPage();
@@ -89,11 +95,11 @@ test("a browser that is not an administrator can read the lists, but not change 
 
 test("a client can be approved as an administrator at once", async () => {
   const name: string = await page.evaluate(`document.querySelector("${waitingList} .who").textContent.match(/browser-[0-9a-f]+/)[0]`);
-  await page.click(`${waitingList} label`, "Is an administrator");
+  await page.choose(`${waitingList} select`, "Administrator");
   await page.click(`${waitingList} button.primary`, "Approve");
-  await waitForSwitch(page, `${name} is an administrator`, "checked");
-  await page.click("main [role=switch]", `${name} is an administrator`);
-  await waitForSwitch(page, `${name} is an administrator`, "unchecked");
+  await waitForRole(page, name, "role/administrator");
+  await page.choose(roleList(name), "Guest");
+  await waitForRole(page, name, "role/guest");
 });
 
 test("a browser says what it is, and is given a name when it is approved and later", async () => {
@@ -115,7 +121,7 @@ test("a browser says what it is, and is given a name when it is approved and lat
   await page.waitFor(`${clientRows} .name`, "Hall tablet");
   await page.waitFor('[aria-label="Remove Hall tablet"]');
   // Nothing has to be approved again.
-  await tablet.waitFor("nav a", "Admin");
+  await tablet.waitFor("nav a", "Dashboards");
 });
 
 test("a client is refused, is told so and is not counted, and can be let ask again", async () => {
@@ -135,33 +141,35 @@ test("a client is refused, is told so and is not counted, and can be let ask aga
   await page.click('[aria-label="Refused clients"] button', "Let it ask again");
   await stranger.waitFor("h1", "Waiting for approval");
   await page.click(`${waitingList} button.primary`, "Approve");
-  await stranger.waitFor("nav a", "Admin");
+  // One that is approved without a choice is a guest.
+  await stranger.waitFor("nav a", "Dashboards");
+  await stranger.waitUntilGone("nav a", "Admin");
 });
 
 test("the last administrator cannot be disabled or stop being one, and the hub refuses it too", async () => {
-  for (const label of [`${ownName} is an administrator`, `${ownName} is enabled`]) expect((await switchCalled(page, label))!.disabled).toBe(true);
+  expect(await roleOf(page, ownName)).toEqual({ role: "role/administrator", disabled: true });
+  expect((await switchCalled(page, `${ownName} is enabled`))!.disabled).toBe(true);
   // As in a page that does not know it yet.
   await page.evaluate(`[...document.querySelectorAll("main [role=switch]")].find(({ ariaLabel }) => ariaLabel === ${JSON.stringify(`${ownName} is enabled`)}).disabled = false`);
   await page.click("main [role=switch]", `${ownName} is enabled`);
   await page.waitFor(`${clientRows} [role=alert]`, "is the last administrator");
   expect((await switchCalled(page, `${ownName} is enabled`))!.checked).toBe(true);
 
-  await page.click("main [role=switch]", `${otherName} is an administrator`);
-  await waitForSwitch(page, `${otherName} is an administrator`, "checked");
+  await page.choose(roleList(otherName), "Administrator");
+  await waitForRole(page, otherName, "role/administrator");
   // Both may change things now, at once.
-  await other.waitUntilGone("main", "This browser is not an administrator");
+  await other.waitUntilGone("main", "The role Developer may not change anything here");
   expect((await switchCalled(page, `${ownName} is enabled`))!.disabled).toBe(false);
   expect((await switchCalled(other, `${ownName} is enabled`))!.disabled).toBe(false);
-  await page.click("main [role=switch]", `${otherName} is an administrator`);
-  await other.waitFor("main", "This browser is not an administrator");
-  // A switch asks for the opposite of what it shows, so the next test must not begin before this browser shows it too.
-  await waitForSwitch(page, `${otherName} is an administrator`, "unchecked");
+  await page.choose(roleList(otherName), "Developer");
+  await other.waitFor("main", "The role Developer may not change anything here");
+  await waitForRole(page, otherName, "role/developer");
 });
 
 test("a switch is used with the keyboard several times in a row", async () => {
-  const label = `${otherName} is an administrator`;
+  const label = `${otherName} is enabled`;
   await page.evaluate(`[...document.querySelectorAll("main [role=switch]")].find(({ ariaLabel }) => ariaLabel === ${JSON.stringify(label)}).focus()`);
-  for (const state of ["checked", "unchecked"] as const) {
+  for (const state of ["unchecked", "checked"] as const) {
     await page.press("Space");
     await waitForSwitch(page, label, state);
     expect(await page.evaluate("document.activeElement.ariaLabel")).toBe(label);
@@ -172,7 +180,7 @@ test("a client is disabled and enabled, and is removed in one step after a quest
   await page.click("main [role=switch]", `${otherName} is enabled`);
   await other.waitFor("h1", "This browser is disabled");
   await page.click("main [role=switch]", `${otherName} is enabled`);
-  await other.waitFor("main", "This browser is not an administrator");
+  await other.waitFor("main", "The role Developer may not change anything here");
 
   // Not one's own browser, which is also the last administrator.
   expect(await page.evaluate(`[...document.querySelectorAll("${clientRows} button")].some(({ ariaLabel }) => ariaLabel === ${JSON.stringify(`Remove ${ownName}`)})`)).toBe(false);

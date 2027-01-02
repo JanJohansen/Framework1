@@ -1,3 +1,4 @@
+import { levelOfCall } from "./access.ts";
 import { callIn, outputIn, parseAddress } from "./address.ts";
 import { isReservedArgument, type CallDefinition, type InputDefinition } from "./definitions.ts";
 import { F1Error } from "./errors.ts";
@@ -33,7 +34,7 @@ export interface LinkableOutput {
 }
 
 /** An input or a call, as it is described. */
-export type LinkableTarget = Pick<InputDefinition, "portType" | "valueType" | "severalSenders"> | Pick<CallDefinition, "arguments" | "forAdministrators">;
+export type LinkableTarget = Pick<InputDefinition, "portType" | "valueType" | "severalSenders"> | Pick<CallDefinition, "arguments" | "accessLevel" | "forAdministrators">;
 
 /** Gives what a value type of a plugin is based on, or `undefined` for a name that is not known. */
 export type FindValueType = (name: string) => unknown;
@@ -55,7 +56,7 @@ export function whyNotLinked(output: LinkableOutput, target: LinkableTarget, fin
     return mismatch(output.valueType, target.valueType);
   }
   if (output.portType === "state") return "A state cannot start a call. Only an event can";
-  if (target.forAdministrators) return "The call is only for administrators, and a link cannot make it";
+  if (levelOfCall(target) === "administer") return "The call needs the access level Administer, and a link cannot make it";
   const required = requiredArguments(target);
   if (required.length === 0) return undefined;
   if (output.valueType === undefined) return `The call needs ${listed(required)}, and the event carries no value`;

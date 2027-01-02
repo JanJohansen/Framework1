@@ -4,6 +4,7 @@ import {
   formatOfLink,
   frameworkName,
   isRecord,
+  levelOfCall,
   linkType,
   ownerOf,
   problemWithArguments,
@@ -12,6 +13,7 @@ import {
   readLinkEnds,
   readPath,
   whyNotLinked,
+  type AccessLevel,
   type CallDefinition,
   type Definition,
   type InputDefinition,
@@ -38,6 +40,8 @@ export interface LinksOptions {
   described(id: string): Promise<DescribedPorts>;
   /** Whether the owner of the object is connected and has announced it. */
   isReachable(id: string): boolean;
+  /** Why this client, which made a link, may not do this much with the object, or `undefined` when it may. */
+  whyRefused(client: string, object: LiveObject, needed: AccessLevel): string | undefined;
   /** Asks the owner of the object for a value of an input, on behalf of the owner of the link. Fails if that cannot be done. */
   setInput(from: string, id: string, input: string, value: unknown): Promise<void>;
   /** Makes a call. `failed` gets the text when the owner has answered that it could not be done. */
@@ -75,6 +79,10 @@ export interface Links {
   /** The outputs of the object that links need, and that the owner therefore has to send. */
   neededOutputs(id: string): string[];
   happened(id: string, output: string, ts: number, data: unknown): Promise<void>;
+  /** What clients may do has changed, so each link is checked again. */
+  accessChanged(): void;
+  /** The IDs of everything that links lead to from these objects, however many links that takes. A link that is disabled leads nowhere. */
+  linkedFrom(ids: readonly string[]): string[];
   /** Gives the inputs what they have not got yet. */
   carry(): Promise<void>;
   /** Nothing is opened again after this. */
@@ -131,7 +139,7 @@ const typeObject = {
 export { typeObject as linkTypeObject };
 
 export function createLinks(options: LinksOptions): Links {
-  const { read, described, isReachable, setInput, call, connectStream, show, reviewNeeds, inOrder } = options;
+  const { read, described, isReachable, whyRefused, setInput, call, connectStream, show, reviewNeeds, inOrder } = options;
   const links = new Map<string, Link>();
   /** The links that begin or end at an object, by its ID, in the order in which they were made. */
   const fromObject = new Map<string, Set<Link>>();
@@ -245,9 +253,10 @@ export function createLinks(options: LinksOptions): Links {
   async function findRoute({ id, owner, ends: { from, to } }: Link): Promise<Route | { problem: string }> {
     if (!(await isAllowed(owner))) return { problem: `"${owner}", which made the link, is disabled or not installed` };
     const source = (await read(from.id)) as LiveObject | undefined;
-    if (!source) return { problem: `"${from.id}" is not there` };
+    // What the owner of the link may not read does not exist for it.
+    if (!source || whyRefused(owner, source, "read") !== undefined) return { problem: `"${from.id}" is not there` };
     const target = (await read(to.id)) as LiveObject | undefined;
-    if (!target) return { problem: `"${to.id}" is not there` };
+    if (!target || whyRefused(owner, target, "read") !== undefined) return { problem: `"${to.id}" is not there` };
     const output = (await described(from.id)).outputs[from.output];
     // One that nobody has described is an event, unless the object has it.
     const isEvent = output ? output.portType === "event" : !Object.hasOwn(source.outputs, from.output);
@@ -255,7 +264,11 @@ export function createLinks(options: LinksOptions): Links {
     const port = to.part === "inputs" ? ports.inputs[to.name] : ports.calls[to.name];
     if (!port && !Object.hasOwn(target[to.part] ?? {}, to.name)) return { problem: `"${to.id}" has no ${to.part === "inputs" ? "input" : "call"} "${to.name}"` };
     if (!isEvent && to.part === "calls") return { problem: whyNotLinked({ portType: "state" }, {})! };
-    if (to.part === "calls" && (port as CallDefinition | undefined)?.forAdministrators) return { problem: "The call is only for administrators, and a link cannot make it" };
+    const needed = to.part === "calls" ? levelOfCall(port as CallDefinition | undefined) : "use";
+    // Also for its owner, since a link can be made by something that only carries out what others have drawn.
+    if (needed === "administer") return { problem: whyNotLinked({ portType: "event" }, { accessLevel: needed })! };
+    const refusal = whyRefused(owner, target, needed);
+    if (refusal !== undefined) return { problem: refusal };
     const reason = output && port && whyNotLinked(output, port);
     if (reason !== undefined) return { problem: reason };
     const streamFormat = output?.portType === "stream" && port ? formatOfLink(output, port as InputDefinition) : undefined;
@@ -363,7 +376,7 @@ export function createLinks(options: LinksOptions): Links {
         const owner = id.slice(id.indexOf("/") + 1);
         for (const each of links.values()) if (each.owner === owner) lookAgain(each);
       }
-      const isAnotherObject = data === null || (isRecord(data) && ["type", "definition", "inputs", "calls"].some((part) => Object.hasOwn(data, part)));
+      const isAnotherObject = data === null || (isRecord(data) && ["type", "definition", "inputs", "calls", "tags", "userTags"].some((part) => Object.hasOwn(data, part)));
       if (isAnotherObject) for (const each of linksAt(id)) lookAgain(each);
       const outputs = { ...(isRecord(data?.outputs) && data.outputs), ...onDemand };
       for (const each of fromObject.get(id) ?? []) {
@@ -382,6 +395,22 @@ export function createLinks(options: LinksOptions): Links {
       link.isStopped = false;
       waiting.add(link);
       await reviewNeeds(link.ends.from.id);
+    },
+
+    accessChanged() {
+      for (const each of links.values()) lookAgain(each);
+    },
+
+    linkedFrom(ids) {
+      const seen = new Set<string>();
+      const next = [...ids];
+      for (let id = next.pop(); id !== undefined; id = next.pop()) {
+        if (seen.has(id)) continue;
+        seen.add(id);
+        for (const { ends, isDisabled } of fromObject.get(id) ?? []) if (!isDisabled) next.push(ends.to.id);
+      }
+      for (const id of ids) seen.delete(id);
+      return [...seen];
     },
 
     neededOutputs: (id) => [...(fromObject.get(id) ?? [])].filter(({ isStopped, isDisabled }) => !isStopped && !isDisabled).map(({ ends }) => ends.from.output),

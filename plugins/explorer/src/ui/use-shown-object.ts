@@ -6,8 +6,8 @@
  * with the page of the object, and the owner then stops sending what nobody else needs.
  */
 import { computed, inject, markRaw, onScopeDispose, provide, proxyRefs, reactive, ref, shallowRef, watch, type InjectionKey, type ShallowUnwrapRef } from "vue";
-import { appFrom, labelOf, type Described, type LiveObject, type OutputState, type Subscription } from "@f1/sdk";
-import { useF1 } from "@f1/sdk/vue";
+import { appFrom, labelOf, levelOfCall, type Described, type LiveObject, type OutputState, type Subscription } from "@f1/sdk";
+import { useAccess, useF1 } from "@f1/sdk/vue";
 import { endsOf, factsOf, linksTo, type LinkGroup } from "./links.ts";
 import { errorsOf, isDebugName, latestEventCount, outputsByPortType, portsOf, presentFirst, type FollowedPort } from "./object-details.ts";
 import { summaryOf, type ObjectRow } from "./objects.ts";
@@ -70,10 +70,8 @@ function makeShownObject(id: string, part: ObjectPartName | undefined, rows: () 
   );
   const ports = computed(() => portsOf(described.value, object.value));
   const outputs = computed(() => outputsByPortType(ports.value.outputs));
-  /** This browser's own client, which says whether it is an administrator. The hub checks the same thing before it changes what only an administrator may. */
-  const me = markRaw(f1.subscribe(`client/${f1.name}`) as Subscription<LiveObject | undefined>);
-  onScopeDispose(() => me.cancel());
-  /** The inputs that anybody can set, and the calls that anybody can run. Debug ports are read only, so they are left out. */
+  const access = useAccess(f1);
+  /** The inputs that can be set, and the calls that can be run. Debug ports are read only, so they are left out. */
   const inputs = computed(() => {
     const streams = new Map(ports.value.inputs.flatMap(({ name, streamText }) => (streamText === undefined ? [] : [[name, streamText]])));
     return presentFirst(
@@ -169,9 +167,13 @@ function makeShownObject(id: string, part: ObjectPartName | undefined, rows: () 
     followed,
     errors,
     /** Whether this browser can change the configuration, the user tags and the recording. */
-    canChange: computed(() => me.data?.outputs?.administrator?.value === true),
+    canChange: computed(() => access.allows(object.value, "change")),
+    /** Why its inputs cannot be set and its calls not be made, if that is so. */
+    whyNotUsed: computed(() => access.whyNotUsed(object.value)),
+    /** Whether this browser may make the call. */
+    mayCall: (name: string) => access.allows(object.value, levelOfCall(described.value?.calls[name])),
     hasConfiguration: computed(() => Object.keys(described.value?.config ?? {}).length > 0),
-    /** They are kept apart from the owner's tags, and are changed only by an administrator. */
+    /** They are kept apart from the owner's tags, and changing them needs the access level Change. */
     userTags: computed(() => object.value?.userTags ?? {}),
     /** Sends the user tags that have changed, as one patch. `null` removes a tag. */
     changeUserTags: (changed: Record<string, string[] | null>) => f1.patch(id, { userTags: changed }),

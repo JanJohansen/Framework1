@@ -3,6 +3,7 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { rm } from "node:fs/promises";
 import { writePlugin } from "@f1/server/testing";
 import { node, openPanelTab, port, shownBox, startFlowHome, type FlowHome } from "./flow-home.ts";
+import { addReader, openAs } from "./home.ts";
 
 // The object behind a node, as the Explorer shows it, in the panel of the flow editor. The tests build on each other, as a user does.
 
@@ -224,13 +225,11 @@ test("what leads to another object opens the Explorer there", async () => {
   await page.waitFor(".details h2", "Thermometer");
 });
 
-test("somebody who is not an administrator sees the object, changes nothing about it, and is not led to the Explorer", async () => {
+test("somebody who may only read sees the object, changes nothing about it, and is not led to the Explorer", async () => {
   const { home } = flows;
   const administrator = await home.connectAdministrator();
   await administrator.patch("wall/lamp", { userTags: { zone: ["upstairs"] } });
-  const visitor = await home.openPage();
-  await visitor.waitFor("h1", "Waiting for approval");
-  await administrator.call(`client/${await visitor.evaluate(`localStorage.getItem("f1.name")`)}:calls.approve`);
+  const visitor = await openAs(home, administrator, await addReader(administrator, "flow"));
   await visitor.waitFor("nav a", "Flows");
   await visitor.goTo(`${home.address}/#/flow`);
   await visitor.click(".tree .name", "Hall light");

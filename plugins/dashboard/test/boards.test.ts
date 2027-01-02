@@ -64,7 +64,7 @@ test("only an administrator changes anything, and everybody sees it", async () =
   const visitor = await hub.connect("visitor", { secret: "third", onWaiting: () => void administrator.call("client/visitor:calls.approve") });
   expect(((await visitor.get(board)) as LiveObject).outputs.layout!.value).toEqual(kitchen);
   for (const [address, given] of [["dashboard/dashboards:calls.create", { name: "Mine" }], ["dashboard/dashboards:calls.addFolder", { name: "Mine" }], [`${board}:calls.save`, { layout: kitchen }], [`${board}:calls.rename`, { name: "Mine" }], [`${board}:calls.remove`, {}]] as const) {
-    expect(await problemOf(ask(address, given, visitor))).toContain("Only an administrator");
+    expect(await problemOf(ask(address, given, visitor))).toContain("needs the access level Change");
   }
   expect(await treeNow()).toBe(board);
 });

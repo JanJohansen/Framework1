@@ -1,6 +1,6 @@
 # The roles
 
-**Agreed 2026-12-31, changed 2027-01-02, and not built.** What a role is, and how the hub checks it, is in [access control](access-control.md). This page says what the three roles for people may do. They are the roles that F1 comes with, and administrators can change them and add others.
+**Agreed 2026-12-31, changed and built 2027-01-02.** What a role is, and how the hub checks it, is in [access control](access-control.md). This page says what the three roles for people may do. They are the roles that F1 comes with, and administrators can change them and add others.
 
 ## Three roles
 
@@ -23,7 +23,7 @@ A client has one role, and is a guest until it gets another.
 - **Programs are clients too.** A device, such as a small sensor, is a guest. Installed plugins and external AI agents have [roles of their own](access-control.md#the-roles-that-f1-comes-with).
 - **Notifications** can be for developers too, with `role:developer`, and administrators also get them.
 
-**When F1 gets it,** administrators stay administrators, and all others become guests. Those lose the pages that they can only look at today.
+**When F1 got the roles,** administrators stayed administrators, and all others became guests. Those lost the pages that they could only look at before.
 
 ## History for guests
 

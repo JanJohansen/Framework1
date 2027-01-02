@@ -11,7 +11,7 @@ import { defineTemplate } from "@f1/sdk/vue";
  *       <p>What the part shows</p>
  *     </AdminPartTemplate>
  *
- * The component gets the property `canChange`, which is whether this browser belongs to an administrator and is connected. F1 decides, but offer nothing that it
+ * The component gets the property `canChange`, which is whether the role of this browser lets it administer F1, and it is connected. F1 decides, but offer nothing that it
  * would refuse. What needs only settings is `pluginConfiguration` instead, which Admin shows without any UI.
  */
 export const AdminPartTemplate = defineTemplate<{ title: string }, { default: {} }>("admin.part@1");

@@ -1,6 +1,6 @@
 import { computed, onScopeDispose, reactive, ref, shallowRef, watch } from "vue";
-import type { Described, LiveObject, Subscription } from "@f1/sdk";
-import { useF1 } from "@f1/sdk/vue";
+import { levelOfCall, type Described, type LiveObject, type Subscription } from "@f1/sdk";
+import { useAccess, useF1 } from "@f1/sdk/vue";
 import { portsOf } from "../types/ports.ts";
 
 /** In milliseconds. When the owner has not answered by then, the control shows how the object is. */
@@ -12,6 +12,7 @@ export const messageOf = (error: unknown) => (error instanceof Error ? error.mes
 export function useObject(id: string) {
   const f1 = useF1();
   const live = f1.subscribe(id) as Subscription<LiveObject | undefined>;
+  const access = useAccess(f1);
   const isLoaded = ref(false);
   live.ready.then(() => (isLoaded.value = true), () => {});
   const described = shallowRef<Described>();
@@ -70,6 +71,9 @@ export function useObject(id: string) {
     ports: computed(() => (described.value ? portsOf(described.value) : [])),
     isLoaded: computed(() => isLoaded.value && (live.data === undefined || described.value !== undefined)),
     isGone: computed(() => isLoaded.value && live.data === undefined),
+    /** Why the role of this browser may not control it, if that is so. */
+    whyNotUsed: computed(() => access.whyNotUsed(live.data)),
+    mayRun: (call: string) => access.allows(live.data, levelOfCall(described.value?.calls[call])),
     /** Why the last thing could not be asked for, or else what the object itself says is wrong. */
     problems: computed(() => (failure.value ? [failure.value] : errors.value)),
     /** What the control of an input shows: what was asked for, or else how the object is. */

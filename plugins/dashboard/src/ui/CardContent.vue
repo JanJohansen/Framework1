@@ -58,8 +58,10 @@ function portsNow() {
   };
   return cardRows(shown.ports.value, look, frame.card.ports, object.value);
 }
+/** What may not be used has no buttons. Why is said below. */
+const canBeShown = (port: CardPort) => !port.isCall || shown.whyNotUsed.value === undefined;
 const rowsOf = (): Row[] =>
-  portsNow().shown.map((port) => {
+  portsNow().shown.filter(canBeShown).map((port) => {
     const own = slotsOf(port).find(({ content, data }) => isFilled(content, data));
     return { port, ...(own && { own }) };
   });
@@ -67,7 +69,7 @@ const rowsOf = (): Row[] =>
 /** What is drawn now. The switch is in the heading of the generic look when it is one of the ports that are shown, and has no row of its own then. */
 function drawn(): { rows: Row[]; toggle?: CardPort } {
   const rows = shown.isLoaded.value ? rowsOf() : [];
-  const port = isGeneric.value && !isHidden("heading") ? switchOf(shown.ports.value) : undefined;
+  const port = isGeneric.value && !isHidden("heading") && shown.whyNotUsed.value === undefined ? switchOf(shown.ports.value) : undefined;
   const inHeading = port && rows.find((row) => row.port.name === port.name && row.own === undefined);
   return inHeading ? { rows: rows.filter((row) => row !== inHeading), toggle: inHeading.port } : { rows };
 }
@@ -157,11 +159,18 @@ onBeforeUnmount(() => observer.disconnect());
     <div v-if="$slots.body && !isHidden('body') && isFilled($slots.body, size)" ref="body" class="body own" :class="{ 'to-edges': toEdges }" :style="{ minHeight: `${minHeight}px` }">
       <TemplateSlot :content="size.width > 0 ? $slots.body : undefined" :data="size" />
     </div>
+    <small v-if="shown.whyNotUsed.value" class="read-only">{{ shown.whyNotUsed.value }}</small>
     <p v-if="shown.problems.value.length > 0" class="problem" role="alert" :title="shown.problems.value.join('\n')">{{ shown.problems.value.join(". ") }}</p>
   </div>
 </template>
 
 <style scoped>
+.read-only {
+  color: var(--f1-quiet);
+  flex: none;
+  padding: 0 calc(var(--f1-step) * 3) calc(var(--f1-step) * 2);
+}
+
 .card-content {
   display: flex;
   flex-direction: column;

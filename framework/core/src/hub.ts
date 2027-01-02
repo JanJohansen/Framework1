@@ -1,7 +1,8 @@
-import { administratorParts, type CoreDb } from "@f1/core-db";
+import { administratorParts, summaryOf, type CoreDb } from "@f1/core-db";
 import {
   addressOfOutput,
   applyPatch,
+  accessOfClient,
   callIn,
   chooseFormat,
   F1Error,
@@ -9,6 +10,7 @@ import {
   frameworkName,
   isQueryId,
   isRecord,
+  levelOfCall,
   outputIn,
   ownerOf,
   parseAddress,
@@ -28,6 +30,7 @@ import {
   type PlainRecord,
   type Reply,
 } from "@f1/protocol";
+import { createAccessControl, notFound, type AccessOfClient } from "./access.ts";
 import { createClients, type WaitingReason } from "./clients.ts";
 import { createHistoryObject, historyId } from "./history-object.ts";
 import { createLinks, linkTypeObject } from "./links.ts";
@@ -43,6 +46,7 @@ import { createRequestLog } from "./request-log.ts";
 import { createTrafficCounter } from "./traffic.ts";
 import { createPendingCalls, type PendingCall } from "./pending-calls.ts";
 import { readMessage } from "./read-message.ts";
+import { createRoles, rolesId, type AppAccess } from "./roles.ts";
 import { createStreams, streamPath } from "./streams.ts";
 import { createSubscriptions } from "./subscriptions.ts";
 
@@ -88,6 +92,8 @@ export interface HubOptions {
    * others.
    */
   onFirstBrowserApproved?(name: string, address: string): void;
+  /** What the app decides about what clients may do. */
+  access?: AppAccess;
   times?: Partial<HubTimes>;
 }
 
@@ -114,7 +120,7 @@ export interface Hub {
   get(address: string): Promise<unknown>;
   /** Answers the calls on an object that F1 itself owns, or on all whose IDs begin with a prefix, such as `plugin`. */
   answerCalls(idOrPrefix: string, calls: OwnCalls): void;
-  /** Sends a stream from an output of an object that F1 itself owns, such as `f1/app:outputs.log`. `open` is called for each receiver, and can send at once. No link can carry it. */
+  /** Sends a stream from an output of an object that F1 itself owns, such as `f1/log:outputs.lines`. `open` is called for each receiver, and can send at once. No link can carry it. */
   answerStreams(address: string, open: (stream: OwnStream) => void): void;
   /** Does something when it is its turn among the messages, so that nothing comes in between. Finished when it is done, and never if the hub is stopped before. */
   inTurn(step: (write: WriteNow) => Promise<void>): Promise<void>;
@@ -132,6 +138,8 @@ export interface Hub {
    * kept, and also what a user has set on its objects, unless `forgetsSaved` says otherwise. `keepsTypes` is for when there are other instances of the plugin.
    */
   forgetPlugin(name: string, options?: { forgetsSaved?: boolean; keepsTypes?: boolean }): Promise<void>;
+  /** The names of the clients that became guests when F1 got roles. Empty when that was before this start. To be read when something has been announced. */
+  readonly becameGuests: readonly string[];
   subscriptions(address: string): SubscriptionCount;
   stop(): Promise<void>;
 }
@@ -184,7 +192,7 @@ const whyNothing: Readonly<Record<WaitingReason, string>> = {
   disabled: "The client is disabled, and can do nothing",
 };
 
-export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, respond, approveAll = false, showAdministratorCode, onFirstBrowserApproved, times }: HubOptions): Hub {
+export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, respond, approveAll = false, showAdministratorCode, onFirstBrowserApproved, access: appAccess, times }: HubOptions): Hub {
   const findSender = createSenderFinder(proxy);
   const { offlineAfter, removedAfter, pingEvery, historyAfter } = { ...usualTimes, ...times };
   const sockets = new Set<Socket>();
@@ -258,9 +266,20 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
     if (isThere) open({ send: (data) => streams.received(key, writePiece({ data, ts: Date.now(), canStart: true, isStartData: false, isEnd: false })), onClosed: (listener) => void closed.push(listener) });
   }
 
+  /** What each client may do, from its role. Everything that a client asks for goes through it. */
+  const access = createAccessControl({ coreDb, linkedFrom: (ids) => links.linkedFrom(ids) });
+  const roles = createRoles({
+    coreDb,
+    app: appAccess,
+    set: async (id, data) => applied(id, await coreDb.set({ id, data, from: frameworkName })),
+    refusedObjects: access.refusedObjects,
+  });
+
   const clients = createClients<Socket>({
     coreDb,
     approveAll,
+    agents: appAccess?.agents,
+    requireRole: roles.require,
     showAdministratorCode,
     onFirstBrowserApproved,
     set: async (id, data) => applied(id, await coreDb.set({ id, data, from: frameworkName })),
@@ -297,12 +316,14 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
   const ownStreams = new Map<string, (stream: OwnStream) => void>();
   const ownCalls = new Map([
     ["client", clients.calls],
+    ["role", roles.calls],
+    [rolesId, roles.ownCalls],
     [historyId, historyObject.calls],
   ]);
 
   // Messages from all clients are handled one at a time. A subscriber then never misses a change
   // that comes between reading the object and registering the subscription.
-  let work = clients.prepare().then(historyObject.prepare).then(prepareLinks);
+  let work = roles.prepare().then(clients.prepare).then(access.prepare).then(historyObject.prepare).then(prepareLinks);
   let hasStopped = false;
   function inOrder(step: () => void | Promise<void>) {
     // A failure here must not stop the messages after it.
@@ -317,6 +338,13 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
     read,
     described: (id) => coreDb.describedPorts(id),
     isReachable: (id) => ownerRequests.ownerOf(id) !== undefined,
+    whyRefused(client, object, needed) {
+      try {
+        access.require(client, object, needed);
+      } catch (error) {
+        return `"${client}", which made the link, may not do it. ${(error as Error).message}`;
+      }
+    },
     setInput: (from, id, input, value) => passOn(from, id, { inputs: { [input]: { value } } }),
     call(from, id, name, given, failed) {
       const owner = ownerRequests.ownerOf(id);
@@ -479,7 +507,10 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
       if (message.op === "subscribe") return await subscribe(socket, message.request, message.address);
       if (message.op === "call") return await call(socket, client, message);
       if (message.op === "open") return await openStream(socket, client, message);
-      if (message.op === "get" && message.history) return answerWithHistory(socket, message.request, message.address, message.history);
+      if (message.op === "get" && message.history) {
+        if (access.hidesObjects(client)) await requireReadable(client, parseAddress(message.address).id);
+        return answerWithHistory(socket, message.request, message.address, message.history);
+      }
       const data = await carryOut(socket, client, message);
       if ("request" in message && message.request !== undefined) send(socket, { op: "reply", request: message.request, data });
     } catch (error) {
@@ -495,9 +526,10 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
       case "ping":
         return null;
       case "get": {
+        if (access.hidesObjects(client) && !isQueryId(parseAddress(message.address).id)) await requireReadable(client, parseAddress(message.address).id);
         const data = await read(message.address);
-        if (data === undefined) throw new F1Error("not-found", `"${message.address}" does not exist`);
-        return data;
+        if (data === undefined) throw notFound(message.address);
+        return matchesFor(client, message.address, data);
       }
       case "unsubscribe":
         subscriptions.remove(socket, message.address);
@@ -505,11 +537,16 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
         return null;
       case "set":
       case "patch": {
-        if (message.op === "patch" && ownerOf(message.address) !== client && isAdministratorPatch(message.data)) {
-          await changeByAdministrator(client, message.address, message.data);
+        if (ownerOf(message.address) !== client && access.hidesObjects(client) && (await coreDb.get(message.address)) !== undefined) await requireReadable(client, message.address);
+        // Also by the owner, which has full access to its own objects.
+        if (message.op === "patch" && isAdministratorPatch(message.data)) {
+          await changeWhatIsDecided(client, message.address, message.data);
           return null;
         }
         if (message.op === "patch" && ownerOf(message.address) !== client && isRecord(message.data) && Object.hasOwn(message.data, "inputs")) {
+          const object = (await coreDb.get(message.address)) as LiveObject | undefined;
+          if (!object) throw notFound(message.address);
+          await access.requireWithLinks(client, object, "use");
           await passOn(client, message.address, message.data);
           return null;
         }
@@ -545,12 +582,29 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
     // Fails for an address that cannot be subscribed to, before anything is registered.
     await coreDb.get(address);
     subscriptions.add(socket, address);
+    const client = socket.data.name!;
+    if (access.hidesObjects(client) && !isQueryId(id)) {
+      const object = (await coreDb.get(id)) as LiveObject | undefined;
+      subscriptions.setHidden(socket, id, object !== undefined && !access.allows(client, object, "read"));
+    }
     await reviewNeeds(id);
     await ownerRequests.whenAnswered(id, outputIn(path), async () => {
-      const data = await read(address);
+      const data = subscriptions.isHidden(socket, id) ? undefined : matchesFor(client, address, await read(address));
       subscriptions.markAnswered(socket, address);
       send(socket, { op: "reply", request, data: data ?? null });
     });
+  }
+
+  /** Fails as if the object did not exist when the client may not read it. Of one that is gone, there can be history, and nobody knows which rules it had. */
+  async function requireReadable(client: string, id: string) {
+    const object = (await coreDb.get(id)) as LiveObject | undefined;
+    if (object ? !access.allows(client, object, "read") : ownerOf(id) !== client) throw notFound(id);
+  }
+
+  /** What a query gives, without what the client may not read. Everything else is given as it is. */
+  function matchesFor(client: string, address: string, data: unknown): unknown {
+    if (!access.hidesObjects(client) || !isQueryId(address)) return data;
+    return Object.fromEntries(Object.entries(data as Record<string, LiveObject>).filter(([, object]) => access.allows(client, object, "read")));
   }
 
   /**
@@ -568,11 +622,11 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
   async function call(caller: Socket, client: string, { request, address, data }: Extract<ClientMessage, { op: "call" }>) {
     const { id, path } = parseAddress(address);
     const object = (await coreDb.get(id)) as LiveObject | undefined;
-    if (!object) throw new F1Error("not-found", `"${id}" does not exist`);
+    if (!object || !access.allows(client, object, "read")) throw notFound(id);
     const name = callIn(path)!;
     if (ownerOf(id) === frameworkName) {
       const change = async (changes: object) => applied(id, await coreDb.patch({ id, data: changes, from: frameworkName }));
-      const afterwards = await answerOwnCall(ownCalls, { id, call: name, given: data, client, isAdministrator: await clients.isAdministrator(client), change, write: writeNow });
+      const afterwards = await answerOwnCall(ownCalls, { id, call: name, given: data, client, role: access.of(client).role, change, write: writeNow }, (needed) => access.requireWithLinks(client, object, needed));
       requestLog.note(client, address);
       send(caller, { op: "reply", request, data: typeof afterwards === "object" ? afterwards.result : null });
       return typeof afterwards === "function" ? afterwards() : undefined;
@@ -580,7 +634,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
     const owner = ownerRequests.ownerOf(id);
     if (!owner) throw new F1Error("offline", `"${ownerOf(id)}" is not connected`);
     if (!Object.hasOwn(object.calls ?? {}, name)) throw new F1Error("not-found", `"${id}" has no call "${name}" right now`);
-    if ((await coreDb.describedPorts(id)).calls[name]?.forAdministrators && !(await clients.isAdministrator(client))) throw new F1Error("not-allowed", "Only an administrator can do this");
+    await access.requireWithLinks(client, object, levelOfCall((await coreDb.describedPorts(id)).calls[name]));
     requestLog.note(client, address);
     passOnCall(owner, { from: client, address, data, caller, answer: (reply) => send(caller, { op: "reply", request, ...reply }) });
   }
@@ -588,10 +642,12 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
   /** Opens a stream from an output, or to an input. The client gets the reply when the owner is ready, and the messages of others do not wait for that. */
   async function openStream(socket: Socket, client: string, { request, address, formats }: Extract<ClientMessage, { op: "open" }>) {
     const { id, path } = parseAddress(address);
-    if ((await coreDb.get(id)) === undefined) throw new F1Error("not-found", `"${id}" does not exist`);
+    const object = (await coreDb.get(id)) as LiveObject | undefined;
+    if (!object || !access.allows(client, object, "read")) throw notFound(id);
     const [part, name] = path as ["inputs" | "outputs", string];
     const port = (await coreDb.describedPorts(id))[part][name];
     if (port?.portType !== "stream") throw new F1Error("not-found", `"${address}" is not a stream`);
+    if (part === "inputs") await access.requireWithLinks(client, object, "use");
     const isOwn = ownStreams.has(address);
     const owner = isOwn ? itself : ownerRequests.ownerOf(id);
     if (!owner) throw new F1Error("offline", `"${ownerOf(id)}" is not connected`);
@@ -669,12 +725,13 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
   }
 
   /**
-   * Changes the configuration, the user tags and how the object is recorded, which only an administrator may change, whoever owns the object. The Core DB keeps them,
+   * Changes the configuration, the user tags and how the object is recorded, which needs the access level Change, whoever owns the object. The Core DB keeps them,
    * also when the owner is not there. If it is, it is told its configuration, which it needs.
    */
-  async function changeByAdministrator(client: string, id: string, data: PlainRecord) {
-    if (!(await clients.isAdministrator(client))) throw new F1Error("not-allowed", `Only an administrator can change the configuration, the user tags or the recording of "${id}"`);
-    if ((await coreDb.get(id)) === undefined) throw new F1Error("not-found", `"${id}" does not exist`);
+  async function changeWhatIsDecided(client: string, id: string, data: PlainRecord) {
+    const object = (await coreDb.get(id)) as LiveObject | undefined;
+    if (!object) throw notFound(id);
+    access.require(client, object, "change");
     if (Object.hasOwn(data, "config")) {
       await applied(id, await coreDb.configure({ id, data: data.config }));
       // Before the rest, which can be refused.
@@ -708,10 +765,17 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
 
   /** Tells everybody who should know about a write to an object that the Core DB has accepted. */
   async function applied(id: string, changes: ObjectChange[]) {
+    /** Those who may read an object now that they could not read before. They get the whole of it when the others have got the change. */
+    const shown: { socket: Socket; id: string }[] = [];
+    const before = new Map(changes.flatMap((change) => (change.before === undefined ? [] : [[change.id, change.before] as const])));
+    for (const change of changes) if (change.before !== undefined) shown.push(...(await reviewReaders(change.id)));
     for (const change of changes) {
       if (change.data === null) ownerRequests.removed(change.id);
-      if (change.data !== undefined) subscriptions.distribute(change.id, change.data, sendPatch(change.id), change.dataWithDefaults);
+      if (change.data === undefined) continue;
+      if (isQueryId(change.id)) await distributeMatches(change.id, change.data as PlainRecord, before);
+      else subscriptions.distribute(change.id, change.data, sendPatch(change.id), change.dataWithDefaults);
     }
+    for (const each of shown) await showObject(each.socket, each.id);
     // An output may have become on demand, and its value is held only once the owner has been asked.
     await reviewOwnerRequests(id);
     for (const change of changes) if (change.recordingChanged) await reviewOwnerRequests(change.id);
@@ -723,6 +787,103 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
       }
     }
     for (const change of changes) await links.changed(change);
+    for (const change of changes) {
+      if (change.before && change.data !== null) await endForbiddenStreams((stream) => parseAddress(stream.address).id === change.id);
+      const affected = access.changed(change);
+      if (affected.length > 0) await reviewClients(affected);
+    }
+  }
+
+  /**
+   * Hides an object from those that may not read it any more, who are told that it is gone. Returns those who may read it again. It is called when the types or tags of the object
+   * have changed, and costs nothing unless a role keeps something from being read.
+   */
+  async function reviewReaders(id: string, sockets = subscriptions.subscribersTo(id)): Promise<{ socket: Socket; id: string }[]> {
+    const concerned = sockets.filter((socket) => access.hidesObjects(socket.data.name!) || subscriptions.isHidden(socket, id));
+    if (concerned.length === 0) return [];
+    const object = (await coreDb.get(id)) as LiveObject | undefined;
+    // Gone. Somebody that it was hidden from must not hear of that either.
+    if (!object) return [];
+    const shown: { socket: Socket; id: string }[] = [];
+    for (const socket of concerned) {
+      const isHidden = !access.allows(socket.data.name!, object, "read");
+      if (isHidden === subscriptions.isHidden(socket, id)) continue;
+      if (isHidden) {
+        subscriptions.distribute(id, null, sendPatch(id), null, socket);
+        subscriptions.setHidden(socket, id, true);
+        // Nothing may be asked of the owner only for this one.
+        await reviewOwnerRequests(id);
+      } else shown.push({ socket, id });
+    }
+    return shown;
+  }
+
+  /** Gives somebody who may read an object again what is known of it, as if it had just been made. */
+  async function showObject(socket: Socket, id: string) {
+    subscriptions.setHidden(socket, id, false);
+    await reviewOwnerRequests(id);
+    const object = (await coreDb.get(id)) as LiveObject | undefined;
+    if (!object) return;
+    const config = await coreDb.get(`${id}:config`);
+    subscriptions.distribute(id, object, sendPatch(id), { ...object, ...(config !== undefined && { config }) }, socket);
+    for (const output of subscriptions.outputsOf(id)) {
+      const held = ownerRequests.held(id, output) ?? ownOnDemand.held(id, output);
+      if (held !== undefined) subscriptions.distributeOnDemand(id, output, held, sendPatch(id), socket);
+    }
+  }
+
+  /** Sends a change of the matches of a query. Nobody hears of an object that it may not read. `before` has what the objects were whose types or tags have changed. */
+  async function distributeMatches(query: string, data: PlainRecord, before: ReadonlyMap<string, NonNullable<ObjectChange["before"]> | null>) {
+    const readers = subscriptions.subscribersTo(query).filter((socket) => access.hidesObjects(socket.data.name!));
+    const objects = new Map<string, LiveObject | undefined>();
+    if (readers.length > 0) for (const id of Object.keys(data)) objects.set(id, (await coreDb.get(id)) as LiveObject | undefined);
+    subscriptions.distribute(query, data, (socket, all) => {
+      const client = socket.data.name!;
+      if (!access.hidesObjects(client)) return send(socket, { op: "patch", address: query, data: all });
+      const seen = Object.entries(all as PlainRecord).flatMap(([id, change]): [string, unknown][] => {
+        const object = objects.get(id);
+        const earlier = before.has(id) ? before.get(id) : object;
+        const wasSeen = earlier ? access.allows(client, earlier, "read") : false;
+        const isSeen = object !== undefined && access.allows(client, object, "read");
+        if (change === null || !isSeen) return wasSeen ? [[id, null]] : [];
+        return [[id, wasSeen ? change : summaryOf(object)]];
+      });
+      if (seen.length > 0) send(socket, { op: "patch", address: query, data: Object.fromEntries(seen) });
+    });
+  }
+
+  /** The role of these clients, or what it allows, is another one now. Each is given as it was before. What they have open follows. */
+  async function reviewClients(affected: readonly AccessOfClient[]) {
+    links.accessChanged();
+    const earlier = new Map(affected.map((client) => [client.name, client]));
+    for (const socket of sockets) {
+      const client = socket.data.name === undefined ? undefined : earlier.get(socket.data.name);
+      if (!client) continue;
+      for (const id of subscriptions.idsOf(socket)) {
+        if (!isQueryId(id)) for (const each of await reviewReaders(id, [socket])) await showObject(each.socket, each.id);
+        else await reviewMatches(socket, id, client);
+      }
+    }
+    await endForbiddenStreams(({ client }) => client !== itself && earlier.has((client as Socket).data.name!));
+  }
+
+  /** Sends what a client may see of a query now and could not see before, and removes the opposite. */
+  async function reviewMatches(socket: Socket, query: string, before: AccessOfClient) {
+    const matches = Object.entries((await coreDb.get(query)) as Record<string, LiveObject>);
+    const changed = matches.flatMap(([id, object]): [string, unknown][] => {
+      const wasSeen = accessOfClient(before, object).level !== "none";
+      const isSeen = access.allows(before.name, object, "read");
+      return wasSeen === isSeen ? [] : [[id, isSeen ? object : null]];
+    });
+    if (changed.length > 0) subscriptions.distribute(query, Object.fromEntries(changed), sendPatch(query), undefined, socket);
+  }
+
+  /** Ends those of the streams that their clients may not have any more. */
+  async function endForbiddenStreams(isConcerned: (stream: ReturnType<typeof streams.open>[number]) => boolean) {
+    for (const stream of streams.open().filter(isConcerned)) {
+      const object = (await coreDb.get(parseAddress(stream.address).id)) as LiveObject | undefined;
+      if (stream.client !== itself && object && !access.allows((stream.client as Socket).data.name!, object, stream.isSender ? "use" : "read")) stream.end();
+    }
   }
 
   /** Tells the Core DB the whole value of an on-demand state, since only the hub has it, and it may be recorded. */
@@ -897,6 +1058,7 @@ export function startHub({ coreDb, isOpenToNetwork = false, names, proxy, port, 
       inOrder(() => forget().then(resolve, reject));
       return promise;
     },
+    becameGuests: clients.becameGuests,
     subscriptions(address) {
       const { id, path } = parseAddress(address);
       const output = outputIn(path);

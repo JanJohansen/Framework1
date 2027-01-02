@@ -114,7 +114,7 @@ test("one that cannot be used is not added, and nobody but an administrator can 
   const phone = await connectApproved(server.address, dataFolder(), "phone");
   endings.push(phone.close);
   await administrator.call("client/phone:calls.setAdministrator", { value: false });
-  expect(await problemOf(phone.call("f1/plugins:calls.add", { name: "bear" }))).toBe("Only an administrator can do this");
+  expect(await problemOf(phone.call("f1/plugins:calls.add", { name: "bear" }))).toContain("needs the access level Administer");
   // The name would let the plugin speak for that client, or the other way around.
   const other = await connectApproved(server.address, dataFolder(), "bear");
   endings.push(other.close);

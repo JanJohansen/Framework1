@@ -33,8 +33,9 @@ beforeAll(async () => {
   tablet = await home.openPage();
   await tablet.waitFor("h1", "Waiting for approval");
   await page.click("nav a", "Admin");
+  await page.choose("[aria-label='Waiting for approval'] li select", "Developer");
   await page.click("[aria-label='Waiting for approval'] li button.primary", "Approve");
-  await waitForEntries(tablet, 5);
+  await waitForEntries(tablet, 6);
 });
 afterAll(() => home?.stop());
 
@@ -50,7 +51,7 @@ function commit(version: string, ...news: string[]) {
 /** Something that is gone when a page is loaded again. */
 const remember = (which: Page) => which.evaluate("void (window.isStill = true)");
 const isStill = (which: Page) => which.evaluate("window.isStill === true");
-const waitUntilLoaded = (which: Page) => which.waitUntil("the page to be loaded again", `window.isStill === undefined && document.querySelectorAll('nav a').length === ${which === page ? 6 : 5}`);
+const waitUntilLoaded = (which: Page) => which.waitUntil("the page to be loaded again", `window.isStill === undefined && document.querySelectorAll('nav a').length === 6`);
 /** The connection was gone for a moment, which the browser writes in its console. */
 const forgetProblems = () => [page, tablet].forEach(({ problems }) => problems.splice(0));
 

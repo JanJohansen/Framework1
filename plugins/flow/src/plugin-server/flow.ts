@@ -8,6 +8,7 @@ import { portsOfBlock } from "../types/block-ports.ts";
 import { completeSettings, problemWithSettings, type BlockType, type FindBlockType, type Settings } from "../types/block-types.ts";
 import { isScript, missingTypeText, readVersionName } from "../types/script-types.ts";
 import type { DrawnFlow } from "../types/type-uses.ts";
+import { requireUse } from "./require-use.ts";
 import { report } from "./report.ts";
 import { startReader, type ObjectReader } from "./object-reader.ts";
 import { createKeptLines, type KeptLines } from "./kept-lines.ts";
@@ -17,7 +18,7 @@ import { startThread, type FlowThread, type ThreadTimes } from "./thread.ts";
 /** How many lines of the logs of a flow are kept. */
 const mostLines = 100;
 
-/** Everybody can see a flow, but a script can do whatever the computer lets it, so only an administrator can change one. */
+/** Everybody can see a flow, but a script can do whatever the computer lets it, so changing one needs the access level Change. */
 export const flowType = defineType({
   name: flowTypes.flow,
   description: "A flow that a user has drawn, which runs on the server",
@@ -35,21 +36,21 @@ export const flowType = defineType({
       description: "Saves a drawing without running it, and returns its version",
       arguments: { drawing: { valueType: "json@1" }, basedOn: { valueType: "number@1", description: "The version that was changed. A newer one is not overwritten", optional: true } },
       result: "number@1",
-      forAdministrators: true,
+      accessLevel: "change",
     },
-    deploy: { description: "Deploys the draft", forAdministrators: true },
-    discardDraft: { name: "Discard the draft", description: "Discards the draft, and returns to the deployed drawing", forAdministrators: true },
-    restart: { description: "Restarts the flow, such as after a script has stopped it", forAdministrators: true },
+    deploy: { description: "Deploys the draft", accessLevel: "change" },
+    discardDraft: { name: "Discard the draft", description: "Discards the draft, and returns to the deployed drawing", accessLevel: "change" },
+    restart: { description: "Restarts the flow, such as after a script has stopped it", accessLevel: "change" },
     setDisabled: {
       name: "Disable or enable",
       description: "Stops the flow until it is enabled again, also when F1 is started again meanwhile",
       arguments: { value: { valueType: "boolean@1" } },
-      forAdministrators: true,
+      accessLevel: "change",
     },
-    bringBack: { name: "Bring back", description: "Lets the drawing from before an agent deployed the flow run again. A flow that had none becomes a draft", forAdministrators: true },
-    keepChange: { name: "Keep the change", description: "Keeps what an agent has deployed. The drawing before it is forgotten", forAdministrators: true },
-    rename: { arguments: { name: { valueType: "string@1" } }, forAdministrators: true },
-    remove: { description: "Removes the flow with everything that it has made", forAdministrators: true },
+    bringBack: { name: "Bring back", description: "Lets the drawing from before an agent deployed the flow run again. A flow that had none becomes a draft", accessLevel: "change" },
+    keepChange: { name: "Keep the change", description: "Keeps what an agent has deployed. The drawing before it is forgotten", accessLevel: "change" },
+    rename: { arguments: { name: { valueType: "string@1" } }, accessLevel: "change" },
+    remove: { description: "Removes the flow with everything that it has made", accessLevel: "change" },
   },
 });
 
@@ -196,8 +197,15 @@ export function startFlow({ f1, slug, name, firstDraft, saved, times, findType, 
       ...(byAgent && { deployedByAgent: { value: byAgent } }),
     },
     onCall: {
-      saveDraft: ({ drawing, basedOn }) => saveDraft(readDrawing(drawing), basedOn),
-      deploy: () => deploy(),
+      async saveDraft({ drawing: given, basedOn }, { from }) {
+        const drawing = readDrawing(given);
+        await requireUse(f1, from, { id: flowId, name }, [drawing]);
+        return saveDraft(drawing, basedOn);
+      },
+      async deploy(_given, { from }) {
+        await requireUse(f1, from, { id: flowId, name }, [deployed, draft]);
+        await deploy();
+      },
       bringBack: () =>
         inTurn(async () => {
           if (!byAgent) throw new F1Error("conflict", "There is no previous version to restore");

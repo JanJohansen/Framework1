@@ -1,6 +1,6 @@
 import { computed } from "vue";
 import type { LiveObject, Subscription, TypeReference } from "@f1/sdk";
-import { useF1 } from "@f1/sdk/vue";
+import { useAccessTo, useF1 } from "@f1/sdk/vue";
 import { catalog, describedModel, type ModelDescription } from "../types/catalog.ts";
 import { snippet, speechModel, speechToText, speechVoice, textToSpeech, type Manner, type ModelState, type RealModelState, type UsedModel } from "../types/index.ts";
 
@@ -65,7 +65,7 @@ export function useSpeech() {
   const snippets = listed(snippet, "text", "isSpeaking", "usedModel", "fallbackReason", ...manner);
   const speaking = listed(textToSpeech, "isSpeaking", "modelState", "usedModel", "fallbackReason", ...manner);
   const hearing = listed(speechToText, "isListening", "modelState", "usedModel", "fallbackReason", "model");
-  const me = f1.subscribe(`client/${f1.name}`) as Subscription<LiveObject | undefined>;
+  const access = useAccessTo(f1, "speech/studio");
   const lists = [models, voices, snippets, speaking, hearing];
   const isLoaded = computed(() => models.objects.value.length > 0);
 
@@ -79,7 +79,7 @@ export function useSpeech() {
     /** When all that there was from the start has come. */
     ready: Promise.all(lists.map(({ ready }) => ready)),
     /** F1 decides, but what it would refuse is not offered. */
-    canChange: computed(() => me.data?.outputs?.administrator?.value === true && f1.connection === "connected"),
+    canChange: computed(() => access.allows("change") && f1.connection === "connected"),
     /** In the order of the catalog. */
     models: computed<ShownModel[]>(() =>
       catalog.flatMap(({ id }) => {

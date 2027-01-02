@@ -143,7 +143,7 @@ test("administrators are told when a flow has stopped by itself, until it runs a
   await untilTitles("The flow “Endless” has stopped");
   const [id] = Object.keys(await flows.browser.get({ type: "notification@1" }));
   const { outputs } = await flows.object(id!);
-  expect([outputs.to!.value, outputs.leadsTo!.value]).toEqual([["role:administrator"], `#/${flow}`]);
+  expect([outputs.to!.value, outputs.leadsTo!.value]).toEqual([["role:developer"], `#/${flow}`]);
   await flows.browser.call(`${flow}:calls.setDisabled`, { value: true });
   await untilTitles();
 });

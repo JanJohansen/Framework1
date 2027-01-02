@@ -4,6 +4,40 @@ Written by `bun run benchmark`, with the latest first. The [targets](../../../do
 
 Compare only results from the same computer. "99%" is what 99 of 100 stay within. The speeds are measured over 100 changes at a time, so the slowest shows a single pause, and not a speed that lasts.
 
+## 2027-01-02, commit ccb043c with changes that are not committed
+
+Intel(R) Core(TM) i9-10900K CPU @ 3.70GHz, 96 GB of memory. Windows 11 Pro (10.0.26300), Bun 1.4.2.
+
+| | Target | Median | 99% | Slowest |
+| --- | --- | --- | --- | --- |
+| New values, changes per second | At least 10,000 | 207,727 | 89,606 | **6,002** |
+| New rooms and names, changes per second | At least 10,000 | 48,340 | 18,401 | **7,647** |
+| From a change to the affected queries, ms | At most 10 | 0.02 | 0.06 | 7.4 |
+| New query like those of a page, ms | At most 10 | 0.17 | 1 | 1.2 |
+| New query with 1,000 matches, ms | At most 10 | 1.5 | 2.2 | 4.9 |
+| New query with 1,000 matches among 10,000 candidates, ms | At most 10 | 4.2 | 6.3 | 8.7 |
+| Saving 1,000 entries, ms | At most 100 | 43 | 64 | 72 |
+| Compacting 30 days of one port, ms | At most 100 | 3.2 | 26 | 51 |
+| Reading the history of a day, ms | At most 10 | 0.09 | 0.16 | 1.1 |
+| Reading 60 days as 500 entries, ms | At most 100 | 2.1 | 4.8 | 5.1 |
+
+## 2027-01-02, commit ccb043c
+
+Intel(R) Core(TM) i9-10900K CPU @ 3.70GHz, 96 GB of memory. Windows 11 Pro (10.0.26300), Bun 1.4.2.
+
+| | Target | Median | 99% | Slowest |
+| --- | --- | --- | --- | --- |
+| New values, changes per second | At least 10,000 | 198,216 | 93,041 | **8,870** |
+| New rooms and names, changes per second | At least 10,000 | 42,711 | 16,353 | **7,842** |
+| From a change to the affected queries, ms | At most 10 | 0.022 | 0.07 | 6.7 |
+| New query like those of a page, ms | At most 10 | 0.16 | 0.83 | 1.2 |
+| New query with 1,000 matches, ms | At most 10 | 1.4 | 3.1 | 4.7 |
+| New query with 1,000 matches among 10,000 candidates, ms | At most 10 | 5 | 7.4 | **12** |
+| Saving 1,000 entries, ms | At most 100 | 45 | **142** | **148** |
+| Compacting 30 days of one port, ms | At most 100 | 3 | 25 | 31 |
+| Reading the history of a day, ms | At most 10 | 0.092 | 0.14 | 0.76 |
+| Reading 60 days as 500 entries, ms | At most 100 | 2 | 4.5 | 4.7 |
+
 ## 2026-12-24, commit 68e000c with changes that are not committed
 
 Intel(R) Core(TM) i9-10900K CPU @ 3.70GHz, 96 GB of memory. Windows 11 Pro (10.0.26300), Bun 1.4.2.

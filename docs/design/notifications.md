@@ -8,7 +8,7 @@ Anything in F1 can show a notification: that there is a new version, that a flow
 
 2026-12-28:
 
-- **Two roles for now:** administrators, and everybody. The design is prepared for notifications to one person.
+- **Three targets for now:** administrators, developers, which administrators are told too, and everybody. The design is prepared for notifications to one person.
 - **Three levels,** and it is easy to add more: information, warning and alarm.
 - **Closing counts everywhere.** A role is for the whole system, so what is closed in one place is closed in all others, and moves to the notification log.
 - **One whose cause is gone ends by itself.** An alarm stays until it is also acknowledged.
@@ -63,7 +63,7 @@ Each one that is current is a live object of F1, such as `f1/notification-17`, w
 | --- | --- |
 | `title`, `text` | What the notification says |
 | `level` | `information`, `warning` or `alarm` |
-| `to` | Its targets: a list of roles, and later also of users, such as `["role:administrator", "user:anna"]`. Whoever is in any of them gets it. For now there are `role:administrator` and `role:everybody` |
+| `to` | Its targets: a list of roles, and later also of users, such as `["role:administrator", "user:anna"]`. Whoever is in any of them gets it. For now there are `role:administrator`, `role:developer`, which administrators also get, and `role:everybody` |
 | `source` | The source that it comes from |
 | `about` | The object that it is about, if any |
 | `leadsTo` | A place in F1 that is opened with a click, if any. It begins with `#/`, since anything else could run a program in the page |
@@ -111,7 +111,7 @@ There are two ways to send one:
 
 A source is what notifications come from, such as "Low batteries", "Backup" or one flow. It is an object with the type `notification-source@1`, and belongs to whoever sends them. It is announced before anything is sent, so an administrator finds it in the list from the start.
 
-It has a [configuration](core-db.md#configuration), which only administrators change: whether it is enabled, its level and who gets it. What the sender says counts as long as nothing is chosen. A source that is disabled makes no notifications, and those that it has are closed.
+It has a [configuration](core-db.md#configuration), which needs the access level Change: whether it is enabled, its level and who gets it. What the sender says counts as long as nothing is chosen. A source that is disabled makes no notifications, and those that it has are closed.
 
 Every flow that can send is a source, called what the flow is called. F1 has the sources "New versions", "Failed backups" and "Stopped plugins", and the flow plugin has "Stopped flows". A plugin that is back within 5 seconds is not told about.
 

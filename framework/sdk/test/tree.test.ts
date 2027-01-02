@@ -82,6 +82,6 @@ test("the owner of a tree answers the calls that change it, shows each change, a
 });
 
 test("the calls are for administrators when the owner says so", () => {
-  expect(treeCalls({ forAdministrators: true }).addFolder.forAdministrators).toBe(true);
-  expect(treeCalls().moveInTree.forAdministrators).toBe(false);
+  expect(treeCalls({ accessLevel: "change" }).addFolder.accessLevel).toBe("change");
+  expect(treeCalls().moveInTree.accessLevel).toBe("use");
 });

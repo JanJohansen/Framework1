@@ -28,7 +28,7 @@ How F1 hears and speaks: the plugin `speech`, its models, its voices and its nod
 | DPDFNet | Removes noise | Processor | Any | Apache 2.0 |
 
 - **Each model is an object,** such as `speech/voxcpm`, of the type `speech.model@1`. It says whether it is installed, loading, ready or has failed, and has the calls `install`, `load` and `unload`.
-- **Nothing is installed by itself.** An administrator presses Install, and sees the size and the licence first.
+- **Nothing is installed by itself.** A developer presses Install, and sees the size and the licence first.
 - **The language decides which model hears,** when none is chosen: the first in the [list](#when-a-model-cannot-be-used) that knows the language. That is Edda for Danish, if it is installed, and otherwise Parakeet. English is by far the most important, so a model for another language never hears it by itself. The button for talking uses the language that answers are read aloud in, and a new voice uses its own.
 - **A model is loaded when it is first used,** and is unloaded when nobody has used it for a while, since the graphics card also has the models of the agents. How long is a setting. VoxCPM2 takes 7 GB of the card and OmniVoice 4 GB, so they do not fit beside a model of 20 GB for agents. When there is too little room, [the next model in the list](#when-a-model-cannot-be-used) is used.
 
@@ -78,7 +78,7 @@ A voice is an object, such as `speech/voice/anna`, of the type `speech.voice@1`,
 - **Speech is recognised from the original,** since the noise removal can change a word. This was seen in the trial.
 - **Snippets are saved texts** with the model, the voice and the style that suit them, such as "The washing machine is done", said cheerfully. One is played with a click, and a flow can say it.
 - **A recording has an ID before it is sent.** The page asks `speech/studio` for one, and sends the sound on a stream with the ID in its format. What is to be heard goes the other way in the same manner. A recording that is not saved is forgotten after an hour.
-- **Only administrators** make, change and remove voices and snippets. The page says that a voice of somebody else needs their permission.
+- **Developers and administrators** make, change and remove voices and snippets. The page says that a voice of somebody else needs their permission.
 - **The recordings are files in the folder of the plugin,** which are not in the [backup](backup.md#files-of-plugins). They are never in the repo.
 
 ## The first sound

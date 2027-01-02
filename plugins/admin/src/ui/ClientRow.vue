@@ -6,10 +6,12 @@ import { IconButton, SwitchControl } from "@f1/sdk/vue";
 import { aboutClient, type ShownClient } from "./clients.ts";
 import RemoveClients from "./RemoveClients.vue";
 import RenameClient from "./RenameClient.vue";
+import type { ShownRole } from "./roles.ts";
 import { useCalls } from "./use-calls.ts";
 
 const { client, canChange, isLast } = defineProps<{
   client: ShownClient;
+  roles: readonly ShownRole[];
   canChange: boolean;
   /** Whether this is the browser that shows the page. */
   isOwn: boolean;
@@ -17,6 +19,12 @@ const { client, canChange, isLast } = defineProps<{
   isLast: boolean;
 }>();
 const { call, problem } = useCalls(() => client.id);
+/** When F1 refuses it, the list shows the role that the client has. */
+async function changeRole(event: Event) {
+  const list = event.target as HTMLSelectElement;
+  await call("setRole", { role: list.value });
+  if (problem.value !== undefined) list.value = client.role;
+}
 const isAsking = ref(false);
 const isRenaming = ref(false);
 /** Tells the clients apart for a screen reader, since two browsers without a name can have the same title. */
@@ -41,7 +49,9 @@ const connected = computed(() => {
       <RemoveClients v-if="isAsking" :groups="[{ title: '', clients: [client] }]" @close="isAsking = false" />
     </td>
     <td :title="isLast ? 'The last administrator must stay one' : undefined">
-      <SwitchControl :model-value="client.isAdministrator" :label="`${label} is an administrator`" :disabled="!canChange || isLast" @update:model-value="(value) => call('setAdministrator', { value })" />
+      <select :value="client.role" :aria-label="`Role of ${label}`" :disabled="!canChange || isLast" @change="changeRole">
+        <option v-for="role in roles" :key="role.id" :value="role.id" :title="role.description">{{ role.name }}</option>
+      </select>
     </td>
     <td :title="isLast ? 'The last administrator cannot be disabled' : undefined">
       <SwitchControl :model-value="!client.isDisabled" :label="`${label} is enabled`" :disabled="!canChange || isLast" @update:model-value="(value) => call('setDisabled', { value: !value })" />

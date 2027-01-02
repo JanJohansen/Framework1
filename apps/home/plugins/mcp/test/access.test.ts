@@ -28,10 +28,10 @@ test("an agent that has been added gets the tools, with a version of MCP from 20
   expect(modern.content[0].text).toContain("mcp/agent-claude");
 });
 
-test("each agent is a client of its own, which is an administrator, and its latest use is shown", async () => {
+test("each agent is a client of its own, with the role Agent, and its latest use is shown", async () => {
   const key = await running.add("Claude på køkken-pc");
   const { outputs } = (await running.administrator.get("client/agent-claude-pa-koekken-pc")) as LiveObject;
-  expect([outputs.waiting!.value, outputs.administrator!.value]).toEqual([false, true]);
+  expect([outputs.waiting!.value, outputs.role!.value, outputs.administrator!.value]).toEqual([false, "role/agent", false]);
   const used = () => running.administrator.get("mcp/agent-claude-pa-koekken-pc:outputs.lastUsed.value").catch(() => undefined);
   expect(await used()).toBeUndefined();
   await useTool(running.address(), key, "find_objects");
@@ -48,7 +48,7 @@ test("it is shown where on the network an agent is, and not where the plugin is"
 
 test("only an administrator can add an agent, and two cannot have the same name", async () => {
   const other = await running.connectApproved("tablet");
-  expect(other.call("mcp/agents:calls.add", { name: "Claude" })).rejects.toThrow("administrator");
+  expect(other.call("mcp/agents:calls.add", { name: "Claude" })).rejects.toThrow("needs the access level Administer");
   await running.add("Claude");
   expect(running.administrator.call("mcp/agents:calls.add", { name: " claude " })).rejects.toThrow("There is already an agent");
   // Another name can give the same ID.

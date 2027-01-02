@@ -133,5 +133,5 @@ test("without the models that clean and hear, the user is told and writes the te
 
 test("only an administrator makes voices", async () => {
   const guest = await speech.hub.connect("guest");
-  expect(await failure(guest.call("speech/studio:calls.record"))).toContain("administrator");
+  expect(await failure(guest.call("speech/studio:calls.record"))).toContain("needs the access level");
 });

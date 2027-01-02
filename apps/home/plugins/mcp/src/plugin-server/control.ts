@@ -1,4 +1,4 @@
-import { mcpTools, F1Error, isProtected, problemWithValue, protectedBehind, type McpAnswer, type Client, type Described, type LiveObject } from "@f1/sdk";
+import { mcpTools, F1Error, levelOfCall, problemWithValue, type McpAnswer, type Client, type Described, type LiveObject } from "@f1/sdk";
 import { valueForAgent } from "./texts.ts";
 import type { Tool } from "./tool.ts";
 
@@ -33,7 +33,7 @@ export const setInput: Tool = {
   },
 };
 
-/** Makes a call on a device. Those of F1 itself, and what only an administrator decides, are not for agents. */
+/** Makes an ordinary call on a device. What changes an object, or decides what others may do, is not for agents, whatever their role allows. */
 export const makeCall: Tool = {
   name: "call",
   level: "control",
@@ -52,8 +52,8 @@ export const makeCall: Tool = {
   async run(f1, { id, call, arguments: given = {} }) {
     const { object, described } = await reachable(f1, id);
     if (!Object.hasOwn(object.calls ?? {}, call)) throw new F1Error("not-found", `${id} has no call "${call}" now. ${listed("Its calls are", Object.keys(object.calls ?? {}))}`);
-    // The client of an agent is an administrator, so F1 would not refuse it. A tool has a level of its own, which this would get around.
-    if (described.calls[call]?.forAdministrators || object.type.includes(mcpTools.name)) throw new F1Error("not-allowed", "An agent cannot make this call. The user does it on the page, or there is a tool for it");
+    // The role of an agent allows more, which its level under MCP decides about. A tool has such a level, which this would get around.
+    if (levelOfCall(described.calls[call]) !== "use" || object.type.includes(mcpTools.name)) throw new F1Error("not-allowed", "An agent cannot make this call. The user does it on the page, or there is a tool for it");
     if (/^remove/i.test(call)) throw new F1Error("not-allowed", "An agent does not remove anything. The user does it on the page");
     let returned: unknown;
     const outcome = await outcomeOf(f1, object, described, async () => (returned = await f1.call(`${id}:calls.${call}`, given)));
@@ -82,18 +82,20 @@ function readValue(text: string, valueType: Parameters<typeof problemWithValue>[
   throw new F1Error("invalid", problem);
 }
 
-/** The object, when an agent may control it. */
 async function reachable(f1: Client, id: string): Promise<{ object: LiveObject; described: Described }> {
   const [object, described] = await Promise.all([f1.get(id) as Promise<LiveObject>, f1.describe(id)]);
-  if (isProtected(object)) throw new F1Error("not-allowed", `The user has protected ${nameOf(object)} from agents. Do not look for another way to control it`);
-  const behind = await protectedBehind(f1, [id]);
-  if (behind.length > 0) throw new F1Error("not-allowed", `Links lead from ${nameOf(object)} to ${behind.map(nameOf).join(", ")}, which the user has protected from agents. Do not look for another way to control it`);
   return { object, described };
 }
 
 /** Does something with an object, and says what came of it. When it is known which value an output is to get, that is waited for. */
 async function outcomeOf(f1: Client, before: LiveObject, described: Described, act: () => Promise<unknown>, wanted?: { output: string; value: unknown }): Promise<string[]> {
-  await act();
+  try {
+    await act();
+  } catch (error) {
+    // F1 says why the role of the agent does not allow it.
+    if (error instanceof F1Error && error.code === "not-allowed") throw new F1Error("not-allowed", `${error.message}. Do not look for another way to control it`);
+    throw error;
+  }
   const isWanted = (object: LiveObject) => wanted !== undefined && JSON.stringify(object.outputs[wanted.output]?.value) === JSON.stringify(wanted.value);
   const changesIn = ({ outputs }: LiveObject) => Object.entries(outputs).filter(([name, { value }]) => name !== "error" && JSON.stringify(value) !== JSON.stringify(before.outputs[name]?.value));
   if (isWanted(before)) return ["It had that value already."];

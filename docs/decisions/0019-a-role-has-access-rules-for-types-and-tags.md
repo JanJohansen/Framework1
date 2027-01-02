@@ -1,10 +1,10 @@
 # 0019: A role has access rules for types and tags
 
-**Status:** accepted by the project owner, 2027-01-02, with the [design](../design/access-control.md). Not built yet.
+**Status:** accepted by the project owner, 2027-01-02, with the [design](../design/access-control.md)
 
 ## Context
 
-There are only administrators and everybody else. Nothing can be kept from being read, and no single object can be restricted. The Core DB must stay fast.
+There were only administrators and everybody else. Nothing could be kept from being read, and no single object could be restricted. The Core DB must stay fast.
 
 ## Decision
 
@@ -23,5 +23,5 @@ There are only administrators and everybody else. Nothing can be kept from being
 
 - Distributing a value costs nothing more, since access is checked when somebody subscribes.
 - A check takes as long as an object has types and tags, however many objects and rules there are.
-- It replaces who may change what in [0007](0007-administrators-change-configuration-and-user-tags.md) and [0011](0011-administrators-decide-what-is-recorded.md) when it is built: that needs the level Change.
+- It replaces who may change what in [0007](0007-administrators-change-configuration-and-user-tags.md) and [0011](0011-administrators-decide-what-is-recorded.md): that needs the level Change.
 - The tag `protected` has no meaning in the code any more. It is an ordinary rule.

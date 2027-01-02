@@ -189,7 +189,12 @@ export interface CallDefinition {
   readonly arguments?: { readonly [name: string]: ArgumentDefinition } & { readonly [name: `f1${string}`]: never };
   /** The value type of what the caller gets. Left out when there is nothing to get. */
   readonly result?: ValueTypeReference;
-  /** Whether F1 refuses it for everybody but administrators, before you hear of it. */
+  /**
+   * How much access to the object it needs: `change` when it changes what the object is, such as its name or what it does, and `administer` when it decides what others may do. F1 refuses it
+   * for others, before you hear of it. Left out for an ordinary call, which needs `use`.
+   */
+  readonly accessLevel?: "use" | "change" | "administer";
+  /** Means `accessLevel: "administer"`, as in plugins from before F1 had roles. */
   readonly forAdministrators?: boolean;
 }
 

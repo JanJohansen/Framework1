@@ -9,7 +9,7 @@ import { installPackages } from "../src/updates.ts";
 import { startServer } from "../src/server.ts";
 import { connectApproved } from "../testing/approved-client.ts";
 
-// What F1 and its plugins write is kept by the supervisor, and is an output of `f1/app`.
+// What F1 and its plugins write is kept by the supervisor, and is the output `lines` of `f1/log`.
 let folder: string;
 const endings: (() => unknown)[] = [];
 beforeEach(async () => void (folder = await mkdtemp(`${tmpdir()}/f1-log-`)));
@@ -94,7 +94,7 @@ test("each start begins with a line of its own, and says which command gives an 
   expect(all[all.lastIndexOf("f1/app --------------") - 1]).toContain("has stopped");
 });
 
-test("f1/app sends the latest lines to each receiver, and then the new ones, also those of a plugin", async () => {
+test("f1/log sends the latest lines to each receiver, and then the new ones, also those of a plugin", async () => {
   await Bun.write(`${folder}/plugin.ts`, `console.log("the plugin is here"); console.error("and has a problem"); setInterval(() => {}, 1000);`);
   const lines: LogLine[] = [{ ts: 1, source: "f1/app", isError: false, text: "before" }];
   const listeners = new Set<(lines: readonly LogLine[]) => void>();
@@ -113,7 +113,7 @@ test("f1/app sends the latest lines to each receiver, and then the new ones, als
   endings.push(client.close);
   const receive = async (from: Client) => {
     const pieces: LogLine[][] = [];
-    const stream = await from.receiveStream("f1/app:outputs.log");
+    const stream = await from.receiveStream("f1/log:outputs.lines");
     stream.onPiece(({ data }) => pieces.push(JSON.parse(new TextDecoder().decode(data))));
     return { stream, pieces };
   };
@@ -131,13 +131,12 @@ test("f1/app sends the latest lines to each receiver, and then the new ones, als
   await until(() => listeners.size === 1);
 });
 
-test("without a supervisor there is no log, and f1/app says so by not having it", async () => {
+test("without a supervisor there is no log, and no f1/log", async () => {
   const server = await startServer({ port: 0, dataFolder: folder, plugins: [] });
   endings.push(server.stop);
   const client = await connectApproved(server.address, folder);
   endings.push(client.close);
-  expect(Object.keys(((await client.get("f1/app")) as unknown as { outputs: object }).outputs)).not.toContain("log");
-  expect(await client.receiveStream("f1/app:outputs.log").then(() => "received", ({ code }) => code)).toBe("offline");
+  expect(await client.receiveStream("f1/log:outputs.lines").then(() => "received", ({ code }) => code)).toBe("not-found");
 });
 
 test("what the packages of a new version say is written in the log", async () => {

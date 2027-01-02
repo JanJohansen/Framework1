@@ -1,6 +1,6 @@
 # 0007: Administrators change configuration and user tags
 
-**Status:** accepted, 2026-12-24
+**Status:** accepted, 2026-12-24. Replaced 2027-01-02 by [0019](0019-a-role-has-access-rules-for-types-and-tags.md): it needs the access level Change
 
 ## Context
 

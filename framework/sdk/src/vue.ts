@@ -17,6 +17,7 @@ export { canOwnObjects, owningTab } from "./owning-tab.ts";
 export { PluginPart, providePage, usePage, type Notifications, type Page, type PluginOnPage, type PluginPartName, type ShownNotification, type ThemeChoice } from "./page.ts";
 export { providePluginName, provideTemplateInside, usePluginName, useTemplateUser } from "./plugin-places.ts";
 export { createUndo, type Undo } from "./undo.ts";
+export { useAccess, useAccessTo, type AccessToObject, type PageAccess } from "./use-access.ts";
 export { defineValueLook, type ValueLook } from "./value-looks.ts";
 export { defineTemplate, isFilled, provideTemplate, TemplateSlot, type SlotData, type Template } from "./templates.ts";
 

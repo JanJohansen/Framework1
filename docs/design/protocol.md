@@ -139,23 +139,24 @@ Every client must be approved by a user before it can do anything, from the firs
 - **The server accepts connections from the home network.** Only the computer itself can use the page of `bun run dev`.
 - Encryption is optional, because it takes a large part of the memory of a small device. Without it, someone listening on the network could copy a secret.
 
-Each approved client is a persistent object, such as `client/kitchen-tablet`, with the type `client@1`. F1 owns it. It shows whether the client is waiting, whether it is an administrator and how many connections it has, and `code` while it waits. `lastConnected` says when it last connected or disconnected, and `networkAddress` from where on the network, so that one that is not used can be recognised. The output `disabled` tells whether it has been shut out. F1 saves only a hash of each secret.
+Each approved client is a persistent object, such as `client/kitchen-tablet`, with the type `client@1`. F1 owns it. It shows whether the client is waiting, which role it has, in `role`, and how many connections it has, and `code` while it waits. `lastConnected` says when it last connected or disconnected, and `networkAddress` from where on the network, so that one that is not used can be recognised. The output `disabled` tells whether it has been shut out. F1 saves only a hash of each secret.
 
-It also has six calls, so the admin plugin needs nothing special in the core:
+It also has seven calls, so the admin plugin needs nothing special in the core:
 
 | Call | Arguments | Refused when |
 | --- | --- | --- |
-| `approve` | `administrator` and `name`, optional | The client is not waiting |
+| `approve` | `role` and `name`, optional. Without a role, it becomes a [guest](roles.md) | The client is not waiting |
 | `setRefused` | `value` | With `true`, the client is not waiting, or is refused already. With `false`, it is not refused |
 | `rename` | `name` | The client is not approved |
-| `setAdministrator` | `value` | The client is not approved, or it is the last administrator |
+| `setRole` | `role`, such as `role/developer` | The client is not approved, there is no such role, or it is the last administrator and would stop being one |
+| `setAdministrator` | `value`. For programs from before there were roles | As `setRole` |
 | `setDisabled` | `value` | The client is not approved, or it is the last administrator |
 | `withdraw` | None | The client is not approved, or it is the last administrator |
 
 - **They are calls and not inputs**, because whoever asks must learn at once whether it was refused. An input tells only that the value was passed on.
 - **Only an administrator that is not disabled may make them.** Everyone else gets `not-allowed`. What cannot be done now gives `conflict`, with a text that a page can show.
 - **The last administrator** is the only approved administrator that is not disabled. For a browser, only other browsers count, since a program that is an administrator, such as an [AI agent](mcp.md), approves nobody. Whether it is connected does not matter.
-- **The client object of an installed plugin refuses all six**, with `conflict`. [Its plugin is disabled instead](../architecture.md#disabling-a-plugin).
+- **The client object of an installed plugin refuses them all**, with `conflict`. [Its plugin is disabled instead](../architecture.md#disabling-a-plugin).
 - Everything is saved before the caller gets the answer.
 
 ### What a client is called
@@ -288,7 +289,11 @@ If the owner is not there, the sender gets an error. The value is not saved for 
 
 ### Calls that are for administrators
 
-The description of a call can have `forAdministrators: true`. The hub then refuses it with `not-allowed` for everybody else, before the owner hears of it, and a link cannot make it. The calls on the objects of F1 itself, such as those on `client@1`, are all like that.
+The description of a call can have an [`accessLevel`](access-control.md#access-levels): `use`, `change` or `administer`. Without one, it needs Use. The hub refuses a call with `not-allowed` when the role of the client has a lower level on the object, before the owner hears of it. For an object that the role has None on, the answer is `not-found`.
+
+- **A link is checked as its owner,** and can never make a call that needs Administer.
+- **`forAdministrators: true`** is from before there were roles, and means `administer`.
+- Most calls on the objects of F1 itself, such as those on `client@1`, need Administer.
 
 ### Time limits
 

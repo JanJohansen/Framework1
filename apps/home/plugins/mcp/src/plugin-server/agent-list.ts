@@ -170,9 +170,8 @@ export async function openAgentList({ f1, url, pageAt, tools }: AgentListOptions
         const agent = start(slug, name, hashOfKey(key));
         agent.connection = connection;
         connection.catch(() => (agent.connection = undefined));
-        // Only an administrator may change a configuration, and the agent is one when it has been approved. F1 then gives the text to nobody but the plugin. An earlier
-        // agent with the same name can have left its level.
-        connection.then((client) => client.patch(agent.object.id, { config: { ownPart, level: null } })).catch((error) => console.error(`Agent ${name} works only until the plugin starts again: ${error.message}`));
+        // F1 gives the text to nobody but the plugin. An earlier agent with the same name can have left its level.
+        f1.patch(agent.object.id, { config: { ownPart, level: null } }).catch((error) => console.error(`Agent ${name} works only until the plugin starts again: ${error.message}`));
         await agent.clientObject.ready;
         return { key, client: `client/${slug}` };
       } finally {

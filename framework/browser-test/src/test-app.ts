@@ -62,7 +62,7 @@ export async function startTestApp({ app, plugins, hasOwnUiFolder = false, isDev
     const usual = { port, dataFolder, updates: updates?.(), supervisor, disk, times: { lookEvery: 100, lookAtDiskEvery: 100, connectWithin: 600_000, backupAfter: 24 * 60 * 60_000 } };
     if (plugins === undefined) return runApp({ ...usual, app, isDevelopment, preparedFolder, pagePort: 0 });
     if (isDevelopment) return startForDevelopment({ app, port, dataFolder, plugins, preparedFolder, pagePort: 0 });
-    return startServer({ ...usual, ...(await finishFiles(app, plugins, uiFolder)) });
+    return startServer({ ...usual, access: app.access, ...(await finishFiles(app, plugins, uiFolder)) });
   }
   let server: Server = await start(0);
   const { address, hubUrl } = server;

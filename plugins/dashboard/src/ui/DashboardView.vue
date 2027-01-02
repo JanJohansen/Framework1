@@ -269,7 +269,7 @@ onBeforeUnmount(() => {
       <p v-if="!isLoaded"><ProgressText text="Loading" /></p>
       <p v-else-if="id !== undefined && !board">There is no such dashboard. It may have been removed.</p>
       <template v-else-if="!board">
-        <p>{{ boards.first.value === undefined ? (mayEdit ? "There are no dashboards yet. Make the first with “New dashboard” in the list at the left." : "There are no dashboards yet. An administrator can make them.") : "Choose a dashboard in the list." }}</p>
+        <p>{{ boards.first.value === undefined ? (mayEdit ? "There are no dashboards yet. Make the first with “New dashboard” in the list at the left." : "There are no dashboards yet. A developer can make them.") : "Choose a dashboard in the list." }}</p>
         <button v-if="!isLeftOpen" type="button" class="primary" @click="isLeftOpen = true">Show the list</button>
       </template>
       <template v-else>

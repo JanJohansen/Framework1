@@ -106,9 +106,9 @@ test("a folder with another repo in it is refused, since Git would leave out wha
 
 test("only an administrator makes and changes projects, and one that is used stays", async () => {
   const browser = await hub.connect("browser-1");
-  await expect(browser.call("orchestrator/projects:calls.create", { name: "", folder: repo.folder })).rejects.toThrow("administrator");
-  await expect(browser.call("orchestrator/projects:calls.look", { folder: repo.folder })).rejects.toThrow("administrator");
-  await expect(browser.call(`${id}:calls.save`, { name: "x", allowedCommands: ["format c:"], ownFolders: true })).rejects.toThrow("administrator");
+  await expect(browser.call("orchestrator/projects:calls.create", { name: "", folder: repo.folder })).rejects.toThrow("needs the access level Change");
+  await expect(browser.call("orchestrator/projects:calls.look", { folder: repo.folder })).rejects.toThrow("needs the access level Change");
+  await expect(browser.call(`${id}:calls.save`, { name: "x", allowedCommands: ["format c:"], ownFolders: true })).rejects.toThrow("needs the access level Change");
   await save({ allowedCommands: [" bun test ", "bun test", ""] });
   expect(project.allowedCommands).toEqual(["bun test"]);
   users = ["Team 1"];

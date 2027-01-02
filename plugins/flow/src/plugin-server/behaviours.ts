@@ -139,7 +139,7 @@ export const behaviours: Readonly<Record<string, (context: NodeContext) => Behav
     const { title, text, level, to } = settings as { title: string; text: string; level: NotificationGiven["level"]; to: string };
     const errors = () => (inputs.errors as readonly string[] | undefined) ?? [];
     const isActive = () => inputs.active === true || errors().length > 0;
-    const given = () => ({ title, text: errors().length > 0 ? errors().join("\n").slice(0, longestText) : ((inputs.text as string | undefined) ?? text), level, to: [to === "administrators" ? "role:administrator" : "role:everybody"] as const });
+    const given = () => ({ title, text: errors().length > 0 ? errors().join("\n").slice(0, longestText) : ((inputs.text as string | undefined) ?? text), level, to: [to === "administrators" ? "role:administrator" : to === "developers" ? "role:developer" : "role:everybody"] as const });
     const watched = new Set<string>();
     /** Tells when somebody has closed it. One that ends by itself is gone too, but only an alarm waits for somebody then. */
     async function watch(id: string | null, isOnce: boolean) {

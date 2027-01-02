@@ -1,5 +1,5 @@
 import { computed, ref, shallowReactive, watch, type ComputedRef, type InjectionKey } from "vue";
-import type { Scope } from "@f1/sdk";
+import type { AccessedObject, Scope } from "@f1/sdk";
 import type { AvailableFill, Offer, PluginUi } from "@f1/sdk/vue";
 import { fillsOf, offersOf, valueLooksOf } from "./plugin-fills.ts";
 import type { AvailableValueLook } from "./value-types.ts";
@@ -20,6 +20,8 @@ export interface LoadedUi {
   readonly problem?: string;
   /** Whether the plugin has got another UI since it was loaded here. The page keeps the one it has until it is loaded again. */
   readonly isOutdated: boolean;
+  /** The objects of its instances that are enabled, which the role of the browser has rules for. */
+  readonly objects: readonly AccessedObject[];
 }
 
 export interface PluginUis {
@@ -54,14 +56,20 @@ export function usePluginUis(f1: Scope): PluginUis {
 
   /** The plugin that each object is an instance of. Of the first one, that is the object itself. */
   const instances = computed(() =>
-    Object.values(plugins.data).map(({ id, name, outputs }) => {
+    Object.values(plugins.data).map((object) => {
+      const { id, name, outputs } = object;
       const plugin = (outputs.instanceOf?.value as { name: string; title: string } | undefined) ?? { name: id.slice("plugin/".length), title: name ?? id };
-      return { ...plugin, address: outputs.disabled?.value === true ? undefined : outputs.ui?.value };
+      return { ...plugin, object, address: outputs.disabled?.value === true ? undefined : outputs.ui?.value };
     }),
   );
   const found = computed(() => {
-    const byName = new Map<string, { name: string; title: string; address: string }>();
-    for (const { name, title, address } of instances.value) if (typeof address === "string" && !byName.has(name)) byName.set(name, { name, title, address });
+    const byName = new Map<string, { name: string; title: string; address: string; objects: AccessedObject[] }>();
+    for (const { name, title, address, object } of instances.value) {
+      if (typeof address !== "string") continue;
+      const known = byName.get(name);
+      if (known) known.objects.push(object);
+      else byName.set(name, { name, title, address, objects: [object] });
+    }
     return [...byName.values()];
   });
 
@@ -97,10 +105,10 @@ export function usePluginUis(f1: Scope): PluginUis {
 
   return {
     uis: computed(() =>
-      found.value.flatMap(({ name, title, address }) => {
+      found.value.flatMap(({ name, title, address, objects }) => {
         if (isOnItsWay(name)) return [];
         const { ui, fills = [], offers = [], valueLooks = [], problem, address: loaded } = loads.get(name)!;
-        return [{ name, title, ui, fills, offers, valueLooks, problem, isOutdated: loaded !== address }];
+        return [{ name, title, ui, fills, offers, valueLooks, problem, isOutdated: loaded !== address, objects }];
       }),
     ),
     isInstalled: (wanted) => instances.value.some(({ name }) => name === wanted),

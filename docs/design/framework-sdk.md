@@ -397,7 +397,7 @@ Flows and saved views are organised by the user in a tree of folders. The plugin
 | From | What | For |
 | --- | --- | --- |
 | `@f1/sdk` | `defineTree("flow")` | The functions for a tree whose leaves are `{ flow: "flow/lights" }`, such as finding, moving and filtering |
-| | `treeCalls()` | The definitions of `addFolder`, `renameFolder`, `removeFolder` and `moveInTree`. With `{ forAdministrators: true }`, only they can make them |
+| | `treeCalls()` | The definitions of `addFolder`, `renameFolder`, `removeFolder` and `moveInTree`. With `{ accessLevel: "change" }`, they need that [level](access-control.md#access-levels) |
 | | `keepTree({ shape, saved, leaves, show })` | Keeps the tree in the plugin server, answers those calls, and refuses in words what cannot be done. The tree always has exactly the `leaves` that there are |
 | `@f1/sdk/vue` | `TreeControl` | Shows the tree, or what is in it with the text in `search`, with dragging and a menu for each entry. It gets the `entries` with their names, and asks for each change through `actions` |
 
@@ -419,7 +419,7 @@ The entry point of the UI exports the components that the plugin wants to place 
 
 - **A plugin with a view always has an entry.** Without `navigation`, it has the name of the plugin and its first letter.
 - **`isAtBottom: true`** puts the entry at the bottom of the navigation. The others are sorted by title.
-- **`isForAdministrators: true`** leaves the view, the tool and the status out for [everybody else](main-frame.md#four-templates).
+- **Who has the view** is decided by the [role of the browser](access-control.md#a-role-is-an-object). A tool or a status that is of no use without the view hides itself with `useCanOpenView`.
 - **A view exists only while it is open.** What should be kept is in the web address.
 
 ```ts
@@ -431,6 +431,20 @@ changePath("hue/lamp-3");   // #/lamps/hue/lamp-3
 - **`path` is the part of the web address that belongs to the view**, and `useViewPath` gives the function that changes it. Any text can be a path. Each change is a step for the back button, unless it is made with `{ replaces: true }`. [What belongs in it](main-frame.md#the-address-shows-the-same-view) is a rule for all of F1.
 - **A tool or a view can open another view** with `useOpenView`, which gives `open(plugin, path?)`, the same function the navigation uses. The search in the top bar uses it to open the Explorer at a chosen object.
 - **What is being edited is told with `tellEditing`,** such as `tellEditing(() => drafts.size > 0)`. The page [loads itself again](updating.md#open-pages) when F1 has a new version, and asks first where that would lose something. A text field that the cursor is in and an open `<dialog>` need nothing. What is kept while the view is closed belongs in the navigation entry, which is always there.
+
+### What the browser may do
+
+`useAccess(f1)` of `@f1/sdk/vue` has the rules of the role of the browser, and follows when they change. F1 decides in any case, so this is only for leaving out or disabling what would be refused.
+
+```ts
+const access = useAccess(f1);
+const canChange = computed(() => access.allows(lamp.data, "change"));
+const why = computed(() => access.whyNotUsed(lamp.data));   // The role Guest may not use it, because of the tag “protected”
+```
+
+- **Nothing is allowed until the rules are known.** `isKnown` says it, and `ready` waits for it.
+- **`useAccessTo(f1, id)`** is the same for one object, such as the one that makes the others of a plugin: `useAccessTo(f1, "flow/engine").allows("change")`.
+- **Ask about the object and its [access level](access-control.md#access-levels),** and never about the name of a role, since administrators define roles.
 
 ### What a plugin offers
 

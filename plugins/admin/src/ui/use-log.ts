@@ -6,7 +6,7 @@ import { withLatest, withNew, type LogLine, type NumberedLine } from "./log-line
 /** In milliseconds. How long to wait before the stream is opened again when it has ended or could not be opened. */
 const openAgainAfter = 2000;
 
-/** The log of F1, which `f1/app` sends. It is opened again after F1 was restarted, and the lines from before stay. Call it in `setup`. */
+/** The log of F1, which `f1/log` sends. It is opened again after F1 was restarted, and the lines from before stay. Call it in `setup`. */
 export function useLog() {
   const f1 = useF1();
   const lines = shallowRef<readonly NumberedLine[]>([]);
@@ -24,10 +24,9 @@ export function useLog() {
     if (isOver || isOpening || stream || f1.connection !== "connected") return;
     isOpening = true;
     try {
-      const app = (await f1.get("f1/app")) as { outputs?: Record<string, unknown> };
-      hasLog.value = app.outputs?.log !== undefined;
+      hasLog.value = Object.keys(await f1.get({ id: "f1/log" })).length > 0;
       if (!hasLog.value) return;
-      const opened = await f1.receiveStream("f1/app:outputs.log");
+      const opened = await f1.receiveStream("f1/log:outputs.lines");
       stream = opened;
       let isFirst = true;
       opened.onPiece(({ data }) => {

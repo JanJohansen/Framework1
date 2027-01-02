@@ -28,7 +28,7 @@ async function add() {
     // At once, since it is not shown again whatever happens next.
     key.value = made.key;
     // Whoever adds it is an administrator, so nobody has to approve it afterwards.
-    await f1.call(`${made.client}:calls.approve`, { administrator: true });
+    await f1.call(`${made.client}:calls.approve`, { role: "role/agent" });
   } catch (error) {
     problem.value = error instanceof Error ? error.message : String(error);
   } finally {

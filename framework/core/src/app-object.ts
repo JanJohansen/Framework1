@@ -19,6 +19,8 @@ export interface Log {
 }
 
 const appId = "f1/app";
+/** An object of its own, so that a rule of a role can hide it. Every page needs the other. */
+const logId = "f1/log";
 
 /** What an app says about itself to everybody. */
 export interface AppDescription {
@@ -43,22 +45,37 @@ const appType = {
       title: { portType: "state", valueType: "string@1", description: "Display name of the app" },
       shortTitle: { portType: "state", valueType: "string@1", description: "The same where there is little room" },
       icon: { portType: "state", valueType: "string@1", description: "Where the page gets the icon of the app. Missing when it has none" },
-      log: { portType: "stream", valueType: "bytes@1", description: "What F1, its plugins and an update write to stdout and stderr. Each piece is a list of lines in JSON, with `ts`, `source`, `isError` and `text`. The first has the latest lines. Missing when F1 was not started with `bun start` or in a container" },
       groupBy: { portType: "state", valueType: "string@1", description: "The tag that says best where an object belongs. Lists are grouped by it at first. Missing when no tag does" },
     },
   },
 };
 
-/** With `log`, the object has an output that sends it. Without it, nobody keeps the log. Makes the object `f1/app`, so that the page and the plugins fit any app without being built for it. */
+const logType = {
+  type: ["type@1"],
+  description: "The log of the app",
+  definition: {
+    isSystem: true,
+    outputs: {
+      lines: { portType: "stream", valueType: "bytes@1", description: "What F1, its plugins and an update write to stdout and stderr. Each piece is a list of lines in JSON, with `ts`, `source`, `isError` and `text`. The first has the latest lines" },
+    },
+  },
+};
+
+/**
+ * Makes the object `f1/app`, so that the page and the plugins fit any app without being built for it, and `f1/log`, which sends the log. Without `log`, nobody keeps it and there is no such object, as when F1
+ * was not started with `bun start` or in a container.
+ */
 export async function announceApp(hub: Hub, { name, title, shortTitle, icon, groupBy }: AppDescription, log?: Log): Promise<void> {
   const known = Object.entries({ name, title, shortTitle, icon, groupBy }).filter(([, value]) => value !== undefined);
   await hub.announce("type/app@1", appType);
   if (log) {
-    hub.answerStreams(`${appId}:outputs.log`, (stream) => {
+    hub.answerStreams(`${logId}:outputs.lines`, (stream) => {
       const send = (lines: readonly LogLine[]) => stream.send(new TextEncoder().encode(JSON.stringify(lines)));
       send(log.latest());
       stream.onClosed(log.onLines(send));
     });
+    await hub.announce("type/log@1", logType);
+    await hub.announce(logId, { type: ["log@1"], name: "Log", outputs: { lines: {} } });
   }
-  await hub.announce(appId, { type: ["app@1"], name: title, outputs: { ...Object.fromEntries(known.map(([key, value]) => [key, { value }])), ...(log && { log: {} }) } });
+  await hub.announce(appId, { type: ["app@1"], name: title, outputs: Object.fromEntries(known.map(([key, value]) => [key, { value }])) });
 }

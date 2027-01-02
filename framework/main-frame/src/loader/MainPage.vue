@@ -4,7 +4,7 @@
  * work the same in any main frame. One that fails before it is seen is replaced by that of F1, and one that fails later says so above it.
  */
 import { computed, provide, ref } from "vue";
-import { PluginPart, provideCanOpenView, provideFills, provideOffers, provideOpenView, providePage, provideTemplateInside, provideViewPath, useF1, type PluginPartName } from "@f1/sdk/vue";
+import { PluginPart, provideCanOpenView, provideFills, provideOffers, provideOpenView, providePage, provideTemplateInside, provideViewPath, useAccess, useF1, type PluginPartName } from "@f1/sdk/vue";
 import MainFrame from "../frame/MainFrame.vue";
 import { addressOf } from "./address.ts";
 import { appOfPage } from "./app-of-page.ts";
@@ -15,14 +15,13 @@ import PluginPartInPlace from "./PluginPart.vue";
 import PluginPlace from "./PluginPlace.vue";
 import { theme, themes } from "./themes.ts";
 import { useAddress } from "./use-address.ts";
-import { useAdministrator } from "./use-administrator.ts";
 import { useNotifications } from "./use-notifications.ts";
 import { useReloading } from "./use-reloading.ts";
 import { useValueTypes } from "./value-types.ts";
 
 const f1 = useF1();
 const { uis, isLoaded, isInstalled } = usePluginUis(f1);
-const { isAdministrator, isKnown } = useAdministrator(f1);
+const access = useAccess(f1);
 useValueTypes(f1, () => uis.value.flatMap(({ valueLooks }) => valueLooks));
 const { address, open, replace } = useAddress();
 const { needsReload, reload } = useReloading();
@@ -34,11 +33,16 @@ function onFrameProblem(problem: string) {
   if (!isDrawn) frameProblem.value = `Its main frame could not be shown. ${problem}`;
 }
 
-const plugins = computed(() => uis.value.map(({ name, title, ui, problem, isOutdated }) => ({ name, title, parts: partsOf({ ui, problem }), isAtBottom: ui?.isAtBottom === true, isForAdministrators: ui?.isForAdministrators === true, problem, isOutdated })));
-function partsOf({ ui, problem }: Pick<LoadedUi, "ui" | "problem">): PluginPartName[] {
-  if (problem !== undefined) return ["navigation", "view"];
-  if (ui?.isForAdministrators && !isAdministrator.value) return [];
-  return [...(ui?.view ? (["navigation", "view"] as const) : []), ...(ui?.status ? (["status"] as const) : []), ...(ui?.tool ? (["tool"] as const) : [])];
+const plugins = computed(() => 
+  uis.value.map(({ name, title, ui, problem, isOutdated, objects }) => {
+    const mayOpen = objects.some((object) => access.allows(object, "use"));
+    return { name, title, parts: partsOf({ ui, problem }, mayOpen), isAtBottom: ui?.isAtBottom === true, mayOpen, problem, isOutdated };
+  }),
+);
+/** The status and the tool are there for every role, since they can be what makes this browser a speaker or a camera. */
+function partsOf({ ui, problem }: Pick<LoadedUi, "ui" | "problem">, mayOpen: boolean): PluginPartName[] {
+  if (problem !== undefined) return mayOpen ? ["navigation", "view"] : [];
+  return [...(ui?.view && mayOpen ? (["navigation", "view"] as const) : []), ...(ui?.status ? (["status"] as const) : []), ...(ui?.tool ? (["tool"] as const) : [])];
 }
 
 providePage({
@@ -46,7 +50,7 @@ providePage({
     return plugins.value;
   },
   get isLoaded() {
-    return isLoaded.value && isKnown.value;
+    return isLoaded.value && access.isKnown;
   },
   isInstalled,
   get address() {

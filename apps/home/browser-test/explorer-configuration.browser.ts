@@ -162,7 +162,7 @@ test("what the owner refuses is said next to the input and next to the configura
   await page.waitUntilGone('.object .port [role=alert]');
 });
 
-test("only an administrator has the Explorer, and it comes and goes when somebody becomes one", async () => {
+test("a guest does not have the Explorer, and it comes and goes with the role", async () => {
   const visitor = await home.openPage();
   await visitor.waitFor("h1", "Waiting for approval");
   const client = `client/${await visitor.evaluate(`localStorage.getItem("f1.name")`)}`;
@@ -171,16 +171,16 @@ test("only an administrator has the Explorer, and it comes and goes when somebod
   await visitor.waitFor("h1", "Dashboards");
   const hasTool = () => visitor.evaluate(`document.querySelector('header button[aria-label="Search objects"]') !== null`);
   await visitor.goTo(`${home.address}/#/explorer/test-administrator/desk`);
-  await visitor.waitFor("main", "only for administrators");
+  await visitor.waitFor("main", "The role of this browser may not open Explorer");
   await visitor.waitUntilGone("nav a", "Explorer");
   expect(await hasTool()).toBe(false);
 
-  await administrator.call(`${client}:calls.setAdministrator`, { value: true });
+  await administrator.call(`${client}:calls.setRole`, { role: "role/developer" });
   await visitor.waitFor("nav a", "Explorer");
   await visitor.waitFor(".object", "Desk lamp");
   expect(await hasTool()).toBe(true);
 
-  await administrator.call(`${client}:calls.setAdministrator`, { value: false });
-  await visitor.waitFor("main", "only for administrators");
+  await administrator.call(`${client}:calls.setRole`, { role: "role/guest" });
+  await visitor.waitFor("main", "The role of this browser may not open Explorer");
   await visitor.waitUntilGone("nav a", "Explorer");
 });

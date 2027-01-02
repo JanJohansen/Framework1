@@ -19,8 +19,8 @@ export interface PictureTools {
   home: TestHome | TestApp;
   /** A client that owns some of the made-up objects, and can announce more. */
   owner: Owner;
-  /** Saves a picture, and says whether something is wider than the place it has. */
-  takePicture(name: string): Promise<void>;
+  /** Saves a picture, and says whether something is wider than the place it has. It is of `page`, unless another one is given, such as that of a guest. */
+  takePicture(name: string, of?: Page): Promise<void>;
 }
 
 /** In milliseconds. Until what moves has come to rest. */
@@ -54,11 +54,11 @@ try {
     page,
     home,
     owner,
-    async takePicture(name) {
+    async takePicture(name, of = page) {
       await Bun.sleep(settlingTime);
       const path = resolve(folder, `${name}.png`);
-      await page.savePicture(path);
-      const tooWide = await page.evaluate(findTooWide);
+      await of.savePicture(path);
+      const tooWide = await of.evaluate(findTooWide);
       console.log(`${path}${tooWide ? `  TOO WIDE: ${tooWide}` : ""}`);
     },
   });

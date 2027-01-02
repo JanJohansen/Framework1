@@ -54,7 +54,8 @@ test("an event makes a call that needs nothing, or what the event carries", () =
   const both = call({ ...times, color: { valueType: "string@1" } });
   expect(whyNotLinked(event({ type: "record@1", fields: { times: "number@1", color: "string@1" } }), both)).toBeUndefined();
   expect(whyNotLinked(event("number@1"), both)).toBe('The call needs "times" and "color", and the event does not carry all of them');
-  expect(whyNotLinked(event(), { forAdministrators: true })).toBe("The call is only for administrators, and a link cannot make it");
+  expect(whyNotLinked(event(), { forAdministrators: true })).toBe("The call needs the access level Administer, and a link cannot make it");
+  expect(whyNotLinked(event(), { accessLevel: "change" })).toBeUndefined();
 });
 
 test("the arguments of the call come from what the event carries", () => {

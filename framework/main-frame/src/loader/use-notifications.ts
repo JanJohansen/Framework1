@@ -1,7 +1,6 @@
 import { computed, reactive, shallowReactive, watch } from "vue";
 import { isForRole, isHigher, levelOf, notification } from "@f1/sdk";
-import { useF1, type Notifications, type ShownNotification } from "@f1/sdk/vue";
-import { useAdministrator } from "./use-administrator.ts";
+import { useAccess, useF1, type Notifications, type ShownNotification } from "@f1/sdk/vue";
 
 /**
  * Subscribes to the current notifications. One that comes while the page is open gets a popup, and so does what is there already when the page is opened, except what goes away
@@ -10,13 +9,13 @@ import { useAdministrator } from "./use-administrator.ts";
 export function useNotifications(): Notifications {
   const f1 = useF1();
   const found = f1.subscribe({ type: notification }, ["outputs"]);
-  const { isAdministrator, ready } = useAdministrator(f1);
+  const access = useAccess(f1);
 
   const current = computed(() =>
     Object.values(found.data)
       .flatMap(({ id, outputs }): ShownNotification[] => {
         const { title, text, level, to, sourceName, leadsTo, startedAt, endedAt } = outputs as Record<string, { value?: unknown } | undefined>;
-        if (!isForRole((to?.value ?? []) as string[], isAdministrator.value)) return [];
+        if (access.role === undefined || !isForRole((to?.value ?? []) as string[], access.role)) return [];
         return [{ id, title: title?.value as string, text: text?.value as string | undefined, level: levelOf(level?.value), sourceName: sourceName?.value as string, leadsTo: leadsTo?.value as string | undefined, startedAt: startedAt?.value as number, endedAt: endedAt?.value as number | undefined }];
       })
       .sort((first, second) => Number(isHigher(second.level.value, first.level.value)) - Number(isHigher(first.level.value, second.level.value)) || second.startedAt - first.startedAt),
@@ -56,7 +55,7 @@ export function useNotifications(): Notifications {
     }
   }
   // What is there from before is known when both have arrived.
-  void Promise.all([found.ready, ready]).then(
+  void Promise.all([found.ready, access.ready]).then(
     () => {
       look();
       isFirst = false;

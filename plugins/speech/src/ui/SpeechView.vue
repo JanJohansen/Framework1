@@ -47,7 +47,7 @@ watch(place, ({ open, isNew }) => isNarrow && (isListOpen.value = !open && !isNe
         <VoiceMaker v-if="place.isNew && mayMakeVoices" :models="models" @made="(id) => go({ part: 'voices', open: id })" />
         <VoiceDetails v-else-if="voice" :key="voice.id" :voice="voice" :models="models" :can-change="canChange" @removed="go({ part: 'voices' })" />
         <p v-else-if="place.open && hasAll" class="quiet-text">The voice is not there any more.</p>
-        <p v-else class="quiet-text">A voice is made from a short recording of somebody who speaks. {{ isElsewhere ? "New ones are made on the computer that runs the models." : canChange ? "Choose one in the list, or make a new one." : "An administrator makes new ones." }}</p>
+        <p v-else class="quiet-text">A voice is made from a short recording of somebody who speaks. {{ isElsewhere ? "New ones are made on the computer that runs the models." : canChange ? "Choose one in the list, or make a new one." : "A developer makes new ones." }}</p>
       </template>
       <template v-else-if="place.part === 'snippets'">
         <SnippetEditor v-if="place.isNew && canChange" key="new" :models="models" :voices="voices" can-change @made="(id) => go({ part: 'snippets', open: id })" />

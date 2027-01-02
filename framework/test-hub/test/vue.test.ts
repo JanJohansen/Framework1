@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { connect, patchInPlace, type Client, type OwnedObject } from "@f1/sdk";
 import { light, switchable } from "@f1/test-hub/types";
-import { provideF1, useF1 } from "@f1/sdk/vue";
+import { provideF1, useAccess, useF1 } from "@f1/sdk/vue";
 import { startTestHub, type TestHub } from "@f1/test-hub";
 import { computed, defineComponent, h, nextTick, reactive, ref, type Component } from "vue";
 import { expectError, settle } from "./helpers.ts";
@@ -240,4 +240,30 @@ test("two plugins with a copy of the SDK each share the connection of the page",
   shown.value = [false, false];
   await settlePage();
   expect(hub.subscriptions(`${on}.value`).clients).toBe(0);
+});
+
+test("a page knows what its role allows and why not, and follows a change to the rules", async () => {
+  const administrator = await hub.connectAdministrator();
+  await administrator.call("client/page:calls.setRole", { role: "role/guest" });
+  lamp.patch({ tags: { room: ["attic"] } });
+  await administrator.call("role/guest:calls.change", { tagRules: [{ tag: "room", value: "attic", level: "read" }] });
+  const { text } = mount(defineComponent({
+    setup() {
+      const f1 = useF1();
+      const access = useAccess(f1);
+      const found = f1.subscribe("hue/reading");
+      return () => h("p", `${access.isKnown} ${access.allows(found.data as never, "read")} ${access.allows(found.data as never, "use")} ${access.whyNotUsed(found.data as never)}`);
+    },
+  }));
+  expect(text()).toBe("false false false undefined");
+  // The role is asked for when it is known which it is.
+  await settlePage();
+  await settlePage();
+  expect(text()).toBe("true true false The role Guest may not use it, because of the tag “room” with the value “attic”");
+  await administrator.call("role/guest:calls.change", { tagRules: [] });
+  await settlePage();
+  expect(text()).toBe("true true true undefined");
+  await administrator.call("role/guest:calls.change", { typeRules: [{ type: "light", level: "none" }] });
+  await settlePage();
+  expect(text()).toBe("true false false undefined");
 });

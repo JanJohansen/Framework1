@@ -21,7 +21,7 @@ beforeAll(async () => {
   await tablet.waitFor("h1", "Waiting for approval");
   await page.click("nav a", "Admin");
   await page.click("[aria-label='Waiting for approval'] li button.primary", "Approve");
-  await waitForEntries(tablet, 5);
+  await waitForEntries(tablet, 2);
   sender = await home.connectAdministrator("office");
   source = notificationsFrom(sender, "doors", { name: "Doors", description: "Notifications about the doors" });
 });
@@ -136,7 +136,7 @@ test("the log says who closed each one, and the tab is in the address", async ()
   expect(await findUnreadable(page)).toEqual([]);
 });
 
-test("an administrator chooses what a source does, and others can only look", async () => {
+test("an administrator chooses what a source does, and a guest can only look", async () => {
   await page.click("[aria-label=Part] button", "Sources");
   await page.choose("select[aria-label='Level of Doors']", "Alarm");
   await page.waitUntil("the choice to be saved", `document.querySelector("select[aria-label='Level of Doors']").value === "alarm"`);
@@ -147,7 +147,7 @@ test("an administrator chooses what a source does, and others can only look", as
   expect(await source.show({ title: "Nobody sees this" })).toBeNull();
   await page.click("[role=switch][aria-label='Enable Doors']");
   await tablet.evaluate(`void (location.hash = "#/notifications/sources")`);
-  await tablet.waitFor("main", "Only an administrator can change these");
+  await tablet.waitFor("main", "The role Guest may not change these");
   await tablet.waitFor("[role=switch][aria-label='Enable Doors']:disabled");
 });
 

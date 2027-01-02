@@ -8,7 +8,7 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 The owner chose the order, 2027-01-02:
 
-1. [Model providers](14.1-the-orchestrator/tickets/28-model-providers.md). It has one [question](questions.md).
+1. [Model providers](14.1-the-orchestrator/tickets/28-model-providers.md). The [design](../docs/design/model-providers.md) is agreed.
 2. [17.4 Agents in flows](17.4-agents-in-flows/spec.md).
 
 ## To be tried
@@ -22,8 +22,6 @@ What is built and waits for the owner. A line is removed when the owner has conf
 | 5 | Agents 1 | Steps 9 and 10 of the same guide: the limit of agents, and a command that F1 runs in the new folder of a task before the agent begins, such as `bun install` | [14.1](14.1-the-orchestrator/spec.md): 25, 26, 27 |
 | 9 | Agents 1 | The order of the models can be changed, as the owner confirmed 2027-01-01. What is left is which one is used: read aloud while the graphics card is full. The next model in the list “Text to speech models” then speaks, and the page says why. The owner does it later | [16.2: 20](16.2-speech/tickets/20-what-the-owner-found-with-agents.md) |
 | 10 | Home 1 | TeamSpeak is connected on the PC and on the server with the new version, 2027-01-01. What is left is seen by itself: if the server bans F1 again, the log has “has banned F1 for a while” once, which was “has shut F1 out for a while” before version 2027-01-02, and F1 connects by itself when the time has passed | [8.6: 06](8.6-teamspeak/tickets/06-the-server-shuts-f1-out.md) |
-| 14 | Home 1 | **Roles.** After the update, a notification says which clients have become guests. Under Admin, give each client its role, such as Developer. Open F1 on a tablet that is a guest: it has Dashboards and Notifications, and a card with a protected object shows its values and why it has no controls | [17.3](17.3-roles/spec.md): 01, 02, 05, 06, 07 |
-| 15 | Home 1 | **Your own role.** Under Admin, Roles, copy Guest, give the copy to a tablet, and add a rule, such as the tag `room` with the value of a room, and the level Use or None. The dashboard on the tablet changes at once. The Explorer shows “Access by role” under About for each object | [17.3](17.3-roles/spec.md): 03, 04 |
 | 13 | Home 1 and Agents 1 | The new wording on all pages: History has the tab Retention, an object without contact is “Offline”, and a task shows Description, Changes and Comments. Say which terms are still unclear | [15.1: 20](15.1-the-new-ui/tickets/20-progress-and-words-everywhere.md) |
 
 Nothing is to be done about these, which are seen by themselves: F1 starts when the server is restarted, stops in time, and only offers a version that can be downloaded, the certificate is renewed, and notifications are shown while the disk is full ([8.3](8.3-docker/spec.md#tickets): 02, 03, 09, 10, 11). The computer has not [frozen](13.1-the-framework-and-apps/tickets/18-the-computer-freezes.md) again while tests run.
@@ -37,7 +35,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 | **18. Development** | [18.1 Faster tests](18.1-faster-tests/spec.md): only the tests that a change can affect run before a commit, and everything on GitHub | Done |
 | **17. Audio, roles and agents in flows** | [17.1 Audio](17.1-audio/spec.md): devices, speaker groups, priorities, push to talk and playback | Done |
 | | [17.2 Audio overview](17.2-audio-overview/spec.md): a drawing of all audio objects and where they run | Done |
-| | [17.3 Roles](17.3-roles/spec.md): each client has a role, with rules for object types and tags that can be edited | To be tried |
+| | [17.3 Roles](17.3-roles/spec.md): each client has a role, with rules for object types and tags that can be edited | Done |
 | | [17.4 Agents in flows](17.4-agents-in-flows/spec.md): agents in Home 1, linked in flows, with configured tools | Not started |
 | **16. Speech and streams** | [16.1 Streams](16.1-streams/spec.md): sound, and later video, goes from one object to another | Done |
 | | [16.2 Speech](16.2-speech/spec.md): a plugin that speaks and listens, with voices that are made on a page | To be tried |

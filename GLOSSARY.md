@@ -295,6 +295,10 @@ _Avoid_: Channel, level
 What F1 is used for in one place, such as Home 1. It is a folder in `apps/` that says what it is called, what it looks like and which plugins it has. What one opens in a browser is the page of the app, and an app on a phone is that page.
 _Avoid_: Application, product, home (for apps in general)
 
+**Model provider**:
+A program or a service that has AI models and answers requests to them, such as Unsloth. It is an object with an address and a key. Always with the word "model".
+_Avoid_: Provider alone, program with models, backend
+
 **Generic plugin**:
 A plugin that fits any app, such as the Explorer. One that belongs to an app is in the folder of that app.
 _Avoid_: Built-in plugin, standard plugin

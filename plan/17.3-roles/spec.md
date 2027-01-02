@@ -33,10 +33,10 @@ Users who log in, rules for single ports, and a fence around plugins and scripts
 
 | Ticket | Status |
 | --- | --- |
-| [01 A client has a role](tickets/01-a-client-has-a-role.md) | To be tried |
-| [02 The hub checks the rules](tickets/02-the-hub-checks-the-rules.md) | To be tried |
-| [03 Reading follows the rules](tickets/03-reading-follows-the-rules.md) | To be tried |
-| [04 The editor for roles](tickets/04-the-editor-for-roles.md) | To be tried |
-| [05 Pages follow the rules](tickets/05-pages-follow-the-rules.md) | To be tried |
-| [06 History for guests](tickets/06-history-for-guests.md) | To be tried |
-| [07 Protected is a rule](tickets/07-protected-is-a-rule.md) | To be tried |
+| [01 A client has a role](tickets/01-a-client-has-a-role.md) | Done |
+| [02 The hub checks the rules](tickets/02-the-hub-checks-the-rules.md) | Done |
+| [03 Reading follows the rules](tickets/03-reading-follows-the-rules.md) | Done |
+| [04 The editor for roles](tickets/04-the-editor-for-roles.md) | Done |
+| [05 Pages follow the rules](tickets/05-pages-follow-the-rules.md) | Done |
+| [06 History for guests](tickets/06-history-for-guests.md) | Done |
+| [07 Protected is a rule](tickets/07-protected-is-a-rule.md) | Done |

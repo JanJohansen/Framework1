@@ -1,6 +1,6 @@
 # Model providers
 
-**The main lines are agreed 2026-12-31:** a plugin of its own, and a key that only the provider has. How it is done is to be agreed. The owner asked for objects that have the passwords of the programs with models, such as Unsloth, so that these are not set in each harness.
+**Agreed.** The main lines 2026-12-31: a plugin of its own, and a key that only the provider has. How a harness reaches it 2027-01-02: [A](#who-has-the-key). The owner asked for objects that have the passwords of the programs with models, such as Unsloth, so that these are not set in each harness.
 
 Today the plugins `simple-harness` and `pi` each have an address and a key of their own, which are nearly always the same two. A **model provider** is a program or a service that has models and is asked for them, with its address and its key. It is set up once, and everything that uses models chooses among those of all providers.
 
@@ -22,7 +22,7 @@ Today the plugins `simple-harness` and `pi` each have an address and a key of th
 
 **Only the provider,** as the owner decided 2026-12-31. Whatever wants to use a model does it through the provider, which adds the key and sends the request on.
 
-- **How the words get from the harness to the provider** is to be decided. In both ways below, the provider is an object in F1, with its settings, its models and whether it can be reached.
+- **How a request gets from the harness to the provider** was chosen between two ways. In both, the provider is an object in F1, with its settings, its models and whether it can be reached.
 
 | | A. The object gives an address | B. Everything goes through F1 |
 | --- | --- | --- |
@@ -34,7 +34,13 @@ Today the plugins `simple-harness` and `pi` each have an address and a key of th
 | Seen in the Explorer | The provider and its state, and not each request | Each call too |
 | Work | Little. The harnesses have this interface today | More: a new shared type for a conversation with tools, which then has to be kept up with what models can do |
 
-**A is suggested.** Everything that is decided or seen is in F1, and only the text itself takes the short way, in the form that all such programs know. B can be added to the same object later, such as for flows that ask a model something.
+**A is chosen,** by the owner 2027-01-02. Configuration and state are in F1, and only the requests to the model go through a local HTTP proxy, with the interface of OpenAI. B can be added to the same object later, such as for flows that ask a model something.
+
+The limits of A, agreed the same day:
+
+- **The proxy listens only on `127.0.0.1`.** A harness on another computer cannot use it until the port is opened to the network, which is not a part of this.
+- **The temporary key is valid until the plugin stops.** The harness then asks for a new connection.
+- **The call that gives a connection needs the access level Change.** A guest is refused, and the harness plugins get a rule that allows it.
 
 - **The answer is sent on piece by piece** as it comes, so a model is not slower.
 - **When the plugin stops, all agents wait** for it, and F1 starts it again. A request that was being answered then fails, and the agent says so. This is the same for both.

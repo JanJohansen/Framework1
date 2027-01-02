@@ -44,4 +44,4 @@ Built 2027-01-02. What F1 does is in the [design](../../../docs/design/core-db.m
 - **No browser could have connected,** since F1 saves when a client was last connected. That is now saved later.
 - **Less than 10 MB free counts as full,** so a disk must have that much before the header goes away or F1 starts again.
 - **The warning about 1 GB is not shown while the disk is full,** since the alarm says more.
-- **What is not solved:** a notification from a flow or a plugin, such as about a water leak, is refused while the disk is full. It is a [question](../../questions.md).
+- **What is not solved:** a notification from a flow or a plugin, such as about a water leak, is refused while the disk is full. It is [ticket 11](11-notifications-while-the-disk-is-full.md).

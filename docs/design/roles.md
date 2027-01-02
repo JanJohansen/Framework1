@@ -1,6 +1,6 @@
 # Roles design
 
-**Agreed 2026-12-31, and nothing of it is built.** The owner asked for it: there are only administrators and everybody else today, so flows are either for all or for nobody but administrators. All questions are [answered](#decided).
+**Agreed 2026-12-31, and nothing of it is built.** The owner asked for it: there are only administrators and everybody else today, so flows are either for all or for nobody but administrators. The questions about the roles are [answered](#decided). How they fit in [access control](access-control.md) as a whole, and what a link may do, is being discussed.
 
 ## Three roles
 

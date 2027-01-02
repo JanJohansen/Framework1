@@ -175,6 +175,22 @@ test("with a proxy, the names lead to it", async () => {
   expect(networkAddresses).toEqual(["https://f1.example.com"]);
 });
 
+test("the page shows the command for an administrator code that works where F1 runs", async () => {
+  const pageFolder = await makeFolder();
+  await Bun.write(`${pageFolder}/index.html`, "<html><head><title>F1</title></head><body></body></html>");
+  const shownBy = async (options: Parameters<typeof start>[0]) => {
+    dataFolder = await makeFolder();
+    const page = await (await fetch((await start({ pageFolder, ...options })).address)).text();
+    return page.match(/<meta name="f1-administrator-code" content="([^"]*)"/)?.[1];
+  };
+  const app = { name: "zoo", title: "Zoo", shortTitle: "Zoo", administratorCodeCommand: "bun run zoo-code" };
+
+  expect(await shownBy({})).toBe("bun run administrator-code");
+  expect(await shownBy({ app })).toBe("bun run zoo-code");
+  expect(await shownBy({ isInContainer: true })).toBe("docker compose exec f1 bun run administrator-code");
+  expect(await shownBy({ app, isInContainer: true })).toBe("docker compose exec f1 bun run zoo-code");
+});
+
 test("an approval survives a restart of the server, also when it was killed", async () => {
   const program = [process.execPath, `${import.meta.dir}/server-to-kill.ts`, dataFolder];
   const killed = Bun.spawn(program, { stdout: "pipe", stderr: "inherit" });

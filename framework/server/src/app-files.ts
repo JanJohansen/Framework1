@@ -47,6 +47,14 @@ export function describeApp({ name, title, shortTitle, groupBy, iconFolder }: Ap
   return { name, title, shortTitle, groupBy, ...(iconFolder !== undefined && { icon }) };
 }
 
+/**
+ * What a user runs to get an administrator code, from where F1 was started. The log and the page both show it. In a container, `f1` is the name of the service in
+ * `docker-compose.yml`.
+ */
+export function codeCommandOf({ administratorCodeCommand = "bun run administrator-code" }: Pick<AppOnPage, "administratorCodeCommand">, isInContainer = false): string {
+  return isInContainer ? `docker compose exec f1 ${administratorCodeCommand}` : administratorCodeCommand;
+}
+
 export function appFilesOf({ title, shortTitle, iconFolder, themes = usualThemes, administratorCodeCommand, ui, uiProblem }: AppOnPage): AppFiles {
   const files = new Map<string, PageFile>();
   const styles = themes.map(({ file }) => readFileSync(file, "utf8"));

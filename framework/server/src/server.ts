@@ -2,7 +2,7 @@ import { networkInterfaces } from "node:os";
 import { resolve } from "node:path";
 import { administratorsAreTold, announceApp, fixedPlugins, preparePlugins, startBackups, startDiskWatch, startHub, startNotifications, startUpdates, type Backup, type Backups, type BackupsOptions, type BackupTimes, type DiskTimes, type DiskWatch, type HubOptions, type HubTimes, type InstalledPlugin, type PluginSource, type PluginTimes, type RestoreOutcome, type UpdateSource, type UpdateTimes } from "@f1/core";
 import { isDiskFull, replaceSaved, restorePluginFiles } from "@f1/core-db";
-import { appFilesOf, describeApp, type AppOnPage } from "./app-files.ts";
+import { appFilesOf, codeCommandOf, describeApp, type AppOnPage } from "./app-files.ts";
 import type { App } from "./app.ts";
 import { openCoreDb, savedFile } from "./data-folder.ts";
 import { servePageFiles } from "./page-files.ts";
@@ -119,7 +119,7 @@ export async function startServer(options: ServerOptions): Promise<Server> {
 }
 
 /** What is stopped and started again when a backup is put back. */
-async function startParts({ app = unnamedApp, names, proxy, plugins: given, dataFolder, backupFolder, pageFolder, uiFolder, updates, times, renamedPlugins, access, showAdministratorCode, onFirstBrowserApproved, supervisor, disk }: ServerOptions, port: number, restartWith: BackupsOptions["restartWith"], outcome?: RestoreOutcome) {
+async function startParts({ app = unnamedApp, names, proxy, isInContainer, plugins: given, dataFolder, backupFolder, pageFolder, uiFolder, updates, times, renamedPlugins, access, showAdministratorCode, onFirstBrowserApproved, supervisor, disk }: ServerOptions, port: number, restartWith: BackupsOptions["restartWith"], outcome?: RestoreOutcome) {
   const pluginFiles = resolve(dataFolder, "plugin-files");
   // Before anything uses them. F1 starts anyway when it fails, and tries again the next time.
   await restorePluginFiles(savedFile(dataFolder, "framework1"), pluginFiles).catch(console.error);
@@ -130,7 +130,7 @@ async function startParts({ app = unnamedApp, names, proxy, plugins: given, data
     await coreDb.close().catch(() => {});
     throw error;
   });
-  const pageFiles = servePageFiles({ app: appFilesOf(app), pageFolder, uiFolder });
+  const pageFiles = servePageFiles({ app: appFilesOf({ ...app, administratorCodeCommand: codeCommandOf(app, isInContainer) }), pageFolder, uiFolder });
   /** Otherwise somebody else serves the page, or there is none. */
   let hasPage = pageFolder !== undefined || uiFolder !== undefined;
   const source: ServerPlugins = isSource(given) ? given : fixedPlugins(given);

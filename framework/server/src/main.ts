@@ -6,6 +6,7 @@
 import { dirname } from "node:path";
 import type { UpdateSource } from "@f1/core";
 import { isDiskFull } from "@f1/core-db";
+import { codeCommandOf } from "./app-files.ts";
 import { appArguments, loadApp } from "./app.ts";
 import { chosenBackupFolder, dataFolderOf } from "./data-folder.ts";
 import { diskFullCode, restartCode } from "./keep-running.ts";
@@ -31,8 +32,7 @@ const server = await runApp({ ...usual, app, updates, withTemplate, isDevelopmen
 console.log(`${app.title} is running${isDevelopment ? " for development" : ""}${app.hasPage === false ? `, without a page, at ${server.address}` : `. Open ${server.address}`}`);
 if (app.hasPage !== false && server.networkAddresses.length > 0) console.log(`On other devices: ${server.networkAddresses.join(" or ")}`);
 
-const codeCommand = app.administratorCodeCommand ?? "bun run administrator-code";
-console.log(`To get an administrator code, which approves a browser as an administrator, run: ${usual.isInContainer ? `docker compose exec f1 ${codeCommand}` : codeCommand}`);
+console.log(`To get an administrator code, which approves a browser as an administrator, run: ${codeCommandOf(app, usual.isInContainer)}`);
 
 function onFirstBrowserApproved(name: string, address: string): void {
   console.log(`The first browser, client/${name} at ${address}, has been approved as an administrator, since there was none`);

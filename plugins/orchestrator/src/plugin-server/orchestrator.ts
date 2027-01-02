@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { defineType, F1Error, pluginConfiguration, type Client, type LiveObject } from "@f1/sdk";
 import { endCommands } from "@f1/orchestrator-sdk/commands";
 import { startAgentTools } from "./agent-tools.ts";
@@ -125,7 +126,7 @@ export async function startOrchestrator(f1: Client, { filesFolder }: Orchestrato
   });
   const questions = startQuestions(f1);
   members = await startMembers(f1, {
-    saved, definitions, questions,
+    agentsFolder: join(filesFolder, "agents"), saved, definitions, questions,
     onChange: () => work?.review(),
     onAllowed: (member, commands) => teams?.of(member)?.works.setAllowedCommands(commands),
     beforeSend(member) {

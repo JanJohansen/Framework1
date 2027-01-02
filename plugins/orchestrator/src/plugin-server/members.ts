@@ -1,9 +1,11 @@
+import { mkdirSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { defineType, F1Error, nameFrom, type Client, type LiveObject } from "@f1/sdk";
 import { agent, harnessType, modes, statuses, type AgentStatus, type AgentTool, type Entry, type Mode, type Question } from "@f1/orchestrator-sdk";
 import { memberTypeName, permissionChoices } from "../types/own-types.ts";
 import { createAnswers, type Answers } from "./answers.ts";
 import type { Definitions, NamedDefinition } from "./definitions.ts";
-import { existingFolder } from "./folder.ts";
+import { existingFolder, removeIfEmpty } from "./folder.ts";
 import type { Questions } from "./questions.ts";
 
 const text = { type: "string@1", maxLength: 100_000 } as const;
@@ -51,7 +53,7 @@ const makerType = defineType({
       name: "Create an agent",
       description: "Returns its ID",
       accessLevel: "change",
-      arguments: { name: { valueType: name }, definition: { valueType: "string@1", description: "The ID of the agent definition" }, folder: { valueType: "string@1", description: "The whole path of a folder on the computer of F1, where it works" } },
+      arguments: { name: { valueType: name }, definition: { valueType: "string@1", description: "The ID of the agent definition" }, folder: { valueType: "string@1", optional: true, description: "The whole path of a folder on the computer of F1, where it works. Without one, it gets an empty folder of its own" } },
       result: "string@1",
     },
   },
@@ -132,6 +134,8 @@ export interface MemberState {
 export type Touch = "send" | "interrupt" | "stop";
 
 export interface MembersOptions {
+  /** Has a folder for each agent that is not given another. */
+  readonly agentsFolder: string;
   readonly saved: ReadonlyMap<string, LiveObject>;
   readonly definitions: Definitions;
   readonly questions: Questions;
@@ -164,7 +168,7 @@ export const newSession = () => `${Date.now().toString(36)}-${crypto.randomUUID(
 
 const keyPattern = /^(.+)\/agent\/(member-\d+)$/;
 
-export async function startMembers(f1: Client, { saved, definitions, questions, onChange, onAllowed, beforeSend, mostRequests, lastNumber, onTouch }: MembersOptions): Promise<Members> {
+export async function startMembers(f1: Client, { agentsFolder, saved, definitions, questions, onChange, onAllowed, beforeSend, mostRequests, lastNumber, onTouch }: MembersOptions): Promise<Members> {
   const members = new Map<string, Member>();
   const sessionFolders = new Map<string, string>();
   const harnesses = f1.subscribe({ type: harnessType, online: true }, ["outputs.usable.value"]);
@@ -220,8 +224,13 @@ export async function startMembers(f1: Client, { saved, definitions, questions, 
       look();
     });
 
+  const ownFolder = (number: number) => join(agentsFolder, `member-${number}`);
+  const isOwnFolder = (folder: string) => dirname(folder) === agentsFolder;
+
   function start(id: string, first: Kept) {
     let kept = first;
+    // Backups do not have it.
+    if (isOwnFolder(kept.folder)) mkdirSync(kept.folder, { recursive: true });
     /** What people and flows send, one at a time, so that two that come together are in the same session. */
     let sending: Promise<unknown> = Promise.resolve();
     if (kept.session !== undefined) earlier.set(id, { session: kept.session, number: lastNumber(id, kept.session) });
@@ -300,6 +309,7 @@ export async function startMembers(f1: Client, { saved, definitions, questions, 
         answers.get(id)?.found.stop();
         answers.delete(id);
         object.remove();
+        if (isOwnFolder(kept.folder)) void removeIfEmpty(kept.folder);
         review();
       },
       async begin({ text, folder, allowedCommands, instructions, tools = [], session = newSession() }) {
@@ -334,10 +344,11 @@ export async function startMembers(f1: Client, { saved, definitions, questions, 
     persist: true,
     outputs: { made: { value: made } },
     onCall: {
-      create({ name: given, definition, folder }) {
+      create({ name: given, definition, folder = "" }) {
         const wanted = definitions.get(definition);
         if (!wanted) throw new F1Error("not-found", "Choose an agent definition");
-        return add({ name: nameFrom(given, "An agent"), definition, folder: existingFolder(folder), mode: wanted.mode, models: wanted.models, allowedCommands: [] });
+        const name = nameFrom(given, "An agent");
+        return add({ name, definition, folder: folder.trim() === "" ? ownFolder(made + 1) : existingFolder(folder), mode: wanted.mode, models: wanted.models, allowedCommands: [] });
       },
     },
   });

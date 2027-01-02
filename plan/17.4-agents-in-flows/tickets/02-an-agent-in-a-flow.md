@@ -7,5 +7,5 @@
 - [x] `send` of an agent can be linked
 - [x] The event `answered` has the complete reply as text, once for each reply
 - [x] The state `status` says free, working, waiting or stopped
-- [ ] Agents are found in the flow editor like other objects
+- [x] Agents are found in the flow editor like other objects
 - [x] It works with both harnesses, and is tested with a made-up model

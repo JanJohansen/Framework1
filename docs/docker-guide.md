@@ -27,6 +27,29 @@ What F1 saves is in `data` in the same folder. **The router must not forward por
       - /srv/music:/music:ro
 ```
 
+## AI agents
+
+Home 1 can run agents of its own, which answer in flows. They are not there from the start.
+
+1. Open **Admin**, **Plugins**. Under **Available**, add **Model providers**, **Simple harness** and **Agents**.
+2. Open **Agents**, **Configuration**, and click **New model provider**. Enter the address of the program with the models, such as `http://192.168.1.20:8888/v1`. `127.0.0.1` is the container itself, and not the computer with the models. That program must accept connections from the network.
+3. Go on with [an agent in a flow](agents-guide.md#10-use-an-agent-in-a-flow).
+
+**An agent works in the container.** Without another folder, it gets an empty one of its own, `/data/plugin-files/orchestrator/agents/member-1`, which is `data/plugin-files/…` on the server. It is not in the backups. For another folder on the server, add a volume as for music above, and enter its path in the container.
+
+**What a command of an agent can reach:**
+
+| What | Access |
+| --- | --- |
+| Everything in `/data` | Read and change. That is all that F1 has saved, also the token of Home Assistant |
+| The home network and the internet | Yes |
+| The program of F1, in `/f1` | Read only |
+| Other files on the server, Docker and the updater | None, except the volumes that the container has |
+
+The container has `sh` and Bun, and no Git. Teams that work on a project need Git, and therefore [Agents 1](agents-guide.md).
+
+F1 asks you before each command that is not on the list of the agent. Choose the permission mode **Plan** for an agent that only answers, since it then runs only the commands on its list, and the list is empty from the start.
+
 ## HTTPS with Caddy
 
 1. In the router, let `f1.home.johansenweb.dk` lead to the IP address of the server. In UniFi it is a local DNS record of the type A.

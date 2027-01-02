@@ -49,7 +49,7 @@ async function make() {
       <form v-else @submit.prevent="make">
         <label>Definition<select v-model="given.definition" required><option value="" disabled>Choose a definition</option><option v-for="{ id, name } in definitions" :key="id" :value="id">{{ name }}</option></select></label>
         <label>Name<input v-model="given.name" required maxlength="80" placeholder="Developer 1" /></label>
-        <label>Folder<input v-model="given.folder" required spellcheck="false" placeholder="C:\Projects\word-counter" /><small>On the computer of F1. The agent can read all of it, and nothing outside it.</small></label>
+        <label>Folder<input v-model="given.folder" spellcheck="false" placeholder="An empty folder of its own" /><small>The whole path of an existing folder on the computer of F1, such as that of a project. The agent can read all of it, and asks before it reads anything outside it.</small></label>
         <p v-if="problem" role="alert">{{ problem }}</p>
         <button class="primary" :disabled="isBusy">Create agent</button><ProgressText v-if="isBusy" text="Creating" />
       </form>

@@ -14,7 +14,7 @@ How you set up a team of AI agents and work with it. The example is a small comm
 
 You then send the team **user requests**. The project manager refines each into **tasks**, the developers and the tester work on them, and you approve the result.
 
-Only administrators control agents. Every approved client can read what they do.
+Administrators and developers control agents, and see what they do. Guests have neither, but can use a dashboard that is linked to an agent.
 
 ## 1. Start the app and the model
 
@@ -108,7 +108,7 @@ Click an agent in the graph, or open **Agents**. You see its conversation: messa
 
 **Stop all** on a team stops all its agents until you click **Resume**. **Overview** has a button that stops all teams.
 
-An agent can also work without a team: click **New agent** under **Agents**, and choose a definition and a folder. It then works directly in that folder, without a worktree and without approval.
+An agent can also work without a team: click **New agent** under **Agents**, and choose a definition and a folder. Without a folder, it gets an empty one of its own. It works directly in that folder, without a worktree and without approval.
 
 **Debugger** shows what all agents have done on a time line, also each request to the model with its instructions and tokens. Use it to find out why an agent did something.
 
@@ -190,3 +190,25 @@ Agents use their tools by themselves. You do not call them, but you see each use
 | A task has been sent back three times | The developer and the tester do not agree. Make the description more precise with **Edit**, and click **Resume** |
 | An agent says that it is finished, but the task does not move | It has not used `report`. F1 tells it so twice, and then asks you |
 | An approval is refused | The reason is below the buttons, such as changes of your own to the same files in the folder of the project. Commit them, and approve again |
+
+## 10. Use an agent in a flow
+
+An agent is an object like others, and can be linked in a flow, also in Home 1. The example is a button on a dashboard that asks the house something:
+
+1. Under **Agents**, **Configuration**, create an agent definition. Choose a model and the permission mode **Plan**, and write in the instructions that it answers in one or two sentences, since the answer is read aloud.
+2. Under **Agents**, create an agent from it, such as House agent, without a folder.
+3. Create a flow. Add **Global push to talk**, **Speech to text** and **Text to speech** from **Blocks**, and the agent from **Objects**.
+4. Link them:
+
+   | From | To |
+   | --- | --- |
+   | `Microphone` of the global push to talk | `Audio` of the speech to text |
+   | `Heard` of the speech to text | `Send` of the agent |
+   | `Answered` of the agent | `Say` of the text to speech |
+   | `Audio` of the text to speech | `Reply` of the global push to talk |
+
+5. Deploy the flow, and add the global push to talk to a dashboard.
+
+- **Whoever can use the dashboard can ask the agent,** also a guest. Linking to the agent is the permission.
+- **All who ask share one conversation.** Two who ask at the same time get their answers one after the other. **Stop** on the page of the agent ends the conversation, and the next question begins a new one.
+- **When the agent waits for a permission,** it does not answer until somebody has answered its question under **Agents**.

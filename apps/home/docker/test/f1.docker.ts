@@ -293,6 +293,39 @@ test("a plugin that is put in the data folder is added, and its UI is compiled i
   expect(await (await fetch(`http://127.0.0.1:${port}${shown.ui!.value}`)).text()).toContain("Hello");
 }, 60_000);
 
+test("the plugins for agents are added, and an agent answers in the container, with a folder of its own and commands that cannot change F1", async () => {
+  // The made-up model runs beside F1, and lets the agent use the command that it is told.
+  const madeUpModel = `import { startMadeUpModel } from "/f1/plugins/model-providers/sdk/testing/made-up-model.ts"; startMadeUpModel(({ messages, last }) => (messages.at(-1).role === "tool" ? { says: last } : { uses: [{ tool: "run_command", given: { command: last } }] }), { port: 8890 });`;
+  await compose("exec", "--detach", "f1", "bun", "-e", madeUpModel);
+  const administrator = await connectBrowser();
+  const call = (address: string, given: object = {}) => administrator.call(address, given as never) as Promise<string>;
+  const until = async (what: string, isSo: () => Promise<unknown>) => {
+    for (const end = Date.now() + 40_000; !(await isSo().catch(() => false)); await Bun.sleep(100)) if (Date.now() > end) throw new Error(`Waited for ${what}. ${await compose("logs", "f1")}`);
+  };
+  for (const name of ["model-providers", "simple-harness", "orchestrator"]) await call("f1/plugins:calls.add", { name });
+  for (const id of ["model-providers/proxy", "simple-harness/type", "orchestrator/members"]) await until(id, async () => (await administrator.get(`${id}:online` as string)) === true);
+  await call("model-providers/proxy:calls.create", { name: "Made up", address: "http://127.0.0.1:8890/v1" });
+  const models = async () => (await administrator.get("simple-harness/type:outputs.models.value" as string)) as string[];
+  await until("a model", async () => (await models()).length > 0);
+  const command = "id -un; pwd; touch /f1/changed; touch notes.txt; ls";
+  const definition = await call("orchestrator/definitions:calls.create", { name: "Helper", role: "", canDo: "", instructions: "", harness: "simple-harness", models: await models(), mode: "Manual" });
+  const agent = await call("orchestrator/members:calls.create", { name: "House agent", definition });
+  await until("the agent", async () => (await administrator.get(`${agent}:outputs.status.value` as string)) === "free");
+  const answered: string[] = [];
+  const answers = administrator.subscribe(`${agent}:outputs.answered` as string);
+  answers.onEvent(({ data }) => answered.push(data as string));
+  await answers.ready;
+  await call(`${agent}:calls.send`, { text: command });
+  // A command is asked about before it runs.
+  await until("the question", async () => Object.keys(await administrator.get({ type: "orchestrator.question@1", online: true })).length === 1);
+  const [question] = Object.keys(await administrator.get({ type: "orchestrator.question@1", online: true }));
+  await call(`${question}:calls.answer`, { choice: "yes" });
+  await until("the answer", async () => answered.length === 1);
+  administrator.close();
+  expect(answered[0]).toStartWith("bun\n/data/plugin-files/orchestrator/agents/member-1\nnotes.txt\n");
+  expect(answered[0]).toContain("Permission denied");
+}, 120_000);
+
 test("the updater cannot be reached from the network, and F1 cannot reach Docker", async () => {
   const updater = await compose("ps", "--quiet", "updater");
   expect(await run(["docker", "inspect", updater, "--format", "{{.HostConfig.NetworkMode}} {{len .HostConfig.PortBindings}}"])).toBe("none 0");

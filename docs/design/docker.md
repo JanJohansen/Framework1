@@ -77,6 +77,12 @@ They use `http://f1.home.johansenweb.dk:4101/mcp`, directly and without HTTPS. T
 
 The plugin answers only the home network, and must therefore see the real address of the sender. Docker on the server of the owner shows it, as was seen 2026-12-28. Where it does not, the container can use the network of the server directly, or the firewall there can decide who reaches the port.
 
+## Agents
+
+The plugins for [agents](talking.md#the-agent-plugins-in-home-1) are in the image, and an administrator adds them in Admin. The simple harness needs nothing else than a model that can be reached. Pi and Git are not in the image.
+
+An agent and its commands run in the container of F1, as the same user as F1. A command can therefore read and change all that F1 has saved, and reaches the home network, but it can neither change the program of F1 nor reach Docker. `bun run test:docker` checks it. The only fence is that F1 asks before a command runs. See [what it can reach](../docker-guide.md#ai-agents).
+
 ## An app on the tablet
 
 With HTTPS, a browser can install F1, and it then opens without the address bar. The server makes what it needs from what the [app](framework-and-apps.md#an-app) says: `app.webmanifest` with its name and the colours, and the icons in `apps/home/icons`. `bun tools/make-icons.ts apps/home/icons` makes the PNG files from `icon.svg`.

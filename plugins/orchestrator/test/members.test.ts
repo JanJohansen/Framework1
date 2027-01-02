@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
+import { existsSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { mkdtemp, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { Client, LiveObject } from "@f1/sdk";
 import { startTestHub, type TestHub } from "@f1/test-hub";
 import { until } from "@f1/orchestrator-sdk/testing";
@@ -51,6 +53,25 @@ async function makeAgent(definition?: string, name = "Developer 1"): Promise<str
   await untilOutput(id, "agent", `made-up/agent/${id.split("/")[1]}`);
   return id;
 }
+
+test("an agent without a given folder gets one of its own, which goes with it when it is empty", async () => {
+  const make = async (name: string) => (await administrator.call("orchestrator/members:calls.create", { name, definition: await define({ name }) })) as string;
+  const [house, writer] = [await make("House agent"), await make("Writer")];
+  expect((await outputsOf(house)).folder).toBe(join(folder, "agents", "member-1"));
+  expect(readdirSync(join(folder, "agents"))).toEqual(["member-1", "member-2"]);
+  writeFileSync(join(folder, "agents", "member-2", "notes.txt"), "Milk");
+  for (const id of [house, writer]) await administrator.call(`${id}:calls.remove`);
+  await until(() => !existsSync(join(folder, "agents", "member-1")));
+  expect(readdirSync(join(folder, "agents", "member-2"))).toEqual(["notes.txt"]);
+});
+
+test("the own folder of an agent is made again when it is gone, such as after a backup has been put back", async () => {
+  const id = (await administrator.call("orchestrator/members:calls.create", { name: "House agent", definition: await define() })) as string;
+  end();
+  rmSync(join(folder, "agents"), { recursive: true });
+  await start();
+  expect(existsSync((await outputsOf(id)).folder)).toBe(true);
+});
 
 test("an agent is made from its definition by the harness", async () => {
   const id = await makeAgent();

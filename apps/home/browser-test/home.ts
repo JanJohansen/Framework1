@@ -27,6 +27,8 @@ export interface TestHomeOptions {
   mcpPort?: number;
   /** Whether F1 has the plugins Audio and Speech, with made-up models. */
   withSpeech?: boolean;
+  /** The address of a made-up model. F1 then has the plugins for agents, with the simple harness. */
+  withAgents?: string;
   /** Whether F1 has the plugin Video, which makes a browser a camera. */
   withVideo?: boolean;
   /** Serves the page with Vite, as `bun run dev` does, instead of the finished one. */
@@ -41,8 +43,10 @@ export interface TestHomeOptions {
   disk?: MadeUpDisk;
 }
 
-export async function startTestHome({ teamSpeak, mcpPort, withTemplate = false, withSpeech = false, withVideo = false, plugins = [], isDevelopment = false, app: changes, updates, supervisor, disk }: TestHomeOptions = {}): Promise<TestHome> {
-  const app: App = { ...home1, ...changes };
+export async function startTestHome({ teamSpeak, mcpPort, withTemplate = false, withSpeech = false, withVideo = false, withAgents, plugins = [], isDevelopment = false, app: changes, updates, supervisor, disk }: TestHomeOptions = {}): Promise<TestHome> {
+  // As if an administrator had added them.
+  const withAdded: App = withAgents === undefined ? home1 : { ...home1, approvedPlugins: [...home1.approvedPlugins!, "orchestrator", "model-providers", "simple-harness"] };
+  const app: App = { ...withAdded, ...changes };
   const homeAssistant = startFakeHomeAssistant({
     areas: [{ area_id: "living_room", name: "Living room" }, { area_id: "kitchen", name: "Kitchen" }],
     // Each device has the entities that belong to it. The hall plug has two, so its ports are shown together.
@@ -65,7 +69,7 @@ export async function startTestHome({ teamSpeak, mcpPort, withTemplate = false, 
     },
   });
   const isLeftOut: Record<string, boolean> = { teamspeak: !teamSpeak, mcp: mcpPort === undefined, audio: !withSpeech, speech: !withSpeech, video: !withVideo };
-  const all = [...pluginsOf(home1, { withTemplate }).filter(({ name }) => !isLeftOut[name]).map(withMadeUpModels), ...plugins];
+  const all = [...pluginsOf(withAdded, { withTemplate }).filter(({ name }) => !isLeftOut[name]).map(withMadeUpModels), ...plugins];
   const started = await startTestApp({
     app,
     plugins: all,
@@ -78,6 +82,8 @@ export async function startTestHome({ teamSpeak, mcpPort, withTemplate = false, 
     async prepare(dataFolder) {
       await saveConfiguration(dataFolder, "home-assistant/connection", { address: homeAssistant.address, token: homeAssistant.token });
       if (teamSpeak) await saveConfiguration(dataFolder, "teamspeak/connection", { address: "127.0.0.1", queryPort: teamSpeak.port, queryName: "made-up", queryPassword: "made-up" });
+      // The usual address would lead to what really runs on this computer.
+      if (withAgents !== undefined) await saveConfiguration(dataFolder, "simple-harness/models", { address: withAgents });
       if (mcpPort !== undefined) await saveConfiguration(dataFolder, "mcp/agents", { port: mcpPort });
     },
   }).catch(async (error) => {

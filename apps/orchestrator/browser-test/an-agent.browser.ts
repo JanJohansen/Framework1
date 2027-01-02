@@ -29,7 +29,7 @@ test("a definition and an agent are made on the page, and the agent answers", as
   await page.click("main button", "New agent");
   await page.choose("main form select", "Developer");
   await page.type('input[placeholder="Developer 1"]', "Developer 1");
-  await page.type('input[placeholder^="C:"]', app.folder);
+  await page.type('input[placeholder^="An empty folder"]', app.folder);
   await page.click("main button", "Create agent");
   await page.waitFor("main .agent .status", "Free");
   expect(await page.evaluate("location.hash")).toBe("#/orchestrator/agents/member-1");

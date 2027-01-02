@@ -1,4 +1,5 @@
 import { existsSync, realpathSync, statSync } from "node:fs";
+import { rmdir } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, parse, resolve } from "node:path";
 import { F1Error } from "@f1/sdk";
 
@@ -11,6 +12,19 @@ export function existingFolder(given: string): string {
 export function possibleFolder(given: string): string {
   const folder = wholePath(given);
   return existsSync(folder) ? onDisk(folder) : join(onDisk(dirname(folder)), basename(folder));
+}
+
+/** Removes a folder that F1 has made for an agent. What the agent has saved in it stays. */
+export async function removeIfEmpty(folder: string): Promise<void> {
+  for (let attempt = 0; attempt < 50; attempt++) {
+    try {
+      return await rmdir(folder);
+    } catch (error) {
+      // The program of the agent can be in it for a moment more, which Windows does not allow.
+      if (!["EBUSY", "EPERM", "EACCES"].includes((error as NodeJS.ErrnoException).code ?? "")) return;
+      await Bun.sleep(100);
+    }
+  }
 }
 
 function wholePath(given: string): string {

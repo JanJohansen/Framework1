@@ -8,7 +8,7 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 The owner chose the order, 2027-01-02:
 
-1. [17.3 Roles](17.3-roles/spec.md). The owner first wants to agree on [access control](../docs/design/access-control.md) as a whole. The proposal is written, with six questions at its end.
+1. [17.3 Roles](17.3-roles/spec.md). The owner first wants to agree on [access control](../docs/design/access-control.md) as a whole. The main lines are agreed, and three questions are left at its end.
 2. [Model providers](14.1-the-orchestrator/tickets/28-model-providers.md). It has one [question](questions.md).
 
 [Notifications while the disk is full](8.3-docker/tickets/11-notifications-while-the-disk-is-full.md) are agreed and small, and have no place in the order yet. [17.4 Agents in flows](17.4-agents-in-flows/spec.md) needs the roles, and comes after them.

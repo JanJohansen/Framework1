@@ -1,6 +1,6 @@
 # Access control
 
-**A proposal, 2027-01-02. Only the part about [links](#links) is agreed, and nothing is built.** The owner asked for an overview of how access is controlled today and what it could be, before the [roles](roles.md) are built. "Today" is read from the code.
+**A proposal, 2027-01-02. What is agreed is [listed](#agreed), and nothing is built.** The owner asked for an overview of how access is controlled today and what it could be, before the [roles](roles.md) are built. "Today" is read from the code.
 
 In short: **a client has a role. A role has rules, mostly for object types, which say how much its clients may do. An object has neither.** The hub checks the rules.
 
@@ -71,11 +71,18 @@ A role is an instance of a new object type, `role@1`, such as `role/guest`. F1 o
 | Name | Guest |
 | Base level, for everything that no rule mentions | Use |
 | Rules for object types | `flow.flow@1`: None |
-| Rules for tags, with or without a value | `protected`: Read |
+| Rules for tags, with or without a value | `room` = `Guest room`: Use |
 | Rules for single objects, as exceptions | `home-assistant/hall-lamp`: Use |
-| Pages in the menu | Dashboards, Notifications |
+| Follows links | No. See [below](#the-tag-protected) |
 
-Pages are only what the menu shows. The hub enforces the rest.
+**The pages in the menu follow from the same rules,** as the owner suggested. The page of a plugin belongs to the plugin, and the plugin is an object, such as `plugin/flow`. A page is in the menu when the role has Use on that object:
+
+| Level on `plugin/history` | What happens |
+| --- | --- |
+| Use | The page History is in the menu |
+| Read | The page is not there, and its address says so. The UI of the plugin is still loaded, so a saved view on a dashboard works |
+
+Single dashboards work in the same way, since each is an instance of `dashboard.board@1`. A rule for the object or for a tag decides which of them a role sees, once [reading](#stages) is enforced.
 
 ### Access levels
 
@@ -105,12 +112,15 @@ The owner of an object always has full access to it. A rule for a type holds for
 
 | Role | Base level | Rules |
 | --- | --- | --- |
-| Guest | Use | `protected`: Read |
-| Developer | Change | `client@1`, `plugin@1`, `plugin-configuration@1`, `role@1`: Read |
+| Guest | Use | `plugin@1`: Read. `plugin/dashboard` and `plugin/notifications`: Use. Tag `protected`: Read |
+| Developer | Change | `plugin@1`: Use. `client@1`, `plugin-configuration@1`, `role@1` and `mcp.agent@1`: Read |
 | Administrator | Administer | None. It cannot be changed or removed, so that nobody is locked out |
-| Plugin, for installed plugins | Change | `client@1`, `plugin@1`, `role@1`: Read |
+| Plugin, for installed plugins | Use | None |
+| Agent, for external AI agents | Change | `client@1`, `plugin@1`, `plugin-configuration@1`, `role@1`: Read. Tag `protected`: Read. Follows links |
 
-Guests cannot change flows, since `deploy` and the like need Change. No rule is necessary for it.
+- **The app brings the rules that name its plugins,** such as `plugin/dashboard`, beside the list of approved plugins that it has today. Core depends on no plugin.
+- **Guests cannot change flows,** since `deploy` and the like need Change. No rule is necessary for it.
+- **A new plugin is hidden from guests** until somebody adds a rule for it.
 
 ### A role for one client or person
 
@@ -133,39 +143,99 @@ When people can log in, a user gets a role in the same way, and the rules stay t
 | The output `administrator` of a client | The role Administrator |
 | `forAdministrators` on a call | The level Administer, or Change for most of them |
 | The hub's own check of configuration, user tags and recording | The level Change |
-| The tag `protected`, checked by the plugins `mcp` and `flow` | A rule in the roles of guests and of AI agents, checked by the hub |
-| The client of an AI agent is an administrator | It has a role Agent, with Change, and `protected`: Read |
+| The tag `protected`, checked by the plugins `mcp` and `flow` | An ordinary rule for a tag, checked by the hub |
+| `isForAdministrators` on the page of a plugin | The level on the object of the plugin |
+| The client of an AI agent is an administrator | It has the role Agent |
 
-The tag `protected` stays as a tag. What it means for somebody is in their role.
+**The levels of AI agents, Look, Make, Control and Run, stay in the plugin `mcp`.** They decide which tools an agent has, such as drafts without deploying, and are finer than the access levels.
 
-Two checks of AI agents cannot become rules, and stay in the plugins:
+### The tag protected
 
-- **Protected objects behind links.** An agent is also refused an unprotected object when links lead from it to a protected one. That is a search through links, and not a property of the object. Guests are allowed this, such as with a button on a dashboard that starts a flow.
-- **The levels Look, Make, Control and Run** decide which tools an agent has, such as drafts without deploying. They are finer than the access levels.
+`protected` is a user tag on an object, such as the plug of a freezer. Its value does not matter. It says something about the **object**, while a role says something about the **client**.
+
+Today it has one effect: an external AI agent can read the object, but neither control it nor put it in a flow. For people it does nothing. The word is written in the code of the SDK, and two plugins check it.
+
+| What it does today | As a rule |
+| --- | --- |
+| An agent cannot control the object | The rule "tag `protected`: Read" in the role Agent |
+| Nothing for guests | The same rule in the role Guest |
+| An agent cannot control something that leads to the object through links, such as a button in a flow that turns off the freezer | The setting **Follows links** of the role: using an object also needs Use on everything that links lead to from it |
+
+**Suggested: `protected` is removed as a mechanism.** The code no longer knows the word. F1 comes with the two rules above, so objects that have the tag today stay protected, and an administrator can change or remove the rules, or use another tag.
+
+Follows links is a setting and not always on, since a guest may press a button on a dashboard that starts a flow. It is checked when an object is used, and when a flow is deployed.
 
 ### Links
 
 Agreed by the owner, 2027-01-02: a link is checked as if its owner did the same thing, for inputs, calls and streams.
 
 - It follows from `owner` on the link, and nothing new is stored.
-- The link of a flow has the plugin `flow` as its owner, and therefore the role Plugin. A guest who makes a link has the role Guest for it too.
+- The link of a flow has the plugin `flow` as its owner, and therefore the role Plugin. It has Use, which is enough for inputs and ordinary calls. To send to an agent needs Change, so the app adds the rule `orchestrator.member@1`: Change. A guest who makes a link has the role Guest for it too.
 - It is checked again when a role, or the types or tags of the object, change.
 - No link can make a call that needs Administer.
 
 ### What it costs
 
-"Small" and "large" in the first version of this document meant **how much code in the hub must be changed**, and not memory or the work of maintaining rules.
+The Core DB must stay fast, as the owner has said, so this decides which solution is chosen. The letters are those of the [Core DB](core-db.md): t is the types and tags of one object, s the subscribers, c the candidates of a query, m its matches, and n all objects.
 
-| | Use, Change and Administer | Read |
+**`accessOf(role, object)` is O(t).** It looks up the object, then each of its types and tags, in a map that the role has. It depends neither on the number of objects nor on the number of rules. Nothing is kept for each object.
+
+| Operation | Today | With rules |
 | --- | --- | --- |
-| Where it is checked | Where a message is handled, in about four places that mostly have a check already | Get, subscribe, history, streams, queries, and subscriptions that are already open |
-| Why | One question, answered once | A query gives the same result to all subscribers today. It must be computed for each role that subscribes, and a subscription must end when access is lost |
-| While F1 runs | One lookup for each message | One lookup for each subscription, and again when rules, types or tags change. Not for each patch, since a rule holds for the whole object |
-| Memory | The level for each pair of role and object, if it is kept | Also the results of open queries for each role |
+| A new value from a plugin is distributed | O(d + s) | **The same.** Nothing is checked |
+| A link carries a value | O(1) | The same. The access is checked when the route is found, which is kept |
+| Set an input, or make a call | O(1) | O(t) |
+| Change configuration, tags or recording | O(t + q + s) | The same |
+| Subscribe to an object, or open a stream | O(d) | O(d + t), once |
+| Get or subscribe to a query | O(c) | O(c + m × t), and O(c) for a role that has nothing with None |
+| The types or tags of an object change | O(t + q + s) | The same, and t for each role that subscribes |
+| A role changes | | The open subscriptions and queries of its clients are checked again. Rare |
+| An agent uses an object, with Follows links | The links that are reached | The same, and only for agents |
+| Memory | | The rules. Nothing for each object, client or query |
 
-Nothing of this has been measured. The Core DB stores roles as ordinary objects, and does not need to know about access. Maintaining rules is little work as long as they are about types and tags.
+| | Rules on roles | Lists on objects |
+| --- | --- | --- |
+| Memory | O(rules), perhaps 50 | O(n × entries) |
+| A new object | Is covered by its type and tags | Needs a list |
+| Give a client access to a whole room | One rule | One change for each object in it |
+| One check | O(t) | O(1) |
 
-**Read can therefore come as a second stage.** The rules are the same, and the levels None and Read are then also enforced for reading. Until then, the page hides what has the level None, and a program could still read it.
+Lists would save a few lookups when something is used, and cost memory and maintenance for every object. Rules for types and tags are therefore chosen.
+
+These are calculated from how the code works, and not measured. The [benchmark](../../framework/core-db/benchmark/results.md) is run before and after. The Core DB itself does not know about access: the check is in the hub, which reads the object anyway when it is used.
+
+### Plugins that change the objects of others
+
+Today a plugin cannot change the configuration, user tags or recording of an object that it does not own. An earlier version of this proposal allowed it. No case was found in F1 that needs it, so the role Plugin has Use, which is what plugins can do today.
+
+| Case | Works with Use? |
+| --- | --- |
+| A flow turns on a lamp, or makes an ordinary call | Yes |
+| A plugin changes its own objects, such as a flow that gets a new name | Yes, as the owner |
+| A flow sends a text to an agent, [17.4](../../plan/17.4-agents-in-flows/spec.md) | With the rule for `orchestrator.member@1` |
+| [Scripts that modify objects](../../plan/12.1-notifications/tickets/10-scripts-that-modify-objects.md), which is planned | Yes, since it is agreed that they only set inputs and make ordinary calls |
+| A plugin that sorts all devices by adding tags, such as `floor` | No |
+| A plugin that sets the configuration of devices, such as a calibration | No, unless the device has an input for it |
+| A plugin that chooses what is recorded, such as by how full the disk is | No |
+
+The last three are made up. When one is wanted, an administrator adds a rule in the role Plugin for just that type.
+
+### The editor
+
+Administrators edit roles on a page in Admin, in the first version, since that is how the whole is tried out:
+
+- A list of roles, where one can be added, copied, renamed and removed. One that a client has cannot be removed.
+- The base level, and the rules. Types, tags and objects are chosen from those that exist.
+- **Who may use this object?** In the Explorer, an object shows the level of each role, and which rule decided it. Without this, it is hard to see why something is refused.
+
+### Stages
+
+| Stage | Contains |
+| --- | --- |
+| 1 | Roles, the editor, and the menu. Use, Change and Administer are enforced by the hub |
+| 2 | Reading: the level None, and everything in the table of costs that subscribes or queries |
+
+The editor does not offer None before stage 2, so that nobody believes that something is hidden when a program can still read it.
 
 ### What it does not solve
 
@@ -174,15 +244,22 @@ Nothing of this has been measured. The Core DB stores roles as ordinary objects,
 - **Copies.** A flow or plugin that may read a value can show it elsewhere.
 - **The network.** Without HTTPS, somebody who listens can copy the secret of a client.
 
+## Agreed
+
+By the owner, 2027-01-02:
+
+- Roles are objects that administrators define, with rules for object types, tags and single objects.
+- The lowest level decides when several rules for types and tags match.
+- A link is checked as its owner.
+- The editor for roles is in the first version.
+- Clients that are not administrators become guests.
+
 ## To decide
 
 | # | Question | Suggested answer |
 | --- | --- | --- |
-| 1 | Are roles objects that administrators define, with rules for object types, tags and single objects? | Yes |
-| 2 | Does the lowest level decide when several rules for types and tags match? | Yes. A mistake then closes something, and does not open it |
-| 3 | Does `protected` become a rule in the roles? | Yes. The two checks of agents that are named above stay |
-| 4 | May a plugin change the configuration and tags of the objects of others? It cannot today, and would with the role Plugin | Yes, for simplicity, since it can already use the files of the computer. Otherwise the role needs an exception |
-| 5 | What is in the first version? | Roles, rules, and the levels Use, Change and Administer. Reading, and an editor for rules in Admin, come after that |
-| 6 | Do clients that are not administrators become guests, and lose the pages that they can only look at today? | Yes |
+| 1 | Is `protected` removed as a mechanism, and replaced by a rule for the tag and the setting Follows links? | Yes |
+| 2 | Do plugins begin with Use, as today? | Yes. A rule is added when a case needs more |
+| 3 | Is reading a second stage? | Yes, directly after the first has been tried |
 
-Links are agreed. When the rest is, it replaces what the [design of the roles](roles.md) says about calls and protected objects, and the [tickets](../../plan/17.3-roles/spec.md) are written again.
+When the rest is agreed, it replaces what the [design of the roles](roles.md) says about calls and protected objects, and the [tickets](../../plan/17.3-roles/spec.md) are written again.

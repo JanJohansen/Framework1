@@ -19,10 +19,12 @@ export default defineApp({
       // The pages that guests have.
       guest: { objectRules: [{ object: "plugin/dashboard", level: "use" }, { object: "plugin/notifications", level: "use" }] },
       developer: {
-        typeRules: [{ type: "mcp.agent", level: "read" }],
+        typeRules: [{ type: "mcp.agent", level: "read" }, { type: "model-provider", level: "use" }],
         // It has the settings of a plugin, which a developer may only read, and also the calls that make flows.
         objectRules: [{ object: "flow/engine", level: "change" }],
       },
+      // For those that use models, when an administrator has added the plugin Model providers.
+      plugin: { typeRules: [{ type: "model-providers.proxy", level: "change" }] },
       // An agent could otherwise give itself more tools.
       agent: { typeRules: [{ type: "mcp.agent", level: "read" }] },
     },

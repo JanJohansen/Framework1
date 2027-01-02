@@ -1,0 +1,10 @@
+{
+  "name": "model-providers",
+  "title": "Model providers",
+  "description": "The programs and services with AI models, such as Unsloth, with their addresses and keys",
+  "version": "1.0.0",
+  "icon": "icon.svg",
+  "f1": 1,
+  "server": "src/plugin-server/main.ts",
+  "ui": "src/ui/index.ts"
+}

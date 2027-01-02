@@ -11,6 +11,7 @@
     "@f1/explorer-sdk": "workspace:*",
     "@f1/flow-sdk": "workspace:*",
     "@f1/history-sdk": "workspace:*",
+    "@f1/model-providers-sdk": "workspace:*",
     "@f1/sdk": "workspace:*",
     "@f1/server": "workspace:*",
     "@f1/speech-sdk": "workspace:*",
@@ -19,6 +20,7 @@
   "devDependencies": {
     "@f1/audio": "workspace:*",
     "@f1/browser-test": "workspace:*",
+    "@f1/model-providers": "workspace:*",
     "@f1/speech": "workspace:*",
     "@f1/test-hub": "workspace:*"
   }

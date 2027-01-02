@@ -2,11 +2,13 @@ import { afterAll, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { startModelProviders } from "@f1/model-providers/start";
 import type { LiveObject } from "@f1/sdk";
 import { startTestHub } from "@f1/test-hub";
 import { startMadeUpModel, until, type Asked, type MadeUpAnswer } from "@orchestrator/sdk/testing";
 import { startOrchestrator } from "../plugins/orchestrator/src/plugin-server/orchestrator.ts";
 import { startSimpleHarness } from "../plugins/simple-harness/src/plugin-server/simple-harness.ts";
+import { practiceAccess } from "../practice/models.ts";
 import { makeWordCounter } from "../practice/word-counter.ts";
 
 /* The story of the first prototype, with the real harness, a real repo and a made-up model: a program that counts words is to take several files, and to count lines. */
@@ -15,7 +17,8 @@ const folder = realpathSync(mkdtempSync(join(tmpdir(), "f1-story-")));
 const project = join(folder, "word-counter");
 makeWordCounter(project);
 const model = startMadeUpModel(decide);
-const hub = await startTestHub({ plugins: ["simple-harness", "orchestrator"] });
+const hub = await startTestHub({ plugins: ["simple-harness", "orchestrator", "model-providers"], access: practiceAccess });
+const providers = await startModelProviders(await hub.connect("model-providers"), { lookEvery: 1e8, retryTimes: [1e8] });
 await hub.configure("simple-harness/models", { address: model.address });
 const harness = startSimpleHarness(await hub.connect("simple-harness"));
 const orchestrator = await hub.connect("orchestrator");
@@ -25,6 +28,7 @@ afterAll(async () => {
   orchestrator.close();
   end();
   await harness.stop();
+  await providers.stop();
   await hub.stop();
   await model.stop();
   rmSync(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });

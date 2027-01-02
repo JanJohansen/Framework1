@@ -14,6 +14,7 @@ import { startOrchestrator } from "../plugins/orchestrator/src/plugin-server/orc
 import type { EntriesFound, LoggedEntry, TaskNote } from "../plugins/orchestrator/src/types/own-types.ts";
 import { startPiHarness } from "../plugins/pi/src/plugin-server/pi-harness.ts";
 import { startSimpleHarness } from "../plugins/simple-harness/src/plugin-server/simple-harness.ts";
+import { practiceAccess, startPracticeModels } from "./models.ts";
 import { practiceCommands, practices } from "./word-counter.ts";
 
 const harnesses = { "simple-harness": startSimpleHarness, pi: startPiHarness };
@@ -25,8 +26,8 @@ const folder = join(place, "word-counter");
 const practice = practices[(process.argv[5] ?? "usual") as keyof typeof practices];
 practice.make(folder);
 
-const hub = await startTestHub({ plugins: [name, "orchestrator"] });
-await hub.configure(`${name}/models`, { address: process.env.MODEL_ADDRESS ?? "http://127.0.0.1:8888/v1", ...(process.env.MODEL_KEY && { key: process.env.MODEL_KEY }) });
+const hub = await startTestHub({ plugins: [name, "orchestrator", "model-providers"], access: practiceAccess });
+const providers = await startPracticeModels(hub);
 if (process.env.AGENTS_AT_ONCE) await hub.configure("orchestrator/settings", { agentsAtOnce: Number(process.env.AGENTS_AT_ONCE) });
 const served = harnesses[name](await hub.connect(name));
 const orchestrator = await hub.connect("orchestrator");
@@ -118,5 +119,6 @@ console.dir({
 orchestrator.close();
 end();
 await served.stop();
+await providers.stop();
 await hub.stop();
 process.exit(0);

@@ -10,7 +10,7 @@
 - [x] An answer of an agent is read aloud while the model still writes it, and not when all is written
 - [x] What is short is said together with what is next to it
 - [x] Interrupting an agent also stops what is read aloud, what is made and what waits
-- [ ] The owner has tried it
+- [x] The owner has tried it, 2027-01-02
 
 **As built:**
 

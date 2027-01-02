@@ -12,4 +12,4 @@
 - [x] How many requests an agent may make to the model for one message is a setting, which begins at 40
 - [x] "Job" is in the glossary, for a task or a user request
 - [x] The design says that the project manager begins in Plan, and that every approved client can read what agents do until it is decided who may do what
-- [ ] The owner has tried it
+- [x] The owner has tried it, 2027-01-02

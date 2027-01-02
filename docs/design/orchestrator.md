@@ -223,10 +223,10 @@ Read a file, write a file, find in files, and run a command. They are in the SDK
 
 - **Unsloth comes first,** on the owner's computer.
 - **The first model is one that has not had its refusals removed,** as the owner has decided. It is [`unsloth/Qwen4-35B-A3B-GGUF`](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF) in the size `UD-IQ4_XS`, which Unsloth recommends for a graphics card with 24 GB, as the owner chose 2026-12-30. It is compared with `unsloth/Muse-Glimmer-1.5-30B-GGUF`.
-- **F1 may ask Unsloth to load another model,** as the owner decided 2026-12-30, so that agents can have different ones. Unsloth only does so for a request with an API key, which is a setting. Without one, it answers only for the model that is loaded.
-- **The model is chosen from a list** of those that the program has, which F1 asks it for.
+- **F1 may ask Unsloth to load another model,** as the owner decided 2026-12-30, so that agents can have different ones. Unsloth only does so for a request with an API key, which is set for the [model provider](model-providers.md). Without one, it answers only for the model that is loaded.
+- **The model is chosen from a list** of those of all [model providers](model-providers.md).
 - **`localhost` is used as `127.0.0.1`,** since Bun otherwise connects to two addresses and cuts one, which makes the server of Unsloth stop on Windows.
-- **LM Studio and others work too,** since all have the interface of OpenAI. The address and the key are settings, and the key is never in the repo.
+- **LM Studio and others work too,** since all have the interface of OpenAI. Each is a model provider with an address and a key, which no harness has.
 - **A definition has a list of models in order.** The first that can be used is taken when a task starts, and the next one if it stops answering. The card and the log say which was used.
 - **Two models may not fit on the graphics card at once,** such as one for an agent and one for speech, as the owner expects. A model for programming takes about 20 of the 24 GB. It is seen in practice what is done about it. Agents that use the same local model share one copy of it.
 - **Work is only sent to a cloud model that is on the list.**

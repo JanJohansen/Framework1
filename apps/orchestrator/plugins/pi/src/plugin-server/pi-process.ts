@@ -2,7 +2,7 @@ import { linesIn } from "@orchestrator/sdk/program";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { channel, keyVariable, noKey, placeOfInstructions, setupFile, type Asked, type Setup } from "./messages.ts";
+import { channel, placeOfInstructions, setupFile, type Asked, type Setup } from "./messages.ts";
 
 /** An answer of the model, as Pi tells about it. */
 export interface PiAnswer {
@@ -34,7 +34,6 @@ export interface PiProcess {
 export interface PiOptions {
   /** The path of the program of Pi. */
   readonly program: string;
-  readonly key?: string;
   readonly setup: Setup;
   /** What the extension asks. When it fails, the extension is told that it was interrupted. */
   onAsk(asked: Asked): Promise<unknown>;
@@ -49,7 +48,7 @@ type FromPi = PiEvent | { type: "response"; id?: string; success: boolean; data?
  * Starts Pi, and is finished when it is ready. Pi gets an empty folder as its own, so that neither the settings, the logins nor the extensions of the user are used. It
  * fails if our extension does not say that it is there, or if Pi has any other tool than those in the setup, since Pi would otherwise do things without the guard.
  */
-export async function startPi({ program, key, setup, onAsk, onEvent, onLost }: PiOptions): Promise<PiProcess> {
+export async function startPi({ program, setup, onAsk, onEvent, onLost }: PiOptions): Promise<PiProcess> {
   const own = await mkdtemp(join(tmpdir(), "f1-pi-"));
   await writeFile(join(own, setupFile), JSON.stringify(setup));
   const process = Bun.spawn(
@@ -60,7 +59,7 @@ export async function startPi({ program, key, setup, onAsk, onEvent, onLost }: P
     {
       // Not the folder of the task, which Windows would then not let anybody remove. Pi does nothing there itself.
       cwd: own, stdin: "pipe", stdout: "pipe", stderr: "pipe", windowsHide: true,
-      env: { ...globalThis.process.env, PI_CODING_AGENT_DIR: own, PI_OFFLINE: "1", PI_SKIP_VERSION_CHECK: "1", [keyVariable]: key ?? noKey },
+      env: { ...globalThis.process.env, PI_CODING_AGENT_DIR: own, PI_OFFLINE: "1", PI_SKIP_VERSION_CHECK: "1" },
     },
   );
   const errors = new Response(process.stderr).text();

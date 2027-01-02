@@ -17,7 +17,11 @@ export interface TestAgents extends TestApp {
 export async function startTestAgents({ withSpeech = false } = {}): Promise<TestAgents> {
   const withoutSpeech = { ...orchestrator, approvedPlugins: orchestrator.approvedPlugins?.filter((name) => !["audio", "speech"].includes(name)) };
   const model = startMadeUpModel();
-  const started = await startTestApp({ ...(withSpeech ? { app: orchestrator, plugins: pluginsOf(orchestrator).map(withMadeUpModels) } : { app: withoutSpeech }), prepare: (dataFolder) => saveConfiguration(dataFolder, "simple-harness/models", { address: model.address }) }).catch(async (error) => {
+  /** As in an app from before there were model providers. Each harness moves its address, and the default one would lead to what really runs on this computer. */
+  const prepare = async (dataFolder: string) => {
+    for (const harness of ["simple-harness", "pi"]) await saveConfiguration(dataFolder, `${harness}/models`, { address: model.address });
+  };
+  const started = await startTestApp({ ...(withSpeech ? { app: orchestrator, plugins: pluginsOf(orchestrator).map(withMadeUpModels) } : { app: withoutSpeech }), prepare }).catch(async (error) => {
     await model.stop();
     throw error;
   });

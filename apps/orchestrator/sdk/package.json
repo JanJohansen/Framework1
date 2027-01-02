@@ -8,7 +8,7 @@
     "./commands": "./src/run-command.ts",
     "./guard": "./src/guarding.ts",
     "./harness": "./src/harness.ts",
-    "./models": "./src/local-models.ts",
+    "./model-harness": "./src/model-harness.ts",
     "./program": "./src/program.ts",
     "./testing": "./src/testing.ts"
   },
@@ -16,6 +16,7 @@
     "test": "bun test --timeout 120000"
   },
   "dependencies": {
+    "@f1/model-providers-sdk": "workspace:*",
     "@f1/sdk": "workspace:*"
   },
   "devDependencies": {

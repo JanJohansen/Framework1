@@ -26,7 +26,7 @@ Each got a test that failed first, except the unsaved text in the forms, the num
 - [x] The page has its own number for how often a task can be sent back
 - [x] Ports without a description, and "follow" where the code subscribes
 
-- [ ] The owner has tried it
+- [x] The owner has tried it, 2027-01-02
 
 ## For the owner to decide
 

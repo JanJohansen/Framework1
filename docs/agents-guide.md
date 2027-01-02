@@ -6,7 +6,7 @@ How you set up a team of AI agents and work with it. The example is a small comm
 
 | You need | It is | You make it |
 | --- | --- | --- |
-| **Model** | A program on your computer that runs a language model, such as Unsloth or LM Studio | Once |
+| **Model provider** | A program or a service that runs language models, such as Unsloth or LM Studio on your computer | Once |
 | **Project** | A folder with a Git repo, which a team works on | For each piece of software |
 | **Agent definition** | The role, instructions, models and permission mode of an agent | Once. Three are made for you |
 | **Team definition** | The graph: which agents there are, who gives work to whom, and the columns of the board | Once. Two are made for you |
@@ -21,11 +21,14 @@ Only administrators control agents. Every approved client can read what they do.
 1. Run `bun run agents` in the repo, and open `http://localhost:4300`. The first browser becomes an administrator.
 2. Load a model that can use tools in Unsloth or LM Studio. `unsloth/Qwen4-35B-A3B-GGUF` in the size `UD-IQ4_XS` is the one that has been tried the most. It fits on a graphics card with 24 GB.
 3. Check that the tools that Unsloth has itself are turned off. They run commands outside the control of F1.
-4. Open **Admin**. In the row **Simple harness**, click the button **Configuration**:
-   - **Address** is that of the model program, and ends with `/v1`. The default is that of Unsloth, `http://127.0.0.1:8888/v1`.
+4. Open **Agents**, **Configuration**. Under **Model providers**, Unsloth is there from the start with its usual address. Select it, or click **New model provider** for another program:
+   - **Address** is that of the program, and ends with `/v1`. That of Unsloth is `http://127.0.0.1:8888/v1`.
    - **Key** is an API key. Unsloth needs one to load another model than the one that is loaded. Leave it empty when you load the model yourself.
+   - **Use without being chosen** lets agents that have chosen no model use it. Leave it off for a service in the cloud.
 
-A **harness** is the program that runs an agent. The simple harness is part of F1. **Pi** is another, which you install yourself, and it has its own configuration in Admin.
+   The models are listed when the address and the key work. With several model providers, the arrow changes the order in which they are tried.
+
+A **harness** is the program that runs an agent. The simple harness is part of F1. **Pi** is another, which you install yourself. Both use the same model providers.
 
 ## 2. Create a project
 
@@ -179,8 +182,10 @@ Agents use their tools by themselves. You do not call them, but you see each use
 
 | What you see | What to do |
 | --- | --- |
-| "The program with the models does not answer" | Start the model program, and check **Address** in Admin |
-| "The model is not loaded …" | Load the model, or set **Key** in Admin |
+| "Unsloth does not answer" | Start the program, and check **Address** under Model providers |
+| "The model is not loaded …" | Load the model, or set **Key** under Model providers |
+| "The key was not moved …" | Set the key once more under Model providers. Before 2027-01-02, each harness had its own |
+| "The plugin Model providers is not running" | Look at the plugin in Admin |
 | A task "has stopped" | Read the reason on the task, write what the agent is to know, and click **Resume** |
 | A task has been sent back three times | The developer and the tester do not agree. Make the description more precise with **Edit**, and click **Resume** |
 | An agent says that it is finished, but the task does not move | It has not used `report`. F1 tells it so twice, and then asks you |

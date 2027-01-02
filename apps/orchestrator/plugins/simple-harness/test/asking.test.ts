@@ -8,13 +8,7 @@ import { startSimpleHarness } from "../src/plugin-server/simple-harness.ts";
 
 let tried: TriedHarness;
 beforeEach(async () => {
-  tried = await tryHarness({
-    name: "simple-harness",
-    async serve(f1, { address }, hub) {
-      await hub.configure("simple-harness/models", { address });
-      return startSimpleHarness(f1);
-    },
-  });
+  tried = await tryHarness({ name: "simple-harness", serve: startSimpleHarness });
 });
 afterEach(() => tried.stop());
 

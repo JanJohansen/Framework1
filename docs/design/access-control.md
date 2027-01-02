@@ -215,6 +215,7 @@ A plugin cannot change the configuration, user tags or recording of an object th
 | A flow turns on a lamp, or makes an ordinary call | Yes |
 | A plugin changes its own objects, such as a flow that gets a new name | Yes, as the owner |
 | A flow sends a text to an agent, [17.4](../../plan/17.4-agents-in-flows/spec.md) | With the rule for `orchestrator.member@1` |
+| A harness gets a [connection to the models](model-providers.md#the-proxy) | With the rule for `model-providers.proxy@1` |
 | [Scripts that modify objects](../../plan/12.1-notifications/tickets/10-scripts-that-modify-objects.md), which is planned | Yes, since it is agreed that they only set inputs and make ordinary calls |
 | A plugin that sorts all devices by adding tags, such as `floor` | No |
 | A plugin that sets the configuration of devices, such as a calibration | No, unless the device has an input for it |

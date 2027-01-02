@@ -1,6 +1,7 @@
+import { listModels, modelsToTry, type KnownModel, type ModelAccess } from "@f1/model-providers-sdk/connection";
+import { partsOfModel } from "@f1/model-providers-sdk/models";
 import type { AgentTool, Entry, SessionStart } from "@orchestrator/sdk";
 import { createGuardedTools } from "@orchestrator/sdk/guard";
-import { listModels, type KnownModel, type ModelSettings } from "@orchestrator/sdk/models";
 import type { Told, ToldBy } from "@orchestrator/sdk/program";
 import { askModel, type Message, type ToolCall } from "./model.ts";
 
@@ -9,7 +10,7 @@ import { askModel, type Message, type ToolCall } from "./model.ts";
  * `runProgram` gives it what to tell F1 with, and calls what it returns.
  */
 export function createLoop(tell: ToldBy): Told {
-  let settings: ModelSettings = { address: "" };
+  let access: ModelAccess = {};
   let models: readonly string[] = [];
   let start: SessionStart | undefined;
   let conversation: Message[] = [];
@@ -19,7 +20,7 @@ export function createLoop(tell: ToldBy): Told {
   let unread: typeof waiting = [];
   let running: AbortController | undefined;
   let tokensUsed = 0;
-  /** What the program with the models has. Missing when it could not be asked. */
+  /** The models that there are. Missing when they could not be asked for. */
   let known: Promise<KnownModel[] | undefined> = Promise.resolve(undefined);
   const guarded = createGuardedTools(tell);
 
@@ -70,9 +71,8 @@ export function createLoop(tell: ToldBy): Told {
   /** Asks the first model that answers, in the order in which they were given. */
   async function ask(session: SessionStart, messages: Message[], signal: AbortSignal): Promise<ToolCall[]> {
     // If it did not answer when the settings came, it may do so now, and otherwise says why.
-    const candidates = models.length > 0 ? models : ((await known) ?? (await listModels(settings))).slice(0, 1).map(({ id }) => id);
+    const candidates = models.length > 0 ? models : modelsToTry(models, (await known) ?? (await listModels(access)));
     signal.throwIfAborted();
-    if (candidates.length === 0) throw new Error("No model has been chosen, and the program with the models has none");
     for (const [index, model] of candidates.entries()) {
       try {
         return await askOne(model, session, messages, signal);
@@ -88,9 +88,9 @@ export function createLoop(tell: ToldBy): Told {
   async function askOne(model: string, session: SessionStart, messages: Message[], signal: AbortSignal): Promise<ToolCall[]> {
     const system = guarded.instructions(session);
     const request: NonNullable<Entry["request"]> = { model, messages: messages.length + 1, instructions: system };
-    const entry = tell.begin({ type: "request", title: model.split("/").at(-1)!, request });
+    const entry = tell.begin({ type: "request", title: partsOfModel(model).model.split("/").at(-1)!, request });
     try {
-      const answer = await askModel(settings, model, [{ role: "system", content: system }, ...messages], guarded.offered(session).map(describe), signal, ({ says, thoughts }) => tell.writing(entry.id, says, thoughts));
+      const answer = await askModel(access, model, [{ role: "system", content: system }, ...messages], guarded.offered(session).map(describe), signal, ({ says, thoughts }) => tell.writing(entry.id, says, thoughts));
       Object.assign(request, { says: answer.says, ...(answer.thoughts && { thoughts: answer.thoughts }), tokensIn: answer.tokensIn, tokensOut: answer.tokensOut });
       const tokens = (answer.tokensIn ?? 0) + (answer.tokensOut ?? 0);
       tokensUsed += tokens;
@@ -123,9 +123,9 @@ export function createLoop(tell: ToldBy): Told {
 
   return {
     settings({ settings: given }) {
-      settings = given as unknown as ModelSettings;
+      access = given as ModelAccess;
       // When it fails, a session asks again if it needs to, and then says why.
-      if (settings.address) known = listModels(settings).catch(() => undefined);
+      known = listModels(access).catch(() => undefined);
     },
     models: (message) => void (models = message.models),
     mode: (message) => guarded.setMode(message.mode),

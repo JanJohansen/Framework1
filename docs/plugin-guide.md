@@ -41,7 +41,7 @@ apps/home/plugins/teamspeak/
 A plugin has a plugin server, UI or both, and leaves out the folders that it does not need.
 
 1. **`package.json`** has the name `@f1/<plugin>` and the entry points in `exports`: `./plugin-server` for `main.ts` and `./ui` for `index.ts`. Leave out the one that the plugin does not have.
-2. **It depends only on SDKs:** `@f1/sdk`, and the SDK of another plugin when it puts something in the UI of that one: `@f1/explorer-sdk`, `@f1/flow-sdk`, `@f1/dashboard-sdk`, `@f1/history-sdk`, `@f1/audio-sdk`, `@f1/speech-sdk` or `@f1/admin-sdk`. A plugin of an app can also depend on the SDK of that app, such as `@home/sdk`. Never on the core or on another plugin. `@f1/test-hub` is a development dependency. A dependency from outside needs a yes from the owner.
+2. **It depends only on SDKs:** `@f1/sdk`, and the SDK of another plugin when it puts something in the UI of that one: `@f1/explorer-sdk`, `@f1/flow-sdk`, `@f1/dashboard-sdk`, `@f1/history-sdk`, `@f1/audio-sdk`, `@f1/speech-sdk`, `@f1/model-providers-sdk` or `@f1/admin-sdk`. A plugin of an app can also depend on the SDK of that app, such as `@home/sdk`. Never on the core or on another plugin. `@f1/test-hub` is a development dependency. A dependency from outside needs a yes from the owner.
 3. **[`f1-plugin.json`](#the-manifest)** is how F1 finds it.
 4. **Install it** with its name in `approvedPlugins` of `apps/home/src/app.ts`, if it is to run without anybody adding it, and run `bun install`. Nothing else in F1 knows its name. A plugin that is only for one app is in the `plugins` folder of that app, and its package begins with the name of the app, such as `@home/teamspeak`.
 
@@ -169,6 +169,10 @@ The [role](design/access-control.md) of a client says how much it may do with ea
 - **If the other system has a history of its own,** give it to F1 with [`onHistory`](design/framework-sdk.md#telling-what-was-before). F1 then also has the time before the plugin was installed and when F1 was not running. Take a little at a time, so that the other system is not held up, and make the values with the same code as the live ones.
 - **It asks no more often than the other system allows,** and listens instead of asking when that is possible.
 - **The program ends only when F1 has closed the connection for good,** and then says why. See `main.ts` of the TeamSpeak plugin.
+
+## AI models
+
+A plugin that asks an AI model something has no address or key of its own. It uses `followModelAccess` of `@f1/model-providers-sdk/connection`, which gives it the address and a temporary key of a [local proxy](design/model-providers.md#the-proxy) with the interface of OpenAI. Call `listModels` for what there is, and `modelsToTry` for which to use. Its role needs Change on `model-providers.proxy`. Tests use `announceMadeUpProxy` and `startMadeUpModel` of `@f1/model-providers-sdk/testing`.
 
 ## UI
 

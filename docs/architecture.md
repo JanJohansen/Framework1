@@ -607,6 +607,8 @@ plugins/            The generic ones, which use nothing in `apps/`
     sdk/            The history SDK: what other plugins need to lead to it
   speech/           Turns speech into text and text into speech, with voices that are made on a page. `python` has the programs with the models
     sdk/            The speech SDK: the buttons with which other plugins hear and speak
+  model-providers/  The programs and services with AI models, and the local proxy through which they are used
+    sdk/            The model providers SDK: how other plugins ask models, and show what there is
   video/            A browser as a camera, and a page with those that are
   plugin-template/  What a new plugin is made from, with made-up objects that show what a plugin can do. Only with `--template`
 apps/

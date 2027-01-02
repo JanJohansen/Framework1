@@ -10,7 +10,7 @@
 - [x] It covers what waits to be tried: editing a team in the graph, the limit of agents, and the command for each new folder
 - [x] Each step has been carried out in Agents 1 as it is written
 - [x] The readers guide in `README.md` leads to it
-- [ ] The owner has followed it with a real model
+- [x] The owner has followed it with a real model, 2027-01-02
 
 ## Built
 

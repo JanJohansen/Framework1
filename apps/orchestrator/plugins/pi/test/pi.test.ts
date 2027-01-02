@@ -10,7 +10,7 @@ import type { Setup } from "../src/plugin-server/messages.ts";
 import { startPi } from "../src/plugin-server/pi-process.ts";
 import { piToTest } from "./pi-to-test.ts";
 
-const setup: Setup = { address: "http://127.0.0.1:9/v1", models: [{ id: "made-up/model", contextSize: 32_000 }], tools: [{ name: "read_file", description: "Reads", parameters: { type: "object", properties: {} } }] };
+const setup: Setup = { models: [{ id: "made-up/model", contextSize: 32_000 }], tools: [{ name: "read_file", description: "Reads", parameters: { type: "object", properties: {} } }] };
 
 describe("Pi is not used", () => {
   let folder: string;
@@ -136,19 +136,5 @@ describe.skipIf(!findPi())("an agent in Pi, which must be installed", () => {
     await tried.start("Write it", { mode: "Accept edits" });
     await says("Sorry");
     expect(tried.told.filter(({ type, end }) => type === "tool" && end).map(({ tool }) => [tool!.name, tool!.failed])).toEqual([["write_file", true]]);
-  });
-
-  test("a program with models that wants no key is sent none", async () => {
-    await tried.start("Hello");
-    await says("Fine.");
-    expect(new Set(tried.model.keys)).toEqual(new Set([null]));
-  });
-
-  test("a key is sent as it is", async () => {
-    await tried.hub.configure("pi/models", { address: tried.model.address, key: "$very-!secret" });
-    await until(() => tried.model.keys.includes("Bearer $very-!secret"));
-    await tried.start("Hello");
-    await says("Fine.");
-    expect(tried.model.keys.at(-1)).toBe("Bearer $very-!secret");
   });
 });

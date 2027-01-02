@@ -1,4 +1,4 @@
-import { headersOf, noAnswer, whyRefused, type ModelSettings } from "@orchestrator/sdk/models";
+import { messageIn, notRunning, requestTo, type ModelAccess } from "@f1/model-providers-sdk/connection";
 
 /* The conversation with a model, through the interface of OpenAI. */
 
@@ -27,12 +27,13 @@ export interface Answer {
 }
 
 /** Sends the conversation, and calls `onMore` with what has come so far each time that more comes. */
-export async function askModel(settings: ModelSettings, model: string, messages: readonly Message[], tools: readonly unknown[], signal: AbortSignal, onMore: (answer: Answer) => void): Promise<Answer> {
+export async function askModel(access: ModelAccess, model: string, messages: readonly Message[], tools: readonly unknown[], signal: AbortSignal, onMore: (answer: Answer) => void): Promise<Answer> {
   const body = { model, messages, ...(tools.length > 0 && { tools }), stream: true, stream_options: { include_usage: true }, max_tokens: 16_000 };
-  const response = await fetch(`${settings.address}/chat/completions`, { method: "POST", headers: headersOf(settings), signal, body: JSON.stringify(body) }).catch((error: Error) => {
-    throw signal.aborted ? error : new Error(noAnswer);
+  const { url, headers } = requestTo(access, "/chat/completions");
+  const response = await fetch(url, { method: "POST", headers, signal, body: JSON.stringify(body) }).catch((error: Error) => {
+    throw signal.aborted ? error : new Error(notRunning);
   });
-  if (!response.ok) throw new Error(whyRefused(response.status, await response.text(), settings));
+  if (!response.ok) throw new Error(messageIn(await response.text()));
   const answer: Answer = { says: "", thoughts: "", calls: [] };
   const decoder = new TextDecoder();
   let rest = "";

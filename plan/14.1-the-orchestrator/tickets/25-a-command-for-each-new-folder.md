@@ -11,4 +11,4 @@ The owner decided 2026-12-30 that it is built, and it came before the graph as a
 - [x] When it fails, the task waits for a person, who sees what the command said
 - [x] It is not run again for a task that goes on in the folder that it has
 - [x] The design says so
-- [ ] The owner has tried it
+- [x] The owner has tried it, 2027-01-02

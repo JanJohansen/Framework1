@@ -12,14 +12,16 @@ export default defineApp({
   dataFolder: `${import.meta.dir}/../data`,
   folder: `${import.meta.dir}/..`,
   pluginFolders: [`${import.meta.dir}/../plugins`, `${import.meta.dir}/../../../plugins`],
-  approvedPlugins: ["orchestrator", "simple-harness", "pi", "admin", "history", "notifications", "audio", "speech", "explorer"],
+  approvedPlugins: ["orchestrator", "model-providers", "simple-harness", "pi", "admin", "history", "notifications", "audio", "speech", "explorer"],
   administratorCodeCommand: "bun run administrator-code apps/orchestrator/src/app.ts",
   access: {
     rules: {
       // The page that guests have.
       guest: { objectRules: [{ object: "plugin/notifications", level: "use" }] },
-      // A plugin, such as one that runs flows, can send something to an agent.
-      plugin: { typeRules: [{ type: "orchestrator.member", level: "change" }] },
+      // Otherwise a developer could send the key of a model provider to another address.
+      developer: { typeRules: [{ type: "model-provider", level: "use" }] },
+      // A plugin, such as one that runs flows, can send something to an agent, and a harness gets a connection to the models.
+      plugin: { typeRules: [{ type: "orchestrator.member", level: "change" }, { type: "model-providers.proxy", level: "change" }] },
     },
   },
   required: { admin: "to approve new browsers", orchestrator: "since the app is made of it" },

@@ -8,24 +8,18 @@ How far F1 is, what comes next, and every step on the way. [How we work](../docs
 
 The owner chose the order, 2027-01-02:
 
-1. [Model providers](14.1-the-orchestrator/tickets/28-model-providers.md). The [design](../docs/design/model-providers.md) is agreed.
+1. Speech models of other programs through model providers, the last point of [ticket 12](16.2-speech/tickets/12-the-interface-of-openai.md) of speech.
 2. [17.4 Agents in flows](17.4-agents-in-flows/spec.md).
 
 ## To be tried
 
-What is built and waits for the owner. A line is removed when the owner has confirmed it, and the ticket then gets the status Done. What is found becomes a ticket.
+What is built and waits for the owner. A line is removed when the owner has confirmed it, and the ticket then gets the status Done. What is found becomes a ticket. All that was here before has been tried, 2027-01-02.
 
 | # | Where | What to try | Tickets |
 | --- | --- | --- | --- |
-| 2 | Agents 1 | Hold the button for talking at an agent, and hear a long answer. In Danish, with Edda installed on the page Speech. The owner does it later, 2027-01-01. | [16.2](16.2-speech/spec.md): 07, 09, 14, 15, 17 |
-| 4 | Agents 1 | A walk through all of it with the assistant, which the owner asked for, 2027-01-01, to get the big picture. Follow the [guide](../docs/agents-guide.md), steps 1 to 8, with a model loaded. Step 8 edits a team in the graph | [14.1: 18](14.1-the-orchestrator/tickets/18-the-graph-as-an-editor.md), [30](14.1-the-orchestrator/tickets/30-a-guide-to-agents-and-teams.md) |
-| 5 | Agents 1 | Steps 9 and 10 of the same guide: the limit of agents, and a command that F1 runs in the new folder of a task before the agent begins, such as `bun install` | [14.1](14.1-the-orchestrator/spec.md): 25, 26, 27 |
-| 9 | Agents 1 | The order of the models can be changed, as the owner confirmed 2027-01-01. What is left is which one is used: read aloud while the graphics card is full. The next model in the list “Text to speech models” then speaks, and the page says why. The owner does it later | [16.2: 20](16.2-speech/tickets/20-what-the-owner-found-with-agents.md) |
-| 10 | Home 1 | TeamSpeak is connected on the PC and on the server with the new version, 2027-01-01. What is left is seen by itself: if the server bans F1 again, the log has “has banned F1 for a while” once, which was “has shut F1 out for a while” before version 2027-01-02, and F1 connects by itself when the time has passed | [8.6: 06](8.6-teamspeak/tickets/06-the-server-shuts-f1-out.md) |
-| 13 | Home 1 and Agents 1 | The new wording on all pages: History has the tab Retention, an object without contact is “Offline”, and a task shows Description, Changes and Comments. Say which terms are still unclear | [15.1: 20](15.1-the-new-ui/tickets/20-progress-and-words-everywhere.md) |
-| 16 | Home 1 | Established terms: a dashboard that is edited has Aspect ratio and Orientation, Notifications has Severity under Sources, and an object or a node with a look from a plugin has the choice “Default UI”. Flows, dashboards and sources that are saved work as before | [15.1: 24](15.1-the-new-ui/tickets/24-established-terms-instead-of-our-own.md) |
+| 1 | Agents 1 | Model providers, in Agents under Configuration. Unsloth is there with the address from before. Set its key once more, and let an agent work, both in the simple harness and in Pi. Choose models from two model providers for one agent, change the order, and turn one off | [14.1: 28](14.1-the-orchestrator/tickets/28-model-providers.md) |
 
-Nothing is to be done about these, which are seen by themselves: F1 starts when the server is restarted, stops in time, and only offers a version that can be downloaded, the certificate is renewed, and notifications are shown while the disk is full ([8.3](8.3-docker/spec.md#tickets): 02, 03, 09, 10, 11). The computer has not [frozen](13.1-the-framework-and-apps/tickets/18-the-computer-freezes.md) again while tests run.
+Nothing is to be done about these, which are seen by themselves: F1 starts when the server is restarted, stops in time, and only offers a version that can be downloaded, the certificate is renewed, and notifications are shown while the disk is full ([8.3](8.3-docker/spec.md#tickets): 02, 03, 09, 10, 11). If the TeamSpeak server bans F1 again, the log has “has banned F1 for a while” once, and F1 connects by itself when the time has passed ([8.6](8.6-teamspeak/tickets/06-the-server-shuts-f1-out.md)). The computer has not [frozen](13.1-the-framework-and-apps/tickets/18-the-computer-freezes.md) again while tests run.
 
 ## Steps and parts
 
@@ -39,9 +33,9 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 | | [17.3 Roles](17.3-roles/spec.md): each client has a role, with rules for object types and tags that can be edited | Done |
 | | [17.4 Agents in flows](17.4-agents-in-flows/spec.md): agents in Home 1, linked in flows, with configured tools | Not started |
 | **16. Speech and streams** | [16.1 Streams](16.1-streams/spec.md): sound, and later video, goes from one object to another | Done |
-| | [16.2 Speech](16.2-speech/spec.md): a plugin that speaks and listens, with voices that are made on a page | To be tried |
+| | [16.2 Speech](16.2-speech/spec.md): a plugin that speaks and listens, with voices that are made on a page | Being built |
 | | [16.3 Video](16.3-video/spec.md): cameras on dashboards, in flows and in the Explorer | Done |
-| **15. A new UI** | [15.1 The new UI](15.1-the-new-ui/spec.md): more modern and unified, with themes, and without a UI library | Being built |
+| **15. A new UI** | [15.1 The new UI](15.1-the-new-ui/spec.md): more modern and unified, with themes, and without a UI library | Done |
 | **14. An orchestrator of agents** | [14.1 The orchestrator](14.1-the-orchestrator/spec.md): an app that shows and controls AI agents, alone or in teams | To be tried |
 | **13. A framework for any app** | [13.1 The framework and apps](13.1-the-framework-and-apps/spec.md): the framework knows nothing about homes, the home automation app Home 1 is built on top of it, and plugins are found and then added by an administrator. The design is agreed | Done |
 | **12. Notifications** | [12.1 Notifications](12.1-notifications/spec.md): F1 tells people that something has happened, flows send notifications, and scripts find objects by themselves | Done |
@@ -56,7 +50,7 @@ A **step** is a large piece of F1. It is divided into **parts**, and each part h
 | | [8.7 Settings of plugins in the UI](8.7-plugin-settings/spec.md): the addresses, the token and the login of Home Assistant and TeamSpeak are set in Admin and not in `.env` | Done |
 | | [8.3 Docker](8.3-docker/spec.md): F1 in a container on the home server of the owner, where it starts by itself. The server is x64. F1 is opened by IP address, or by a name that the router of the owner gives it, so the names that F1 accepts must be a setting. It gets HTTPS at a name in the domain of the owner, and new versions from the page | Being built |
 | **8. F1 every day** | [8.1 The property panels](8.1-property-panels/spec.md): a better layout of the panel in the flow editor and of the object in the Explorer | Done |
-| | [8.6 TeamSpeak 3](8.6-teamspeak/spec.md): a plugin of its own that reads a server, with its channels, who is in them, and above all how many, and a guide for plugin developers | To be tried |
+| | [8.6 TeamSpeak 3](8.6-teamspeak/spec.md): a plugin of its own that reads a server, with its channels, who is in them, and above all how many, and a guide for plugin developers | Done |
 | | [8.5 A history plugin](8.5-history-plugin/spec.md): choosing what is recorded and seeing how much room it takes, and a browser with several values in one drawing, events beside them, and zoom | Done |
 | | [8.4 History from Home Assistant](8.4-history-from-home-assistant/spec.md), for every output that F1 records. It fills the time before F1 recorded, and the gaps when F1 was not running | Done |
 | | [8.8 Saved views of history](8.8-saved-views/spec.md): what is seen in Browse is saved under a name, and is found again in a tree with folders | Done |
@@ -120,6 +114,7 @@ The owner wants these later. Their order is not decided. Everything that is put 
 | 27 | [A fence](../docs/research/fencing-agents.md) held by the operating system around the commands of agents. The design is prepared for it, as the owner decided 2026-12-29 | Agents are to run commands without asking |
 | 39 | [TinyASR](https://www.marktechpost.com/2026/12/29/telegram-tinyasr-apache-2-on-device-speech-recognition/) of Telegram as a model that hears: about 35 MB, without a graphics card, in 75 languages. It turns speech into text, and cannot read aloud. The owner wants to try it, 2027-01-01 | Research: whether it knows Danish, how it compares with Parakeet and Edda, its licence, which the sources disagree about, and how it runs on Windows |
 | 40 | User documentation for every part of F1, such as flows, dashboards, history and speech: how it is set up and used, step by step. The owner asked for it, 2027-01-01. The [guide to agents and teams](14.1-the-orchestrator/tickets/30-a-guide-to-agents-and-teams.md) is the first, and the others follow its form | The owner has tried the first |
+| 42 | Counting tokens for each [model provider](../docs/design/model-providers.md). The owner agreed to put it off, 2027-01-02 | The owner wants it |
 | 41 | Resetting a role that F1 comes with to the rules of the version. One that has been changed keeps its rules. Found 2027-01-02 | The owner misses it |
 
 Small things that can be done at any time:

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 // Pi loads this file by itself, so it imports nothing that only F1 has. Types are removed when it is loaded.
 import type { ToolAnswer } from "@orchestrator/sdk";
-import { channel, keyVariable, noKey, placeOfInstructions, provider, setupFile, type Asked, type Setup } from "./messages.ts";
+import { channel, placeOfAddress, placeOfInstructions, placeOfKey, provider, setupFile, type Asked, type Setup } from "./messages.ts";
 
 /* The few parts of the interface of Pi that are used here. */
 interface Context {
@@ -25,7 +25,7 @@ interface Pi {
  * tool is carried out. Pi itself does nothing on the computer.
  */
 export default function f1(pi: Pi): void {
-  const { address, models, tools } = JSON.parse(readFileSync(join(process.env.PI_CODING_AGENT_DIR!, setupFile), "utf8")) as Setup;
+  const { models, tools } = JSON.parse(readFileSync(join(process.env.PI_CODING_AGENT_DIR!, setupFile), "utf8")) as Setup;
 
   async function ask<Answer>({ ui }: Context, asked: Asked, signal?: AbortSignal): Promise<Answer> {
     const answer = await ui.input(channel, JSON.stringify(asked), { signal });
@@ -33,10 +33,12 @@ export default function f1(pi: Pi): void {
     return JSON.parse(answer) as Answer;
   }
 
-  if (process.env[keyVariable] === noKey) sendNoKey(address);
+  /** Pi gives its dialogs only to its listeners. The latest is used for the requests that Pi makes by itself. */
+  let latest: Context | undefined;
+  sendTo(() => (latest ? ask<Access>(latest, { ask: "access" }) : Promise.resolve({ problem: "The session has not begun" })));
   pi.registerProvider(provider, {
-    baseUrl: address,
-    apiKey: `$${keyVariable}`,
+    baseUrl: placeOfAddress,
+    apiKey: placeOfKey,
     api: "openai-completions",
     models: models.map(({ id, contextSize }) => ({
       id,
@@ -68,6 +70,7 @@ export default function f1(pi: Pi): void {
   }
 
   pi.on("before_provider_request", async ({ payload }, context) => {
+    latest = context;
     const [first, ...rest] = payload.messages;
     // Pi also asks the model to sum up a long conversation, with instructions of its own for that.
     if (first?.role !== "system" || !JSON.stringify(first.content).includes(placeOfInstructions)) return undefined;
@@ -76,16 +79,30 @@ export default function f1(pi: Pi): void {
   });
 
   // Our program gives Pi nothing to do before it has heard this, and nothing at all if there are other tools than those of F1.
-  pi.on("session_start", (_, { ui }) => ui.setStatus(channel, JSON.stringify(pi.getActiveTools())));
+  pi.on("session_start", (_, context) => {
+    latest = context;
+    context.ui.setStatus(channel, JSON.stringify(pi.getActiveTools()));
+  });
 }
 
-/** Pi always sends a key, and Unsloth refuses a wrong one although it needs none. So the header is taken away from what is sent to it. */
-function sendNoKey(address: string): void {
+/** Where the models are, as `ModelAccess` of the model providers. */
+interface Access {
+  readonly address?: string;
+  readonly key?: string;
+  readonly problem?: string;
+}
+
+/** Each request to a model goes to where the models are now, with the key that is valid now. Both change when the plugin Model providers starts again. */
+function sendTo(accessNow: () => Promise<Access>): void {
   const send = globalThis.fetch;
-  const withoutKey = (input: string | URL | Request, init?: RequestInit) => {
+  async function sendThere(input: string | URL | Request, init?: RequestInit): Promise<Response> {
     const request = new Request(input as string, init);
-    if (request.url.startsWith(address)) request.headers.delete("authorization");
-    return send(request);
-  };
-  globalThis.fetch = Object.assign(withoutKey, send);
+    if (!request.url.startsWith(placeOfAddress)) return send(input as string, init);
+    const { address, key, problem } = await accessNow();
+    if (!address) return Response.json({ error: { message: problem } }, { status: 400 });
+    const headers = new Headers(request.headers);
+    headers.set("authorization", `Bearer ${key}`);
+    return send(`${address}${request.url.slice(placeOfAddress.length)}`, { method: request.method, headers, body: await request.text(), signal: request.signal });
+  }
+  globalThis.fetch = Object.assign(sendThere, send);
 }

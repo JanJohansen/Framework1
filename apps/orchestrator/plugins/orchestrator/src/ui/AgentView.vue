@@ -9,6 +9,7 @@ import QuestionCard from "./QuestionCard.vue";
 import { useAction } from "./use-action.ts";
 import { statusNames, useAgents, type ShownAgent, type ShownQuestion } from "./use-agents.ts";
 import { useEntries } from "./use-entries.ts";
+import { useModelText } from "./use-model-text.ts";
 
 const { agent, questions, selected } = defineProps<{
   agent: ShownAgent;
@@ -16,6 +17,7 @@ const { agent, questions, selected } = defineProps<{
   /** The position of the entry that is selected. */
   selected?: number;
 }>();
+const textOf = useModelText();
 const emit = defineEmits<{ showInDebugger: [position: number] }>();
 const f1 = useF1();
 const { isBusy, problem, run } = useAction();
@@ -120,7 +122,7 @@ async function showEarlier() {
     </h2>
     <p v-if="agent.problem" class="problem" role="alert">{{ agent.problem }}</p>
     <div class="facts">
-      <span>{{ agent.model ?? "No model used yet" }}</span>
+      <span>{{ agent.model ? textOf(agent.model) : "No model used yet" }}</span>
       <span v-if="agent.contextUsed">Context <meter v-if="agent.contextSize" :value="agent.contextUsed" :max="agent.contextSize" /> {{ thousands(agent.contextUsed) }}{{ agent.contextSize ? ` of ${thousands(agent.contextSize)}` : "" }}</span>
       <span v-if="agent.tokensUsed">{{ thousands(agent.tokensUsed) }} tokens used</span>
     </div>

@@ -1,6 +1,7 @@
+import { messageIn, modelsToTry, type KnownModel, type ModelAccess } from "@f1/model-providers-sdk/connection";
+import { partsOfModel } from "@f1/model-providers-sdk/models";
 import type { Entry, SessionStart, ToolAnswer } from "@orchestrator/sdk";
 import type { GuardedTools } from "@orchestrator/sdk/guard";
-import { noAnswer, whyRefused, type KnownModel, type ModelSettings } from "@orchestrator/sdk/models";
 import type { ToldBy } from "@orchestrator/sdk/program";
 import { findPi, notInstalled } from "./find-pi.ts";
 import { provider, type Asked } from "./messages.ts";
@@ -19,22 +20,23 @@ export interface SessionOptions {
   readonly tell: ToldBy;
   readonly guarded: GuardedTools;
   readonly start: SessionStart;
-  readonly settings: ModelSettings;
+  /** Where the models are now. */
+  access(): ModelAccess;
   /** In the order in which they are tried. */
   readonly models: readonly string[];
-  /** What the program with the models has. Fails with the reason if it does not answer. */
+  /** The models that there are. Fails with the reason when they cannot be asked for. */
   readonly known: Promise<readonly KnownModel[]>;
   /** Pi has ended by itself, or could not be started, so the session is over. */
   onLost(): void;
 }
 
-/** For a model whose program does not say how much it can hold. */
+/** For a model whose provider does not say how much it can hold. */
 const usualContextSize = 32_000;
 /** Pi can only go on when it is told something. */
 const goOn = { type: "prompt", message: "Go on.", streamingBehavior: "steer" };
 
 /** Starts Pi for the session, tells F1 about all that Pi tells, and lets F1 carry out the tools. */
-export function startSession({ tell, guarded, start, settings, models, known, onLost }: SessionOptions): PiSession {
+export function startSession({ tell, guarded, start, access, models, known, onLost }: SessionOptions): PiSession {
   let candidates = models;
   /** Which of them is used. */
   let place = 0;
@@ -76,13 +78,12 @@ export function startSession({ tell, guarded, start, settings, models, known, on
       if (!program) throw new Error(notInstalled);
       const found = await known;
       sizes = new Map(found.map(({ id, contextSize }) => [id, contextSize]));
-      if (candidates.length === 0) candidates = found.slice(0, 1).map(({ id }) => id);
-      if (candidates.length === 0) throw new Error("No model has been chosen, and the program with the models has none");
+      candidates = modelsToTry(candidates, found);
       if (isOver) return;
       const all = [...new Set([...candidates, ...sizes.keys()])];
       const started = await startPi({
-        program, key: settings.key, onAsk, onEvent, onLost: lost,
-        setup: { address: settings.address, models: all.map((id) => ({ id, contextSize: sizes.get(id) ?? usualContextSize })), tools: guarded.offered(start) },
+        program, onAsk, onEvent, onLost: lost,
+        setup: { models: all.map((id) => ({ id, contextSize: sizes.get(id) ?? usualContextSize })), tools: guarded.offered(start) },
       });
       if (isOver) return void (await started.end());
       await started.request({ type: "set_auto_retry", enabled: false });
@@ -124,7 +125,8 @@ export function startSession({ tell, guarded, start, settings, models, known, on
     request = undefined;
   }
 
-  async function onAsk(asked: Asked): Promise<{ instructions: string } | ToolAnswer> {
+  async function onAsk(asked: Asked): Promise<{ instructions: string } | ModelAccess | ToolAnswer> {
+    if (asked.ask === "access") return access();
     if (asked.ask === "use") {
       used.add(asked.id);
       return guarded.use(start, asked.tool, asked.given, stopping.signal);
@@ -137,7 +139,7 @@ export function startSession({ tell, guarded, start, settings, models, known, on
     }
     if (++requests > start.mostRequests) {
       if (!stopping.signal.aborted) stop(`It has made ${start.mostRequests} requests to the model. Write to it if it may go on.`, noteProblem);
-    } else request = tell.begin({ type: "request", title: asked.model.split("/").at(-1)!, request: { model: asked.model, messages: asked.messages, instructions } });
+    } else request = tell.begin({ type: "request", title: partsOfModel(asked.model).model.split("/").at(-1)!, request: { model: asked.model, messages: asked.messages, instructions } });
     return { instructions };
   }
 
@@ -202,13 +204,13 @@ export function startSession({ tell, guarded, start, settings, models, known, on
     // It was stopped before the model was asked.
     if (!request && mustRest) return;
     // Without a request that was told about, the model was never asked.
-    const entry = request ?? tell.begin({ type: "request", title: (candidates[place] ?? "").split("/").at(-1)!, request: { model: candidates[place] ?? "" } });
+    const entry = request ?? tell.begin({ type: "request", title: partsOfModel(candidates[place] ?? "").model.split("/").at(-1)!, request: { model: candidates[place] ?? "" } });
     request = undefined;
     const says = said(message).trim();
     const thoughts = thought(message);
     const { input, output, cacheRead, cacheWrite } = message.usage;
     const tokensIn = input + cacheRead + cacheWrite;
-    failure = message.stopReason === "error" ? whyFailed(message.errorMessage ?? "", settings) : message.stopReason === "length" ? "The answer of the model was too long and was cut off" : undefined;
+    failure = message.stopReason === "error" ? whyFailed(message.errorMessage ?? "") : message.stopReason === "length" ? "The answer of the model was too long and was cut off" : undefined;
     const error = message.stopReason === "aborted" ? "Interrupted" : failure;
     Object.assign(entry.request!, { says, ...(thoughts && { thoughts }), ...(tokensIn + output > 0 && { tokensIn, tokensOut: output }), ...(error && { error }) });
     tell.end(entry);
@@ -301,9 +303,8 @@ export function startSession({ tell, guarded, start, settings, models, known, on
 const said = ({ content }: PiAnswer) => content.map((part) => (part.type === "text" ? part.text : "")).join("");
 const thought = ({ content }: PiAnswer) => content.map((part) => (part.type === "thinking" ? part.thinking : "")).join("");
 
-/** Pi tells what the program with the models said as a text, with the status first. */
-function whyFailed(message: string, settings: ModelSettings): string {
+/** Pi tells what the proxy of the model providers said as a text, with the status first. */
+function whyFailed(message: string): string {
   const [, status, text] = /^(\d{3}):? ?(.*)$/s.exec(message) ?? [];
-  if (status) return whyRefused(Number(status), text!, settings);
-  return /connection error|fetch failed/i.test(message) ? noAnswer : message || "The model gave no answer";
+  return (status ? messageIn(text!) : message) || "The model gave no answer";
 }

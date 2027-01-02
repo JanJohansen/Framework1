@@ -45,16 +45,16 @@ The mode Auto, sending anything to GitHub, a fence held by the operating system,
 | [15 A team](tickets/15-a-team.md) | Done |
 | [16 The graph and the overview](tickets/16-the-graph-and-the-overview.md) | Done |
 | [17 A real team](tickets/17-a-real-team.md) | Done |
-| [18 The graph as an editor](tickets/18-the-graph-as-an-editor.md) | To be tried |
+| [18 The graph as an editor](tickets/18-the-graph-as-an-editor.md) | Done |
 | [19 Speech](tickets/19-speech.md) | In [part 16.2](../16.2-speech/spec.md#tickets), ticket 09 |
 | [20 Claude Code and Copilot](tickets/20-claude-code-and-copilot.md) | Not started, and needs a design or an answer first |
 | [21 A project from nothing](tickets/21-a-project-from-nothing.md) | Done |
 | [22 Whole numbers in the settings](tickets/22-whole-numbers-in-the-settings.md) | Done |
 | [23 Files that are not in Git yet](tickets/23-files-that-are-not-in-git-yet.md) | Done |
 | [24 Unsloth keeps running](tickets/24-unsloth-keeps-running.md) | Done |
-| [25 A command for each new folder](tickets/25-a-command-for-each-new-folder.md) | To be tried |
-| [26 What the review found](tickets/26-what-the-review-found.md) | To be tried |
-| [27 The answers about the review](tickets/27-the-answers-about-the-review.md) | To be tried |
-| [28 Model providers](tickets/28-model-providers.md) | Not started |
+| [25 A command for each new folder](tickets/25-a-command-for-each-new-folder.md) | Done |
+| [26 What the review found](tickets/26-what-the-review-found.md) | Done |
+| [27 The answers about the review](tickets/27-the-answers-about-the-review.md) | Done |
+| [28 Model providers](tickets/28-model-providers.md) | To be tried |
 | [29 What the owner found on the overview](tickets/29-what-the-owner-found-on-the-overview.md) | Done |
-| [30 A guide to agents and teams](tickets/30-a-guide-to-agents-and-teams.md) | To be tried |
+| [30 A guide to agents and teams](tickets/30-a-guide-to-agents-and-teams.md) | Done |

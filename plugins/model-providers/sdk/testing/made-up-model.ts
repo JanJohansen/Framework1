@@ -30,12 +30,15 @@ export interface MadeUpModel {
   answerWith(answer: (asked: Asked) => MadeUpAnswer | Promise<MadeUpAnswer>): void;
   /** The list of models is not given before this is finished, as when the program is slow. */
   holdListUntil(ready: Promise<void>): void;
+  /** How many requests to a model have been given up by whoever asked. */
+  givenUp(): number;
   stop(): Promise<void>;
 }
 
 export function startMadeUpModel(answer: (asked: Asked) => MadeUpAnswer | Promise<MadeUpAnswer> = () => ({ says: "Fine." }), { models = ["made-up/model"], port = 0 }: { models?: readonly string[]; port?: number } = {}): MadeUpModel {
   const asked: Asked[] = [];
   const keys: (string | null)[] = [];
+  let givenUp = 0;
   let decide = answer;
   let listReady = Promise.resolve();
   const server = Bun.serve({
@@ -50,6 +53,7 @@ export function startMadeUpModel(answer: (asked: Asked) => MadeUpAnswer | Promis
       const last = body.messages.at(-1)!.content;
       const one: Asked = { model: body.model, messages: body.messages, tools: (body.tools ?? []).map((tool) => tool.function.name), last: textIn(last) };
       asked.push(one);
+      request.signal.addEventListener("abort", () => givenUp++);
       const { says = "", thoughts, uses = [], refusal, breaksOff, saysLater } = await decide(one);
       if (refusal) return Response.json({ error: { message: says } }, { status: refusal });
       const piece = (delta: object, finish: string | null = null) => `data: ${JSON.stringify({ id: "x", object: "chat.completion.chunk", created: 0, model: body.model, choices: [{ index: 0, delta, finish_reason: finish }] })}\n\n`;
@@ -71,7 +75,7 @@ export function startMadeUpModel(answer: (asked: Asked) => MadeUpAnswer | Promis
       return new Response(all(), { headers: { "content-type": "text/event-stream" } });
     },
   });
-  return { address: `http://127.0.0.1:${server.port}/v1`, asked, keys, answerWith: (next) => void (decide = next), holdListUntil: (ready) => void (listReady = ready), stop: () => server.stop(true) };
+  return { address: `http://127.0.0.1:${server.port}/v1`, asked, keys, answerWith: (next) => void (decide = next), holdListUntil: (ready) => void (listReady = ready), givenUp: () => givenUp, stop: () => server.stop(true) };
 }
 
 /** A content can be a text, or a list of parts with texts. */

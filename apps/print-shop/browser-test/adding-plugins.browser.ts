@@ -1,4 +1,4 @@
-// @plugins admin, audio, speech, video
+// @plugins admin, audio, speech, video, model-providers
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { rename } from "node:fs/promises";
 import { findTooSmall, findUnreadable, startTestApp, waitForEntries, type Page, type TestApp } from "@f1/browser-test";
@@ -11,7 +11,7 @@ let page: Page;
 
 beforeAll(async () => {
   // With the generic plugins that it leaves out, so that there is no other to add at first.
-  shop = await startTestApp({ app: { ...printShop, approvedPlugins: [...printShop.approvedPlugins!, "audio", "speech", "video"] } });
+  shop = await startTestApp({ app: { ...printShop, approvedPlugins: [...printShop.approvedPlugins!, "audio", "speech", "video", "model-providers"] } });
   page = await shop.openAsAdministrator();
   await waitForEntries(page, 9);
   await page.click("nav a", "Admin");

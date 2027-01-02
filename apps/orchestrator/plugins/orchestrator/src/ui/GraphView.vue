@@ -4,6 +4,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { person, type TeamMember, type TeamPlan } from "../types/own-types.ts";
 import { linesIn, placesIn } from "./graph-places.ts";
 import { keyOf, statusNames, type ShownAgent } from "./use-agents.ts";
+import { partsOfModel } from "@f1/model-providers-sdk";
 import { numberOf, type ShownRequest, type ShownTask } from "./use-teams.ts";
 
 const { plan, members, agents, tasks, requests, waiting, waitingAgents } = defineProps<{
@@ -109,7 +110,7 @@ const styleOf = ({ from, to }: Travel) => {
       </svg>
       <button v-for="node in nodes" :key="node.id" type="button" class="node" :class="[node.state, { selected: node.key === selected }]" :aria-pressed="node.key === selected" :style="{ left: `${node.x}px`, top: `${node.y}px`, width: `${nodeWidth}px` }" @click="emit('select', node.key)">
         <b>{{ node.name }}</b>
-        <small v-if="node.agent?.model">{{ node.agent.model.split("/").at(-1) }}</small>
+        <small v-if="node.agent?.model">{{ partsOfModel(node.agent.model).model.split("/").at(-1) }}</small>
         <span class="status"><i />{{ node.status }}</span>
         <span v-if="node.job" class="given">{{ "column" in node.job ? "Task" : "User request" }} {{ numberOf(node.job.key) }} {{ node.job.name }}</span>
         <small v-if="node.state === 'working' && node.agent?.doing">{{ node.agent.doing }}</small>

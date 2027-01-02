@@ -5,8 +5,10 @@ import { momentText } from "@f1/sdk";
 import { useF1 } from "@f1/sdk/vue";
 import { permissionChoices, type EntryFound, type LoggedEntry } from "../types/own-types.ts";
 import DetailText from "./DetailText.vue";
+import { useModelText } from "./use-model-text.ts";
 
 const { position, agentName } = defineProps<{ position: number; agentName(id: string): string | undefined }>();
+const textOf = useModelText();
 const emit = defineEmits<{ select: [position: number]; showAgent: [entry: LoggedEntry] }>();
 const f1 = useF1();
 const found = ref<EntryFound>();
@@ -55,7 +57,7 @@ const lasted = computed(() => (entry.value?.end === undefined ? undefined : (ent
         <p v-if="entry.request.error" class="problem" role="alert">{{ entry.request.error }}</p>
         <table>
           <tbody>
-            <tr><th>Model</th><td>{{ entry.request.model }}</td></tr>
+            <tr><th>Model</th><td>{{ textOf(entry.request.model) }}</td></tr>
             <tr><th>Tokens in</th><td>{{ known(entry.request.tokensIn) }}</td></tr>
             <tr><th>Tokens out</th><td>{{ known(entry.request.tokensOut) }}</td></tr>
             <tr><th>Messages sent</th><td>{{ known(entry.request.messages) }}</td></tr>

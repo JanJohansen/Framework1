@@ -1,3 +1,4 @@
+import { announceMadeUpProxy, madeUpKey, startMadeUpModel, type MadeUpModel } from "@f1/model-providers-sdk/testing";
 import type { Client, OutputEvent } from "@f1/sdk";
 import { startTestHub, type TestHub } from "@f1/test-hub";
 import { afterEach, beforeEach, expect, test } from "bun:test";
@@ -5,13 +6,12 @@ import { mkdtemp, realpath, rename, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import type { AgentTool, Entry, Mode, ToolAnswer } from "./entries.ts";
 import type { ServedHarness } from "./harness.ts";
-import { startMadeUpModel, type MadeUpModel } from "./made-up-model.ts";
 
-/** How a test starts a harness plugin, which then uses the made-up model at the address. */
+/** How a test starts a harness plugin, which then uses the made-up model. */
 export interface HarnessToTest {
   /** The name of the plugin. */
   readonly name: string;
-  serve(f1: Client, model: { address: string }, hub: TestHub): ServedHarness | Promise<ServedHarness>;
+  serve(f1: Client): ServedHarness;
 }
 
 /** What a test has: a harness with one agent, whose model does what the test says. */
@@ -20,6 +20,8 @@ export interface TriedHarness {
   /** As the orchestrator, which alone may control agents. */
   readonly orchestrator: Client;
   readonly model: MadeUpModel;
+  /** As when the plugin Model providers has started again: the models are at another address, with the same made-up model behind it. */
+  moveModels(address: string): void;
   /** An empty folder that the agent works in. */
   readonly folder: string;
   readonly agent: string;
@@ -41,14 +43,15 @@ export async function until(isSo: () => boolean | Promise<boolean>): Promise<voi
 }
 
 export async function tryHarness({ name, serve }: HarnessToTest): Promise<TriedHarness> {
-  const hub = await startTestHub({ plugins: [name, "orchestrator"] });
+  const hub = await startTestHub({ plugins: [name, "orchestrator", "model-providers"] });
   const model = startMadeUpModel();
   const folder = await realpath(await mkdtemp(`${tmpdir()}/f1-agent-`));
   const plugin = await hub.connect(name);
   const orchestrator = await hub.connect("orchestrator");
   let answer: (tool: string, given: Record<string, unknown>) => ToolAnswer | Promise<ToolAnswer> = () => ({ text: "Done" });
   orchestrator.announce("agent-tools", { type: ["agent-tools@1"], onCall: { use: ({ tool, given }: { tool: string; given: Record<string, unknown> }) => answer(tool, given) } });
-  const served = await serve(plugin, model, hub);
+  const proxy = announceMadeUpProxy(await hub.connect("model-providers"), model.address, [name]);
+  const served = serve(plugin);
   const type = `${name}/type`;
   const usable = orchestrator.subscribe(`${type}:outputs.usable.value`);
   await until(() => usable.data === true);
@@ -61,6 +64,7 @@ export async function tryHarness({ name, serve }: HarnessToTest): Promise<TriedH
   const output = async (wanted: string) => ((await orchestrator.get(agent)) as { outputs: Record<string, { value?: unknown }> }).outputs[wanted]?.value;
   return {
     hub, orchestrator, model, folder, agent, told, call, output,
+    moveModels: proxy.restartAt,
     answerTools: (next) => void (answer = next),
     async start(text, { allowedCommands = [], tools = [], mode, mostRequests = 40 } = {}) {
       if (mode) await call("setMode", { mode });
@@ -102,6 +106,27 @@ export function testHarness(harness: HarnessToTest): void {
     expect(finished.find(({ from }) => from === "agent")?.text).toContain("You said:");
     expect(finished.some(({ type, request }) => type === "request" && request!.model.includes("made-up"))).toBe(true);
     expect(await tried.output("session")).toBe("session-1");
+  });
+
+  test(`${name}: it asks with the temporary key, and with the new connection when the plugin Model providers has started again, also in a session`, async () => {
+    await tried.start("Hello");
+    await until(() => tried.told.some(({ from, end }) => from === "agent" && end !== undefined));
+    await tried.untilOutput("status", "free");
+    expect(new Set(tried.model.keys)).toEqual(new Set([`Bearer ${madeUpKey}`]));
+    const next = startMadeUpModel(() => ({ says: "From the new one" }));
+    try {
+      const before = next.keys.length;
+      tried.moveModels(next.address);
+      // The harness plugin and the program of the agent both ask there which models there are.
+      await until(() => next.keys.length >= before + 2);
+      await tried.call("send", { text: "And now?" });
+      await until(() => tried.told.some(({ text }) => text === "From the new one"));
+      await tried.untilOutput("status", "free");
+      expect(tried.model.asked).toHaveLength(1);
+      expect(JSON.stringify(next.asked[0]!.messages)).toContain("Hello");
+    } finally {
+      await next.stop();
+    }
   });
 
   test(`${name}: a tool of F1 is carried out by the orchestrator, and the model gets the answer`, async () => {

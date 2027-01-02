@@ -17,6 +17,8 @@ export interface HarnessOptions {
   readonly abilities: Abilities;
   /** Finds out what can be used, with the settings as they are now. */
   look(): Promise<Found>;
+  /** Done first when somebody asks it to look again. */
+  beforeLook?(): Promise<void>;
   /** What the programs need to know, such as an address. It is never told to anybody else. */
   settings(): Record<string, unknown>;
 }
@@ -54,7 +56,10 @@ export function serveHarness(f1: Client, options: HarnessOptions): ServedHarness
         running.set(given.key, made);
         return made.id;
       },
-      look: () => look(),
+      async look() {
+        await options.beforeLook?.();
+        await look();
+      },
     },
   });
 
